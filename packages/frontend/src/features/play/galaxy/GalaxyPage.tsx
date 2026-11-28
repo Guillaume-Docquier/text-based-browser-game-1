@@ -134,7 +134,7 @@ export function GalaxyPage({ starId }: { starId: StarId | undefined }): ReactEle
               body={{ kind: "star", ...selectedSystem.star }}
               ships={playerView.ships}
               players={gameDetails.players}
-              moveFor={{ gameId: gameDetails.id, playerId: playerView.player.id }}
+              moveFor={{ gameId: gameDetails.id, playerId: playerView.player.id, unloadOrders: playerView.unloadOrders }}
             />
           </div>
         )}

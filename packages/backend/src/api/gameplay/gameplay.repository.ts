@@ -15,6 +15,7 @@ import type { ClaimOrder } from "shared/domain/world/ships/ClaimOrder.ts"
 import type { LoadShip, LoadOrder } from "shared/domain/world/ships/LoadOrder.ts"
 import { inspectShip, type Ship, type ShipId, type ShipProfile } from "shared/domain/world/ships/Ship.ts"
 import type { BodyRef, TravelBody, TravelRoute } from "shared/domain/world/ships/travel.ts"
+import type { UnloadOrder, UnloadShip } from "shared/domain/world/ships/UnloadOrder.ts"
 import { SUN_ID } from "shared/domain/world/Sol.ts"
 import type { Star } from "shared/domain/world/stars/Star.ts"
 import type { StarId } from "shared/domain/world/stars/StarId.ts"
@@ -32,6 +33,7 @@ import {
   buildingsTable,
   itemsTable,
   loadOrdersTable,
+  unloadOrdersTable,
   releaseOrdersTable,
   releaseOrderItemsTable,
   claimOrdersTable,
@@ -168,6 +170,7 @@ export class GameplayRepository extends PostgresRepository {
               tx,
             ),
             mineOutputs: await this.getMineOutputs(gameId, playerId, tx),
+            unloadOrders: await cargoRepo.unloads(gameId, turn.turn, playerId),
             loadOrders: await cargoRepo.orders(gameId, turn.turn, playerId),
             releaseOrders: await new ReleaseOrdersRepository(tx).read({ gameId, playerId, turn: turn.turn }),
             claimOrders: await this.getClaimOrders({ gameId, playerId, turn: turn.turn }, tx),
@@ -523,12 +526,64 @@ export class GameplayRepository extends PostgresRepository {
     const inputs = await this.getReleaseInputs(context, selection, tx)
     const [ship] = await cargo.ships(gameId, [shipId])
     const target = { gameId, turn, playerId: selection.playerId }
+    return { ...inputs, ship, reserved: await this.hasShipAction(target, shipId, tx) }
+  }
+  private async hasShipAction(
+    target: { gameId: GameId; turn: number; playerId: PlayerId },
+    shipId: ShipId,
+    tx: Transaction,
+  ): Promise<boolean> {
+    const { gameId, turn, playerId } = target,
+      cargo = new CargoRepository(tx)
     const actions = [
       ...(await this.getMoveOrders(target, tx)),
       ...(await this.getClaimOrders(target, tx)),
-      ...(await cargo.orders(gameId, turn, selection.playerId)),
+      ...(await cargo.orders(gameId, turn, playerId)),
+      ...(await cargo.unloads(gameId, turn, playerId)),
     ]
-    return { ...inputs, ship, reserved: actions.some((action) => action.shipId === shipId) }
+    return actions.some((action) => action.shipId === shipId)
+  }
+  public async getUnloadInputs(
+    context: OpenPlanningTurn,
+    playerId: PlayerId,
+    shipId: ShipId,
+    destination: BodyRef,
+    tx: Transaction,
+  ): Promise<{ ship: UnloadShip | undefined; owner: PlayerId | null | undefined; reserved: boolean }> {
+    const [ship] = await new CargoRepository(tx).ships(context.gameId, [shipId])
+    const [planet] =
+      destination.kind === "planet"
+        ? await tx
+            .select({ owner: planetsTable.ownerPlayerId })
+            .from(planetsTable)
+            .where(and(eq(planetsTable.gameId, context.gameId), eq(planetsTable.id, branded<PlanetId>(destination.id))))
+        : []
+    return { ship, owner: planet?.owner, reserved: await this.hasShipAction({ ...context, playerId }, shipId, tx) }
+  }
+  public async submitUnload(
+    context: OpenPlanningTurn,
+    order: Omit<UnloadOrder, "id"> & { playerId: PlayerId },
+    tx: Transaction,
+  ): Promise<void> {
+    const { destination, itemIds, ...fields } = order
+    await tx.insert(unloadOrdersTable).values({
+      ...context,
+      ...fields,
+      itemIds: itemIds.toSorted(),
+      planetId: destination.kind === "planet" ? branded<PlanetId>(destination.id) : null,
+      starId: destination.kind === "star" ? branded<StarId>(destination.id) : null,
+    })
+  }
+  public async cancelUnload(context: OpenPlanningTurn, playerId: PlayerId, orderId: string, tx: Transaction): Promise<boolean> {
+    const t = unloadOrdersTable
+    return (
+      (
+        await tx
+          .delete(t)
+          .where(and(eq(t.gameId, context.gameId), eq(t.turn, context.turn), eq(t.playerId, playerId), eq(t.id, orderId)))
+          .returning({ id: t.id })
+      ).length === 1
+    )
   }
   public async submitLoad(
     context: OpenPlanningTurn,
@@ -591,7 +646,11 @@ export class GameplayRepository extends PostgresRepository {
       .select({ id: planetsTable.id, ownerPlayerId: planetsTable.ownerPlayerId })
       .from(planetsTable)
       .where(and(eq(planetsTable.gameId, context.gameId), eq(planetsTable.id, planetId)))
-    const loads = await new CargoRepository(tx).orders(context.gameId, context.turn, playerId)
+    const cargo = new CargoRepository(tx)
+    const loads = [
+      ...(await cargo.orders(context.gameId, context.turn, playerId)),
+      ...(await cargo.unloads(context.gameId, context.turn, playerId)),
+    ]
     const claims = await this.getClaimOrders({ ...context, playerId }, tx)
     const moves = await this.getMoveOrders({ ...context, playerId }, tx)
     return {
@@ -639,7 +698,11 @@ export class GameplayRepository extends PostgresRepository {
       .from(shipsTable)
       .where(and(eq(shipsTable.gameId, context.gameId), eq(shipsTable.ownerPlayerId, playerId), eq(shipsTable.id, shipId)))
     const { available, moves } = await this.getOrderBudget({ ...context, playerId }, tx)
-    const loads = await new CargoRepository(tx).orders(context.gameId, context.turn, playerId)
+    const cargo = new CargoRepository(tx)
+    const loads = [
+      ...(await cargo.orders(context.gameId, context.turn, playerId)),
+      ...(await cargo.unloads(context.gameId, context.turn, playerId)),
+    ]
     const claims = await this.getClaimOrders({ ...context, playerId }, tx)
     let origin: TravelBody | undefined
     if (ship !== undefined && ship.trip === null) {

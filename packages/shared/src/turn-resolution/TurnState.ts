@@ -10,6 +10,7 @@ import type { ClaimOrder } from "#shared/domain/world/ships/ClaimOrder.ts"
 import type { LoadOrder, LoadShip } from "#shared/domain/world/ships/LoadOrder.ts"
 import type { Ship, ShipId } from "#shared/domain/world/ships/Ship.ts"
 import type { TravelRoute } from "#shared/domain/world/ships/travel.ts"
+import type { UnloadOrder, UnloadShip } from "#shared/domain/world/ships/UnloadOrder.ts"
 
 export type TurnState = Readonly<{
   gameId: GameId
@@ -21,6 +22,8 @@ export type TurnState = Readonly<{
   >
   shipMoves: ReadonlyArray<{ shipId: ShipId; playerId: PlayerId; route: TravelRoute; completedTurns: number }>
   constructionOrders: ReadonlyArray<Pick<ConstructionOrder, "planetId" | "site" | "type" | "cost"> & { playerId: PlayerId }>
+  unloadOrders: ReadonlyArray<UnloadOrder & { playerId: PlayerId }>
+  unloadShips: readonly UnloadShip[]
   loadOrders: ReadonlyArray<LoadOrder & { playerId: PlayerId }>
   loadShips: readonly LoadShip[]
   loadItems: readonly ReleaseItem[]

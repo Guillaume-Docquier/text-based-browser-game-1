@@ -40,7 +40,12 @@ export function ShipLoad({ shipId, planetId }: { shipId: ShipId; planetId: Plane
       used={ship.cargo.length}
       options={options}
       order={order}
-      open={canTakeAction && ship.order === null && !playerView.claimOrders.some((o) => o.shipId === shipId)}
+      open={
+        canTakeAction &&
+        ship.order === null &&
+        !playerView.unloadOrders.some((o) => o.shipId === shipId) &&
+        !playerView.claimOrders.some((o) => o.shipId === shipId)
+      }
       pending={mutation.isPending}
       error={mutation.error?.message}
       submit={(itemIds) => {

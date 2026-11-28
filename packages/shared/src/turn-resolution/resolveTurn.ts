@@ -8,12 +8,14 @@ import { canReleaseItems } from "#shared/domain/world/ReleaseOrder.ts"
 import { canClaimPlanet } from "#shared/domain/world/ships/ClaimOrder.ts"
 import { SHIP_ID_PREFIX, type Ship, type ShipId } from "#shared/domain/world/ships/Ship.ts"
 import { tripPosition, traveledDistance, type BodyRef, type Trip } from "#shared/domain/world/ships/travel.ts"
+import { canUnload } from "#shared/domain/world/ships/UnloadOrder.ts"
 import { inSurveyRange } from "#shared/domain/world/vision.ts"
 import type { TurnState } from "#shared/turn-resolution/TurnState.ts"
 import { extractMetal } from "./extractMetal.ts"
 import { resolveLoads } from "./resolveLoads.ts"
 
 export type TurnResolution = {
+  readonly unloads: TurnState["unloadOrders"]
   readonly loadedItems: ReturnType<typeof resolveLoads>
   readonly releasedItemIds: readonly ItemId[]
   readonly metalBatches: ReturnType<typeof extractMetal>
@@ -46,7 +48,7 @@ function resolveClaims(state: TurnState, rng: Rng): TurnResolution["claimedPlane
 }
 
 export function resolveTurn(state: TurnState, rng: Rng): TurnResolution {
-  const owners = new Map(state.planets.map((planet) => [planet.id, planet.ownerPlayerId]))
+  const owners = new Map<string, PlayerId | null>(state.planets.map((planet) => [planet.id, planet.ownerPlayerId]))
   const creditChanges = new Map<PlayerId, string>()
   for (const building of state.buildings) {
     const owner = owners.get(building.planetId) ?? null
@@ -105,7 +107,14 @@ export function resolveTurn(state: TurnState, rng: Rng): TurnResolution {
     .filter((order) => canReleaseItems(order, owners.get(order.planetId), state.turn, releaseItems, new Set()))
     .flatMap((order) => order.itemIds)
     .sort()
+  const unloadShips = new Map(state.unloadShips.map((ship) => [ship.id, ship]))
+  const busyShips = new Set([...state.loadOrders, ...state.shipMoves, ...state.claims].map((action) => action.shipId))
+  const unloads = state.unloadOrders.filter((order) => {
+    const ship = unloadShips.get(order.shipId)
+    return !busyShips.has(order.shipId) && canUnload(order, order.playerId, ship, owners.get(order.destination.id))
+  })
   return {
+    unloads,
     loadedItems: resolveLoads(state, rng),
     releasedItemIds,
     metalBatches: extractMetal(state),

@@ -17,6 +17,7 @@ import {
   itemsTable,
   releaseOrdersTable,
   loadOrdersTable,
+  unloadOrdersTable,
   releaseOrderItemsTable,
   shipsTable,
   claimOrdersTable,
@@ -211,6 +212,11 @@ export class TurnsRepository extends PostgresRepository {
       .where(and(eq(shipsTable.gameId, startTurnProcessingModel.turn.gameId), isNotNull(shipsTable.trip)))
       .orderBy(shipsTable.id)
     const cargo = new CargoRepository(tx)
+    const unloadOrders = await cargo.unloads(startTurnProcessingModel.turn.gameId, startTurnProcessingModel.turn.turn)
+    const unloadShips = await cargo.ships(
+      startTurnProcessingModel.turn.gameId,
+      unloadOrders.map((o) => o.shipId),
+    )
     const loadOrders = await cargo.orders(startTurnProcessingModel.turn.gameId, startTurnProcessingModel.turn.turn)
     const loadShips = await cargo.ships(
       startTurnProcessingModel.turn.gameId,
@@ -247,6 +253,8 @@ export class TurnsRepository extends PostgresRepository {
     ]
     return {
       ...startTurnProcessingModel.turn,
+      unloadOrders,
+      unloadShips,
       loadOrders,
       loadShips,
       loadItems,
@@ -396,6 +404,31 @@ export class TurnsRepository extends PostgresRepository {
               and(eq(constructionOrdersTable.gameId, processedTurnModel.gameId), eq(constructionOrdersTable.turn, processedTurnModel.turn)),
             )
         }
+        for (const order of processedTurnModel.unloads) {
+          const sun = order.destination.kind === "star"
+          const moved = await tx
+            .update(itemsTable)
+            .set({
+              shipId: null,
+              planetId: sun ? null : branded<PlanetId>(order.destination.id),
+              starId: sun ? branded<StarId>(order.destination.id) : null,
+              pile: order.pile,
+              deliveredTurn: sun ? processedTurnModel.turn : null,
+              deliveringPlayerId: sun ? order.playerId : null,
+            })
+            .where(
+              and(
+                eq(itemsTable.gameId, processedTurnModel.gameId),
+                eq(itemsTable.shipId, order.shipId),
+                inArray(itemsTable.id, order.itemIds),
+              ),
+            )
+            .returning({ id: itemsTable.id })
+          Assert.isTrue(moved.length === order.itemIds.length)
+        }
+        await tx
+          .delete(unloadOrdersTable)
+          .where(and(eq(unloadOrdersTable.gameId, processedTurnModel.gameId), eq(unloadOrdersTable.turn, processedTurnModel.turn)))
         for (const [shipId, awards] of Map.groupBy(processedTurnModel.loadedItems, (award) => award.shipId)) {
           const moved = await tx
             .update(itemsTable)

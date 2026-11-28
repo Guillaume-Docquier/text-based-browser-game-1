@@ -20,6 +20,7 @@ import { MoveShipUseCase } from "#api/gameplay/moveShip.useCase.ts"
 import { ReleaseItemsUseCase } from "#api/gameplay/releaseItems.useCase.ts"
 import { SetMineOutputUseCase } from "#api/gameplay/setMineOutput.useCase.ts"
 import { ShipbuildUseCase } from "#api/gameplay/shipbuild.useCase.ts"
+import { UnloadItemsUseCase } from "#api/gameplay/unloadItems.useCase.ts"
 import { UpdateReadinessUseCase } from "#api/gameplay/updateReadiness.useCase.ts"
 import { CreateGameUseCase } from "#api/games/createGame.useCase.ts"
 import type { GamesRepository } from "#api/games/games.repository.ts"
@@ -65,6 +66,7 @@ export async function createApi({
     claimPlanetUseCase: new ClaimPlanetUseCase(applicationServices),
     releaseItemsUseCase: new ReleaseItemsUseCase(applicationServices),
     loadItemsUseCase: new LoadItemsUseCase(applicationServices),
+    unloadItemsUseCase: new UnloadItemsUseCase(applicationServices),
     moveShipUseCase: new MoveShipUseCase(applicationServices),
     shipbuildUseCase: new ShipbuildUseCase(applicationServices),
     constructionUseCase: new ConstructionUseCase(applicationServices),
@@ -120,6 +122,7 @@ function createTrpcRouter({
   claimPlanetUseCase: ClaimPlanetUseCase
   releaseItemsUseCase: ReleaseItemsUseCase
   loadItemsUseCase: LoadItemsUseCase
+  unloadItemsUseCase: UnloadItemsUseCase
   moveShipUseCase: MoveShipUseCase
   shipbuildUseCase: ShipbuildUseCase
   constructionUseCase: ConstructionUseCase

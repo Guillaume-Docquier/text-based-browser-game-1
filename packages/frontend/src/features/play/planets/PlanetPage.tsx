@@ -96,6 +96,7 @@ export function PlanetPage({ planetId }: { planetId: PlanetId }): ReactElement {
               playerId: playerView.player.id,
               claimOrders: playerView.claimOrders,
               loadOrders: playerView.loadOrders,
+              unloadOrders: playerView.unloadOrders,
             }}
           />
           <PlanetFacts planet={planet} ownerName={ownerName} />

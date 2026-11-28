@@ -32,6 +32,7 @@ export function createPlayGameContextStub({ galaxy = { systems: [] } }: { galaxy
       ships: [],
       stockpiles: { colonies: [], sun: { dropOff: [] } },
       mineOutputs: [],
+      unloadOrders: [],
       loadOrders: [],
       releaseOrders: [],
       claimOrders: [],

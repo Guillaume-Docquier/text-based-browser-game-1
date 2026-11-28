@@ -312,13 +312,15 @@ describe("TurnProcessor", () => {
       const player = await apiServer.createClient({ authenticated: true })
 
       const { createdGameId } = await player.client.games.create.mutate({
-        configuration: createGameConfigurationStub({ turnIntervalSeconds: 10 }),
+        configuration: createGameConfigurationStub({ turnIntervalSeconds: 10, mapGenerationSeed: 1234 }),
       })
       await player.client.games.startGame.mutate({ gameId: createdGameId })
 
       const initial = await player.client.gameplay.getPlayerView.query({ gameId: createdGameId })
       const home = initial.galaxy.systems.flatMap((system) => system.planets).find((planet) => planet.ownerPlayerId === initial.player.id)
       Assert.isDefined(home)
+      expect(home.area).toBeGreaterThan(3)
+      expect(initial.buildings).not.toContainEqual(expect.objectContaining({ planetId: home.id, site: 3 }))
       await player.client.gameplay.construction.mutate({
         gameId: createdGameId,
         turn: 1,
@@ -352,8 +354,8 @@ describe("TurnProcessor", () => {
       expect(playerViewAfterFailedSave.constructionOrders).toHaveLength(1)
       expect(retriedProcessingResult).toBe("processed")
       expect(
-        playerViewAfterRetry.buildings.filter((building) => building.planetId === home.id).filter((building) => building.site === 2),
-      ).toHaveLength(1)
+        playerViewAfterRetry.buildings.filter((building) => building.planetId === home.id).filter((building) => building.site === 3),
+      ).toStrictEqual([expect.objectContaining({ type: "TRADE_CENTER" })])
       expect(playerViewAfterRetry).toMatchObject({
         turn: 2,
         constructionOrders: [],

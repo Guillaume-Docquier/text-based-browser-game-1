@@ -8,6 +8,7 @@ import { Button, buttonVariants } from "@/components/button.tsx"
 import { CargoManifest } from "./CargoManifest.tsx"
 import { ShipClaim } from "./ShipClaim.tsx"
 import { ShipLoad } from "./ShipLoad.tsx"
+import { ShipUnload } from "./ShipUnload.tsx"
 
 export function StationedShips({
   body,
@@ -37,6 +38,7 @@ export function StationedShips({
     playerId: PlayerView["player"]["id"]
     claimOrders?: PlayerView["claimOrders"]
     loadOrders?: PlayerView["loadOrders"]
+    unloadOrders?: PlayerView["unloadOrders"]
   }
   players: GameDetails["players"]
 }): ReactElement | null {
@@ -94,6 +96,9 @@ export function StationedShips({
               </div>
             ))}
           </dl>
+          {moveFor !== undefined && selected.ownerPlayerId === moveFor.playerId && selected.cargo.length > 0 && (
+            <ShipUnload shipId={selected.id} body={body} />
+          )}
           <CargoManifest cargo={selected.cargo} players={players} />
           {moveFor !== undefined && selected.ownerPlayerId === moveFor.playerId && selected.planetId !== null && (
             <ShipLoad shipId={selected.id} planetId={selected.planetId} />
@@ -105,7 +110,8 @@ export function StationedShips({
           {moveFor !== undefined &&
             selected.ownerPlayerId === moveFor.playerId &&
             moveFor.claimOrders?.some((order) => order.shipId === selected.id) !== true &&
-            moveFor.loadOrders?.some((o) => o.shipId === selected.id) !== true && (
+            moveFor.loadOrders?.some((o) => o.shipId === selected.id) !== true &&
+            moveFor.unloadOrders?.some((o) => o.shipId === selected.id) !== true && (
               <Link
                 to="/games/$gameId/play/ships"
                 params={{ gameId: moveFor.gameId }}

@@ -10,6 +10,7 @@ import { formatCredits } from "@/lib/formatCredits.ts"
 import { CargoManifest } from "./CargoManifest.tsx"
 import { ShipClaim } from "./ShipClaim.tsx"
 import { ShipLoad } from "./ShipLoad.tsx"
+import { ShipUnload } from "./ShipUnload.tsx"
 import { bodyLabel, RouteFacts, travelNumber, UnderwayDetails } from "./TravelDetails.tsx"
 
 type VisibleShip = PlayerView["ships"][number]
@@ -121,7 +122,7 @@ function ShipMovement({
         )
       : undefined
   const claim = playerView.claimOrders.find((c) => c.shipId === ship.id)
-  const loading = playerView.loadOrders.some((o) => o.shipId === ship.id)
+  const loading = playerView.loadOrders.some((o) => o.shipId === ship.id) || playerView.unloadOrders.some((o) => o.shipId === ship.id)
   const route = !loading && claim === undefined ? (ship.order?.route ?? draft) : undefined
   const disabled = mutation.isPending || !canTakeAction
   return (
@@ -133,6 +134,7 @@ function ShipMovement({
         <span className="text-sm tabular-nums">{formatCredits(playerView.availableCredits)} credits available</span>
       </header>
       <CargoManifest cargo={ship.cargo} players={gameDetails.players} />
+      {origin !== undefined && ship.cargo.length > 0 && <ShipUnload shipId={ship.id} body={origin} />}
       {ship.planetId !== null && <ShipLoad shipId={ship.id} planetId={ship.planetId} />}
       {ship.trip !== null ? (
         <UnderwayDetails trip={ship.trip} />

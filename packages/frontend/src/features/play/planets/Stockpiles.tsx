@@ -55,6 +55,14 @@ function ItemPile({
                   <dd>{item.mass}</dd>
                   <dt>Producer</dt>
                   <dd>{players.find((player) => player.id === item.producerPlayerId)?.alias ?? item.producerPlayerId}</dd>
+                  {item.delivery !== undefined && (
+                    <>
+                      <dt>Delivered</dt>
+                      <dd className="break-words">
+                        Turn {item.delivery.turn} · {players.find((p) => p.id === item.delivery?.playerId)?.alias ?? item.delivery.playerId}
+                      </dd>
+                    </>
+                  )}
                   <dt>Produced</dt>
                   <dd className="min-w-0 break-words">
                     Turn {item.producedTurn} · {origins.get(item.originPlanetId) ?? item.originPlanetId} · Hex {item.originSite + 1}

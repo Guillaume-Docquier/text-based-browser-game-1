@@ -5,11 +5,17 @@ import type { Item, ItemId } from "shared/domain/world/Item.ts"
 import type { ReleaseItem } from "shared/domain/world/ReleaseOrder.ts"
 import type { LoadOrder, LoadShip } from "shared/domain/world/ships/LoadOrder.ts"
 import { SHIP_TEMPLATES, type ShipId } from "shared/domain/world/ships/Ship.ts"
+import type { UnloadOrder, UnloadShip } from "shared/domain/world/ships/UnloadOrder.ts"
+import { SUN_ID } from "shared/domain/world/Sol.ts"
 import type { Transaction } from "./createDb.ts"
-import { itemsTable, loadOrdersTable, shipsTable } from "./schema.ts"
+import { itemsTable, loadOrdersTable, unloadOrdersTable, shipsTable } from "./schema.ts"
 export function projectItem(row: typeof itemsTable.$inferSelect): Item {
   const { id, type, originPlanetId, originSite, producedTurn, producerPlayerId } = row
-  return { id, type, mass: 1, originPlanetId, originSite, producedTurn, producerPlayerId }
+  const delivery =
+    row.deliveredTurn !== null && row.deliveringPlayerId !== null
+      ? { delivery: { turn: row.deliveredTurn, playerId: row.deliveringPlayerId } }
+      : {}
+  return { ...delivery, id, type, mass: 1, originPlanetId, originSite, producedTurn, producerPlayerId }
 }
 export class CargoRepository {
   private readonly tx: Transaction
@@ -32,14 +38,34 @@ export class CargoRepository {
     }
     return grouped
   }
-  public async ships(gameId: GameId, ids: readonly ShipId[]): Promise<LoadShip[]> {
+  public async ships(gameId: GameId, ids: readonly ShipId[]): Promise<Array<LoadShip & UnloadShip>> {
     const t = shipsTable
     const ships = await this.tx
-      .select({ id: t.id, type: t.type, ownerPlayerId: t.ownerPlayerId, planetId: t.planetId })
+      .select({ id: t.id, type: t.type, ownerPlayerId: t.ownerPlayerId, planetId: t.planetId, starId: t.starId })
       .from(t)
       .where(and(eq(t.gameId, gameId), inArray(t.id, ids)))
     const cargo = await this.cargo(gameId, ids)
-    return ships.map((ship) => ({ ...ship, freeSlots: SHIP_TEMPLATES[ship.type].cargoSize - (cargo.get(ship.id)?.length ?? 0) }))
+    return ships.map((ship) => ({
+      ...ship,
+      itemIds: (cargo.get(ship.id) ?? []).map((item) => item.id),
+      freeSlots: SHIP_TEMPLATES[ship.type].cargoSize - (cargo.get(ship.id)?.length ?? 0),
+    }))
+  }
+  public async unloads(gameId: GameId, turn: number, playerId?: PlayerId): Promise<Array<UnloadOrder & { playerId: PlayerId }>> {
+    const t = unloadOrdersTable
+    const rows = await this.tx
+      .select()
+      .from(t)
+      .where(and(eq(t.gameId, gameId), eq(t.turn, turn), playerId === undefined ? undefined : eq(t.playerId, playerId)))
+      .orderBy(t.shipId)
+    return rows.map(({ id, playerId, shipId, planetId, itemIds, pile }) => ({
+      id,
+      playerId,
+      shipId,
+      itemIds,
+      pile,
+      destination: planetId === null ? { kind: "star", id: SUN_ID } : { kind: "planet", id: planetId },
+    }))
   }
   public async orders(gameId: GameId, turn: number, playerId?: PlayerId): Promise<Array<LoadOrder & { playerId: PlayerId }>> {
     const t = loadOrdersTable

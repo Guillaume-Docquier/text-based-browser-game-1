@@ -77,6 +77,36 @@ export class PlanetPage extends GamePage {
   public async inspectShip(name: string): Promise<void> {
     await this.ships.getByRole("button", { name, exact: true }).click()
   }
+  public get unloading(): Locator {
+    return this.ships.getByRole("region", { name: "Unload cargo", exact: true })
+  }
+  public get plannedUnload(): Locator {
+    return this.ships.getByRole("region", { name: "Planned unload", exact: true })
+  }
+  public get retainedCargo(): Locator {
+    return this.plannedUnload.getByRole("region", { name: "Remaining cargo" })
+  }
+  public get retainedCargoHeading(): Locator {
+    return this.retainedCargo.getByRole("heading")
+  }
+  public retainedItem(id: string): Locator {
+    return this.retainedCargo.getByText("Metal " + id, { exact: true })
+  }
+  public get unloadDestination(): Locator {
+    return this.unloading.getByRole("combobox", { name: "Destination pile" })
+  }
+  public async chooseUnloadItem(id: string): Promise<void> {
+    await this.unloading.getByRole("checkbox", { name: "Unload Metal " + id }).check()
+  }
+  public async unloadToPickup(): Promise<void> {
+    await this.unloadDestination.selectOption("PICKUP")
+  }
+  public async submitUnload(): Promise<void> {
+    await this.unloading.getByRole("button", { name: "Submit unload" }).click()
+  }
+  public async cancelUnload(): Promise<void> {
+    await this.plannedUnload.getByRole("button", { name: "Cancel unload" }).click()
+  }
   public get plannedLoad(): Locator {
     return this.ships.getByRole("region", { name: "Planned load" })
   }
