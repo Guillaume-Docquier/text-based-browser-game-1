@@ -1,7 +1,6 @@
 import { Assert } from "@guillaume-docquier/tools-ts"
 import { assert, integer, property } from "fast-check"
 import { it, describe, expect } from "vitest"
-import { GameIdSchema } from "#shared/domain/games/GameId.ts"
 import { PlayerIdSchema } from "#shared/domain/players/PlayerId.ts"
 import { ItemIdSchema, Pile } from "#shared/domain/world/Item.ts"
 import { createPlanetStub } from "#shared/domain/world/planets/Planet.stub.ts"
@@ -10,16 +9,17 @@ import { canUnload, unloadPiles } from "#shared/domain/world/ships/UnloadOrder.t
 import { SUN_ID } from "#shared/domain/world/Sol.ts"
 import { createSeededRng } from "#shared/testing/createSeededRng.ts"
 import { resolveTurn } from "./resolveTurn.ts"
-import type { TurnState } from "./TurnState.ts"
+import { createTurnStateStub } from "./TurnState.stub.ts"
+const alice = PlayerIdSchema.parse("00000000-0000-4000-8000-000000000001"),
+  bob = PlayerIdSchema.parse("00000000-0000-4000-8000-000000000002")
+const planet = createPlanetStub({ id: "source", ownerPlayerId: alice }),
+  away = createPlanetStub({ id: "away", ownerPlayerId: bob })
+
 describe("unload settlement", () => {
   it("should meet TR-0017 When an unload resolves, move only its selected items with identities and contributor history intact. Remove their mass from the ship and use the resulting mass for its next move. Incoming items at a colony can first be targeted on the following turn.", () => {
     assert(
       property(integer(), integer({ min: 2, max: 4 }), integer({ min: 1, max: 20 }), (seed, count, turn) => {
         // Arrange
-        const alice = PlayerIdSchema.parse("00000000-0000-4000-8000-000000000001"),
-          bob = PlayerIdSchema.parse("00000000-0000-4000-8000-000000000002")
-        const planet = createPlanetStub({ id: "source", ownerPlayerId: alice }),
-          away = createPlanetStub({ id: "away", ownerPlayerId: bob })
         const ids = Array.from({ length: count }, (_, i) => ItemIdSchema.parse("M-source-3-1-" + (i + 1))),
           [first, second] = ids
         Assert.isDefined(first)
@@ -35,26 +35,13 @@ describe("unload settlement", () => {
           itemIds: [second],
           playerId: alice,
         }
-        const state: TurnState = {
-          gameId: GameIdSchema.parse(1),
+        const state = createTurnStateStub({
           turn,
           players: [{ id: alice }, { id: bob }],
           planets: [planet, away],
-          buildings: [],
-          constructionOrders: [],
-          shipbuildOrders: [],
-          shipMoves: [],
-          claims: [],
-          mines: [],
-          releaseOrders: [],
-          releaseItems: [],
-          loadOrders: [],
-          loadShips: [],
-          loadItems: [],
-          refining: [],
           unloadOrders: [order],
           unloadShips: [ship],
-        }
+        })
         const before = structuredClone(state),
           rng = createSeededRng(seed),
           initial = rng.getState()

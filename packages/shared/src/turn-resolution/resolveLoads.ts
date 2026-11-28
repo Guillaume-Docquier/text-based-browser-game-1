@@ -4,35 +4,41 @@ import { accessiblePile, canLoadAt } from "#shared/domain/world/ships/LoadOrder.
 import type { ShipId } from "#shared/domain/world/ships/Ship.ts"
 import type { TurnState } from "./TurnState.ts"
 
-export function resolveLoads(state: TurnState, rng: Rng): Array<{ itemId: ItemId; shipId: ShipId }> {
+type LoadRequests = Map<ItemId, Set<ShipId>>
+type Load = TurnState["loadOrders"][number]
+type Selected = Load["items"][number]
+
+function matchesSource(item: TurnState["loadItems"][number] | undefined, selected: Selected, order: Load, turn: number): boolean {
+  return item?.planetId === order.planetId && item.producedTurn < turn && item.pile === selected.pile
+}
+
+function collectRequests(state: TurnState): LoadRequests {
   const owners = new Map(state.planets.map((p) => [p.id, p.ownerPlayerId]))
   const ships = new Map(state.loadShips.map((s) => [s.id, s]))
   const items = new Map(state.loadItems.map((i) => [i.id, i]))
   const occupied = new Set([...state.shipMoves, ...state.claims].map((o) => o.shipId))
-  const remaining = new Map(state.loadShips.map((s) => [s.id, s.freeSlots]))
-  const requests = new Map<ItemId, Set<ShipId>>()
+  const requests: LoadRequests = new Map()
   for (const order of state.loadOrders) {
-    const ship = ships.get(order.shipId),
-      owner = owners.get(order.planetId)
-    if (!canLoadAt(ship, order.playerId, order.planetId, owner) || occupied.has(order.shipId)) {
+    const owner = owners.get(order.planetId)
+    if (occupied.has(order.shipId) || !canLoadAt(ships.get(order.shipId), order.playerId, order.planetId, owner)) {
       continue
     }
-    for (const selected of order.items) {
-      const item = items.get(selected.id)
-      if (
-        item === undefined ||
-        item.planetId !== order.planetId ||
-        item.producedTurn >= state.turn ||
-        item.pile !== selected.pile ||
-        !accessiblePile(item.pile, owner === order.playerId)
-      ) {
-        continue
-      }
-      const candidates = requests.get(item.id) ?? new Set<ShipId>()
+    const eligible = order.items.filter(
+      (selected) =>
+        accessiblePile(selected.pile, owner === order.playerId) && matchesSource(items.get(selected.id), selected, order, state.turn),
+    )
+    for (const { id } of eligible) {
+      const candidates = requests.get(id) ?? new Set<ShipId>()
       candidates.add(order.shipId)
-      requests.set(item.id, candidates)
+      requests.set(id, candidates)
     }
   }
+  return requests
+}
+
+export function resolveLoads(state: TurnState, rng: Rng): Array<{ itemId: ItemId; shipId: ShipId }> {
+  const remaining = new Map(state.loadShips.map((s) => [s.id, s.freeSlots]))
+  const requests = collectRequests(state)
   const awards: Array<{ itemId: ItemId; shipId: ShipId }> = []
   for (const itemId of Array.from(requests.keys()).sort()) {
     const candidates = requests.get(itemId)

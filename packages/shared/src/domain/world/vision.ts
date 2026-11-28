@@ -71,13 +71,12 @@ export function inCurrentVision(point: Point, sources: readonly Source[]): boole
   })
 }
 const squaredSurveyRadius = binaryUnits(SHIP_SCAN_RADIUS) ** 2n
+function outsideSurveyAxis(point: number, start: number, end: number): boolean {
+  return point < Math.min(start, end) - SHIP_SCAN_RADIUS || point > Math.max(start, end) + SHIP_SCAN_RADIUS
+}
+
 export function inSurveyRange(point: Point, start: Point, end: Point): boolean {
-  if (
-    point.x < Math.min(start.x, end.x) - SHIP_SCAN_RADIUS ||
-    point.x > Math.max(start.x, end.x) + SHIP_SCAN_RADIUS ||
-    point.y < Math.min(start.y, end.y) - SHIP_SCAN_RADIUS ||
-    point.y > Math.max(start.y, end.y) + SHIP_SCAN_RADIUS
-  ) {
+  if (outsideSurveyAxis(point.x, start.x, end.x) || outsideSurveyAxis(point.y, start.y, end.y)) {
     return false
   }
 

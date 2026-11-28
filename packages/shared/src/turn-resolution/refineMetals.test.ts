@@ -121,17 +121,15 @@ describe("refinery settlement", () => {
         ).toStrictEqual([])
         const items = new Map(first.inputs.map((i) => [i.id, i]))
         expect(
-          canRefine(
-            first.order,
-            first.refinery,
-            alice,
+          canRefine(first.order, first.refinery, {
+            owner: alice,
             turn,
-            new Map<ItemId, RefiningItem>([...items, [one.id, { ...one, type: "ALLOY" as const }]]),
-            new Set(),
-          ),
+            items: new Map<ItemId, RefiningItem>([...items, [one.id, { ...one, type: "ALLOY" as const }]]),
+            committed: new Set(),
+          }),
         ).toBe(false)
-        expect(canRefine(first.order, first.refinery, alice, turn, items, new Set([one.id]))).toBe(false)
-        expect(canRefine(first.order, undefined, alice, turn, items, new Set())).toBe(false)
+        expect(canRefine(first.order, first.refinery, { owner: alice, turn, items, committed: new Set([one.id]) })).toBe(false)
+        expect(canRefine(first.order, undefined, { owner: alice, turn, items, committed: new Set() })).toBe(false)
         const conflict = { ...state, turn, planets: [planet], refining: [first], releaseOrders: [first.order] }
         expect(resolveTurn(conflict, createSeededRng(seed)).alloys).toStrictEqual([])
         const load = {

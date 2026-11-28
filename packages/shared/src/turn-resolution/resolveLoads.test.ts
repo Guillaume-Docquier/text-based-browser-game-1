@@ -1,7 +1,6 @@
 import { Assert, Range } from "@guillaume-docquier/tools-ts"
 import { assert, integer, property } from "fast-check"
 import { describe, it, expect } from "vitest"
-import { GameIdSchema } from "#shared/domain/games/GameId.ts"
 import { PlayerIdSchema } from "#shared/domain/players/PlayerId.ts"
 import { ItemIdSchema, Pile } from "#shared/domain/world/Item.ts"
 import { createPlanetStub } from "#shared/domain/world/planets/Planet.stub.ts"
@@ -11,54 +10,85 @@ import { inspectShip, ShipIdSchema, SHIP_TEMPLATES } from "#shared/domain/world/
 import { quoteTravel } from "#shared/domain/world/ships/travel.ts"
 import { createSeededRng } from "#shared/testing/createSeededRng.ts"
 import { resolveTurn } from "./resolveTurn.ts"
+import { createTurnStateStub } from "./TurnState.stub.ts"
 import type { TurnState } from "./TurnState.ts"
+const alice = PlayerIdSchema.parse("00000000-0000-4000-8000-000000000001"),
+  bob = PlayerIdSchema.parse("00000000-0000-4000-8000-000000000002")
+const source = createPlanetStub({ id: "colony", ownerPlayerId: alice }),
+  other = createPlanetStub({ id: "other", ownerPlayerId: bob })
+const a = { id: ShipIdSchema.parse("A"), planetId: source.id, ownerPlayerId: alice, type: "TRANSPORT" as const, freeSlots: 4 },
+  b = { ...a, id: ShipIdSchema.parse("B"), ownerPlayerId: bob }
+
+type PickupContest = {
+  state: TurnState
+  orders: TurnState["loadOrders"]
+  items: ReleaseItem[]
+  x: ReleaseItem
+  y: ReleaseItem
+  z: ReleaseItem
+  w: ReleaseItem
+}
+
+function pickupContest(turn: number): PickupContest {
+  const items = ["a", "b", "c", "d", "e", "f"].map((id) => ({
+    id: ItemIdSchema.parse(id),
+    planetId: source.id,
+    producedTurn: turn - 1,
+    pile: Pile.PICKUP,
+  }))
+  const [x, y, z, w] = items
+  Assert.isDefined(x)
+  Assert.isDefined(y)
+  Assert.isDefined(z)
+  Assert.isDefined(w)
+  const common = { id: "00000000-0000-4000-8000-000000000001", planetId: source.id }
+  const orders = [
+    { ...common, shipId: b.id, playerId: bob, items: [w, y, x] },
+    { ...common, id: "00000000-0000-4000-8000-000000000002", shipId: a.id, playerId: alice, items: [z, y, x] },
+  ]
+  const state = createTurnStateStub({
+    turn,
+    players: [{ id: alice }, { id: bob }],
+    planets: [source, other],
+    loadOrders: orders,
+    loadShips: [b, a],
+    loadItems: items,
+  })
+  return { items, x, y, z, w, orders, state }
+}
+
+function checkLoadSelection({ items, x, y, z, w }: PickupContest, turn: number): void {
+  const byId = new Map(items.map((item) => [item.id, item]))
+  expect(loadSelection([z.id, x.id], source.id, false, turn, byId, new Set(), 2)).toStrictEqual([
+    { id: x.id, pile: Pile.PICKUP },
+    { id: z.id, pile: Pile.PICKUP },
+  ])
+  for (const wrong of [[], [x.id, x.id], [x.id, y.id, z.id], [x.id, ItemIdSchema.parse("missing")]]) {
+    expect(loadSelection(wrong, source.id, true, turn, byId, new Set(), 2)).toBeUndefined()
+  }
+  expect(loadSelection([x.id, w.id], source.id, true, turn, byId, new Set([w.id]), 2)).toBeUndefined()
+  expect(loadSelection([x.id], source.id, true, turn, new Map([[x.id, { ...x, producedTurn: turn }]]), new Set(), 1)).toBeUndefined()
+  expect(loadSelection([x.id], source.id, false, turn, new Map([[x.id, { ...x, pile: Pile.DROP_OFF }]]), new Set(), 1)).toBeUndefined()
+  expect(loadSelection([x.id], source.id, true, turn, new Map([[x.id, { ...x, pile: Pile.DROP_OFF }]]), new Set(), 1)).toStrictEqual([
+    { id: x.id, pile: Pile.DROP_OFF },
+  ])
+  expect(loadSelection([x.id], source.id, true, turn, new Map([[x.id, { ...x, planetId: other.id }]]), new Set(), 1)).toBeUndefined()
+  expect(loadSelection([x.id], source.id, true, turn, new Map([[x.id, { ...x, pile: null }]]), new Set(), 1)).toBeUndefined()
+  expect(canLoadAt(a, alice, source.id, bob)).toBe(true)
+  for (const bad of [undefined, { ...a, ownerPlayerId: bob }, { ...a, planetId: other.id }, { ...a, freeSlots: 0 }]) {
+    expect(canLoadAt(bad, alice, source.id, bob)).toBe(false)
+  }
+  expect(canLoadAt(a, alice, source.id, null)).toBe(false)
+  expect(canLoadAt(a, alice, source.id, undefined)).toBe(false)
+}
+
 describe("per-item load resolution", () => {
   it("should meet TR-0015 When different players request the same pickup item, choose one eligible requesting ship at random for that item independently of submission time. Load uncontested items that still fit even if another selected item was lost.", () => {
     assert(
       property(integer(), integer({ min: 2, max: 50 }), (seed, turn) => {
         // Arrange
-        const alice = PlayerIdSchema.parse("00000000-0000-4000-8000-000000000001"),
-          bob = PlayerIdSchema.parse("00000000-0000-4000-8000-000000000002")
-        const source = createPlanetStub({ id: "colony", ownerPlayerId: alice }),
-          other = createPlanetStub({ id: "other", ownerPlayerId: bob })
-        const a = { id: ShipIdSchema.parse("A"), planetId: source.id, ownerPlayerId: alice, type: "TRANSPORT" as const, freeSlots: 4 },
-          b = { ...a, id: ShipIdSchema.parse("B"), ownerPlayerId: bob }
-        const items = ["a", "b", "c", "d", "e", "f"].map((id) => ({
-          id: ItemIdSchema.parse(id),
-          planetId: source.id,
-          producedTurn: turn - 1,
-          pile: Pile.PICKUP,
-        }))
-        const [x, y, z, w] = items
-        Assert.isDefined(x)
-        Assert.isDefined(y)
-        Assert.isDefined(z)
-        Assert.isDefined(w)
-        const common = { id: "00000000-0000-4000-8000-000000000001", planetId: source.id }
-        const orders = [
-          { ...common, shipId: b.id, playerId: bob, items: [w, y, x] },
-          { ...common, id: "00000000-0000-4000-8000-000000000002", shipId: a.id, playerId: alice, items: [z, y, x] },
-        ]
-        const state: TurnState = {
-          refining: [],
-          unloadOrders: [],
-          unloadShips: [],
-          gameId: GameIdSchema.parse(1),
-          turn,
-          players: [{ id: alice }, { id: bob }],
-          planets: [source, other],
-          buildings: [],
-          constructionOrders: [],
-          shipbuildOrders: [],
-          claims: [],
-          shipMoves: [],
-          mines: [],
-          releaseOrders: [],
-          releaseItems: [],
-          loadOrders: orders,
-          loadShips: [b, a],
-          loadItems: items,
-        }
+        const contest = pickupContest(turn)
+        const { items, x, y, z, w, orders, state } = contest
         const rng = createSeededRng(seed),
           oracle = createSeededRng(seed),
           before = structuredClone(state)
@@ -124,30 +154,7 @@ describe("per-item load resolution", () => {
           },
         }
         expect(resolveTurn({ ...state, loadOrders: [one], shipMoves: [trip] }, createSeededRng(seed)).loadedItems).toStrictEqual([])
-        const byId = new Map(items.map((item) => [item.id, item]))
-        expect(loadSelection([z.id, x.id], source.id, false, turn, byId, new Set(), 2)).toStrictEqual([
-          { id: x.id, pile: Pile.PICKUP },
-          { id: z.id, pile: Pile.PICKUP },
-        ])
-        for (const wrong of [[], [x.id, x.id], [x.id, y.id, z.id], [x.id, ItemIdSchema.parse("missing")]]) {
-          expect(loadSelection(wrong, source.id, true, turn, byId, new Set(), 2)).toBeUndefined()
-        }
-        expect(loadSelection([x.id, w.id], source.id, true, turn, byId, new Set([w.id]), 2)).toBeUndefined()
-        expect(loadSelection([x.id], source.id, true, turn, new Map([[x.id, { ...x, producedTurn: turn }]]), new Set(), 1)).toBeUndefined()
-        expect(
-          loadSelection([x.id], source.id, false, turn, new Map([[x.id, { ...x, pile: Pile.DROP_OFF }]]), new Set(), 1),
-        ).toBeUndefined()
-        expect(loadSelection([x.id], source.id, true, turn, new Map([[x.id, { ...x, pile: Pile.DROP_OFF }]]), new Set(), 1)).toStrictEqual([
-          { id: x.id, pile: Pile.DROP_OFF },
-        ])
-        expect(loadSelection([x.id], source.id, true, turn, new Map([[x.id, { ...x, planetId: other.id }]]), new Set(), 1)).toBeUndefined()
-        expect(loadSelection([x.id], source.id, true, turn, new Map([[x.id, { ...x, pile: null }]]), new Set(), 1)).toBeUndefined()
-        expect(canLoadAt(a, alice, source.id, bob)).toBe(true)
-        for (const bad of [undefined, { ...a, ownerPlayerId: bob }, { ...a, planetId: other.id }, { ...a, freeSlots: 0 }]) {
-          expect(canLoadAt(bad, alice, source.id, bob)).toBe(false)
-        }
-        expect(canLoadAt(a, alice, source.id, null)).toBe(false)
-        expect(canLoadAt(a, alice, source.id, undefined)).toBe(false)
+        checkLoadSelection(contest, turn)
       }),
     )
   })
@@ -182,22 +189,10 @@ describe("per-item load resolution", () => {
             ownerPlayerId: player,
             freeSlots: SHIP_TEMPLATES[type].cargoSize,
           }
-          const state: TurnState = {
-            refining: [],
-            unloadOrders: [],
-            unloadShips: [],
-            gameId: GameIdSchema.parse(1),
+          const state = createTurnStateStub({
             turn,
             players: [{ id: player }],
             planets: [colony],
-            buildings: [],
-            constructionOrders: [],
-            shipbuildOrders: [],
-            claims: [],
-            shipMoves: [],
-            mines: [],
-            releaseItems: [],
-            releaseOrders: [],
             loadItems: [item],
             loadShips: [ship],
             loadOrders: [
@@ -209,7 +204,7 @@ describe("per-item load resolution", () => {
                 items: [{ id: item.id, pile: item.pile }],
               },
             ],
-          }
+          })
           const before = structuredClone(state),
             awards = resolveTurn(state, createSeededRng(seed)).loadedItems
           expect(awards).toStrictEqual([{ itemId: item.id, shipId: ship.id }])

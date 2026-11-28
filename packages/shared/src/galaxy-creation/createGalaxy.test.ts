@@ -53,6 +53,16 @@ function replayBeforeHomeAssignment(rng: Rng): { galaxy: Galaxy; sun: Star } {
   return { galaxy: { systems }, sun: sol.star }
 }
 
+function replayDeposit(replay: Rng, isMetallic: boolean): readonly number[] {
+  const present = replay.float() < (isMetallic ? 0.75 : 0.25)
+  if (!present) {
+    return [0, 0]
+  }
+  const amount = (isMetallic ? 10 : 5) + Math.floor(replay.float() * 11)
+  const rate = (isMetallic ? 2 : 1) + Math.floor(replay.float() * 3)
+  return [amount, rate]
+}
+
 function checkDepositRolls(seed: number, metallic: boolean): void {
   // Arrange
   const playerIds = playersFor(16)
@@ -65,21 +75,15 @@ function checkDepositRolls(seed: number, metallic: boolean): void {
 
   // Assert
   const expected = new Map<string, readonly number[]>()
-  for (const system of settled.systems) {
-    if (system.star.id === SUN_ID || system.planets.some((p) => p.ownerPlayerId !== null)) {
-      continue
-    }
-    for (const planet of system.planets) {
-      if (planet.biome === PlanetBiome.GAS) {
-        continue
-      }
-      const isMetallic = planet.biome === PlanetBiome.METALLIC
-      const present = replay.float() < (isMetallic ? 0.75 : 0.25)
-      const amount = present ? (isMetallic ? 10 : 5) + Math.floor(replay.float() * 11) : 0
-      const rate = present ? (isMetallic ? 2 : 1) + Math.floor(replay.float() * 3) : 0
-      if (isMetallic === metallic) {
-        expected.set(planet.id, [amount, rate])
-      }
+  const eligible = settled.systems
+    .filter((system) => system.star.id !== SUN_ID && system.planets.every((p) => p.ownerPlayerId === null))
+    .flatMap((system) => system.planets)
+    .filter((planet) => planet.biome !== PlanetBiome.GAS)
+  for (const planet of eligible) {
+    const isMetallic = planet.biome === PlanetBiome.METALLIC
+    const deposit = replayDeposit(replay, isMetallic)
+    if (isMetallic === metallic) {
+      expected.set(planet.id, deposit)
     }
   }
   const checked = result.systems.flatMap((system) => system.planets).filter((planet) => expected.has(planet.id))

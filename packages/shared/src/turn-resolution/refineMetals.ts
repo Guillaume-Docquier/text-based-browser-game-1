@@ -18,7 +18,7 @@ export function refineMetals(state: TurnState): Alloy[] {
     if (
       refinery === undefined ||
       used.has(refinery.id) ||
-      !canRefine(order, refinery, owners.get(order.planetId), state.turn, items, committed)
+      !canRefine(order, refinery, { owner: owners.get(order.planetId), turn: state.turn, items, committed })
     ) {
       continue
     }

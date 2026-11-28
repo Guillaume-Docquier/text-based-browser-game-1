@@ -2,7 +2,6 @@ import { Assert, Range } from "@guillaume-docquier/tools-ts"
 import { typedParse } from "@guillaume-docquier/tools-ts/schemas"
 import { assert, integer, property, uuid } from "fast-check"
 import { describe, expect, it } from "vitest"
-import { GameIdSchema } from "#shared/domain/games/GameId.ts"
 import { PlayerIdSchema } from "#shared/domain/players/PlayerId.ts"
 import { createBuildingStub } from "#shared/domain/world/buildings/Building.stub.ts"
 import { BuildingType } from "#shared/domain/world/buildings/Building.ts"
@@ -12,6 +11,7 @@ import { quoteTravel, type TravelBody } from "#shared/domain/world/ships/travel.
 import { createSeededRng } from "#shared/testing/createSeededRng.ts"
 import { resolveTurn } from "#shared/turn-resolution/resolveTurn.ts"
 import type { TurnState } from "#shared/turn-resolution/TurnState.ts"
+import { createTurnStateStub } from "./TurnState.stub.ts"
 
 describe("resolveTurn", () => {
   it("TR-0009 When one or more valid claims remain for an unowned planet at resolution, choose one winning ship with a seeded fair draw independent of submission order. Consume only that ship and leave each unsuccessful ship stationed there.", () => {
@@ -51,26 +51,13 @@ describe("resolveTurn", () => {
         ]
         const start: TravelBody = { kind: "planet", id: solo.id, name: "B", x: 0, y: 0, coordinates: "10:10:05" }
         const route = quoteTravel(start, { ...start, kind: "star", id: "far", x: 4 }, SHIP_TEMPLATES.COLONY_SHIP, [])
-        const state: TurnState = {
-          refining: [],
-          unloadOrders: [],
-          unloadShips: [],
-          loadShips: [],
-          loadItems: [],
-          loadOrders: [],
-          releaseOrders: [],
-          releaseItems: [],
-          mines: [],
-          gameId: GameIdSchema.parse(1),
+        const state = createTurnStateStub({
           turn: 4,
           players,
           planets: [last, owned, solo, first],
           claims: [...c, single, ...invalid, ...a],
           shipMoves: [{ cargoIds: [], shipId: moving.shipId, playerId: moving.playerId, route, completedTurns: 0 }],
-          shipbuildOrders: [],
-          constructionOrders: [],
-          buildings: [],
-        }
+        })
         const oracle = createSeededRng(seed),
           rng = createSeededRng(seed),
           replay = createSeededRng(seed)
@@ -106,26 +93,11 @@ describe("resolveTurn", () => {
     assert(
       property(integer({ min: 1, max: 100 }), uuid({ version: 4 }), uuid({ version: 4 }), (turn, playerId, planetId) => {
         // Arrange
-        const state: TurnState = {
-          refining: [],
-          unloadOrders: [],
-          unloadShips: [],
-          loadShips: [],
-          loadItems: [],
-          loadOrders: [],
-          releaseOrders: [],
-          releaseItems: [],
-          mines: [],
-          claims: [],
-          gameId: typedParse(GameIdSchema, 1),
+        const state = createTurnStateStub({
           turn,
           players: [{ id: typedParse(PlayerIdSchema, playerId) }],
-          shipMoves: [],
-          shipbuildOrders: [],
-          constructionOrders: [],
-          buildings: [],
           planets: [createPlanetStub({ id: planetId, ownerPlayerId: playerId })],
-        }
+        })
         const before = structuredClone(state)
 
         // Act
@@ -142,26 +114,9 @@ describe("resolveTurn", () => {
     assert(
       property(integer(), (seed) => {
         // Arrange
-        const state: TurnState = {
-          refining: [],
-          unloadOrders: [],
-          unloadShips: [],
-          loadShips: [],
-          loadItems: [],
-          loadOrders: [],
-          releaseOrders: [],
-          releaseItems: [],
-          mines: [],
-          claims: [],
-          gameId: typedParse(GameIdSchema, 1),
+        const state = createTurnStateStub({
           turn: 1,
-          players: [],
-          planets: [],
-          shipMoves: [],
-          shipbuildOrders: [],
-          constructionOrders: [],
-          buildings: [],
-        }
+        })
         const rng = createSeededRng(seed)
         const before = rng.getState()
 
@@ -184,24 +139,10 @@ describe("resolveTurn", () => {
         const colony = createPlanetStub({ id: "colony", ownerPlayerId: first })
         const other = createPlanetStub({ id: "other", ownerPlayerId: second })
         const unowned = createPlanetStub({ id: "unowned" })
-        const state: TurnState = {
-          refining: [],
-          unloadOrders: [],
-          unloadShips: [],
-          loadShips: [],
-          loadItems: [],
-          loadOrders: [],
-          releaseOrders: [],
-          releaseItems: [],
-          mines: [],
-          claims: [],
-          gameId: typedParse(GameIdSchema, 1),
+        const state = createTurnStateStub({
           turn: 3,
           players: [{ id: first }, { id: second }],
           planets: [other, unowned, home, colony],
-          shipMoves: [],
-          shipbuildOrders: [],
-          constructionOrders: [],
           buildings: [
             { type: BuildingType.TRADE_CENTER, planetId: home.id },
             { type: BuildingType.COMMAND_CENTER, planetId: home.id },
@@ -209,7 +150,7 @@ describe("resolveTurn", () => {
             ...Array.from({ length: extraCenters }, () => ({ type: BuildingType.TRADE_CENTER, planetId: colony.id })),
             ...Array.from({ length: otherCenters }, () => ({ type: BuildingType.TRADE_CENTER, planetId: other.id })),
           ],
-        }
+        })
         const snapshot = structuredClone(state)
 
         // Act
@@ -247,18 +188,7 @@ describe("resolveTurn", () => {
             { playerId: first, planetId: home.id, site, type: BuildingType.TRADE_CENTER, cost: quote },
             { playerId: second, planetId: colony.id, site: site + 1, type: BuildingType.TRADE_CENTER, cost: quote + 1 },
           ]
-          const state: TurnState = {
-            refining: [],
-            unloadOrders: [],
-            unloadShips: [],
-            loadShips: [],
-            loadItems: [],
-            loadOrders: [],
-            releaseOrders: [],
-            releaseItems: [],
-            mines: [],
-            claims: [],
-            gameId: typedParse(GameIdSchema, 1),
+          const state = createTurnStateStub({
             turn: 3,
             players: [{ id: first }, { id: second }],
             planets: [home, colony],
@@ -267,10 +197,8 @@ describe("resolveTurn", () => {
               { type: BuildingType.TRADE_CENTER, planetId: home.id },
               { type: BuildingType.COMMAND_CENTER, planetId: colony.id },
             ],
-            shipMoves: [],
-            shipbuildOrders: [],
             constructionOrders: orders,
-          }
+          })
           const before = structuredClone(state)
           // Act
           const resolved = resolveTurn(state, createSeededRng(seed))
@@ -336,26 +264,11 @@ describe("resolveTurn", () => {
         const charges = [new Map([[playerId, String(-route.cost)]]), ...enRoute.map(() => new Map())]
         let traveled = 0
         for (let step = 0; step < route.turns; step++) {
-          const state: TurnState = {
-            refining: [],
-            unloadOrders: [],
-            unloadShips: [],
-            loadShips: [],
-            loadItems: [],
-            loadOrders: [],
-            releaseOrders: [],
-            releaseItems: [],
-            mines: [],
-            claims: [],
-            gameId: typedParse(GameIdSchema, 1),
+          const state = createTurnStateStub({
             turn: step + 1,
             players: [{ id: playerId }],
-            planets: [],
-            buildings: [],
-            shipbuildOrders: [],
-            constructionOrders: [],
             shipMoves: [{ cargoIds: [], playerId, shipId, route, completedTurns: step }],
-          }
+          })
           const before = structuredClone(state)
           // Act
           const result = resolveTurn(state, createSeededRng(seed))
@@ -409,26 +322,13 @@ describe("resolveTurn", () => {
           type,
           cost: cost + i,
         }))
-        const state: TurnState = {
-          refining: [],
-          unloadOrders: [],
-          unloadShips: [],
-          loadShips: [],
-          loadItems: [],
-          loadOrders: [],
-          releaseOrders: [],
-          releaseItems: [],
-          mines: [],
-          claims: [],
-          gameId: typedParse(GameIdSchema, 1),
+        const state = createTurnStateStub({
           turn,
           players: [{ id: bob }, { id: alice }],
           shipbuildOrders,
           planets: [home, colony, rival],
           buildings: yards.map(({ yard }) => yard),
-          shipMoves: [],
-          constructionOrders: [],
-        }
+        })
         // Act
         const result = resolveTurn(state, createSeededRng(seed))
         const own = resolveTurn(
@@ -484,30 +384,16 @@ describe("resolveTurn", () => {
         const shipId = ShipIdSchema.parse("S-01"),
           second = ShipIdSchema.parse("C-02"),
           third = ShipIdSchema.parse("S-03")
-        const state: TurnState = {
-          refining: [],
-          unloadOrders: [],
-          unloadShips: [],
-          loadShips: [],
-          loadItems: [],
-          loadOrders: [],
-          releaseOrders: [],
-          releaseItems: [],
-          mines: [],
-          claims: [],
-          gameId: typedParse(GameIdSchema, 1),
+        const state = createTurnStateStub({
           turn: 2,
           players: [{ id: alice }, { id: bob }],
-          buildings: [],
-          shipbuildOrders: [],
-          constructionOrders: [],
           planets: [early, mid, overlap, far, past, other],
           shipMoves: [
             { cargoIds: [], playerId: alice, shipId, route: light, completedTurns: 0 },
             { cargoIds: [], playerId: bob, shipId: second, route: routeB, completedTurns: 0 },
             { cargoIds: [], playerId: alice, shipId: third, route: light, completedTurns: 1 },
           ],
-        }
+        })
         // Act
         const result = resolveTurn(state, createSeededRng(seed))
         const slow = resolveTurn(
@@ -548,26 +434,12 @@ describe("resolveTurn", () => {
         // Arrange
         const player = typedParse(PlayerIdSchema, id)
         const home = createPlanetStub({ id: "home", ownerPlayerId: player })
-        const state: TurnState = {
-          refining: [],
-          unloadOrders: [],
-          unloadShips: [],
-          loadShips: [],
-          loadItems: [],
-          loadOrders: [],
-          releaseOrders: [],
-          releaseItems: [],
-          mines: [],
-          claims: [],
-          gameId: typedParse(GameIdSchema, 1),
+        const state = createTurnStateStub({
           turn: 1,
           players: [{ id: player }],
           planets: [home],
-          shipMoves: [],
-          shipbuildOrders: [],
-          constructionOrders: [],
           buildings: [{ type: BuildingType.TRADE_CENTER, planetId: home.id }],
-        }
+        })
         const rng = createSeededRng(seed)
         const before = rng.getState()
 

@@ -20,7 +20,7 @@ export function unloadPiles(ship: UnloadShip, playerId: PlayerId, destination: B
   if (destination.kind === "star") {
     return destination.id === SUN_ID && ship.starId === SUN_ID ? [Pile.DROP_OFF] : []
   }
-  if (ship.planetId !== destination.id || colonyOwner === null || colonyOwner === undefined) {
+  if (ship.planetId !== destination.id || typeof colonyOwner !== "string") {
     return []
   }
   return colonyOwner === playerId ? [Pile.DROP_OFF, Pile.PICKUP] : [Pile.DROP_OFF]

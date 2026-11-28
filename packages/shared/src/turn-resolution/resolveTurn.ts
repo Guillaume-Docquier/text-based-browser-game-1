@@ -7,16 +7,14 @@ import type { PlanetId } from "#shared/domain/world/planets/PlanetId.ts"
 import { canReleaseItems } from "#shared/domain/world/ReleaseOrder.ts"
 import { canClaimPlanet } from "#shared/domain/world/ships/ClaimOrder.ts"
 import { SHIP_ID_PREFIX, type Ship, type ShipId } from "#shared/domain/world/ships/Ship.ts"
-import { tripPosition, type BodyRef, type Trip } from "#shared/domain/world/ships/travel.ts"
 import { canUnload } from "#shared/domain/world/ships/UnloadOrder.ts"
-import { inSurveyRange } from "#shared/domain/world/vision.ts"
 import type { TurnState } from "#shared/turn-resolution/TurnState.ts"
+import { advanceShips, type ShipMovement } from "./advanceShips.ts"
 import { extractMetal } from "./extractMetal.ts"
 import { refineMetals } from "./refineMetals.ts"
 import { resolveLoads } from "./resolveLoads.ts"
 
-export type TurnResolution = {
-  readonly haulLegs: ReadonlyArray<{ itemId: ItemId; playerId: PlayerId; distance: number }>
+export type TurnResolution = ShipMovement & {
   readonly alloys: ReturnType<typeof refineMetals>
   readonly unloads: TurnState["unloadOrders"]
   readonly loadedItems: ReturnType<typeof resolveLoads>
@@ -24,9 +22,7 @@ export type TurnResolution = {
   readonly metalBatches: ReturnType<typeof extractMetal>
   readonly claimedPlanets: ReadonlyArray<{ planetId: PlanetId; playerId: PlayerId; shipId: ShipId }>
   readonly shipsToLaunch: ReadonlyArray<Pick<Ship, "id" | "ownerPlayerId" | "type" | "planetId">>
-  readonly surveyedPlanets: ReadonlyMap<PlayerId, ReadonlySet<PlanetId>>
   readonly creditChanges: ReadonlyMap<PlayerId, string>
-  readonly shipUpdates: ReadonlyArray<{ shipId: ShipId; station: BodyRef | null; trip: Trip | null; segmentDistance: number }>
   readonly buildingsToPlace: ReadonlyArray<Pick<Building, "planetId" | "site" | "type">>
 }
 
@@ -77,43 +73,20 @@ export function resolveTurn(state: TurnState, rng: Rng): TurnResolution {
           return { id: branded<ShipId>(`${SHIP_ID_PREFIX[type]}-${seat + 1}-${state.turn}-${index + 1}`), ownerPlayerId, type, planetId }
         }),
     )
-  const surveyedPlanets = new Map<PlayerId, Set<PlanetId>>()
-  const haulLegs: Array<{ itemId: ItemId; playerId: PlayerId; distance: number }> = []
-  const shipUpdates = state.shipMoves.map(({ shipId, playerId, route, completedTurns, cargoIds }) => {
+  for (const { completedTurns, playerId, route } of state.shipMoves) {
     if (completedTurns === 0) {
       creditChanges.set(playerId, addCredits(creditChanges.get(playerId) ?? 0, -route.cost))
     }
-    const next = completedTurns + 1
-    const arrived = next >= route.turns
-    const start = completedTurns === 0 ? route.origin : tripPosition({ route, completedTurns })
-    const end = arrived ? route.destination : tripPosition({ route, completedTurns: next })
-    const surveyed = surveyedPlanets.get(playerId) ?? new Set<PlanetId>()
-    for (const planet of state.planets) {
-      if (inSurveyRange(planet, start, end)) {
-        surveyed.add(planet.id)
-      }
-    }
-    surveyedPlanets.set(playerId, surveyed)
-    const segmentDistance = Math.hypot(end.x - start.x, end.y - start.y)
-    if (segmentDistance > 0) {
-      for (const itemId of cargoIds) {
-        haulLegs.push({ itemId, playerId, distance: segmentDistance })
-      }
-    }
-    return {
-      shipId,
-      station: arrived ? { kind: route.destination.kind, id: route.destination.id } : null,
-      trip: arrived ? null : { route, completedTurns: next },
-      segmentDistance,
-    }
-  })
+  }
   const claimedPlanets = resolveClaims(state, rng)
   for (const { planetId } of claimedPlanets) {
     buildingsToPlace.push({ planetId, type: BuildingType.COMMAND_CENTER, site: 0 })
   }
   const releaseItems = new Map(state.releaseItems.map((item) => [item.id, item]))
   const releasedItemIds = state.releaseOrders
-    .filter((order) => canReleaseItems(order, owners.get(order.planetId), state.turn, releaseItems, new Set()))
+    .filter((order) =>
+      canReleaseItems(order, { owner: owners.get(order.planetId), turn: state.turn, items: releaseItems, committed: new Set() }),
+    )
     .flatMap((order) => order.itemIds)
     .sort()
   const unloadShips = new Map(state.unloadShips.map((ship) => [ship.id, ship]))
@@ -123,7 +96,7 @@ export function resolveTurn(state: TurnState, rng: Rng): TurnResolution {
     return !busyShips.has(order.shipId) && canUnload(order, order.playerId, ship, owners.get(order.destination.id))
   })
   return {
-    haulLegs,
+    ...advanceShips(state),
     alloys: refineMetals(state),
     unloads,
     loadedItems: resolveLoads(state, rng),
@@ -133,7 +106,5 @@ export function resolveTurn(state: TurnState, rng: Rng): TurnResolution {
     shipsToLaunch,
     creditChanges,
     buildingsToPlace,
-    shipUpdates,
-    surveyedPlanets,
   }
 }

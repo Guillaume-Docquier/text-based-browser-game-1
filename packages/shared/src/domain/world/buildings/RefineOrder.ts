@@ -1,8 +1,8 @@
 import { z } from "zod"
 import type { PlayerId } from "../../players/PlayerId.ts"
-import { ItemIdSchema, PileSchema, type ItemId, type Item } from "../Item.ts"
+import { ItemIdSchema, PileSchema, type Item } from "../Item.ts"
 import { PlanetIdSchema } from "../planets/PlanetId.ts"
-import { canReleaseItems, type ReleaseItem } from "../ReleaseOrder.ts"
+import { canReleaseItems, type DropOffInventory, type ReleaseItem } from "../ReleaseOrder.ts"
 import { BuildingIdSchema, type Building } from "./Building.ts"
 export const RefineOrderSchema = z.object({
   id: z.uuid(),
@@ -14,20 +14,13 @@ export const RefineOrderSchema = z.object({
 export type RefineOrder = z.infer<typeof RefineOrderSchema>
 export type Refinement = Omit<RefineOrder, "id"> & { playerId: PlayerId }
 export type RefiningItem = ReleaseItem & Pick<Item, "type">
-export function canRefine(
-  order: Refinement,
-  refinery: Building | undefined,
-  owner: PlayerId | null | undefined,
-  turn: number,
-  items: ReadonlyMap<ItemId, RefiningItem>,
-  committed: ReadonlySet<ItemId>,
-): boolean {
+export function canRefine(order: Refinement, refinery: Building | undefined, inventory: DropOffInventory<RefiningItem>): boolean {
   return (
     refinery?.type === "REFINERY" &&
     refinery.id === order.refineryId &&
     refinery.planetId === order.planetId &&
     order.itemIds.length === 4 &&
-    canReleaseItems(order, owner, turn, items, committed) &&
-    order.itemIds.every((id) => items.get(id)?.type === "METAL")
+    canReleaseItems(order, inventory) &&
+    order.itemIds.every((id) => inventory.items.get(id)?.type === "METAL")
   )
 }

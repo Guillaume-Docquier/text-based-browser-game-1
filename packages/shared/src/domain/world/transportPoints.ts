@@ -37,22 +37,27 @@ function addHauling(weights: Map<PlayerId, bigint>, legs: Item["haulHistory"], m
   }
 }
 
+function haulingWeights(item: Item): Map<PlayerId, bigint> {
+  const weights = new Map<PlayerId, bigint>()
+  if (item.type === "ALLOY") {
+    for (const component of item.components) {
+      addHauling(weights, component.haulHistory, 1n)
+    }
+    addHauling(weights, item.haulHistory, 4n)
+  } else {
+    addHauling(weights, item.haulHistory, 1n)
+  }
+  return weights
+}
+
 export function transportPoints(sunDropOff: readonly Item[]): ReadonlyMap<PlayerId, PointFraction> {
   const points = new Map<PlayerId, PointFraction>()
   for (const item of sunDropOff) {
     if (item.delivery === undefined) {
       continue
     }
-    const weights = new Map<PlayerId, bigint>()
+    const weights = haulingWeights(item)
     const pool = item.type === "METAL" ? 1n : 6n
-    if (item.type === "ALLOY") {
-      for (const component of item.components) {
-        addHauling(weights, component.haulHistory, 1n)
-      }
-      addHauling(weights, item.haulHistory, 4n)
-    } else {
-      addHauling(weights, item.haulHistory, 1n)
-    }
     if (weights.size === 0) {
       weights.set(item.delivery.playerId, 1n)
     }

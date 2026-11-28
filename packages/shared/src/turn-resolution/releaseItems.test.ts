@@ -65,7 +65,7 @@ describe("release settlement", () => {
         Assert.isDefined(second)
         const selection = { playerId: owner, planetId: planet.id, itemIds: [first.id, second.id] }
         const byId = new Map(items.map((item) => [item.id, item]))
-        expect(canReleaseItems(selection, owner, turn, byId, new Set([first.id]))).toBe(false)
+        expect(canReleaseItems(selection, { owner, turn, items: byId, committed: new Set([first.id]) })).toBe(false)
         for (const bad of [
           { ...first, pile: Pile.PICKUP },
           { ...first, planetId: null },
@@ -75,9 +75,9 @@ describe("release settlement", () => {
           expect(resolveTurn(invalid, createSeededRng(seed)).releasedItemIds).toStrictEqual([])
         }
         for (const ids of [[], [first.id, first.id], [first.id, ItemIdSchema.parse("missing")]]) {
-          expect(canReleaseItems({ ...selection, itemIds: ids }, owner, turn, byId, new Set())).toBe(false)
+          expect(canReleaseItems({ ...selection, itemIds: ids }, { owner, turn, items: byId, committed: new Set() })).toBe(false)
         }
-        expect(canReleaseItems(selection, null, turn, byId, new Set())).toBe(false)
+        expect(canReleaseItems(selection, { owner: null, turn, items: byId, committed: new Set() })).toBe(false)
       }),
     )
   })

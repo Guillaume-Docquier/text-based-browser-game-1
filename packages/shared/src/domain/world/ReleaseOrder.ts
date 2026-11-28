@@ -7,13 +7,14 @@ export const ReleaseOrderSchema = z.object({ id: z.uuid(), planetId: PlanetIdSch
 export type ReleaseOrder = z.infer<typeof ReleaseOrderSchema>
 export type ReleaseSelection = Pick<ReleaseOrder, "planetId" | "itemIds"> & { playerId: PlayerId }
 export type ReleaseItem = Pick<Item, "id" | "producedTurn"> & { planetId: PlanetId | null; pile: Pile | null }
-export function canReleaseItems(
-  order: ReleaseSelection,
-  owner: PlayerId | null | undefined,
-  turn: number,
-  items: ReadonlyMap<ItemId, ReleaseItem>,
-  committed: ReadonlySet<ItemId>,
-): boolean {
+export type DropOffInventory<T extends ReleaseItem = ReleaseItem> = Readonly<{
+  owner: PlayerId | null | undefined
+  turn: number
+  items: ReadonlyMap<ItemId, T>
+  committed: ReadonlySet<ItemId>
+}>
+
+export function canReleaseItems(order: ReleaseSelection, { owner, turn, items, committed }: DropOffInventory): boolean {
   return (
     owner === order.playerId &&
     order.itemIds.length > 0 &&
