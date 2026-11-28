@@ -1512,3 +1512,44 @@ Independent runs on `2c0482359d3fb0d229a5c86bf287480a9c0cb067` exercised a gener
 - Older maps retain their geography. A pre-Sol map can show progress but has no Sun destination. Early observation rows without historical source positions retain their saved sightings. Earlier hauling without records, missing terminal turns and unknown old outcomes remain explicitly unknown. A recorded ending uses its finishing-turn cutoff for scores while later saved items remain inspectable.
 - Final mutation reports retain 49 galaxy survivors and seven turn-resolution survivors with zero uncovered mutants in either suite. Their individual dispositions and the two timeouts in each suite are recorded above. A development subscription diagnostic can repeat during full-page reload. The isolated rerun recovered the expected observation, buildings and deposit. Browser coverage here used Chromium.
 - The existing draft is the handoff for human review and the merge decision. The prototype tuning and historical compatibility choices are recorded as experiment decisions.
+
+## 13 · Hosted colony ship walkthrough
+
+The first draft push passed the local 47-case browser suite. Hosted Chromium passed 46 cases and hit the default 30-second limit in FLET-0005. The implementer is inspecting the archived trace to determine whether the failure is the total test duration or a game interaction. The acceptance criteria and FLET-0005 stay in force. Scope any correction to the observed cause and verify the complete player task before the next push.
+
+## 13 · Hosted test duration decision
+
+The hosted trace shows the build, travel, arrival, claim and surviving transport succeeded before the total elapsed time reached 30 seconds on the final return to the new colony. Allow 90 seconds for this multi-turn FLET-0005 case, consistent with the maintained mine-to-refinery walkthrough. Keep every action, expectation and individual wait in place. Recheck with an independent player walkthrough and the full hosted suite. The game rule and runtime behavior are unchanged.
+
+## Integrated code-health review
+
+At the first hosted head, CodeScene reported declining health in the gameplay repository, turn repository and galaxy map, 32 added files below its 10.0 target, and complexity or nesting findings. The counts overlap. The independent reviewer is assessing whether the findings expose an observable defect or require a broader maintenance effort. Keep the existing code-health policy in force. The full local supply-chain, settlement and browser checks passed; the hosted colony-ship elapsed-time finding is tracked separately above.
+
+## Code-health disposition for the draft
+
+The independent reviewer inspected the three declining hotspots and the critical annotations. The cancellation queries scope their locked work to the game, turn, participant and order. The worker loads the claimed turn in its transaction. The galaxy star receives an authenticated projection. The remaining critical annotations cover planning, pure resolution and scoring, geometry and a generator test. The reviewer identified maintenance and future drift risks and found no reproducible gameplay, privacy or transaction defect.
+
+Retain the existing CodeScene thresholds and report its failed check on the draft. Clearing its 10.0 new-file target and hotspot gates would require a separate effort across the gameplay repository, worker transaction boundary, planning use cases, map and their tests. That redesign extends beyond the 28 local increments and their verified behavior. For human review, prioritize the repeated cancellation queries, the worker’s snapshot loading function and the map’s combined drawing and interaction code. No conclusion about branch-protection settings was drawn. The human owns the decision about this maintenance work and any merge.
+
+## 13 · Hosted walkthrough correction and recheck
+
+The archived hosted trace on `783ba92b` recorded a 30-second case timeout during the final readback of the surviving transport's home station. That assertion and the final claimed-owner, command-center, construction and absent-ship assertions all completed successfully during teardown. The result was 46 of 47 passing. Commit `ec63acf7878d3e79711e419f52d640924d18c904` sets a 90-second overall limit on this one walkthrough. The diff adds one line and preserves each action, assertion and individual timeout.
+
+Independent review of the committed change passed the two ship-domain tests and six shipyard router tests. The verifier ran the maintained colony walkthrough in 14.382 seconds and an independent seeded two-player walkthrough in 24.403 seconds. All five native cases, including authentication, passed on the repair commit. The verifier also checked the PostgreSQL path, zero cargo slots, survey behavior, tuning and the populated migration. The native services were released and the temporary verifier spec was removed.
+
+## 13 · Independent recheck after the hosted timeout
+
+Verified `ec63acf7878d3e79711e419f52d640924d18c904`. The retained Chromium walkthrough passed in 14.382 seconds. A separate two-player walkthrough passed in 24.403 seconds. Playwright reported five passes including authentication, with zero retries. In the first independent run, the test reloaded while its cancellation request was in flight. Waiting for the server acknowledgement before reloading verified the saved refund.
+
+- **Yard and build.** The yard offered Colony ship at 35 alongside Scout and Transport. A paid build stationed the individually selectable `C-1-1-1` at home in game 412. A separate tuned price of 37.25 applied to new orders while an already saved 35-credit order settled at its quoted price.
+- **Movement and arrival.** Move from the ship and Move here from the target quoted the same trip from `45:78:15` to `45:77:15`. The owner flew there in one leg. The planet remained unclaimed after arrival and another stationary turn. Only a separately submitted claim changed its owner and added a command center.
+- **Capabilities.** Inspection showed zero cargo slots, thrust 64, empty mass 4 and speed 4 LY per turn. An authenticated load of a stored metal failed for the colony ship after the transport successfully reserved and released that same item. The worker included exact 1.5-LY points in current and flyby vision and excluded adjacent outside points. Repeated migration preserved six previous ships and the earlier orders.
+- **Cancellations.** Canceling the private yard order released its 35 credits, restored 100 available and allowed a replacement. Canceling travel while the turn was open restored the entire 1.1996994092350017-credit fare and all 75 available credits. The ship could immediately replan from the other entry point. The independent worker run also verified cancellation while ready and that another reservation remained intact.
+
+All four criteria passed. The only package change since the integrated candidate is the maintained scenario’s total time allowance. Its assertions, application and migrations are identical, so the integrated multiplayer findings still apply. This recheck used local Chromium. The hosted rerun is tracked separately.
+
+## Final handoff after hosted verification follow-up
+
+Both independent agents cleared `ec63acf7878d3e79711e419f52d640924d18c904` against all four colony-ship criteria. The scoped change increased only the elapsed-time allowance for one browser case. The maintained case passed in 14.382 seconds and the independent two-player task in 24.403 seconds. The separate integrated verifier compared the complete package change with the integrated candidate and confirmed the same runtime delivered the solo and multiplayer results above.
+
+The final checklist contains 28 accepted entries and 34 increment-specific commits. It includes the original 33 implementation commits and the separately reviewed colony walkthrough adjustment. The hosted browser suite is repeated on the republished draft. CodeScene’s maintainability findings, the prototype tuning, historical compatibility and development reload diagnostic remain the points for human review. The PR check panel records the hosted results for the current draft head.
