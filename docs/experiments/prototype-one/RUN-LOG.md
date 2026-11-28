@@ -1406,3 +1406,37 @@ The official turn-resolution mutation report killed every one of the twelve new 
 ## 25 · Acceptance
 
 Accepted `992b8b3fcb8ccbfe27b0b32f5c506ab8aef01eca` after independent reviewer clearance and verification of every criterion. Solo victory was 12/12. Turn 100 yielded victory at 24/24 and 48/36 and loss at 23/24 and 0/12. The full 48/36 result, all players' three scores and all delivered items survived rollback, retry and restart. Terminal games rejected later gameplay requests and scheduling. Saved games preserved known endings and exposed missing records accurately. Official mutations detected all twelve new boundary changes.
+
+## 26 · Finding the standings
+
+A success banner links to Final standings on Players. Use the existing public score source and finishing-turn cutoff, exact rational totals, and a stable participant-ID order inside each tie. This keeps every tied winner visible and gives players a direct path from their result to their contributions and the Sun’s individual shipments. A shared loss and an unavailable older outcome retain their corresponding terminal messages. Neither produces a winning rank.
+
+## 26 · Implementation and mutation evidence
+
+Implemented `4d819f64802f6098c5a74ec55e4e9e0fa4a035f2`. Successful matches expose exact rational totals and competition ranks derived from the public production, transport and refining scores at the stored ending turn. The outcome banner opens Final standings on Players. Each row shows its rank, all three category amounts and total; each first-place participant is marked Winner. The display adds precision when different totals would otherwise look equal. Saved losses and unavailable historical outcomes have no winning ranks.
+
+- Seeded replay checked 300 rosters of 1–16 players, both input orders, exact totals and competition positions. A separate case distinguishes scores differing by one part in 10⁸⁰ and checks ties at two different ranks. The ordinary 25/24 multiplayer finish returned totals of 44 and 6 from its recorded category amounts. An upgraded solo match counted only the 13 shipments through its final turn for a first-place total of 26, while the fourteenth shipment remained inspectable.
+- Shared rules passed 95 tests, the backend integration suite passed 134, both historical PostgreSQL cases passed and frontend browser interactions passed 46. All package type checks, scoped lint and the production frontend build passed.
+- The focused `26-standings.json` campaign killed all 36 mutations, with zero survivors, timeouts or uncovered mutations. The official `26-turn-resolution.json` campaign killed 259, timed out on two nonterminating mining-loop mutations, and left the seven equivalent mutations already verified in 25 (two redundant refinery filters and five guaranteed-defined assertions in load and claim handling). No mutations lacked coverage or produced errors. Both reports are in `packages/shared/src/turn-resolution/.stryker/reports/`.
+
+## 26 · Independent final standings review
+
+Reviewed `4d819f64802f6098c5a74ec55e4e9e0fa4a035f2` against RANK-0001, PVR-0028 and RSLT-0001. The authenticated read uses the same final-turn inventory cutoff for all three public award categories, progress and standings. It derives each participant’s total with exact fraction arithmetic. The Players table marks every first-place player as a winner, gives the next player the correct competition rank and preserves the same participant-ID order within each tie for every viewer. A solo win has the same breakdown. A loss has a shared loss message. An archive with no recorded outcome has no standings.
+
+Ran both shared ranking tests, all six swarm API checks, both PostgreSQL historical match tests and six browser component tests for the outcome link, solo finish, shared loss, close fractional totals and multiple joint winners. Seed 26001 exercises generated score maps, reversed insertion order and cloned replay. A separate oracle calculated rank as one plus the number of strictly greater totals on an independent integer scale. Seed 501026 passed 50,510 checked ranks, exact totals and display labels over 3,000 rosters and their reversals, covering every participant count from 1 through 16 and decimal scales through 121 places.
+
+Inspected both final reports. All 36 ranking mutants were killed. The whole resolver recorded 259 kills, two known nonterminating extraction loops and seven previously reviewed equivalent substitutions in refinery selection, cargo loading and claim resolution. Neither report contained uncovered mutants or errors. No open findings.
+
+## 26 · Independent final standings acceptance
+
+Verified `4d819f64802f6098c5a74ec55e4e9e0fa4a035f2` against three isolated PostgreSQL campaigns and 13 final Chromium checks, including ordinary game and mine regressions. The browser also reopened games 363–365 after restarting both services.
+
+- **AC1.** From the success banner, all three participants opened Players → Final standings. In game 371 Alice had 20 production, 21 transport and 0 refining for 41. Bob had 19, 20 and 2 for 41. Charlie had 1, 1 and 0 for 2. Returning to the public Sun table and opening the two decisive deliveries confirmed the separate source producers, the three transport points earned by each alloy hauler and Bob’s two refining points. All three clients saw the same scores, order and winners.
+- **AC2.** At 35/36 progress Alice led Bob 36 to 32. Bob’s raw metal alone reached the target. Alice’s simultaneous delivery of Bob’s alloy raised the full progress to 42/36 and made Bob a joint winner. Reversing the unloading order and player join order yielded identical scores and ranks. A forced settlement failure and retry kept the old result until commit and counted all four deliveries once. In solo game 374 the ordinary final unload gave the sole player 8 production, 12 transport and 4 refining, first with 24. Historical game 330 retained its turn-4 ledger and displayed its later alloy as excluded. Previously recorded loss and unknown legacy outcomes had no standings.
+- **AC3.** Game 371 displayed **1st, 1st, 3rd** and marked both tied players Winner. In game 372 one player earned 1/3 then 1/6 transport across shipments and another earned 1/2. Both finished at exactly 65/2 and displayed 32.50. The reverse sequence tied identically. Game 373 preserved the difference from a recorded 0.30000000000000004 LY leg and displayed Bob first at 32.50000000000000003 and Alice second at 32.50. Separate four-player settlements produced 1/1/1/1 and 1/2/2/4. Both participants in a 23/24 deadline loss saw “All players share the loss” and no winning rank.
+
+The browser fixtures controlled prior deliveries and movement histories for the precision cases. Players submitted the finishing shipments and locked in through ordinary controls. No outstanding 26 acceptance gaps.
+
+## 26 · Acceptance
+
+Accepted `4d819f64802f6098c5a74ec55e4e9e0fa4a035f2` with independent review and three criteria cleared. Game 371 reached 42/36, with two players scoring 41 and both winning, followed by third on 2. Separate shipments yielded exact rational ties and genuinely distinct close totals. Solo 374 won with 24 total. A shared loss awarded no winning rank. All 36 ranking mutants were killed. Proceed to integrated verification and the final branch audit.
