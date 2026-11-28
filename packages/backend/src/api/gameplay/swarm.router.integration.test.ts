@@ -1,0 +1,105 @@
+import { Assert } from "@guillaume-docquier/tools-ts"
+import { SUN_ID } from "shared/domain/world/Sol.ts"
+import { describe, it, expect } from "vitest"
+import { createApiStub } from "#api/createApi.stub.ts"
+import { ApiServer } from "#testing/ApiServer.ts"
+import { createIntegrationTestDb } from "#testing/createIntegrationTestDb.ts"
+import { establishMine } from "#testing/establishMine.ts"
+import { advanceTestTurn, flyTo } from "#testing/scoutPlanet.ts"
+import { createTurnProcessorStub } from "#turn-processing/TurnProcessor.stub.ts"
+describe("Dyson swarm", () => {
+  it("should meet PVR-0022 When several Sun unloads resolve together, count every eligible item even if an earlier item crosses the target. Show the same total and target to every player and keep each delivered item inspectable.", async () => {
+    // Arrange
+    await using db = await createIntegrationTestDb()
+    using server = new ApiServer(await createApiStub({ db }))
+    const { turnProcessor: worker } = await createTurnProcessorStub({ db })
+    const { owner, visitor, gameId, target } = await establishMine(server, worker)
+    const players = [owner, visitor],
+      route = { gameId, players, worker }
+    const colony = { kind: "planet" as const, id: target.id },
+      sun = { kind: "star" as const, id: SUN_ID },
+      common = { gameId, action: "submit" as const }
+    const read = owner.client.gameplay.getPlayerView.query
+    await owner.client.gameplay.construction.mutate({ ...common, turn: 5, planetId: target.id, site: 2, type: "REFINERY" })
+    await flyTo({ ...route, owner, destination: colony })
+    let turn = await flyTo({ ...route, owner: visitor, destination: colony })
+    const initial = await read({ gameId })
+    const refinery = initial.buildings.find((b) => b.type === "REFINERY")
+    const local = initial.ships.find((s) => s.ownerPlayerId === initial.player.id),
+      guest = initial.ships.find((s) => s.ownerPlayerId !== initial.player.id)
+    Assert.isDefined(refinery)
+    Assert.isDefined(local)
+    Assert.isDefined(guest)
+    const piles = async (): Promise<(typeof initial.stockpiles.colonies)[number]> => {
+      const found = (await read({ gameId })).stockpiles.colonies.find((c) => c.planetId === target.id)
+      Assert.isDefined(found)
+      return found
+    }
+    for (const pile of ["DROP_OFF", "DROP_OFF", "DROP_OFF", "PICKUP"] as const) {
+      let metals = (await piles()).dropOff.filter((i) => i.type === "METAL")
+      while (metals.length < 4) {
+        await advanceTestTurn(gameId, turn++, players, worker)
+        metals = (await piles()).dropOff.filter((i) => i.type === "METAL")
+        Assert.isTrue(turn < 40)
+      }
+      await owner.client.gameplay.refineItems.mutate({
+        ...common,
+        turn,
+        refineryId: refinery.id,
+        planetId: target.id,
+        itemIds: metals.slice(0, 4).map((i) => i.id),
+        pile,
+      })
+      await advanceTestTurn(gameId, turn++, players, worker)
+    }
+    const made = await piles(),
+      owned = made.dropOff.filter((i) => i.type === "ALLOY").map((i) => i.id)
+    const alloy = made.pickup.find((i) => i.type === "ALLOY"),
+      metal = made.dropOff.find((i) => i.type === "METAL")
+    Assert.isDefined(alloy)
+    Assert.isDefined(metal)
+    expect(owned).toHaveLength(3)
+    await owner.client.gameplay.loadItems.mutate({ ...common, turn, planetId: target.id, shipId: local.id, itemIds: owned })
+    await visitor.client.gameplay.loadItems.mutate({ ...common, turn, planetId: target.id, shipId: guest.id, itemIds: [alloy.id] })
+    await advanceTestTurn(gameId, turn++, players, worker)
+    turn = await flyTo({ ...route, owner, destination: sun })
+    expect((await read({ gameId })).swarm).toStrictEqual({ progress: 0, target: 24 })
+    await owner.client.gameplay.unloadItems.mutate({
+      ...common,
+      turn,
+      shipId: local.id,
+      destination: sun,
+      pile: "DROP_OFF",
+      itemIds: owned,
+    })
+    await advanceTestTurn(gameId, turn++, players, worker)
+    await flyTo({ ...route, owner: visitor, destination: sun })
+    turn = await flyTo({ ...route, owner, destination: colony })
+    await owner.client.gameplay.loadItems.mutate({ ...common, turn, planetId: target.id, shipId: local.id, itemIds: [metal.id] })
+    await advanceTestTurn(gameId, turn++, players, worker)
+    turn = await flyTo({ ...route, owner, destination: sun })
+    const last = { ...common, turn, destination: sun, pile: "DROP_OFF" as const }
+    // Act
+    await visitor.client.gameplay.unloadItems.mutate({ ...last, shipId: guest.id, itemIds: [alloy.id] })
+    const [planned] = (await visitor.client.gameplay.getPlayerView.query({ gameId })).unloadOrders
+    Assert.isDefined(planned)
+    await visitor.client.gameplay.unloadItems.mutate({ gameId, turn, action: "cancel", orderId: planned.id })
+    expect((await read({ gameId })).swarm).toStrictEqual({ progress: 18, target: 24 })
+    await visitor.client.gameplay.unloadItems.mutate({ ...last, shipId: guest.id, itemIds: [alloy.id] })
+    await owner.client.gameplay.unloadItems.mutate({ ...last, shipId: local.id, itemIds: [metal.id] })
+    expect((await read({ gameId })).swarm).toStrictEqual({ progress: 18, target: 24 })
+    await advanceTestTurn(gameId, turn, players, worker)
+    // Assert
+    for (const player of players) {
+      const view = await player.client.gameplay.getPlayerView.query({ gameId })
+      expect(view.swarm).toStrictEqual({ progress: 25, target: 24 })
+      expect(view.stockpiles.sun.dropOff.map((i) => i.id).sort()).toStrictEqual([...owned, alloy.id, metal.id].sort())
+      expect(view.stockpiles.sun.dropOff.find((i) => i.id === alloy.id)).toMatchObject({
+        components: alloy.components,
+        delivery: { turn, playerId: guest.ownerPlayerId },
+      })
+    }
+    await advanceTestTurn(gameId, turn + 1, players, worker)
+    expect((await read({ gameId })).swarm).toStrictEqual({ progress: 25, target: 24 })
+  }, 75000)
+})

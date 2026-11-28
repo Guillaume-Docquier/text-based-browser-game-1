@@ -49,3 +49,4 @@ These are terms and their meaning in the context of this app.
 | Drop-off and pickup     | The two piles on a colony. Items in drop-off are reserved for its owner. Pickup is available for visiting haulers. Both can be inspected in current vision. The Sun has a single public drop-off.  |
 | Refinery                | A colony building that can turn four selected metals from private drop-off into one alloy per turn.                                                                                                |
 | Alloy                   | A mass-one item that retains its refinery owner, the four source metals and their histories. Subsequent trips add to the alloy’s own hauling history.                                              |
+| Dyson swarm             | The shared objective at the Sun. Each delivered metal adds one progress and each delivered alloy adds six. The target is fixed at match start.                                                     |

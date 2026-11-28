@@ -3,6 +3,7 @@ import type { AccountId } from "shared/domain/accounts/AccountId.ts"
 import { GameStatus } from "shared/domain/games/GameStatus.ts"
 import { STARTING_CREDITS } from "shared/domain/games/startingCredits.ts"
 import { BuildingType } from "shared/domain/world/buildings/Building.ts"
+import { swarmTarget } from "shared/domain/world/dysonSwarm.ts"
 import { ShipType, type ShipId } from "shared/domain/world/ships/Ship.ts"
 import { createGalaxy } from "shared/galaxy-creation/createGalaxy.ts"
 import { GalaxyCreationSettings } from "shared/galaxy-creation/GalaxyCreationSettings.ts"
@@ -79,6 +80,7 @@ export class StartGameUseCase {
         {
           context: gameForStart,
           status: GameStatus.IN_PROGRESS,
+          swarmTarget: swarmTarget(gameForStart.playerIds.length),
           startingCredits: STARTING_CREDITS,
           startedAt,
           turnEndsAt,

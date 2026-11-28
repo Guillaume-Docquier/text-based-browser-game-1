@@ -118,6 +118,7 @@ export type GameForStart = Branded<
 >
 
 export type StartGameModel = {
+  readonly swarmTarget: number
   readonly startingCredits: number
   readonly context: GameForStart
   readonly status: GameStatus
@@ -242,7 +243,7 @@ export class GamesRepository extends PostgresRepository {
 
     const updatedGames = await tx
       .update(gamesTable)
-      .set({ startedAt: startGameModel.startedAt, status: startGameModel.status })
+      .set({ startedAt: startGameModel.startedAt, status: startGameModel.status, swarmTarget: startGameModel.swarmTarget })
       .where(and(eq(gamesTable.id, startGameModel.context.gameId)))
       .returning({ id: gamesTable.id })
     Assert.isTrue(updatedGames.length === 1)

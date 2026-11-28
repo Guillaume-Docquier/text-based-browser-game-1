@@ -1,6 +1,6 @@
 # `getPlayerView` requirements
 
-Next ID number: 0022
+Next ID number: 0023
 
 ## Prefixes
 
@@ -33,3 +33,4 @@ Next ID number: 0022
 | PVR-0019 | When another player observes the colony, current vision permits inspection of both piles and their histories. The owner’s planned release is private and pile contents have no memory outside current vision.                                                                                |
 | PVR-0020 | When a player can inspect an item under the vision rules, they can inspect its own successive haulers and distances, the producer of a metal, or the refinery owner and four source metals of an alloy. Transferring the item between ship and pile preserves its identity and full history. |
 | PVR-0021 | When a visible alloy is inspected, it records the refinery owner and exactly four source components. Each component retains its own identity, producer and haul history at refinement. The alloy occupies one cargo slot, has mass one, and begins its own haul history at zero.             |
+| PVR-0022 | When several Sun unloads resolve together, count every eligible item even if an earlier item crosses the target. Show the same total and target to every player and keep each delivered item inspectable.                                                                                    |

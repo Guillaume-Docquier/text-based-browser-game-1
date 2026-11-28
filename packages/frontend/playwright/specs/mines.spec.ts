@@ -207,4 +207,31 @@ test("SURF-0005 When an owner constructs a mine for 15 credits, it occupies the 
     }
     await expect(colony.components).toContainText(alice.alias)
   })
+  await test.step("Deliver a metal and read the public swarm progress at the Sun", async () => {
+    const map = await planet.openGalaxy()
+    await map.openSwarm()
+    await expect(map.swarmFact("Progress")).toHaveText("0")
+    await expect(map.swarmFact("Target")).toHaveText("12")
+    await expect(map.swarm).toContainText("Deliver to the Sun.")
+    const fleet = await map.moveHere()
+    await fleet.chooseShip("T-01")
+    const duration = parseInt(await fleet.travelTime.innerText(), 10)
+    await fleet.submit()
+    await expect(fleet.planned).toBeVisible()
+    await fleet.toggleLockIn()
+    for (let remaining = duration - 1; remaining > 0; remaining--) {
+      await expect(fleet.turnsRemaining).toHaveText(String(remaining), { timeout: 30000 })
+      await fleet.toggleLockIn()
+    }
+    const metal = "M-06b0a274-bb8a-5d2a-af2c-6797fa470915-2-6-1"
+    await fleet.deliverMetal(metal)
+    await expect(fleet.plannedUnload).toBeVisible()
+    await fleet.toggleLockIn()
+    await expect(fleet.plannedUnload).toHaveCount(0, { timeout: 30000 })
+    const updated = await fleet.openGalaxy()
+    await updated.openSwarm()
+    await expect(updated.swarmFact("Progress")).toHaveText("1")
+    await expect(updated.swarm).toContainText("11 progress still needed")
+    await expect(updated.sunPile).toContainText(metal)
+  })
 })

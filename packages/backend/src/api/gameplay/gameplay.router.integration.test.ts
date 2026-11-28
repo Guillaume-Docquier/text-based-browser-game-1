@@ -214,6 +214,7 @@ describe("gameplay.router", () => {
         player: { id: branded(player.account.id), color: PlayerColor.TURQUOISE, creditBalance: 100, creditBalanceExact: "100" },
         opponents: {},
         ships: [expect.objectContaining({ type: "TRANSPORT", ownerPlayerId: getPlayerViewResult.player.id })],
+        swarm: { progress: 0, target: 12 },
         stockpiles: { colonies: [{ planetId: expect.any(String), dropOff: [], pickup: [] }], sun: { dropOff: [] } },
         mineOutputs: [],
         unloadOrders: [],

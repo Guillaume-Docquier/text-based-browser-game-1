@@ -73,6 +73,7 @@ export const gamesTable = pgTable("games", {
     .references(() => accountsTable.id, { onDelete: "cascade" }),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   startedAt: timestamp("started_at"),
+  swarmTarget: integer("swarm_target"),
   endedAt: timestamp("ended_at"),
   status: gameStatusEnum("status").notNull().default(GameStatus.WAITING_FOR_PLAYERS),
 

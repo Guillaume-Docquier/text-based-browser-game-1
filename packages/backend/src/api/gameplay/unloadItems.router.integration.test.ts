@@ -73,10 +73,12 @@ describe("unload cargo", () => {
     await submit({ gameId, turn, action: "cancel", orderId: plan.id })
     await advanceTestTurn(gameId, turn, players, worker)
     expect((await read({ gameId })).stockpiles.sun.dropOff).toStrictEqual([])
+    expect((await read({ gameId })).swarm).toStrictEqual({ progress: 0, target: 24 })
     await submit({ ...common, turn: turn + 1, pile: "DROP_OFF" })
     await advanceTestTurn(gameId, turn + 1, players, worker)
     const view = await read({ gameId }),
       delivery = { ...arrivedC, delivery: { turn: turn + 1, playerId: guestShip.ownerPlayerId } }
+    expect(view.swarm).toStrictEqual({ progress: 1, target: 24 })
     expect(view.stockpiles.sun.dropOff).toStrictEqual([delivery])
     Assert.isTrue(delivery.type === "METAL")
     expect(delivery.producerPlayerId).not.toBe(guestShip.ownerPlayerId)

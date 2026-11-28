@@ -1,6 +1,6 @@
 # `startGame` requirements
 
-Next ID number: 0007
+Next ID number: 0008
 
 ## Prefixes
 
@@ -18,3 +18,4 @@ Next ID number: 0007
 | STRT-0004 | When a match starts, each participant owns exactly one transport stationed at their home planet with no cargo and no order.                                                                             |
 | STRT-0005 | When a match starts, each home has one shipyard on a free permanent hex distinct from its command center and trade center. The command center can construct additional shipyards for 40 credits apiece. |
 | STRT-0006 | When a new match starts, each player still starts with a transport. A scout becomes available through a shipyard build.                                                                                 |
+| STRT-0007 | When a match starts, the public Dyson swarm at the Sun has zero progress and a target of 12 times its actual starting participant count. The target is fixed for that match.                            |

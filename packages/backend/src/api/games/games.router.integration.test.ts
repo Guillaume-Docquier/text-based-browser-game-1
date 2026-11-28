@@ -326,6 +326,29 @@ describe("games.router", () => {
       expect(playerView.galaxy).toMatchSnapshot()
     })
 
+    it("should meet STRT-0007 When a match starts, the public Dyson swarm at the Sun has zero progress and a target of 12 times its actual starting participant count. The target is fixed for that match.", async () => {
+      // Arrange
+      await using db = await createIntegrationTestDb()
+      using api = new ApiServer(await createApiStub({ db }))
+      const owner = await api.createClient({ authenticated: true }),
+        guest = await api.createClient({ authenticated: true }),
+        left = await api.createClient({ authenticated: true })
+      const configuration = createGameConfigurationStub({ nbSeats: 16, mapGenerationSeed: 1234 })
+      const pair = (await owner.client.games.create.mutate({ configuration })).createdGameId
+      await guest.client.games.join.mutate({ gameId: pair })
+      await left.client.games.join.mutate({ gameId: pair })
+      await left.client.games.leave.mutate({ gameId: pair })
+      const solo = (await owner.client.games.create.mutate({ configuration })).createdGameId
+      // Act
+      await owner.client.games.startGame.mutate({ gameId: pair })
+      await owner.client.games.startGame.mutate({ gameId: solo })
+      // Assert
+      expect((await owner.client.gameplay.getPlayerView.query({ gameId: solo })).swarm).toStrictEqual({ progress: 0, target: 12 })
+      for (const participant of [owner, guest]) {
+        expect((await participant.client.gameplay.getPlayerView.query({ gameId: pair })).swarm).toStrictEqual({ progress: 0, target: 24 })
+      }
+    })
+
     it("should start a game", async () => {
       // Arrange
       await using db = await createIntegrationTestDb()

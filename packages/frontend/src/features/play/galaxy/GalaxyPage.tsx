@@ -10,10 +10,13 @@ import { StarSystemMap } from "@/features/play/galaxy/star-system/StarSystemMap.
 import { usePlayGameContext } from "@/features/play/PlayContext.tsx"
 import { Stockpiles } from "../planets/Stockpiles.tsx"
 import { StationedShips } from "../ships/StationedShips.tsx"
+import { DysonSwarm } from "./DysonSwarm.tsx"
 
 export function GalaxyPage({ starId }: { starId: StarId | undefined }): ReactElement {
   const { gameDetails, playerView } = usePlayGameContext()
   const navigate = useNavigate()
+  const [showLegacySwarm, setShowLegacySwarm] = useState(false)
+  const hasSun = playerView.galaxy.systems.some((system) => system.star.id === SUN_ID)
   const [exitingStarId, setExitingStarId] = useState<StarId>()
   const [galaxyResetSignal, setGalaxyResetSignal] = useState(0)
   const [starSystemResetSignal, setStarSystemResetSignal] = useState(0)
@@ -102,6 +105,22 @@ export function GalaxyPage({ starId }: { starId: StarId | undefined }): ReactEle
         </div>
 
         <div className="absolute top-4 right-4 flex flex-wrap justify-end gap-2">
+          {selectedSystem === undefined && (
+            <Button
+              size="sm"
+              variant="outline"
+              className="bg-background/85"
+              onClick={() => {
+                if (hasSun) {
+                  selectSystem(SUN_ID)
+                } else {
+                  setShowLegacySwarm(!showLegacySwarm)
+                }
+              }}
+            >
+              Dyson swarm
+            </Button>
+          )}
           {selectedSystem !== undefined && (
             <Link
               to="/games/$gameId/play/ships"
@@ -124,10 +143,18 @@ export function GalaxyPage({ starId }: { starId: StarId | undefined }): ReactEle
           </Button>
         </div>
 
+        {selectedSystem === undefined && !hasSun && showLegacySwarm && (
+          <div className="absolute bottom-12 right-4 max-w-[min(20rem,90%)]">
+            <DysonSwarm swarm={playerView.swarm} hasSun={false} />
+          </div>
+        )}
         {selectedSystem !== undefined && (
           <div className="absolute bottom-12 right-4 max-h-[48%] max-w-[min(20rem,90%)] space-y-2 overflow-y-auto">
             {selectedSystem.star.id === SUN_ID && (
-              <Stockpiles systems={playerView.galaxy.systems} dropOff={playerView.stockpiles.sun.dropOff} players={gameDetails.players} />
+              <>
+                <DysonSwarm swarm={playerView.swarm} />
+                <Stockpiles systems={playerView.galaxy.systems} dropOff={playerView.stockpiles.sun.dropOff} players={gameDetails.players} />
+              </>
             )}
             <StationedShips
               key={selectedSystem.star.id}

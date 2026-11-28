@@ -18,6 +18,18 @@ const { Interactive } = composeStories(stories, {
 })
 
 describe("Galaxy page camera", () => {
+  it("should meet SWUI-0001 When the saved map lacks Sol, show the progress and fixed target and explain that this map has no Sun for deliveries. Keep the ordinary delivery instruction in matches with Sol.", async () => {
+    await Interactive.run()
+    await page.getByRole("button", { name: "Dyson swarm", exact: true }).click()
+    const panel = page.getByRole("region", { name: "Dyson swarm", exact: true })
+    await expect.element(panel.getByText("0", { exact: true })).toBeVisible()
+    await expect.element(panel.getByText("12", { exact: true })).toBeVisible()
+    await expect.element(panel.getByText("This saved map has no Sun for deliveries.", { exact: false })).toBeVisible()
+    await expect.element(panel.getByText("Deliver to the Sun.", { exact: false })).not.toBeInTheDocument()
+    await page.getByRole("button", { name: "Dyson swarm", exact: true }).click()
+    await expect.element(panel).not.toBeInTheDocument()
+  })
+
   it("should preserve Galaxy zoom and the centered star after a Star System round trip", async () => {
     await page.viewport(900, 800)
     await Interactive.run()

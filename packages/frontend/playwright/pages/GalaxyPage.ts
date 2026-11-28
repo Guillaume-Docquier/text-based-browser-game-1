@@ -55,6 +55,18 @@ export class GalaxyPage extends GamePage {
     return branded(index === "last" ? this.stars.last() : this.stars.nth(index))
   }
 
+  public async openSwarm(): Promise<void> {
+    await this.page.getByRole("button", { name: "Dyson swarm", exact: true }).click()
+  }
+  public get swarm(): Locator {
+    return this.page.getByRole("region", { name: "Dyson swarm", exact: true })
+  }
+  public swarmFact(label: "Progress" | "Target"): Locator {
+    return this.swarm.getByText(label, { exact: true }).locator("..").getByRole("definition")
+  }
+  public get sunPile(): Locator {
+    return this.page.getByRole("region", { name: "Public drop-off", exact: true })
+  }
   public starNamed(name: string): StarLocator {
     return branded(this.page.getByRole("button", { name: `View ${name} Star System`, exact: true }))
   }

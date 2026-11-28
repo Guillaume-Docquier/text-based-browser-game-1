@@ -32,6 +32,14 @@ export class ShipsPage extends GamePage {
   public get turnsRemaining(): Locator {
     return this.underway.getByText("Turns remaining", { exact: true }).locator("..").getByRole("definition")
   }
+  public async deliverMetal(id: string): Promise<void> {
+    const unload = this.ship.getByRole("region", { name: "Unload cargo" })
+    await unload.getByRole("checkbox", { name: "Unload Metal " + id, exact: true }).check()
+    await unload.getByRole("button", { name: "Submit unload" }).click()
+  }
+  public get plannedUnload(): Locator {
+    return this.ship.getByRole("region", { name: "Planned unload" })
+  }
   public async inspectCargo(): Promise<void> {
     await this.ship.getByText(/^Cargo manifest ·/).click()
   }

@@ -8,6 +8,7 @@ import { BuildingType, type Building, type BuildingId } from "shared/domain/worl
 import type { ConstructionOrder } from "shared/domain/world/buildings/ConstructionOrder.ts"
 import type { Refinement, RefiningItem } from "shared/domain/world/buildings/RefineOrder.ts"
 import type { ShipbuildOrder } from "shared/domain/world/buildings/ShipbuildOrder.ts"
+import { swarmProgress } from "shared/domain/world/dysonSwarm.ts"
 import { Pile, type Item, type ItemId } from "shared/domain/world/Item.ts"
 import type { Planet } from "shared/domain/world/planets/Planet.ts"
 import type { PlanetId } from "shared/domain/world/planets/PlanetId.ts"
@@ -33,6 +34,7 @@ import { RefineOrdersRepository } from "#lib/db/refineOrders.repository.ts"
 import { ReleaseOrdersRepository } from "#lib/db/releaseOrders.repository.ts"
 import {
   refineOrdersTable,
+  gamesTable,
   buildingsTable,
   itemsTable,
   loadOrdersTable,
@@ -97,8 +99,10 @@ export class GameplayRepository extends PostgresRepository {
           const turns = await tx
             .select({
               turn: turnsTable.turn,
+              swarmTarget: gamesTable.swarmTarget,
             })
             .from(turnsTable)
+            .innerJoin(gamesTable, eq(turnsTable.gameId, gamesTable.id))
             .where(eq(turnsTable.gameId, gameId))
             .orderBy(desc(turnsTable.turn))
             .limit(1)
@@ -166,12 +170,15 @@ export class GameplayRepository extends PostgresRepository {
             visibleShips.map((ship) => ship.id),
           )
           const byShip = new Map(moves.map((move) => [move.shipId, { id: move.id, route: move.route }]))
+          const stockpiles = await this.getStockpiles(
+            gameId,
+            visiblePlanets.filter((p) => p.observation === "current" && p.ownerPlayerId !== null).map((p) => p.id),
+            tx,
+          )
+          Assert.isTrue(turn.swarmTarget !== null)
           return {
-            stockpiles: await this.getStockpiles(
-              gameId,
-              visiblePlanets.filter((p) => p.observation === "current" && p.ownerPlayerId !== null).map((p) => p.id),
-              tx,
-            ),
+            swarm: { progress: swarmProgress(stockpiles.sun.dropOff), target: turn.swarmTarget },
+            stockpiles,
             mineOutputs: await this.getMineOutputs(gameId, playerId, tx),
             unloadOrders: await cargoRepo.unloads(gameId, turn.turn, playerId),
             loadOrders: await cargoRepo.orders(gameId, turn.turn, playerId),
