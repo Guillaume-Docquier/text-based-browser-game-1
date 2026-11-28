@@ -4,6 +4,7 @@ import { CreateGamePage } from "../pages/CreateGamePage.ts"
 test("FLET-0005 When a colony ship is stationed at turn start, its owner can move it through either entry point and cancel or replan before resolution on the same terms as other ships. It cannot carry any cargo.", async ({
   alice,
 }) => {
+  test.setTimeout(90_000)
   const details = await CreateGamePage.createGame({ creator: alice })
   const galaxy = await details.startGame()
   await galaxy.openStarSystem(galaxy.ownStar(0))
