@@ -1,4 +1,4 @@
-import type { Planet, StarSystem } from "@api-types"
+import type { GameDetails, Planet, StarSystem } from "@api-types"
 import { Assert } from "@guillaume-docquier/tools-ts"
 import { Link } from "@tanstack/react-router"
 import { ArrowLeft } from "lucide-react"
@@ -35,13 +35,6 @@ export function PlanetPage({ planetId }: { planetId: PlanetId }): ReactElement {
   }
 
   const { system, planet } = target
-  const owner = gameDetails.players.find(({ id }) => id === planet.ownerPlayerId)
-  const ownerName =
-    planet.observation === "unknown"
-      ? "Unknown"
-      : planet.ownerPlayerId === null
-        ? "Unclaimed"
-        : (owner?.alias ?? `Player ${planet.ownerPlayerId}`)
   const systemName = system.star.id === SUN_ID ? "Sol" : system.star.name
 
   const piles = playerView.stockpiles.colonies.find((colony) => colony.planetId === planetId)
@@ -75,19 +68,7 @@ export function PlanetPage({ planetId }: { planetId: PlanetId }): ReactElement {
         </div>
       </header>
       <div className="grid flex-1 content-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(16rem,22rem)]">
-        {planet.observation === "unknown" ? (
-          <section aria-label="Planet surface" className="rounded-xl border border-border/70 bg-card p-5">
-            <div className="flex items-center gap-3">
-              <img src={artwork} alt={planet.name} className="size-10" />
-              <h2 className="font-heading text-lg font-semibold">Planet surface</h2>
-            </div>
-            <p className="mt-4 text-sm text-muted-foreground">Surface and buildings unknown</p>
-          </section>
-        ) : canBuild ? (
-          <ColonySurface key={planet.id} planet={planet} artwork={artwork} />
-        ) : (
-          <PlanetSurface key={planet.id} planet={planet} artwork={artwork} buildings={playerView.buildings} />
-        )}
+        <ObservedSurface planet={planet} artwork={artwork} canBuild={canBuild} />
 
         <div className="flex flex-col gap-4">
           <StationedShips
@@ -107,7 +88,7 @@ export function PlanetPage({ planetId }: { planetId: PlanetId }): ReactElement {
                   }
             }
           />
-          <PlanetFacts planet={planet} ownerName={ownerName} />
+          <PlanetFacts planet={planet} ownerName={planetOwnerName(planet, gameDetails.players)} />
           {canBuild && piles !== undefined && (
             <ColonyRelease key={`${playerView.gameId}-${playerView.turn}-${planet.id}`} planet={planet} dropOff={piles.dropOff} />
           )}
@@ -265,4 +246,32 @@ function findPlanet(systems: readonly StarSystem[], planetId: PlanetId): { syste
     }
   }
   return undefined
+}
+
+function planetOwnerName(planet: Planet, players: GameDetails["players"]): string {
+  const owner = players.find(({ id }) => id === planet.ownerPlayerId)
+  const ownerName =
+    planet.observation === "unknown"
+      ? "Unknown"
+      : planet.ownerPlayerId === null
+        ? "Unclaimed"
+        : (owner?.alias ?? `Player ${planet.ownerPlayerId}`)
+
+  return ownerName
+}
+function ObservedSurface({ planet, artwork, canBuild }: { planet: Planet; artwork: string; canBuild: boolean }): ReactElement {
+  const { playerView } = usePlayGameContext()
+  return planet.observation === "unknown" ? (
+    <section aria-label="Planet surface" className="rounded-xl border border-border/70 bg-card p-5">
+      <div className="flex items-center gap-3">
+        <img src={artwork} alt={planet.name} className="size-10" />
+        <h2 className="font-heading text-lg font-semibold">Planet surface</h2>
+      </div>
+      <p className="mt-4 text-sm text-muted-foreground">Surface and buildings unknown</p>
+    </section>
+  ) : canBuild ? (
+    <ColonySurface key={planet.id} planet={planet} artwork={artwork} />
+  ) : (
+    <PlanetSurface key={planet.id} planet={planet} artwork={artwork} buildings={playerView.buildings} />
+  )
 }

@@ -61,22 +61,50 @@ export function PlayerScores({
             const player = roster.get(playerId)
             Assert.isDefined(player)
             return (
-              <tr key={playerId}>
-                {rank !== null && <td className="pr-3 align-top tabular-nums">{rankLabel(rank)}</td>}
-                <th scope="row" className="py-1 font-medium">
-                  {player.alias}
-                  {playerId === currentPlayerId && <span className="ml-1 text-xs text-muted-foreground"> (you)</span>}
-                  {rank === 1 && <span className="ml-2 text-xs font-semibold text-amber-300"> Winner</span>}
-                </th>
-                <td className="pl-3 text-right tabular-nums">{scores[playerId]?.production}</td>
-                <td className="break-all pl-3 text-right tabular-nums">{transportLabels.get(playerId)}</td>
-                <td className="pl-3 text-right tabular-nums">{scores[playerId]?.refining}</td>
-                {rank !== null && <td className="break-all pl-3 text-right font-semibold tabular-nums">{totalLabels.get(playerId)}</td>}
-              </tr>
+              <ScoreRow
+                key={playerId}
+                rank={rank}
+                alias={player.alias}
+                current={playerId === currentPlayerId}
+                score={scores[playerId]}
+                transport={transportLabels.get(playerId)}
+                total={totalLabels.get(playerId)}
+              />
             )
           })}
         </tbody>
       </table>
     </section>
+  )
+}
+
+function ScoreRow({
+  rank,
+  alias,
+  current,
+  score,
+  transport,
+  total,
+}: {
+  rank: number | null
+  alias: string
+  current: boolean
+  score: PlayerView["scores"][keyof PlayerView["scores"]] | undefined
+  transport: string | undefined
+  total: string | undefined
+}): ReactElement {
+  return (
+    <tr>
+      {rank !== null && <td className="pr-3 align-top tabular-nums">{rankLabel(rank)}</td>}
+      <th scope="row" className="py-1 font-medium">
+        {alias}
+        {current && <span className="ml-1 text-xs text-muted-foreground"> (you)</span>}
+        {rank === 1 && <span className="ml-2 text-xs font-semibold text-amber-300"> Winner</span>}
+      </th>
+      <td className="pl-3 text-right tabular-nums">{score?.production}</td>
+      <td className="break-all pl-3 text-right tabular-nums">{transport}</td>
+      <td className="pl-3 text-right tabular-nums">{score?.refining}</td>
+      {rank !== null && <td className="break-all pl-3 text-right font-semibold tabular-nums">{total}</td>}
+    </tr>
   )
 }

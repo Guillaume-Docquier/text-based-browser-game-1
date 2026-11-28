@@ -12,13 +12,10 @@ export function ShipClaim({ shipId, planetId }: { shipId: ShipId; planetId: Plan
   const mutation = useClaimPlanet(playerView.gameId)
   const ship = playerView.ships.find((s) => s.id === shipId)
   const planet = playerView.galaxy.systems.flatMap((s) => s.planets).find((p) => p.id === planetId)
-  if (
-    playerView.turn === null ||
-    ship === undefined ||
-    planet === undefined ||
-    planet.observation !== "current" ||
-    !canClaimPlanet(ship, planet, playerView.player.id)
-  ) {
+  if (playerView.turn === null || ship === undefined || planet?.observation !== "current") {
+    return null
+  }
+  if (!canClaimPlanet(ship, planet, playerView.player.id)) {
     return null
   }
   const ownOrder = playerView.claimOrders.find((c) => c.shipId === shipId)

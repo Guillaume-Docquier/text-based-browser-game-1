@@ -1,4 +1,5 @@
-import { useState, type ReactElement } from "react"
+import type { GameDetails, PlayerView } from "@api-types"
+import type { ReactElement } from "react"
 import { itemName, makerOf, type Item, type ItemId, type Pile } from "shared/domain/world/Item.ts"
 import type { PlanetId } from "shared/domain/world/planets/PlanetId.ts"
 import { accessiblePile, type LoadOrder } from "shared/domain/world/ships/LoadOrder.ts"
@@ -6,35 +7,19 @@ import { SHIP_NAMES, type ShipId } from "shared/domain/world/ships/Ship.ts"
 import { Button } from "@/components/button.tsx"
 import { usePlayGameContext } from "@/features/play/PlayContext.tsx"
 import { useLoadItems } from "@/lib/api/useLoadItems.ts"
+import { useItemSelection } from "../useItemSelection.ts"
 
 export function ShipLoad({ shipId, planetId }: { shipId: ShipId; planetId: PlanetId }): ReactElement | null {
   const { playerView, gameDetails, canTakeAction } = usePlayGameContext(),
     mutation = useLoadItems(playerView.gameId)
   const ship = playerView.ships.find((s) => s.id === shipId && s.ownerPlayerId === playerView.player.id && s.planetId === planetId)
   const colony = playerView.stockpiles.colonies.find((c) => c.planetId === planetId)
-  if (playerView.turn === null || ship === undefined || colony === undefined || ship.cargoSize === 0) {
+  if (ship === undefined || colony === undefined) {
     return null
   }
-  const owner = playerView.galaxy.systems.flatMap((s) => s.planets).find((p) => p.id === planetId)?.ownerPlayerId === playerView.player.id
-  const committed = new Set([
-    ...playerView.loadOrders.flatMap((o) => o.items.map((i) => i.id)),
-    ...playerView.refineOrders.flatMap((o) => o.itemIds),
-    ...playerView.releaseOrders.flatMap((o) => o.itemIds),
-  ])
-  const options = [
-    ...colony.dropOff.map((item) => ({ item, pile: "DROP_OFF" as const })),
-    ...colony.pickup.map((item) => ({ item, pile: "PICKUP" as const })),
-  ]
-    .filter(
-      ({ item, pile }) =>
-        accessiblePile(pile, owner) &&
-        (!committed.has(item.id) || playerView.loadOrders.some((o) => o.shipId === shipId && o.items.some((i) => i.id === item.id))),
-    )
-    .map(({ item, pile }) => ({
-      item,
-      pile,
-      producer: gameDetails.players.find((p) => p.id === makerOf(item))?.alias ?? makerOf(item),
-    }))
+  if (playerView.turn === null || ship.cargoSize === 0) {
+    return null
+  }
   const order = playerView.loadOrders.find((o) => o.shipId === shipId),
     target = { gameId: playerView.gameId, turn: playerView.turn }
   return (
@@ -43,7 +28,7 @@ export function ShipLoad({ shipId, planetId }: { shipId: ShipId; planetId: Plane
       name={`${SHIP_NAMES[ship.type]} ${ship.id}`}
       capacity={ship.cargoSize}
       used={ship.cargo.length}
-      options={options}
+      options={loadOptions(playerView, colony, order, gameDetails.players)}
       order={order}
       open={
         canTakeAction &&
@@ -78,11 +63,7 @@ function pileName(pile: Pile): string {
   return pile === "PICKUP" ? "Public pickup" : "Private drop-off"
 }
 export function LoadPanel({ name, capacity, used, options, order, open, pending, error, submit, cancel }: LoadProps): ReactElement {
-  const [draft, setDraft] = useState<ItemId[]>([])
-  const selected = options.filter((o) => draft.includes(o.item.id)).map((o) => o.item.id)
-  if (selected.length !== draft.length) {
-    setDraft(selected)
-  }
+  const { selected, toggle } = useItemSelection(options.map((o) => o.item.id))
   const planned = order?.items.length ?? selected.length
   return (
     <section
@@ -101,40 +82,14 @@ export function LoadPanel({ name, capacity, used, options, order, open, pending,
         </p>
       )}
       {order === undefined ? (
-        <fieldset disabled={!open || pending} className="space-y-2">
-          {options.map(({ item, pile, producer }) => (
-            <label key={item.id} className="flex items-start gap-2">
-              <input
-                type="checkbox"
-                className="mt-1"
-                aria-label={`Load ${itemName(item.type)} ${item.id}`}
-                checked={selected.includes(item.id)}
-                disabled={!selected.includes(item.id) && selected.length >= capacity - used}
-                onChange={(e) => {
-                  setDraft(e.target.checked ? [...selected, item.id] : selected.filter((id) => id !== item.id))
-                }}
-              />
-              <span className="min-w-0">
-                <span className="block break-all">
-                  {itemName(item.type)} {item.id}
-                </span>
-                <span className="text-muted-foreground">
-                  {pileName(pile)} · {producer} · Turn {item.producedTurn}
-                </span>
-              </span>
-            </label>
-          ))}
-          {options.length === 0 && <p>No eligible items.</p>}
-          <Button
-            size="sm"
-            disabled={selected.length === 0 || selected.length > capacity - used}
-            onClick={() => {
-              submit(selected)
-            }}
-          >
-            Submit load
-          </Button>
-        </fieldset>
+        <LoadChoices
+          options={options}
+          disabled={!open || pending}
+          selected={selected}
+          toggle={toggle}
+          free={capacity - used}
+          submit={submit}
+        />
       ) : (
         <>
           <ul>
@@ -158,5 +113,81 @@ export function LoadPanel({ name, capacity, used, options, order, open, pending,
       )}
       {error !== undefined && <p role="alert">{error}</p>}
     </section>
+  )
+}
+
+function loadOptions(
+  playerView: PlayerView,
+  colony: PlayerView["stockpiles"]["colonies"][number],
+  order: LoadOrder | undefined,
+  players: GameDetails["players"],
+): LoadProps["options"] {
+  const planetId = colony.planetId
+  const owner = playerView.galaxy.systems.flatMap((s) => s.planets).find((p) => p.id === planetId)?.ownerPlayerId === playerView.player.id
+  const committed = new Set([
+    ...playerView.loadOrders.flatMap((o) => o.items.map((i) => i.id)),
+    ...playerView.refineOrders.flatMap((o) => o.itemIds),
+    ...playerView.releaseOrders.flatMap((o) => o.itemIds),
+  ])
+  const ownSelection = new Set(order?.items.map((item) => item.id))
+  return [
+    ...colony.dropOff.map((item) => ({ item, pile: "DROP_OFF" as const })),
+    ...colony.pickup.map((item) => ({ item, pile: "PICKUP" as const })),
+  ]
+    .filter(({ item, pile }) => accessiblePile(pile, owner) && (!committed.has(item.id) || ownSelection.has(item.id)))
+    .map(({ item, pile }) => ({
+      item,
+      pile,
+      producer: players.find((p) => p.id === makerOf(item))?.alias ?? makerOf(item),
+    }))
+}
+function LoadChoices({
+  options,
+  disabled,
+  selected,
+  toggle,
+  free,
+  submit,
+}: Pick<LoadProps, "options" | "submit"> & {
+  disabled: boolean
+  selected: ItemId[]
+  toggle: (id: ItemId, checked: boolean) => void
+  free: number
+}): ReactElement {
+  return (
+    <fieldset disabled={disabled} className="space-y-2">
+      {options.map(({ item, pile, producer }) => (
+        <label key={item.id} className="flex items-start gap-2">
+          <input
+            type="checkbox"
+            className="mt-1"
+            aria-label={`Load ${itemName(item.type)} ${item.id}`}
+            checked={selected.includes(item.id)}
+            disabled={!selected.includes(item.id) && selected.length >= free}
+            onChange={(e) => {
+              toggle(item.id, e.target.checked)
+            }}
+          />
+          <span className="min-w-0">
+            <span className="block break-all">
+              {itemName(item.type)} {item.id}
+            </span>
+            <span className="text-muted-foreground">
+              {pileName(pile)} · {producer} · Turn {item.producedTurn}
+            </span>
+          </span>
+        </label>
+      ))}
+      {options.length === 0 && <p>No eligible items.</p>}
+      <Button
+        size="sm"
+        disabled={selected.length === 0 || selected.length > free}
+        onClick={() => {
+          submit(selected)
+        }}
+      >
+        Submit load
+      </Button>
+    </fieldset>
   )
 }

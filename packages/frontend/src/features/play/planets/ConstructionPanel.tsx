@@ -70,11 +70,7 @@ export function ConstructionPanel({
           </label>
           {type !== undefined && (
             <div className="flex flex-wrap items-center gap-3 text-sm">
-              <span>
-                {problem !== "SITE_UNAVAILABLE"
-                  ? `${CONSTRUCTION_NAMES[type]} on Hex ${site + 1} · ${CONSTRUCTION_COST[type]} credits`
-                  : "Select an empty surface hex."}
-              </span>
+              <span>{constructionDescription(type, site, problem)}</span>
               {problem === "INSUFFICIENT_CREDITS" && <span>Insufficient available credits.</span>}
               <Button
                 size="sm"
@@ -89,21 +85,7 @@ export function ConstructionPanel({
           )}
         </>
       ) : (
-        <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-          <span>
-            <strong>Planned {CONSTRUCTION_NAMES[order.type].toLowerCase()}</strong> · Hex {order.site + 1} · {order.cost} credits reserved
-          </span>
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={disabled}
-            onClick={() => {
-              plan.cancel(order.id)
-            }}
-          >
-            Cancel construction
-          </Button>
-        </div>
+        <PlannedConstruction order={order} disabled={disabled} cancel={plan.cancel} />
       )}
       {!plan.open && <p className="text-sm text-muted-foreground">Planning closed</p>}
       {plan.error !== undefined && (
@@ -113,4 +95,39 @@ export function ConstructionPanel({
       )}
     </section>
   )
+}
+
+function PlannedConstruction({
+  order,
+  disabled,
+  cancel,
+}: {
+  order: ConstructionOrder
+  disabled: boolean
+  cancel: ConstructionPlanning["cancel"]
+}): ReactElement {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+      <span>
+        <strong>Planned {CONSTRUCTION_NAMES[order.type].toLowerCase()}</strong> · Hex {order.site + 1} · {order.cost} credits reserved
+      </span>
+      <Button
+        variant="outline"
+        size="sm"
+        disabled={disabled}
+        onClick={() => {
+          cancel(order.id)
+        }}
+      >
+        Cancel construction
+      </Button>
+    </div>
+  )
+}
+
+function constructionDescription(type: ConstructionOrder["type"], site: number, problem: ReturnType<typeof constructionProblem>): string {
+  if (problem === "SITE_UNAVAILABLE") {
+    return "Select an empty surface hex."
+  }
+  return `${CONSTRUCTION_NAMES[type]} on Hex ${site + 1} · ${CONSTRUCTION_COST[type]} credits`
 }

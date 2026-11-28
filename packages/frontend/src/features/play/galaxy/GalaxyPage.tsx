@@ -1,4 +1,4 @@
-import type { Planet } from "@api-types"
+import type { Planet, StarSystem } from "@api-types"
 import { Link, useNavigate } from "@tanstack/react-router"
 import { ArrowLeft, LocateFixed } from "lucide-react"
 import { type AnimationEvent, type ReactElement, useState } from "react"
@@ -22,7 +22,6 @@ export function GalaxyPage({ starId, showLegacySwarm = false }: { starId: StarId
   const [starSystemResetSignal, setStarSystemResetSignal] = useState(0)
   const selectedSystem = playerView.galaxy.systems.find(({ star }) => star.id === starId)
   const isExitingStarSystem = starId !== undefined && exitingStarId === starId
-  const totalNbPlanets = playerView.galaxy.systems.flatMap((system) => system.planets).length
 
   function resetView(): void {
     if (selectedSystem === undefined) {
@@ -90,96 +89,16 @@ export function GalaxyPage({ starId, showLegacySwarm = false }: { starId: StarId
           )}
         </div>
 
-        <div className="pointer-events-none absolute top-4 left-4 rounded-md border border-border/70 bg-background/85 px-3 py-2 shadow-lg backdrop-blur-sm">
-          <h1 className="font-heading text-base font-semibold text-foreground">
-            {selectedSystem === undefined ? "Galaxy" : selectedSystem.star.id === SUN_ID ? "Sol" : selectedSystem.star.name}
-          </h1>
-          <p className="text-xs text-muted-foreground">
-            {selectedSystem === undefined ? "" : `Coordinates: ${selectedSystem.star.coordinates}`}
-          </p>
-          <p className="text-xs text-muted-foreground">
-            {selectedSystem === undefined
-              ? `${playerView.galaxy.systems.length.toLocaleString()} Stars | ${totalNbPlanets.toLocaleString()} Planets`
-              : `1 Star | ${selectedSystem.planets.length} ${selectedSystem.planets.length === 1 ? "planet" : "planets"}`}
-          </p>
-        </div>
-
-        <div className="absolute top-4 right-4 flex flex-wrap justify-end gap-2">
-          {selectedSystem === undefined && (
-            <Button
-              size="sm"
-              variant="outline"
-              className="bg-background/85"
-              onClick={() => {
-                if (hasSun) {
-                  selectSystem(SUN_ID)
-                } else {
-                  void navigate({
-                    to: "/games/$gameId/play/galaxy",
-                    params: { gameId: gameDetails.id },
-                    search: showLegacySwarm ? {} : { swarm: true },
-                  })
-                }
-              }}
-            >
-              Dyson swarm
-            </Button>
-          )}
-          {selectedSystem !== undefined && playerView.ending === null && (
-            <Link
-              to="/games/$gameId/play/ships"
-              params={{ gameId: gameDetails.id }}
-              search={{ bodyKind: "star", bodyId: selectedSystem.star.id }}
-              className="rounded-md border border-border bg-background/85 px-3 py-1.5 text-sm font-medium"
-            >
-              Move here
-            </Link>
-          )}
-          {selectedSystem !== undefined && (
-            <Button className="bg-background/85 backdrop-blur-sm" size="sm" variant="outline" onClick={showGalaxy}>
-              <ArrowLeft />
-              Galaxy
-            </Button>
-          )}
-          <Button className="bg-background/85 backdrop-blur-sm" size="sm" variant="outline" onClick={resetView}>
-            <LocateFixed />
-            Reset view
-          </Button>
-        </div>
-
-        {selectedSystem === undefined && !hasSun && showLegacySwarm && (
-          <div className="absolute bottom-12 right-4 max-h-[70%] max-w-[min(20rem,90%)] space-y-2 overflow-y-auto">
-            <DysonSwarm ended={playerView.ending !== null} swarm={playerView.swarm} hasSun={false} />
-            <PlayerScores players={gameDetails.players} scores={playerView.scores} />
-          </div>
-        )}
-        {selectedSystem !== undefined && (
-          <div className="absolute bottom-12 right-4 max-h-[48%] max-w-[min(20rem,90%)] space-y-2 overflow-y-auto">
-            {selectedSystem.star.id === SUN_ID && (
-              <>
-                <DysonSwarm ended={playerView.ending !== null} swarm={playerView.swarm} />
-                <PlayerScores players={gameDetails.players} scores={playerView.scores} />
-                <Stockpiles
-                  finalTurn={playerView.ending?.turn}
-                  systems={playerView.galaxy.systems}
-                  dropOff={playerView.stockpiles.sun.dropOff}
-                  players={gameDetails.players}
-                />
-              </>
-            )}
-            <StationedShips
-              key={selectedSystem.star.id}
-              body={{ kind: "star", ...selectedSystem.star }}
-              ships={playerView.ships}
-              players={gameDetails.players}
-              moveFor={
-                playerView.ending !== null
-                  ? undefined
-                  : { gameId: gameDetails.id, playerId: playerView.player.id, unloadOrders: playerView.unloadOrders }
-              }
-            />
-          </div>
-        )}
+        <MapSummary selectedSystem={selectedSystem} />
+        <MapControls
+          selectedSystem={selectedSystem}
+          showLegacySwarm={showLegacySwarm}
+          hasSun={hasSun}
+          selectSystem={selectSystem}
+          showGalaxy={showGalaxy}
+          resetView={resetView}
+        />
+        <SystemInventory selectedSystem={selectedSystem} showLegacySwarm={showLegacySwarm && !hasSun} />
         <div className="pointer-events-none absolute bottom-4 left-4 rounded-md border border-border/70 bg-background/85 px-2.5 py-1.5 text-xs text-muted-foreground backdrop-blur-sm">
           {selectedSystem === undefined
             ? "Drag to pan · Scroll or pinch to zoom · Select a region to center or a star to inspect"
@@ -187,5 +106,134 @@ export function GalaxyPage({ starId, showLegacySwarm = false }: { starId: StarId
         </div>
       </div>
     </section>
+  )
+}
+
+function MapSummary({ selectedSystem }: { selectedSystem: StarSystem | undefined }): ReactElement {
+  const { playerView } = usePlayGameContext()
+  const totalNbPlanets = playerView.galaxy.systems.flatMap((system) => system.planets).length
+
+  return (
+    <div className="pointer-events-none absolute top-4 left-4 rounded-md border border-border/70 bg-background/85 px-3 py-2 shadow-lg backdrop-blur-sm">
+      <h1 className="font-heading text-base font-semibold text-foreground">
+        {selectedSystem === undefined ? "Galaxy" : selectedSystem.star.id === SUN_ID ? "Sol" : selectedSystem.star.name}
+      </h1>
+      <p className="text-xs text-muted-foreground">
+        {selectedSystem === undefined ? "" : `Coordinates: ${selectedSystem.star.coordinates}`}
+      </p>
+      <p className="text-xs text-muted-foreground">
+        {selectedSystem === undefined
+          ? `${playerView.galaxy.systems.length.toLocaleString()} Stars | ${totalNbPlanets.toLocaleString()} Planets`
+          : `1 Star | ${selectedSystem.planets.length} ${selectedSystem.planets.length === 1 ? "planet" : "planets"}`}
+      </p>
+    </div>
+  )
+}
+function MapControls({
+  selectedSystem,
+  showLegacySwarm,
+  hasSun,
+  selectSystem,
+  showGalaxy,
+  resetView,
+}: {
+  selectedSystem: StarSystem | undefined
+  showLegacySwarm: boolean
+  hasSun: boolean
+  selectSystem: (id: StarId) => void
+  showGalaxy: () => void
+  resetView: () => void
+}): ReactElement {
+  const { gameDetails, playerView } = usePlayGameContext()
+  const navigate = useNavigate()
+  return (
+    <div className="absolute top-4 right-4 flex flex-wrap justify-end gap-2">
+      {selectedSystem === undefined && (
+        <Button
+          size="sm"
+          variant="outline"
+          className="bg-background/85"
+          onClick={() => {
+            if (hasSun) {
+              selectSystem(SUN_ID)
+            } else {
+              void navigate({
+                to: "/games/$gameId/play/galaxy",
+                params: { gameId: gameDetails.id },
+                search: showLegacySwarm ? {} : { swarm: true },
+              })
+            }
+          }}
+        >
+          Dyson swarm
+        </Button>
+      )}
+      {selectedSystem !== undefined && playerView.ending === null && (
+        <Link
+          to="/games/$gameId/play/ships"
+          params={{ gameId: gameDetails.id }}
+          search={{ bodyKind: "star", bodyId: selectedSystem.star.id }}
+          className="rounded-md border border-border bg-background/85 px-3 py-1.5 text-sm font-medium"
+        >
+          Move here
+        </Link>
+      )}
+      {selectedSystem !== undefined && (
+        <Button className="bg-background/85 backdrop-blur-sm" size="sm" variant="outline" onClick={showGalaxy}>
+          <ArrowLeft />
+          Galaxy
+        </Button>
+      )}
+      <Button className="bg-background/85 backdrop-blur-sm" size="sm" variant="outline" onClick={resetView}>
+        <LocateFixed />
+        Reset view
+      </Button>
+    </div>
+  )
+}
+function SystemInventory({
+  selectedSystem,
+  showLegacySwarm,
+}: {
+  selectedSystem: StarSystem | undefined
+  showLegacySwarm: boolean
+}): ReactElement {
+  const { gameDetails, playerView } = usePlayGameContext()
+  return (
+    <>
+      {selectedSystem === undefined && showLegacySwarm && (
+        <div className="absolute bottom-12 right-4 max-h-[70%] max-w-[min(20rem,90%)] space-y-2 overflow-y-auto">
+          <DysonSwarm ended={playerView.ending !== null} swarm={playerView.swarm} hasSun={false} />
+          <PlayerScores players={gameDetails.players} scores={playerView.scores} />
+        </div>
+      )}
+      {selectedSystem !== undefined && (
+        <div className="absolute bottom-12 right-4 max-h-[48%] max-w-[min(20rem,90%)] space-y-2 overflow-y-auto">
+          {selectedSystem.star.id === SUN_ID && (
+            <>
+              <DysonSwarm ended={playerView.ending !== null} swarm={playerView.swarm} />
+              <PlayerScores players={gameDetails.players} scores={playerView.scores} />
+              <Stockpiles
+                finalTurn={playerView.ending?.turn}
+                systems={playerView.galaxy.systems}
+                dropOff={playerView.stockpiles.sun.dropOff}
+                players={gameDetails.players}
+              />
+            </>
+          )}
+          <StationedShips
+            key={selectedSystem.star.id}
+            body={{ kind: "star", ...selectedSystem.star }}
+            ships={playerView.ships}
+            players={gameDetails.players}
+            moveFor={
+              playerView.ending !== null
+                ? undefined
+                : { gameId: gameDetails.id, playerId: playerView.player.id, unloadOrders: playerView.unloadOrders }
+            }
+          />
+        </div>
+      )}
+    </>
   )
 }

@@ -1,5 +1,7 @@
+import { ItemIdSchema, type ItemId } from "shared/domain/world/Item.ts"
 import { expect, test } from "../fixtures.ts"
 import { CreateGamePage } from "../pages/CreateGamePage.ts"
+import type { PlanetPage } from "../pages/PlanetPage.ts"
 
 test("SURF-0005 When an owner constructs a mine for 15 credits, it occupies the chosen permanent site with dedicated mine artwork. A mine first extracts on a turn when it exists at turn start.", async ({
   alice,
@@ -9,8 +11,7 @@ test("SURF-0005 When an owner constructs a mine for 15 credits, it occupies the 
   const galaxy = await details.startGame()
   await galaxy.openStarSystem(galaxy.ownStar(0))
   const home = await galaxy.openPlanetProfile(galaxy.ownedPlanet(0))
-  const name = "Colony ship C-1-1-1",
-    address = "45:87:30"
+  const name = "Colony ship C-1-1-1"
   const planet = await test.step("Fly to and claim a productive planet", async () => {
     await home.selectSite("Hex 3, Shipyard")
     await home.chooseColonyShip()
@@ -19,21 +20,28 @@ test("SURF-0005 When an owner constructs a mine for 15 credits, it occupies the 
     await home.toggleLockIn()
     await expect(home.credits).toHaveText("75", { timeout: 30000 })
     const fleet = await home.moveSelectedShip(name)
-    await fleet.enterDestination(address)
+    await fleet.enterDestination(colonyAddress)
     await fleet.submit()
     await expect(fleet.planned).toBeVisible()
     await fleet.toggleLockIn()
-    await expect(fleet.currentStation).toContainText(address, { timeout: 30000 })
+    await expect(fleet.currentStation).toContainText(colonyAddress, { timeout: 30000 })
     const list = await fleet.openPlanets()
     await list.showAllPlanets()
-    const colony = await list.openCoordinate(address)
+    const colony = await list.openCoordinate(colonyAddress)
     await colony.inspectShip(name)
     await colony.claimPlanet()
-    await expect(colony.plannedClaim).toContainText(address)
+    await expect(colony.plannedClaim).toContainText(colonyAddress)
     await colony.toggleLockIn()
     await expect(colony.attribute("Owner")).toHaveText(alice.alias, { timeout: 30000 })
     return colony
   })
+  await verifyMineProduction(planet, alice.alias)
+  await verifyReleaseAndLoad(planet, alice.alias)
+  await verifyUnloadingAndHauling(planet, alice.alias)
+  await verifyRefineryAndDelivery(planet, alice.alias)
+})
+
+async function verifyMineProduction(planet: PlanetPage, alias: string): Promise<void> {
   await test.step("Build a mine and inspect it before its first extraction", async () => {
     await planet.chooseMine()
     await planet.selectSite("Hex 2, Empty")
@@ -54,24 +62,27 @@ test("SURF-0005 When an owner constructs a mine for 15 credits, it occupies the 
     await expect(planet.pile("Public pickup")).toContainText("Public pickup · 2")
     await expect(planet.pile("Private drop-off")).toContainText("Empty")
     for (const unit of [1, 2]) {
-      const id = "M-06b0a274-bb8a-5d2a-af2c-6797fa470915-2-5-" + unit
+      const id = minedMetal(5, unit)
       await planet.inspectMetal("Public pickup", id)
-      await expect(planet.pile("Public pickup")).toContainText(alice.alias)
+      await expect(planet.pile("Public pickup")).toContainText(alias)
     }
     await planet.reload()
     await expect(planet.pile("Public pickup")).toContainText("Public pickup · 2")
   })
+}
+
+async function verifyReleaseAndLoad(planet: PlanetPage, alias: string): Promise<void> {
   await test.step("Release specific drop-off units and retain the other plan after cancellation", async () => {
     await planet.selectSite("Hex 2, Mine")
     await planet.directMineToDropOff()
     await expect(planet.mineOutput).toHaveValue("DROP_OFF")
     await planet.toggleLockIn()
-    const first = "M-06b0a274-bb8a-5d2a-af2c-6797fa470915-2-6-1",
-      second = first.slice(0, -1) + "2"
+    const first = minedMetal(6, 1),
+      second = minedMetal(6, 2)
     await expect(planet.releaseChoice(first)).toBeVisible({ timeout: 30000 })
     await planet.selectReleaseItem(first)
     await planet.submitRelease()
-    await expect(planet.plannedRelease(first)).toContainText(address)
+    await expect(planet.plannedRelease(first)).toContainText(colonyAddress)
     await planet.selectReleaseItem(second)
     await planet.submitRelease()
     await expect(planet.plannedRelease(second)).toContainText("Public pickup")
@@ -84,7 +95,7 @@ test("SURF-0005 When an owner constructs a mine for 15 credits, it occupies the 
     await expect(planet.pile("Public pickup")).toContainText(second, { timeout: 30000 })
     await expect(planet.pile("Private drop-off")).toContainText(first)
     await planet.inspectMetal("Public pickup", second)
-    await expect(planet.pile("Public pickup")).toContainText(alice.alias)
+    await expect(planet.pile("Public pickup")).toContainText(alias)
   })
   await test.step("Load one item from each pile onto the stationed transport", async () => {
     const fleet = await planet.moveHere()
@@ -92,12 +103,12 @@ test("SURF-0005 When an owner constructs a mine for 15 credits, it occupies the 
     await fleet.submit()
     await expect(fleet.planned).toBeVisible()
     await fleet.toggleLockIn()
-    await expect(fleet.currentStation).toContainText(address, { timeout: 30000 })
+    await expect(fleet.currentStation).toContainText(colonyAddress, { timeout: 30000 })
     const list = await fleet.openPlanets()
-    const colony = await list.openCoordinate(address)
+    const colony = await list.openCoordinate(colonyAddress)
     await colony.inspectShip("Transport T-01")
-    const first = "M-06b0a274-bb8a-5d2a-af2c-6797fa470915-2-6-1",
-      second = first.slice(0, -1) + "2"
+    const first = minedMetal(6, 1),
+      second = minedMetal(6, 2)
     await colony.chooseCargo(first)
     await colony.chooseCargo(second)
     await colony.submitLoad()
@@ -117,11 +128,14 @@ test("SURF-0005 When an owner constructs a mine for 15 credits, it occupies the 
     await colony.openCargo()
     await expect(colony.ships).toContainText(first)
     await expect(colony.ships).toContainText(second)
-    await expect(colony.ships).toContainText("Producer " + alice.alias)
+    await expect(colony.ships).toContainText("Producer " + alias)
   })
+}
+
+async function verifyUnloadingAndHauling(planet: PlanetPage, alias: string): Promise<void> {
   await test.step("Unload selected cargo, cancel, and choose the private drop-off on the next plan", async () => {
-    const first = "M-06b0a274-bb8a-5d2a-af2c-6797fa470915-2-6-1",
-      second = first.slice(0, -1) + "2"
+    const first = minedMetal(6, 1),
+      second = minedMetal(6, 2)
     await expect(planet.unloadDestination).toHaveValue("DROP_OFF")
     await planet.chooseUnloadItem(second)
     await planet.unloadToPickup()
@@ -151,7 +165,7 @@ test("SURF-0005 When an owner constructs a mine for 15 credits, it occupies the 
     await expect(planet.pile("Public pickup")).toContainText(first)
   })
   await test.step("Inspect the hauling history of a metal after its first trip", async () => {
-    const first = "M-06b0a274-bb8a-5d2a-af2c-6797fa470915-2-6-1"
+    const first = minedMetal(6, 1)
     await planet.chooseCargo(first)
     await planet.submitLoad()
     await expect(planet.plannedLoad).toBeVisible()
@@ -165,12 +179,15 @@ test("SURF-0005 When an owner constructs a mine for 15 credits, it occupies the 
     await expect(fleet.planned).toHaveCount(0, { timeout: 30000 })
     await fleet.reload()
     await fleet.inspectCargo()
-    await expect(fleet.haulingHistory).toContainText(`Turn 13 · ${alice.alias} · 0.000474375222293518 LY`)
+    await expect(fleet.haulingHistory).toContainText(`Turn 13 · ${alias} · 0.000474375222293518 LY`)
     await expect(fleet.ship).toContainText(first)
   })
+}
+
+async function verifyRefineryAndDelivery(planet: PlanetPage, alias: string): Promise<void> {
   await test.step("Refine four selected metals and inspect the finished alloy", async () => {
     const list = await planet.openPlanets(),
-      colony = await list.openCoordinate(address)
+      colony = await list.openCoordinate(colonyAddress)
     await colony.chooseRefinery()
     await colony.selectSite("Hex 3, Empty")
     await expect(colony.construction).toContainText("25 credits")
@@ -178,7 +195,7 @@ test("SURF-0005 When an owner constructs a mine for 15 credits, it occupies the 
     await expect(colony.site("Hex 3, Planned refinery")).toBeVisible()
     await colony.toggleLockIn()
     await expect(colony.siteArtwork("Hex 3, Refinery")).toHaveAttribute("href", /refinery/, { timeout: 30000 })
-    const ids = [7, 8].flatMap((turn) => [1, 2].map((unit) => "M-06b0a274-bb8a-5d2a-af2c-6797fa470915-2-" + turn + "-" + unit))
+    const ids = [7, 8].flatMap((turn) => [1, 2].map((unit) => minedMetal(turn, unit)))
     for (const id of ids) {
       await colony.refineMetal(id)
     }
@@ -198,14 +215,14 @@ test("SURF-0005 When an owner constructs a mine for 15 credits, it occupies the 
       await expect(colony.plannedRefinement).toContainText(id)
     }
     await colony.toggleLockIn()
-    const id = "A-06b0a274-bb8a-5d2a-af2c-6797fa470915-3-15"
+    const id = ItemIdSchema.parse("A-06b0a274-bb8a-5d2a-af2c-6797fa470915-3-15")
     await expect(colony.pile("Public pickup")).toContainText(id, { timeout: 30000 })
     await colony.inspectAlloy("Public pickup", id)
     await expect(colony.pile("Public pickup")).toContainText("Refinery owner")
     for (const metal of ids) {
       await expect(colony.components).toContainText(metal)
     }
-    await expect(colony.components).toContainText(alice.alias)
+    await expect(colony.components).toContainText(alias)
   })
   await test.step("Deliver a metal and read the public swarm progress at the Sun", async () => {
     const map = await planet.openGalaxy()
@@ -213,7 +230,7 @@ test("SURF-0005 When an owner constructs a mine for 15 credits, it occupies the 
     await expect(map.swarmFact("Progress")).toHaveText("0")
     await expect(map.swarmFact("Target")).toHaveText("12")
     await expect(map.swarm).toContainText("Deliver to the Sun.")
-    await expect(map.score(alice.alias, "Production")).toHaveText("0")
+    await expect(map.score(alias, "Production")).toHaveText("0")
     const fleet = await map.moveHere()
     await fleet.chooseShip("T-01")
     const duration = parseInt(await fleet.travelTime.innerText(), 10)
@@ -233,13 +250,18 @@ test("SURF-0005 When an owner constructs a mine for 15 credits, it occupies the 
     await updated.openSwarm()
     await expect(updated.swarmFact("Progress")).toHaveText("1")
     await expect(updated.swarm).toContainText("11 progress still needed")
-    await expect(updated.score(alice.alias, "Production")).toHaveText("1")
-    await expect(updated.score(alice.alias, "Transport")).toHaveText("1.00")
-    await expect(updated.score(alice.alias, "Refining")).toHaveText("0")
+    await expect(updated.score(alias, "Production")).toHaveText("1")
+    await expect(updated.score(alias, "Transport")).toHaveText("1.00")
+    await expect(updated.score(alias, "Refining")).toHaveText("0")
     await updated.inspectSunItem("Metal " + metal)
     await expect(updated.sunPile).toContainText("Transport points")
-    await expect(updated.sunPile).toContainText(alice.alias + " · 1.00")
+    await expect(updated.sunPile).toContainText(alias + " · 1.00")
     await expect(updated.sunPile).toContainText("Production points")
-    await expect(updated.sunPile).toContainText(alice.alias + " · 1")
+    await expect(updated.sunPile).toContainText(alias + " · 1")
   })
-})
+}
+
+const colonyAddress = "45:87:30"
+function minedMetal(turn: number, unit: number): ItemId {
+  return ItemIdSchema.parse(`M-06b0a274-bb8a-5d2a-af2c-6797fa470915-2-${turn}-${unit}`)
+}

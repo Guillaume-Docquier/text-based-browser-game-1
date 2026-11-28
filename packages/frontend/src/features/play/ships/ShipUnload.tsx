@@ -7,6 +7,7 @@ import { unloadPiles, type UnloadOrder } from "shared/domain/world/ships/UnloadO
 import { Button } from "@/components/button.tsx"
 import { usePlayGameContext } from "@/features/play/PlayContext.tsx"
 import { useUnloadItems } from "@/lib/api/useUnloadItems.ts"
+import { useItemSelection } from "../useItemSelection.ts"
 
 export function ShipUnload({
   shipId,
@@ -81,12 +82,8 @@ export function UnloadPanel({
   submit,
   cancel,
 }: Props): ReactElement {
-  const [draft, setDraft] = useState<ItemId[]>([]),
-    [choice, setChoice] = useState<Pile>(Pile.DROP_OFF)
-  const chosen = cargo.filter((item) => draft.includes(item.id)).map((i) => i.id)
-  if (chosen.length !== draft.length) {
-    setDraft(chosen)
-  }
+  const [choice, setChoice] = useState<Pile>(Pile.DROP_OFF)
+  const { selected: chosen, toggle } = useItemSelection(cargo.map((item) => item.id))
   const ids = order?.itemIds ?? chosen,
     retained = cargo.filter((i) => !ids.includes(i.id))
   const pile = order?.pile ?? (piles.includes(choice) ? choice : Pile.DROP_OFF)
@@ -99,55 +96,18 @@ export function UnloadPanel({
       </h3>
       <p>{station}</p>
       {order === undefined ? (
-        <fieldset disabled={!open || pending} className="space-y-2">
-          <label className="block">
-            Destination pile
-            <select
-              className="ml-2 rounded border border-border bg-background p-1"
-              value={pile}
-              onChange={(e) => {
-                setChoice(e.target.value === Pile.PICKUP ? Pile.PICKUP : Pile.DROP_OFF)
-              }}
-            >
-              {piles.map((p) => (
-                <option value={p} key={p}>
-                  {pileName(p)}
-                </option>
-              ))}
-            </select>
-          </label>
-          {cargo.map((item) => (
-            <label key={item.id} className="flex items-start gap-2">
-              <input
-                type="checkbox"
-                className="mt-1"
-                aria-label={`Unload ${itemName(item.type)} ${item.id}`}
-                checked={chosen.includes(item.id)}
-                onChange={(e) => {
-                  setDraft(e.target.checked ? [...chosen, item.id] : chosen.filter((id) => id !== item.id))
-                }}
-              />
-              <span className="min-w-0">
-                <span className="block break-all">
-                  {itemName(item.type)} {item.id}
-                </span>
-                <span className="text-muted-foreground">
-                  {item.type === "METAL" ? "Producer" : "Refinery owner"}{" "}
-                  {players.find((p) => p.id === makerOf(item))?.alias ?? makerOf(item)} · Turn {item.producedTurn}
-                </span>
-              </span>
-            </label>
-          ))}
-          <Button
-            size="sm"
-            disabled={chosen.length === 0}
-            onClick={() => {
-              submit(chosen, pile)
-            }}
-          >
-            Submit unload
-          </Button>
-        </fieldset>
+        <UnloadChoices
+          cargo={cargo}
+          players={players}
+          piles={piles}
+          pile={pile}
+          pileName={pileName}
+          setChoice={setChoice}
+          chosen={chosen}
+          toggle={toggle}
+          submit={submit}
+          disabled={!open || pending}
+        />
       ) : (
         <>
           <p>
@@ -172,23 +132,98 @@ export function UnloadPanel({
           </Button>
         </>
       )}
-      {ids.length > 0 && (
-        <section aria-label="Remaining cargo">
-          <h4 className="font-medium">Remaining aboard · {retained.length}</h4>
-          {retained.length === 0 ? (
-            <p>Empty</p>
-          ) : (
-            <ul className="break-all">
-              {retained.map((item) => (
-                <li key={item.id}>
-                  {itemName(item.type)} {item.id}
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-      )}
+      {ids.length > 0 && <RemainingCargo retained={retained} />}
       {error !== undefined && <p role="alert">{error}</p>}
     </section>
+  )
+}
+
+function RemainingCargo({ retained }: { retained: readonly Item[] }): ReactElement {
+  return (
+    <section aria-label="Remaining cargo">
+      <h4 className="font-medium">Remaining aboard · {retained.length}</h4>
+      {retained.length === 0 ? (
+        <p>Empty</p>
+      ) : (
+        <ul className="break-all">
+          {retained.map((item) => (
+            <li key={item.id}>
+              {itemName(item.type)} {item.id}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  )
+}
+function UnloadChoices({
+  cargo,
+  players,
+  piles,
+  pile,
+  pileName,
+  setChoice,
+  chosen,
+  toggle,
+  submit,
+  disabled,
+}: Pick<Props, "cargo" | "players" | "piles" | "submit"> & {
+  pile: Pile
+  pileName: (pile: Pile) => string
+  setChoice: (pile: Pile) => void
+  chosen: ItemId[]
+  toggle: (id: ItemId, checked: boolean) => void
+  disabled: boolean
+}): ReactElement {
+  return (
+    <fieldset disabled={disabled} className="space-y-2">
+      <label className="block">
+        Destination pile
+        <select
+          className="ml-2 rounded border border-border bg-background p-1"
+          value={pile}
+          onChange={(e) => {
+            setChoice(e.target.value === Pile.PICKUP ? Pile.PICKUP : Pile.DROP_OFF)
+          }}
+        >
+          {piles.map((p) => (
+            <option value={p} key={p}>
+              {pileName(p)}
+            </option>
+          ))}
+        </select>
+      </label>
+      {cargo.map((item) => (
+        <label key={item.id} className="flex items-start gap-2">
+          <input
+            type="checkbox"
+            className="mt-1"
+            aria-label={`Unload ${itemName(item.type)} ${item.id}`}
+            checked={chosen.includes(item.id)}
+            onChange={(e) => {
+              toggle(item.id, e.target.checked)
+            }}
+          />
+          <span className="min-w-0">
+            <span className="block break-all">
+              {itemName(item.type)} {item.id}
+            </span>
+            <span className="text-muted-foreground">
+              {item.type === "METAL" ? "Producer" : "Refinery owner"} {players.find((p) => p.id === makerOf(item))?.alias ?? makerOf(item)}{" "}
+              · Turn {item.producedTurn}
+            </span>
+          </span>
+        </label>
+      ))}
+      <Button
+        size="sm"
+        disabled={chosen.length === 0}
+        onClick={() => {
+          submit(chosen, pile)
+        }}
+      >
+        Submit unload
+      </Button>
+    </fieldset>
   )
 }

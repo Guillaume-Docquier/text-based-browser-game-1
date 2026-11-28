@@ -234,17 +234,7 @@ function GalaxyStar({
 }): ReactElement {
   const x = system.star.x * LIGHT_YEAR_SIZE
   const y = system.star.y * LIGHT_YEAR_SIZE
-  const hasOwnPlanets = system.planets.some(({ ownerPlayerId }) => ownerPlayerId === currentPlayerId)
-  const hasOpponentPlanets = system.planets.some(({ ownerPlayerId }) => ownerPlayerId !== null && ownerPlayerId !== currentPlayerId)
-  const rememberedOwner = system.planets.some((planet) => planet.observation === "remembered" && planet.ownerPlayerId !== null)
-  const ownershipLabel = hasOwnPlanets
-    ? hasOpponentPlanets
-      ? " with your and opponents' planets"
-      : " with your planets"
-    : hasOpponentPlanets
-      ? " with opponents' planets"
-      : ""
-
+  const { hasOwnPlanets, hasOpponentPlanets, rememberedOwner, ownershipLabel } = starOwnership(system, currentPlayerId)
   const isSun = system.star.id === SUN_ID
   const systemName = isSun ? "Sol" : system.star.name
   function selectSystem(): void {
@@ -279,7 +269,54 @@ function GalaxyStar({
           </g>
         </g>
       )}
-      {hasOwnPlanets ? (
+      <OwnershipMarkers x={x} y={y} owned={hasOwnPlanets} opponent={hasOpponentPlanets} remembered={rememberedOwner} />
+      <StarDisc x={x} y={y} isSun={isSun} />
+    </g>
+  )
+}
+
+function activateWithKeyboard(event: KeyboardEvent<SVGGElement>, activate: () => void): void {
+  if (event.key !== "Enter" && event.key !== " ") {
+    return
+  }
+
+  event.preventDefault()
+  activate()
+}
+
+function starOwnership(
+  system: StarSystem,
+  currentPlayerId: PlayerId,
+): { hasOwnPlanets: boolean; hasOpponentPlanets: boolean; rememberedOwner: boolean; ownershipLabel: string } {
+  const hasOwnPlanets = system.planets.some(({ ownerPlayerId }) => ownerPlayerId === currentPlayerId)
+  const hasOpponentPlanets = system.planets.some(({ ownerPlayerId }) => ownerPlayerId !== null && ownerPlayerId !== currentPlayerId)
+  const rememberedOwner = system.planets.some((planet) => planet.observation === "remembered" && planet.ownerPlayerId !== null)
+  const ownershipLabel = hasOwnPlanets
+    ? hasOpponentPlanets
+      ? " with your and opponents' planets"
+      : " with your planets"
+    : hasOpponentPlanets
+      ? " with opponents' planets"
+      : ""
+
+  return { hasOwnPlanets, hasOpponentPlanets, rememberedOwner, ownershipLabel }
+}
+function OwnershipMarkers({
+  x,
+  y,
+  owned,
+  opponent,
+  remembered,
+}: {
+  x: number
+  y: number
+  owned: boolean
+  opponent: boolean
+  remembered: boolean
+}): ReactElement {
+  return (
+    <>
+      {owned ? (
         <rect
           aria-hidden="true"
           data-ownership-marker="own"
@@ -294,11 +331,11 @@ function GalaxyStar({
           className="pointer-events-none"
         />
       ) : null}
-      {hasOpponentPlanets ? (
+      {opponent ? (
         <rect
           aria-hidden="true"
           data-ownership-marker="opponent"
-          strokeDasharray={rememberedOwner ? "2 2" : undefined}
+          strokeDasharray={remembered ? "2 2" : undefined}
           x={x - 2.5}
           y={y - 2.5}
           width="5"
@@ -310,6 +347,14 @@ function GalaxyStar({
           className="pointer-events-none"
         />
       ) : null}
+    </>
+  )
+}
+function StarDisc({ x, y, isSun }: { x: number; y: number; isSun: boolean }): ReactElement {
+  const radius = isSun ? 0.75 : 0.5
+  const color = isSun ? "#fb923c" : "#fde047"
+  return (
+    <>
       <circle
         cx={x}
         cy={y}
@@ -328,10 +373,10 @@ function GalaxyStar({
       <circle
         cx={x}
         cy={y}
-        r={isSun ? 0.75 : 0.5}
-        fill={isSun ? "#fb923c" : "#fde047"}
-        stroke={isSun ? "#fb923c" : "#fde047"}
-        strokeWidth={isSun ? 0.75 : 0.5}
+        r={radius}
+        fill={color}
+        stroke={color}
+        strokeWidth={radius}
         className="pointer-events-none origin-center transition-[fill,transform] duration-200 ease-out [transform-box:fill-box] group-hover/star:scale-150 group-hover/star:fill-yellow-100 group-focus/star:scale-150 group-focus/star:fill-yellow-100"
       />
       <circle
@@ -343,15 +388,6 @@ function GalaxyStar({
         strokeWidth="0.15"
         className="transition-colors duration-200 group-focus/star:stroke-white"
       />
-    </g>
+    </>
   )
-}
-
-function activateWithKeyboard(event: KeyboardEvent<SVGGElement>, activate: () => void): void {
-  if (event.key !== "Enter" && event.key !== " ") {
-    return
-  }
-
-  event.preventDefault()
-  activate()
 }

@@ -1,7 +1,22 @@
 import type { Locator, Page } from "@playwright/test"
+import type { ItemId } from "shared/domain/world/Item.ts"
 import type { GalaxyPage } from "./GalaxyPage.ts"
 import { GamePage } from "./GamePage.ts"
 import { ShipsPage } from "./ShipsPage.ts"
+
+type StockpileName = "Private drop-off" | "Public pickup"
+type SurfaceBuilding = "Command center" | "Trade center" | "Shipyard" | "Refinery" | "Mine"
+type SurfaceSiteName = `${"Center hex" | `Hex ${number}`}, ${"Empty" | SurfaceBuilding | `Planned ${Lowercase<SurfaceBuilding>}`}`
+type ShipFact = "Owner" | "Location" | "Type" | "Thrust" | "Empty mass" | "Cargo capacity" | "Current speed" | "Cargo"
+type PlanetAttribute =
+  | "Coordinates"
+  | "Observation"
+  | "Owner"
+  | "Biome"
+  | "Size"
+  | "Area"
+  | "Metal production per mine per turn"
+  | "Remaining metal deposit"
 
 export class PlanetPage extends GamePage {
   public static readonly urlPattern = new URLPattern({ pathname: "/games/:gameId/play/planet/:planetId" })
@@ -25,7 +40,7 @@ export class PlanetPage extends GamePage {
     this.heading = this.details.getByRole("heading", { level: 1 })
   }
 
-  public attribute(label: string): Locator {
+  public attribute(label: PlanetAttribute): Locator {
     return this.details
       .getByRole("region", { name: "Planet attributes" })
       .getByText(label, { exact: true })
@@ -33,11 +48,11 @@ export class PlanetPage extends GamePage {
       .getByRole("definition")
   }
 
-  public site(name: string): Locator {
+  public site(name: SurfaceSiteName): Locator {
     return this.details.getByRole("button", { name, exact: true })
   }
 
-  public siteArtwork(name: string): Locator {
+  public siteArtwork(name: SurfaceSiteName): Locator {
     return this.site(name).locator("image")
   }
 
@@ -45,7 +60,7 @@ export class PlanetPage extends GamePage {
     return this.details.getByRole("region", { name: "Ships at this planet" })
   }
 
-  public shipDetail(label: string): Locator {
+  public shipDetail(label: ShipFact): Locator {
     return this.details
       .getByRole("region", { name: "Ship details" })
       .getByText(label, { exact: true })
@@ -89,13 +104,13 @@ export class PlanetPage extends GamePage {
   public get retainedCargoHeading(): Locator {
     return this.retainedCargo.getByRole("heading")
   }
-  public retainedItem(id: string): Locator {
+  public retainedItem(id: ItemId): Locator {
     return this.retainedCargo.getByText("Metal " + id, { exact: true })
   }
   public get unloadDestination(): Locator {
     return this.unloading.getByRole("combobox", { name: "Destination pile" })
   }
-  public async chooseUnloadItem(id: string): Promise<void> {
+  public async chooseUnloadItem(id: ItemId): Promise<void> {
     await this.unloading.getByRole("checkbox", { name: "Unload Metal " + id }).check()
   }
   public async unloadToPickup(): Promise<void> {
@@ -110,7 +125,7 @@ export class PlanetPage extends GamePage {
   public get plannedLoad(): Locator {
     return this.ships.getByRole("region", { name: "Planned load" })
   }
-  public async chooseCargo(id: string): Promise<void> {
+  public async chooseCargo(id: ItemId): Promise<void> {
     await this.ships.getByRole("checkbox", { name: "Load Metal " + id }).check()
   }
   public async submitLoad(): Promise<void> {
@@ -132,7 +147,7 @@ export class PlanetPage extends GamePage {
   public get refinery(): Locator {
     return this.details.getByRole("region", { name: "Refinery", exact: true })
   }
-  public async refineMetal(id: string): Promise<void> {
+  public async refineMetal(id: ItemId): Promise<void> {
     await this.refinery.getByRole("checkbox", { name: "Refine Metal " + id }).check()
   }
   public async refineToPickup(): Promise<void> {
@@ -147,7 +162,7 @@ export class PlanetPage extends GamePage {
   public async cancelRefinement(): Promise<void> {
     await this.plannedRefinement.getByRole("button", { name: "Cancel refinement" }).click()
   }
-  public async inspectAlloy(pile: string, id: string): Promise<void> {
+  public async inspectAlloy(pile: StockpileName, id: ItemId): Promise<void> {
     await this.pile(pile)
       .getByText("Alloy " + id, { exact: true })
       .click()
@@ -164,28 +179,28 @@ export class PlanetPage extends GamePage {
   public async directMineToDropOff(): Promise<void> {
     await this.mineOutput.selectOption("DROP_OFF")
   }
-  public releaseChoice(id: string): Locator {
+  public releaseChoice(id: ItemId): Locator {
     return this.details.getByRole("checkbox", { name: "Release Metal " + id, exact: true })
   }
-  public plannedRelease(id: string): Locator {
+  public plannedRelease(id: ItemId): Locator {
     return this.details.getByRole("region", { name: "Planned release", exact: true }).filter({ hasText: id })
   }
-  public async selectReleaseItem(id: string): Promise<void> {
+  public async selectReleaseItem(id: ItemId): Promise<void> {
     await this.releaseChoice(id).check()
   }
   public async submitRelease(): Promise<void> {
     await this.details.getByRole("button", { name: "Release to public pickup" }).click()
   }
-  public async cancelRelease(id: string): Promise<void> {
+  public async cancelRelease(id: ItemId): Promise<void> {
     await this.plannedRelease(id).getByRole("button", { name: "Cancel release" }).click()
   }
   public async directMineToPickup(): Promise<void> {
     await this.mineOutput.selectOption("PICKUP")
   }
-  public pile(name: string): Locator {
+  public pile(name: StockpileName): Locator {
     return this.details.getByRole("region", { name, exact: true })
   }
-  public async inspectMetal(pile: string, id: string): Promise<void> {
+  public async inspectMetal(pile: StockpileName, id: ItemId): Promise<void> {
     await this.pile(pile)
       .getByText("Metal " + id, { exact: true })
       .click()
@@ -206,7 +221,7 @@ export class PlanetPage extends GamePage {
     return this.details.getByRole("status", { name: "Selected site" })
   }
 
-  public async selectSite(name: string): Promise<void> {
+  public async selectSite(name: SurfaceSiteName): Promise<void> {
     await this.site(name).click()
   }
 

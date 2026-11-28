@@ -1,4 +1,4 @@
-import type { TurnState } from "@api-types"
+import type { PlayerView, TurnState } from "@api-types"
 import { useQuery } from "@tanstack/react-query"
 import { useEffect } from "react"
 import type { GameId } from "shared/domain/games/GameId.ts"
@@ -21,11 +21,7 @@ export function usePlayerViewQuery(gameId: GameId, live: TurnState | undefined) 
   )
 
   const { refetch, fetchStatus } = query
-  const needsRefresh =
-    query.isSuccess &&
-    live !== undefined &&
-    ((live.turn !== null && (query.data.turn === null || query.data.turn < live.turn)) ||
-      (live.turnStatus === TurnStatus.COMPLETED && query.data.ending === null))
+  const needsRefresh = query.isSuccess && live !== undefined && needsWorldUpdate(query.data, live)
   useEffect(() => {
     if (needsRefresh && fetchStatus === "idle") {
       void refetch({ cancelRefetch: false })
@@ -33,4 +29,10 @@ export function usePlayerViewQuery(gameId: GameId, live: TurnState | undefined) 
   }, [needsRefresh, fetchStatus, refetch])
 
   return query
+}
+
+function needsWorldUpdate(world: PlayerView, live: TurnState): boolean {
+  const newerTurn = live.turn !== null && (world.turn === null || world.turn < live.turn)
+  const matchEnded = live.turnStatus === TurnStatus.COMPLETED && world.ending === null
+  return newerTurn || matchEnded
 }
