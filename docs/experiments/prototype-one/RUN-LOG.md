@@ -992,3 +992,49 @@ Verified `8354e9c6e6419746b7c6c5ef30b5712d36284d78` with PostgreSQL 18.4, the pr
 ## 14 · Acceptance
 
 Accepted 8354e9c6. Two players reached and claimed the same unowned planet through normal play. Only the winning ship was consumed, the 19-metal deposit stayed fixed, and the command center accepted paid construction on the next turn. The verifier compared 1,024 seeds, submission-order permutations and a failed settlement followed by retry.
+
+## 15 · Mine setting visibility
+
+The owner can inspect and change each mine’s future output destination. Other players in current vision may inspect the actual output in both piles when it is produced. Keep the owner’s selected setting out of other players’ current and remembered building data, since revealing it would disclose a choice about future production. The observer can still identify the mine and its occupied hex.
+
+## 15 · Owner-only setting requirement
+
+Add the following stable player-view requirement: “When a mine is visible or remembered by another player, that player can identify the mine and its site but cannot read its selected output setting. Only its owner can inspect or change that setting.”
+
+## 16–20 · Individual item selection
+
+Loading, unloading, release and refining all target exact items. When multiple items share a material and producer, the player must be able to distinguish them before submitting and see the same selection in the private preview. Use the item’s stable identity with readable production or source information as needed. Do not require players to infer which item was selected from row position alone. A refreshed or differently ordered pile must retain a pending selection by identity.
+
+## 15 · Independent mine and stockpile review
+
+I replayed eight turns on 384 generated multi-planet states. Across 21,504 planet checks, 10,325 individual metal items and 546 partial batches, the reduction in each deposit equaled its item count. Allocation followed ascending numeric hex order. Switching the output piles left prior items and IDs intact. Reordering mines or removing production on unrelated planets did not change a local item’s ID or history. Extraction consumed no RNG and awarded no credits. The dedicated mine sprite depicts a drill and ore bin.
+
+The authenticated stockpile query uses the current owned planet IDs in the viewer’s scan plus the Sun. The separate mine output query filters by game and actual owner. Stored planet observations contain deposit values and public buildings only. Independent PostgreSQL checks confirmed that a flyby, stale view and unknown view returned no items or settings, and a stocked Sun was public for all four players. In forced rollbacks the same eleven item rows were reproduced, including their IDs. A real populated upgrade preserved pending construction and claim orders and produced on turn 9 after claiming on 7 and building on 8.
+
+## 15 · Final independent clearance
+
+Reviewed `cd26064b854dcb382f1abb449e3c9fb9a956d764`. All seven new rows and revised PVR-0012 match retained test names. I reran twelve resolver checks, ten mine and vision API checks, frontend and shared typechecks and the real PostgreSQL post-lock deadline test. The surface now identifies depleted mines as exhausted. The item history shows the origin name and coordinate, and the interactive surface permits changing an individual mine’s output.
+
+The official report contains 119 kills, two timeouts and two equivalent survivors, with no uncovered mutants. The two timed-out mutations make the item loop nonterminating for a supported batch. The two survivors remove the previously verified existence assertions for a claim group and its selected winner. No open findings.
+
+## 15 · Implementation and mutation evidence
+
+- Commit `cd26064b854dcb382f1abb449e3c9fb9a956d764` adds a 15-credit mine with a dedicated drill sprite. Mines present at turn start extract against one finite planetary deposit in ascending permanent hex order. The last output setting saved before closure directs each new batch, and previous items stay in place.
+- Metal IDs contain source planet, hex, production turn and local unit ordinal. Each unit has mass one and records its producer and source. The worker saves those items, reduces the deposit and updates planet observations in its existing settlement transaction. Newly constructed mines first extract on the next turn. Items first appear in planning after their production turn.
+- Current visible colonies expose two inspectable piles with full unit identities and production history. The Sun exposes one public drop-off. The observation records contain planet facts and building identity/site only. Neither items nor output settings are copied into remembered facts. The owner-only output query is separate from current stockpile visibility.
+- Eight exact requirement texts and matching tests cover construction/artwork, depletion, stable allocation, output changes, item creation, current inventory visibility, owner-only settings and the revised public Sun projection. Shared checks passed 72/72, backend integration 108/108, real PostgreSQL concurrency 26/26, and frontend render/interaction 91/91. Typechecks, typed lint and the frontend production build passed.
+- The official turn-resolution mutation report at `packages/shared/src/turn-resolution/.stryker/reports/15-turn-resolution.json` has 119 killed, two timeouts, two equivalent survivors and zero uncovered mutants. The loop mutations 19 and 20 can run without a bound after reversing the loop condition or decrementing its counter. The two survivors 51 and 58 remove the inherited assertions on a guaranteed nonempty claim group and its bounded winner index. Every finite extraction change was detected.
+- Orders that transfer or consume these exact units are checked when release, loading, unloading and refining become available. The Sun’s ordinary delivery action is due in 18.
+
+## 15 · Independent metal extraction and stockpile acceptance
+
+Verified `cd26064b854dcb382f1abb449e3c9fb9a956d764` against PostgreSQL and authenticated Chromium. The maintained mining, claim, construction, vision and flyby scenarios passed alongside a three-player walkthrough. The same match passed again across two backend restarts.
+
+- **Construction and finite production.** The player found a world at 44:09:50 with a rate of two and 19 remaining, claimed it on turn 5, and used its command center to build a 15-credit mine on turn 6. Its first two units came from turn 7. A four-mine database fixture allocated its last eight units as 3, 3, 2 and 0 in ascending hex order. A separate arithmetic check matched actual extraction for 2,784 cases and 16,284 units.
+- **Output controls.** Each mine started in private drop-off. The owner switched one to public pickup while ready and used the command center independently. Both choices survived restart. Switching back left the two existing pickup items in place. Three database lock schedules verified settings accepted before final readiness, rejected after closure, and rejected when a wait crossed the deadline.
+- **Individual items and visibility.** The owner and a current visitor opened metals in both piles and identified each unit by ID, producer, production turn, origin and mass one. The visitor could see each mine and hex but could never read its selected output. The former visitor retained a deposit of nine and the mine sites after the actual deposit reached zero. Remembered, unknown and flyby-only data had no pile contents or history. A controlled transfer placed one real extracted unit at the Sun, where all three players could inspect it even when its origin was unknown. Production on turn N first appeared for planning on N+1. Release, loading, unloading and refining will verify exact-item permissions as those actions arrive in 16–20. Loaded ship cargo remains a separate visibility check.
+- **Exhaustion and saved games.** The original 19 units became 19 distinct metal items. A further turn and another restart preserved every ID, both occupied mine hexes and a zero deposit. Actual mines on a home, a second home-system planet and Earth yielded zero. Two failed commits produced the same eleven attempted item rows and rolled back the entire turn. Removing hidden rival production before retry retained the same nine local rows. A populated upgrade retained seven ships, outstanding construction and a claim. The worker claimed on turn 7, built a mine on 8 and extracted three on 9. Repeating startup preserved those rows.
+
+## 15 · Acceptance
+
+Accepted cd26064b. The team checked that 19 available metal became exactly 19 individual items and the exhausted mines retained their sites. Repeated failed settlements produced identical IDs, and a hidden rival mine did not affect local item identity. The current/flyby visibility checks from 10–11 passed with real inventory; real Sun unloading follows in 18.
