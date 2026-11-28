@@ -72,6 +72,19 @@ function shipWithCargo<T extends Pick<Ship, "type">>(ship: T, cargo: Item[]): T 
   }
 }
 
+const orderTables = {
+  construction: constructionOrdersTable,
+  shipbuild: shipbuildOrdersTable,
+  move: moveOrdersTable,
+  claim: claimOrdersTable,
+  refine: refineOrdersTable,
+  release: releaseOrdersTable,
+  load: loadOrdersTable,
+  unload: unloadOrdersTable,
+} as const
+
+export type PlanningOrderKind = keyof typeof orderTables
+
 export type OpenPlanningTurn = Branded<"OpenPlanningTurn", Readonly<{ gameId: GameId; turn: number }>>
 
 export type ReadinessForUpdate = Branded<
@@ -289,9 +302,7 @@ export class GameplayRepository extends PostgresRepository {
 
   public async setMineOutput(
     { gameId }: OpenPlanningTurn,
-    playerId: PlayerId,
-    mineId: BuildingId,
-    pile: Pile,
+    { playerId, mineId, pile }: { playerId: PlayerId; mineId: BuildingId; pile: Pile },
     tx: Transaction,
   ): Promise<boolean> {
     const t = buildingsTable
@@ -396,6 +407,20 @@ export class GameplayRepository extends PostgresRepository {
     return locked !== undefined && this.clock.now() < locked.endsAt ? branded({ gameId, turn }) : undefined
   }
 
+  public async cancelOrder(
+    { gameId, turn }: OpenPlanningTurn,
+    kind: PlanningOrderKind,
+    { orderId, playerId }: { orderId: string; playerId: PlayerId },
+    tx: Transaction,
+  ): Promise<boolean> {
+    const table = orderTables[kind]
+    const removed = await tx
+      .delete(table)
+      .where(and(eq(table.gameId, gameId), eq(table.turn, turn), eq(table.playerId, playerId), eq(table.id, orderId)))
+      .returning({ id: table.id })
+    return removed.length === 1
+  }
+
   private async getShipbuildOrders(
     { gameId, turn, playerId }: { gameId: GameId; turn: number; playerId: PlayerId },
     tx: Transaction,
@@ -436,18 +461,6 @@ export class GameplayRepository extends PostgresRepository {
     tx: Transaction,
   ): Promise<void> {
     await tx.insert(shipbuildOrdersTable).values({ ...context, ...order })
-  }
-  public async cancelShipbuild(
-    context: OpenPlanningTurn,
-    { playerId, orderId }: { playerId: PlayerId; orderId: string },
-    tx: Transaction,
-  ): Promise<boolean> {
-    const t = shipbuildOrdersTable
-    const rows = await tx
-      .delete(t)
-      .where(and(eq(t.gameId, context.gameId), eq(t.turn, context.turn), eq(t.playerId, playerId), eq(t.id, orderId)))
-      .returning({ id: t.id })
-    return rows.length === 1
   }
 
   private async getConstructionOrders(
@@ -589,17 +602,6 @@ export class GameplayRepository extends PostgresRepository {
   public async submitRefine(context: OpenPlanningTurn, order: Refinement, tx: Transaction): Promise<void> {
     await tx.insert(refineOrdersTable).values({ ...context, ...order, itemIds: order.itemIds.toSorted() })
   }
-  public async cancelRefine(context: OpenPlanningTurn, playerId: PlayerId, orderId: string, tx: Transaction): Promise<boolean> {
-    const t = refineOrdersTable
-    return (
-      (
-        await tx
-          .delete(t)
-          .where(and(eq(t.gameId, context.gameId), eq(t.turn, context.turn), eq(t.playerId, playerId), eq(t.id, orderId)))
-          .returning({ id: t.id })
-      ).length === 1
-    )
-  }
   public async getReleaseInputs(
     context: OpenPlanningTurn,
     selection: ReleaseSelection,
@@ -667,9 +669,7 @@ export class GameplayRepository extends PostgresRepository {
   }
   public async getUnloadInputs(
     context: OpenPlanningTurn,
-    playerId: PlayerId,
-    shipId: ShipId,
-    destination: BodyRef,
+    { playerId, shipId, destination }: { playerId: PlayerId; shipId: ShipId; destination: BodyRef },
     tx: Transaction,
   ): Promise<{ ship: UnloadShip | undefined; owner: PlayerId | null | undefined; reserved: boolean }> {
     const [ship] = await new CargoRepository(tx).ships(context.gameId, [shipId])
@@ -696,31 +696,12 @@ export class GameplayRepository extends PostgresRepository {
       starId: destination.kind === "star" ? branded<StarId>(destination.id) : null,
     })
   }
-  public async cancelUnload(context: OpenPlanningTurn, playerId: PlayerId, orderId: string, tx: Transaction): Promise<boolean> {
-    const t = unloadOrdersTable
-    return (
-      (
-        await tx
-          .delete(t)
-          .where(and(eq(t.gameId, context.gameId), eq(t.turn, context.turn), eq(t.playerId, playerId), eq(t.id, orderId)))
-          .returning({ id: t.id })
-      ).length === 1
-    )
-  }
   public async submitLoad(
     context: OpenPlanningTurn,
     order: Omit<LoadOrder, "id"> & { playerId: PlayerId },
     tx: Transaction,
   ): Promise<void> {
     await tx.insert(loadOrdersTable).values({ ...context, ...order })
-  }
-  public async cancelLoad(context: OpenPlanningTurn, playerId: PlayerId, orderId: string, tx: Transaction): Promise<boolean> {
-    const t = loadOrdersTable
-    const removed = await tx
-      .delete(t)
-      .where(and(eq(t.gameId, context.gameId), eq(t.turn, context.turn), eq(t.playerId, playerId), eq(t.id, orderId)))
-      .returning({ id: t.id })
-    return removed.length === 1
   }
   public async submitRelease(context: OpenPlanningTurn, selection: ReleaseSelection, tx: Transaction): Promise<void> {
     const { itemIds, ...header } = selection
@@ -730,14 +711,6 @@ export class GameplayRepository extends PostgresRepository {
       .returning({ id: releaseOrdersTable.id })
     Assert.isDefined(order)
     await tx.insert(releaseOrderItemsTable).values(itemIds.map((itemId) => ({ ...context, orderId: order.id, itemId })))
-  }
-  public async cancelRelease(context: OpenPlanningTurn, playerId: PlayerId, orderId: string, tx: Transaction): Promise<boolean> {
-    const t = releaseOrdersTable
-    const removed = await tx
-      .delete(t)
-      .where(and(eq(t.gameId, context.gameId), eq(t.turn, context.turn), eq(t.playerId, playerId), eq(t.id, orderId)))
-      .returning({ id: t.id })
-    return removed.length === 1
   }
 
   private async getClaimOrders(target: { gameId: GameId; turn: number; playerId: PlayerId }, tx: Transaction): Promise<ClaimOrder[]> {
@@ -751,9 +724,7 @@ export class GameplayRepository extends PostgresRepository {
 
   public async getClaimInputs(
     context: OpenPlanningTurn,
-    playerId: PlayerId,
-    shipId: ShipId,
-    planetId: PlanetId,
+    { playerId, shipId, planetId }: { playerId: PlayerId; shipId: ShipId; planetId: PlanetId },
     tx: Transaction,
   ): Promise<{
     ship: Pick<Ship, "type" | "ownerPlayerId" | "planetId"> | undefined
@@ -787,21 +758,10 @@ export class GameplayRepository extends PostgresRepository {
 
   public async submitClaim(
     context: OpenPlanningTurn,
-    playerId: PlayerId,
-    shipId: ShipId,
-    planetId: PlanetId,
+    { playerId, shipId, planetId }: { playerId: PlayerId; shipId: ShipId; planetId: PlanetId },
     tx: Transaction,
   ): Promise<void> {
     await tx.insert(claimOrdersTable).values({ ...context, playerId, shipId, planetId })
-  }
-
-  public async cancelClaim(context: OpenPlanningTurn, playerId: PlayerId, orderId: string, tx: Transaction): Promise<boolean> {
-    const t = claimOrdersTable
-    const removed = await tx
-      .delete(t)
-      .where(and(eq(t.gameId, context.gameId), eq(t.turn, context.turn), eq(t.id, orderId), eq(t.playerId, playerId)))
-      .returning({ id: t.id })
-    return removed.length === 1
   }
 
   public async getMoveInputs(
@@ -848,26 +808,10 @@ export class GameplayRepository extends PostgresRepository {
 
   public async submitMove(
     context: OpenPlanningTurn,
-    playerId: PlayerId,
-    shipId: ShipId,
-    route: TravelRoute,
+    { playerId, shipId, route }: { playerId: PlayerId; shipId: ShipId; route: TravelRoute },
     tx: Transaction,
   ): Promise<void> {
     await tx.insert(moveOrdersTable).values({ ...context, playerId, shipId, route })
-  }
-  public async cancelMove(context: OpenPlanningTurn, playerId: PlayerId, orderId: string, tx: Transaction): Promise<boolean> {
-    const removed = await tx
-      .delete(moveOrdersTable)
-      .where(
-        and(
-          eq(moveOrdersTable.gameId, context.gameId),
-          eq(moveOrdersTable.turn, context.turn),
-          eq(moveOrdersTable.playerId, playerId),
-          eq(moveOrdersTable.id, orderId),
-        ),
-      )
-      .returning({ id: moveOrdersTable.id })
-    return removed.length === 1
   }
 
   public async submitConstruction(
@@ -876,25 +820,6 @@ export class GameplayRepository extends PostgresRepository {
     tx: Transaction,
   ): Promise<void> {
     await tx.insert(constructionOrdersTable).values({ ...context, ...order })
-  }
-
-  public async cancelConstruction(
-    { gameId, turn }: OpenPlanningTurn,
-    { playerId, orderId }: { playerId: PlayerId; orderId: ConstructionOrder["id"] },
-    tx: Transaction,
-  ): Promise<boolean> {
-    const removed = await tx
-      .delete(constructionOrdersTable)
-      .where(
-        and(
-          eq(constructionOrdersTable.gameId, gameId),
-          eq(constructionOrdersTable.turn, turn),
-          eq(constructionOrdersTable.playerId, playerId),
-          eq(constructionOrdersTable.id, orderId),
-        ),
-      )
-      .returning({ id: constructionOrdersTable.id })
-    return removed.length === 1
   }
 
   public async updateReadiness({ context, isReady }: { context: ReadinessForUpdate; isReady: boolean }, tx: Transaction): Promise<void> {
