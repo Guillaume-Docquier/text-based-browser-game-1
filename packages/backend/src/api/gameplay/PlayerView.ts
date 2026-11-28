@@ -56,7 +56,10 @@ export const PlayerViewSchema = z.object({
       position: z.object({ x: z.number(), y: z.number() }).nullable(),
     }),
   ),
-  scores: z.record(PlayerIdSchema, z.object({ production: z.int().nonnegative(), transport: PointFractionSchema })),
+  scores: z.record(
+    PlayerIdSchema,
+    z.object({ production: z.int().nonnegative(), transport: PointFractionSchema, refining: z.int().nonnegative() }),
+  ),
   swarm: z.object({ progress: z.int().nonnegative(), target: z.int().positive() }),
   stockpiles: StockpilesSchema,
   mineOutputs: z.array(z.object({ mineId: BuildingIdSchema, pile: PileSchema })),

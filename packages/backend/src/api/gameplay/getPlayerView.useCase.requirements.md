@@ -1,6 +1,6 @@
 # `getPlayerView` requirements
 
-Next ID number: 0025
+Next ID number: 0026
 
 ## Prefixes
 
@@ -36,3 +36,4 @@ Next ID number: 0025
 | PVR-0022 | When several Sun unloads resolve together, count every eligible item even if an earlier item crosses the target. Show the same total and target to every player and keep each delivered item inspectable.                                                                                    |
 | PVR-0023 | When Sun deliveries resolve, update every participant’s public score for all delivered sources on that turn, including deliveries above target. Creation, refining and transfers elsewhere award no production points.                                                                       |
 | PVR-0024 | When deliveries resolve, the public transport score includes every transport share from those items exactly once, including finishing-turn overshoot. Preserve fractional entitlements for later totals and ranking.                                                                         |
+| PVR-0025 | When several alloys reach the Sun, update the public score once per alloy, including finishing-turn overshoot, and preserve each alloy’s inspectable refinery attribution.                                                                                                                   |

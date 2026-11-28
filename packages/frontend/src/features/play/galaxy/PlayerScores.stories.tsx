@@ -9,8 +9,8 @@ const meta = {
   args: {
     players: [alice, bob],
     scores: {
-      [alice.id]: { production: 4, transport: { numerator: "1", denominator: "3" } },
-      [bob.id]: { production: 0, transport: { numerator: "2", denominator: "3" } },
+      [alice.id]: { production: 4, refining: 0, transport: { numerator: "1", denominator: "3" } },
+      [bob.id]: { production: 0, refining: 2, transport: { numerator: "2", denominator: "3" } },
     },
   },
 } satisfies Meta<typeof PlayerScores>
@@ -24,11 +24,11 @@ export const CloseShares: Story = {
   args: {
     players: [alice, bob, cam, dee, eva],
     scores: {
-      [alice.id]: { production: 0, transport: { numerator: "49999", denominator: "100000" } },
-      [bob.id]: { production: 0, transport: { numerator: "50001", denominator: "100000" } },
-      [cam.id]: { production: 0, transport: { numerator: "49999", denominator: "100000" } },
-      [dee.id]: { production: 0, transport: { numerator: "0", denominator: "1" } },
-      [eva.id]: { production: 0, transport: { numerator: "1", denominator: "100000000000000000000" } },
+      [alice.id]: { production: 0, refining: 2, transport: { numerator: "49999", denominator: "100000" } },
+      [bob.id]: { production: 0, refining: 2, transport: { numerator: "50001", denominator: "100000" } },
+      [cam.id]: { production: 0, refining: 2, transport: { numerator: "49999", denominator: "100000" } },
+      [dee.id]: { production: 0, refining: 2, transport: { numerator: "0", denominator: "1" } },
+      [eva.id]: { production: 0, refining: 2, transport: { numerator: "1", denominator: "100000000000000000000" } },
     },
   },
 }

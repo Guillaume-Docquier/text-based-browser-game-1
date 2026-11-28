@@ -67,8 +67,8 @@ describe("Dyson swarm", () => {
     const staged = await read({ gameId })
     expect(staged.swarm).toStrictEqual({ progress: 0, target: 24 })
     expect(staged.scores).toStrictEqual({
-      [local.ownerPlayerId]: { production: 0, transport: { numerator: "0", denominator: "1" } },
-      [guest.ownerPlayerId]: { production: 0, transport: { numerator: "0", denominator: "1" } },
+      [local.ownerPlayerId]: { production: 0, refining: 0, transport: { numerator: "0", denominator: "1" } },
+      [guest.ownerPlayerId]: { production: 0, refining: 0, transport: { numerator: "0", denominator: "1" } },
     })
     await owner.client.gameplay.unloadItems.mutate({
       ...common,
@@ -90,7 +90,10 @@ describe("Dyson swarm", () => {
     const [planned] = (await visitor.client.gameplay.getPlayerView.query({ gameId })).unloadOrders
     Assert.isDefined(planned)
     await visitor.client.gameplay.unloadItems.mutate({ gameId, turn, action: "cancel", orderId: planned.id })
-    expect((await read({ gameId })).swarm).toStrictEqual({ progress: 18, target: 24 })
+    const canceled = await read({ gameId })
+    expect(canceled.swarm).toStrictEqual({ progress: 18, target: 24 })
+    expect(canceled.scores[local.ownerPlayerId]?.refining).toBe(6)
+    expect(canceled.scores[guest.ownerPlayerId]?.refining).toBe(0)
     await visitor.client.gameplay.unloadItems.mutate({ ...last, shipId: guest.id, itemIds: [alloy.id] })
     await owner.client.gameplay.unloadItems.mutate({ ...last, shipId: local.id, itemIds: [metal.id] })
     expect((await read({ gameId })).swarm).toStrictEqual({ progress: 18, target: 24 })
@@ -100,8 +103,8 @@ describe("Dyson swarm", () => {
       const view = await player.client.gameplay.getPlayerView.query({ gameId })
       expect(view.swarm).toStrictEqual({ progress: 25, target: 24 })
       expect(view.scores).toStrictEqual({
-        [local.ownerPlayerId]: { production: 17, transport: { numerator: "19", denominator: "1" } },
-        [guest.ownerPlayerId]: { production: 0, transport: { numerator: "6", denominator: "1" } },
+        [local.ownerPlayerId]: { production: 17, refining: 8, transport: { numerator: "19", denominator: "1" } },
+        [guest.ownerPlayerId]: { production: 0, refining: 0, transport: { numerator: "6", denominator: "1" } },
       })
       expect(view.stockpiles.sun.dropOff.map((i) => i.id).sort()).toStrictEqual([...owned, alloy.id, metal.id].sort())
       expect(view.stockpiles.sun.dropOff.find((i) => i.id === alloy.id)).toMatchObject({
@@ -122,8 +125,8 @@ describe("Dyson swarm", () => {
     const destination = { kind: "star" as const, id: SUN_ID }
     const turn = await flyTo({ owner: visitor, gameId, players, worker, destination })
     const zero = {
-      [homeShip.ownerPlayerId]: { production: 0, transport: { numerator: "0", denominator: "1" } },
-      [guestShip.ownerPlayerId]: { production: 0, transport: { numerator: "0", denominator: "1" } },
+      [homeShip.ownerPlayerId]: { production: 0, refining: 0, transport: { numerator: "0", denominator: "1" } },
+      [guestShip.ownerPlayerId]: { production: 0, refining: 0, transport: { numerator: "0", denominator: "1" } },
     }
     // Act & Assert
     await visitor.client.gameplay.unloadItems.mutate({
@@ -138,8 +141,8 @@ describe("Dyson swarm", () => {
     expect((await owner.client.gameplay.getPlayerView.query({ gameId })).scores).toStrictEqual(zero)
     await advanceTestTurn(gameId, turn, players, worker)
     const delivered = {
-      [homeShip.ownerPlayerId]: { production: 2, transport: { numerator: "0", denominator: "1" } },
-      [guestShip.ownerPlayerId]: { production: 0, transport: { numerator: "2", denominator: "1" } },
+      [homeShip.ownerPlayerId]: { production: 2, refining: 0, transport: { numerator: "0", denominator: "1" } },
+      [guestShip.ownerPlayerId]: { production: 0, refining: 0, transport: { numerator: "2", denominator: "1" } },
     }
     for (const client of players) {
       const view = await client.client.gameplay.getPlayerView.query({ gameId })
@@ -196,8 +199,16 @@ describe("Dyson swarm", () => {
     await advanceTestTurn(gameId, turn, players, worker)
     // Assert
     const expected = {
-      [homeShip.ownerPlayerId]: { production: 2, transport: { numerator: "1265000592784627", denominator: "10123465118188061927" } },
-      [guestShip.ownerPlayerId]: { production: 0, transport: { numerator: "20245665235783339227", denominator: "10123465118188061927" } },
+      [homeShip.ownerPlayerId]: {
+        production: 2,
+        refining: 0,
+        transport: { numerator: "1265000592784627", denominator: "10123465118188061927" },
+      },
+      [guestShip.ownerPlayerId]: {
+        production: 0,
+        refining: 0,
+        transport: { numerator: "20245665235783339227", denominator: "10123465118188061927" },
+      },
     }
     for (const participant of players) {
       expect((await participant.client.gameplay.getPlayerView.query({ gameId })).scores).toStrictEqual(expected)

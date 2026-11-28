@@ -18,6 +18,9 @@ export function PlayerScores({ players, scores }: { players: GameDetails["player
             <th scope="col" className="text-right pl-3">
               Transport
             </th>
+            <th scope="col" className="text-right pl-3">
+              Refining
+            </th>
           </tr>
         </thead>
         <tbody className="divide-y divide-border/65">
@@ -28,6 +31,7 @@ export function PlayerScores({ players, scores }: { players: GameDetails["player
               </th>
               <td className="text-right tabular-nums">{scores[player.id]?.production}</td>
               <td className="break-all pl-3 text-right tabular-nums">{transportLabels.get(player.id)}</td>
+              <td className="pl-3 text-right tabular-nums">{scores[player.id]?.refining}</td>
             </tr>
           ))}
         </tbody>

@@ -2,6 +2,7 @@ import type { GameDetails, PlayerView } from "@api-types"
 import { useMemo, type ReactElement } from "react"
 import { itemName, makerOf, type Item } from "shared/domain/world/Item.ts"
 import { productionPoints } from "shared/domain/world/productionPoints.ts"
+import { refiningPoints } from "shared/domain/world/refiningPoints.ts"
 import { transportPoints } from "shared/domain/world/transportPoints.ts"
 import { formatPointShares } from "../formatPointShares.ts"
 import { AlloyComponents } from "./AlloyComponents.tsx"
@@ -78,6 +79,15 @@ function ItemPile({
                           ))}
                         </ul>
                       </dd>
+                      {item.type === "ALLOY" && (
+                        <>
+                          <dt>Refining points</dt>
+                          <dd>
+                            {players.find((p) => p.id === item.refinerPlayerId)?.alias ?? item.refinerPlayerId} ·{" "}
+                            {refiningPoints([item]).get(item.refinerPlayerId)}
+                          </dd>
+                        </>
+                      )}
                       <dt>Transport points</dt>
                       <dd className="min-w-0 break-words">
                         <ul>

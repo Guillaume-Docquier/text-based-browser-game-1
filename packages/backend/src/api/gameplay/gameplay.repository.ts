@@ -13,6 +13,7 @@ import { Pile, type Item, type ItemId } from "shared/domain/world/Item.ts"
 import type { Planet } from "shared/domain/world/planets/Planet.ts"
 import type { PlanetId } from "shared/domain/world/planets/PlanetId.ts"
 import { productionPoints } from "shared/domain/world/productionPoints.ts"
+import { refiningPoints } from "shared/domain/world/refiningPoints.ts"
 import type { ReleaseSelection, ReleaseItem } from "shared/domain/world/ReleaseOrder.ts"
 import type { ClaimOrder } from "shared/domain/world/ships/ClaimOrder.ts"
 import type { LoadShip, LoadOrder } from "shared/domain/world/ships/LoadOrder.ts"
@@ -178,11 +179,15 @@ export class GameplayRepository extends PostgresRepository {
             tx,
           )
           const production = productionPoints(stockpiles.sun.dropOff)
+          const refining = refiningPoints(stockpiles.sun.dropOff)
           const transport = transportPoints(stockpiles.sun.dropOff)
           Assert.isTrue(turn.swarmTarget !== null)
           return {
             scores: Object.fromEntries(
-              players.map(({ id }) => [id, { production: production.get(id) ?? 0, transport: transport.get(id) ?? ZERO_POINTS }]),
+              players.map(({ id }) => [
+                id,
+                { production: production.get(id) ?? 0, transport: transport.get(id) ?? ZERO_POINTS, refining: refining.get(id) ?? 0 },
+              ]),
             ),
             swarm: { progress: swarmProgress(stockpiles.sun.dropOff), target: turn.swarmTarget },
             stockpiles,

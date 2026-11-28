@@ -1,4 +1,5 @@
 import { Assert } from "@guillaume-docquier/tools-ts"
+import { SUN_ID } from "shared/domain/world/Sol.ts"
 import { describe, it, expect } from "vitest"
 import { createApiStub } from "#api/createApi.stub.ts"
 import { ApiServer } from "#testing/ApiServer.ts"
@@ -198,4 +199,54 @@ describe("refinement", () => {
       { turn: arrived - 1, playerId: ship.ownerPlayerId, distance: source.haulHistory[0]?.distance },
     ])
   }, 45000)
+
+  it("should meet PVR-0025 When several alloys reach the Sun, update the public score once per alloy, including finishing-turn overshoot, and preserve each alloy’s inspectable refinery attribution.", async () => {
+    // Arrange
+    await using db = await createIntegrationTestDb()
+    using server = new ApiServer(await createApiStub({ db }))
+    const { turnProcessor: worker } = await createTurnProcessorStub({ db })
+    const { owner, visitor, players, gameId, target, view, first, second, submit } = await prepare(server, worker)
+    await submit({ ...first, pile: "PICKUP" })
+    await submit({ ...second, pile: "PICKUP" })
+    const route = { gameId, players, worker, owner: visitor }
+    let turn = await flyTo({ ...route, destination: { kind: "planet", id: target.id } })
+    const staged = await visitor.client.gameplay.getPlayerView.query({ gameId })
+    const products = staged.stockpiles.colonies.find((p) => p.planetId === target.id)?.pickup.filter((item) => item.type === "ALLOY")
+    const hauler = staged.ships.find((ship) => ship.ownerPlayerId === staged.player.id)
+    Assert.isDefined(products)
+    Assert.isDefined(hauler)
+    expect(hauler.planetId).toBe(target.id)
+    expect(products).toHaveLength(2)
+    expect(staged.scores[view.player.id]?.refining).toBe(0)
+    expect(staged.scores[hauler.ownerPlayerId]?.refining).toBe(0)
+    const itemIds = products.map((item) => item.id)
+    await visitor.client.gameplay.loadItems.mutate({ action: "submit", gameId, turn, shipId: hauler.id, planetId: target.id, itemIds })
+    await advanceTestTurn(gameId, turn++, players, worker)
+    const destination = { kind: "star" as const, id: SUN_ID }
+    turn = await flyTo({ ...route, destination })
+    // Act
+    await visitor.client.gameplay.unloadItems.mutate({
+      action: "submit",
+      gameId,
+      turn,
+      shipId: hauler.id,
+      destination,
+      pile: "DROP_OFF",
+      itemIds,
+    })
+    expect((await owner.client.gameplay.getPlayerView.query({ gameId })).scores[view.player.id]?.refining).toBe(0)
+    await advanceTestTurn(gameId, turn, players, worker)
+    // Assert
+    for (const participant of players) {
+      const settled = await participant.client.gameplay.getPlayerView.query({ gameId })
+      expect(settled.scores[view.player.id]?.refining).toBe(4)
+      expect(settled.scores[hauler.ownerPlayerId]?.refining).toBe(0)
+      expect(settled.stockpiles.sun.dropOff.map((item) => item.id).sort()).toStrictEqual([...itemIds].sort())
+      for (const item of settled.stockpiles.sun.dropOff) {
+        expect(item).toMatchObject({ type: "ALLOY", refinerPlayerId: view.player.id, delivery: { turn, playerId: hauler.ownerPlayerId } })
+      }
+    }
+    await advanceTestTurn(gameId, turn + 1, players, worker)
+    expect((await visitor.client.gameplay.getPlayerView.query({ gameId })).scores[view.player.id]?.refining).toBe(4)
+  })
 })

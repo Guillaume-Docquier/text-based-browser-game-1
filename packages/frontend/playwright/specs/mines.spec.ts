@@ -235,6 +235,7 @@ test("SURF-0005 When an owner constructs a mine for 15 credits, it occupies the 
     await expect(updated.swarm).toContainText("11 progress still needed")
     await expect(updated.score(alice.alias, "Production")).toHaveText("1")
     await expect(updated.score(alice.alias, "Transport")).toHaveText("1.00")
+    await expect(updated.score(alice.alias, "Refining")).toHaveText("0")
     await updated.inspectSunItem("Metal " + metal)
     await expect(updated.sunPile).toContainText("Transport points")
     await expect(updated.sunPile).toContainText(alice.alias + " · 1.00")
