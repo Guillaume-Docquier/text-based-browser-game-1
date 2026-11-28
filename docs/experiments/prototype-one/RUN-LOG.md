@@ -1038,3 +1038,52 @@ Verified `cd26064b854dcb382f1abb449e3c9fb9a956d764` against PostgreSQL and authe
 ## 15 · Acceptance
 
 Accepted cd26064b. The team checked that 19 available metal became exactly 19 individual items and the exhausted mines retained their sites. Repeated failed settlements produced identical IDs, and a hidden rival mine did not affect local item identity. The current/flyby visibility checks from 10–11 passed with real inventory; real Sun unloading follows in 18.
+
+## 16 · Draft selection and reload
+
+The persisted requirement is for a submitted release and its private preview. An unsubmitted checkbox selection should stay attached to the same eligible item IDs when the pile updates or reorders within the open view. A fresh page may clear that unsubmitted selection. The earlier assignment’s reload wording applies to submitted plans. This keeps the browser behavior consistent with the other order controls and avoids introducing tab storage merely to hold a draft.
+
+## 16 · Independent release review
+
+I checked 168,480 combinations of source colony, owner, prior commitments, production turn, pile and individual selections. No invalid item, including a duplicate or a bad member of an otherwise valid selection, produced an eligible release. I replayed 512 mixed mining/release states with 37,892 items and 12,768 selections. Reordering inputs preserved the exact set of 6,874 released IDs. New metal could not enter the same turn’s release, and already released units could not be moved to pickup again. Release changed no credits or RNG state.
+
+The authenticated player read filters submitted release orders by game, turn and requester. The worker changes only the pile on each selected existing item row, preserving ID, source, production turn and producer. In real PostgreSQL, rollback restored five moved rows and retry moved the same five once. Overlapping orders, cancellation, final readiness and the deadline were exercised under observed locks. The populated upgrade preserved older metals, ships and pending operations. The same item ID in another match stayed in place.
+
+## Draft PR · Text audit
+
+A read of the existing draft PR text found a linking keyword in the phrase describing how the orchestrator answers product questions. It had no live issue link or ticket reference. Make a one-word wording correction, keep the draft open and preserve the rest of the author’s description. The current session’s turn metadata verifies the existing first-line Codex disclaimer. This audit uses only pull-request metadata.
+
+## 17 · Loading across eligible piles
+
+A colony owner’s stationed ship can select items from both local piles in a single load, up to its free capacity. A visitor’s ship can select only from pickup. This follows the one-action load of the exact eligible items and avoids requiring a second turn solely because two owner-accessible items are in different piles. Reject an over-capacity or otherwise invalid plan without reserving a subset. At settlement a properly submitted plan may still collect a subset if another player wins a contested item.
+
+## 16 · Implementation and mutation evidence
+
+Commit `3d2283e1` adds private release orders and unique turn-scoped item commitments. Submission validates the whole selection after acquiring the open-turn lock. Settlement changes the selected rows’ pile in the existing worker transaction and clears the order. The items retain their IDs and complete producer histories. The owner can cancel one of several releases while ready. The colony UI preserves a checked item across reordered reads and removes its check if another tab commits it. Reload restores submitted previews.
+
+All five exact behaviors have named tests. The shared suite passed 73/73, API and worker integration passed 112/112, real PostgreSQL concurrency passed 27/27 and frontend component/render tests passed 93/93. Workspace types, changed-file typed lint and the frontend production build passed. The maintained mine browser scenario now plays through two independent releases, reload, cancellation and selective settlement.
+
+The [official turn report](../../../packages/shared/src/turn-resolution/.stryker/reports/16-turn-resolution.json) recorded 126 killed, one timeout, two equivalent survivors and zero uncovered or errors. The timeout reverses the existing mine unit loop. Both survivors remove assertions on a group obtained from its own map keys or a winner selected from that nonempty group. The [release eligibility report](../../../packages/shared/src/turn-resolution/.stryker/reports/16-release-eligibility.json) killed all 33 mutants. Production and release use the turn-start inventory. Increment 17 checks actual pickup loading on the first eligible turn.
+
+## 16 · Final independent clearance
+
+Reviewed `3d2283e1df1ac444e8904b257337ab442192e1d7`. The five approved requirements match their named tests. I reran the four release API checks, thirteen resolver checks, the real PostgreSQL overlap test and all 93 frontend render and interaction checks. A checkbox now keeps its identity across reordered rows and stays unchecked if another tab reserves its item and later releases that reservation. Three authenticated clients verified persisted previews and visitor visibility. A metal made by a different producer retained its complete history when the colony owner released it.
+
+The focused eligibility report killed 33/33 mutants. The turn-resolution report recorded 126 kills, one nonterminating mining loop timeout and the two previously verified equivalent claim assertions. Both reports had zero uncovered mutants. No open findings.
+
+## 18 · Destination selection
+
+One unload order names one destination pile and any eligible subset of the items aboard the selected ship. Default a colony unload to drop-off, give the owner pickup as the alternative, and show only drop-off for visitors and at the Sun. A player can leave other items aboard for a later turn. The private preview must make the chosen pile and retained cargo clear.
+
+## 16 · Independent stockpile release acceptance
+
+Verified `3d2283e1df1ac444e8904b257337ab442192e1d7` in three authenticated Chromium sessions and disposable PostgreSQL databases. The maintained mining, vision and flyby scenarios and the fresh three-player release walkthrough passed. The same saved match passed settlement and competing-tab checks after a backend restart. Both Playwright runs exited successfully (8/8 and 4/4, including authentication).
+
+- **Selection and authority.** The owner used the Release items checkboxes on colony 44:09:50 to choose among six real metals from the same producer. A reordered inventory response retained the unsent selection by ID. The owner’s saved preview named the colony, both piles and each unit. The API rejected duplicate IDs, overlapping orders, wrong colonies, visitors, pickup items, nonexistent IDs and current-turn production. The owner could set mine output and build with the command center while releasing items. Release added no charge or reservation to the credit balance.
+- **Settlement and contributors.** Three of the six original units entered pickup and the other three stayed in drop-off. Two separate freshly mined units entered pickup directly. Producer, turn, origin, mass and ID matched before and after settlement. A two-owner database case included a guest-produced metal in the colony owner’s selection. A forced commit failure rolled back five observed pile changes and retained all plans. Retry moved those same five once. A populated upgrade retained four metals, seven ships and pending claim, construction, shipbuilding and movement orders. An identically named item in another match stayed in place.
+- **Privacy and vision.** The current visitor could inspect actual units and histories in both piles throughout planning. Only the owner received pending IDs or release controls. The former visitor retained the surveyed mine and deposit after leaving, with no item IDs or stockpile history. An unknown viewer and a flyby-only viewer also received no inventory. Release moved each chosen item once. Actual visitor loading at N+1 follows in increment 17.
+- **Cancellation and closure.** While ready, the owner canceled one release, kept the disjoint release, and reused a freed unit in a new selection. Both submitted plans survived reload and backend restart. A second owner tab committed then freed an item selected in the first tab. Refresh removed its stale check. Seven PostgreSQL lock schedules covered overlap, cancellation and final readiness in either order, and queued submit/cancel crossing the deadline. Three stale two-item orders failed whole at settlement while a fourth valid order resolved. An independent eligibility comparison covered 10,368 cases.
+
+## 16 · Acceptance
+
+Accepted 3d2283e1. The submitted selection survived restart and cancellation released only its own items. The visitor could inspect resolved items without seeing intended transfers, and lost access to the inventory after leaving coverage. The owner's release spent neither credits nor an actor action.
