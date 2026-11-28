@@ -11,6 +11,88 @@ import type { PlayerView } from "./PlayerView.ts"
 import { ShipbuildErrorResponses } from "./shipbuild.error.ts"
 
 describe("shipyard production", () => {
+  it("should meet YARD-0005 When the owner selects an eligible shipyard, Colony ship is a distinct 35-credit option alongside Transport and Scout. The build uses the same private preview, reservation, cancellation and resolved empty ship placement.", async () => {
+    // Arrange
+    await using db = await createIntegrationTestDb()
+    using server = new ApiServer(await createApiStub({ db }))
+    const { alice, bob, gameId, yard, submit } = await startPair(server)
+    const { turnProcessor } = await createTurnProcessorStub({ db })
+    const read = async (): Promise<PlayerView> => await alice.client.gameplay.getPlayerView.query({ gameId })
+    const before = await bob.client.gameplay.getPlayerView.query({ gameId })
+    const order = { ...submit, type: "COLONY_SHIP" as const }
+    // Act & Assert
+    await alice.client.gameplay.shipbuild.mutate(order)
+    const reserved = await read()
+    expect(reserved.availableCredits).toBe("65")
+    const [plan] = reserved.shipbuildOrders
+    Assert.isDefined(plan)
+    expect(plan).toMatchObject({ yardId: yard.id, planetId: yard.planetId, type: "COLONY_SHIP", cost: 35 })
+    expect(await bob.client.gameplay.getPlayerView.query({ gameId })).toStrictEqual(before)
+    await alice.client.gameplay.shipbuild.mutate({ gameId, turn: 1, action: "cancel", orderId: plan.id })
+    const restored = await read()
+    expect(restored.shipbuildOrders).toStrictEqual([])
+    expect(restored.availableCredits).toBe("100")
+    await alice.client.gameplay.shipbuild.mutate(order)
+    await advanceTestTurn(gameId, 1, [alice, bob], turnProcessor)
+    const settled = await read()
+    expect(settled.player.creditBalanceExact).toBe("75")
+    expect(settled.ships.filter((s) => s.type === "COLONY_SHIP")).toStrictEqual([
+      expect.objectContaining({
+        id: expect.stringMatching(/^C-/),
+        ownerPlayerId: settled.player.id,
+        planetId: yard.planetId,
+        cargo: [],
+        occupiedSlots: 0,
+        currentSpeed: 4,
+        order: null,
+      }),
+    ])
+  })
+
+  it("should meet PVR-0015 When a colony ship arrives at an unowned planet, it remains individually selectable at that planet and the planet remains unowned. Arrival does not issue a claim.", async () => {
+    // Arrange
+    await using db = await createIntegrationTestDb()
+    using server = new ApiServer(await createApiStub({ db }))
+    const { alice, bob, gameId, yard, submit } = await startPair(server)
+    const { turnProcessor } = await createTurnProcessorStub({ db })
+    const read = async (): Promise<PlayerView> => await alice.client.gameplay.getPlayerView.query({ gameId })
+    await alice.client.gameplay.shipbuild.mutate({ ...submit, type: "COLONY_SHIP" })
+    await advanceTestTurn(gameId, 1, [alice, bob], turnProcessor)
+    const departure = await read()
+    const ship = departure.ships.find((s) => s.type === "COLONY_SHIP")
+    const homeSystem = departure.galaxy.systems.find((s) => s.planets.some((p) => p.id === yard.planetId))
+    Assert.isDefined(homeSystem)
+    const target = homeSystem.planets.filter((p) => p.observation === "current").find((p) => p.ownerPlayerId === null)
+    Assert.isDefined(ship)
+    Assert.isDefined(target)
+    // Act
+    await alice.client.gameplay.moveShip.mutate({
+      gameId,
+      turn: 2,
+      shipId: ship.id,
+      action: "submit",
+      destination: { kind: "planet", id: target.id },
+    })
+    await advanceTestTurn(gameId, 2, [alice, bob], turnProcessor)
+    const arrival = await read()
+    // Assert
+    expect(arrival.ships.find((s) => s.id === ship.id)).toMatchObject({
+      type: "COLONY_SHIP",
+      ownerPlayerId: departure.player.id,
+      planetId: target.id,
+      starId: null,
+      order: null,
+      trip: null,
+      cargo: [],
+      occupiedSlots: 0,
+    })
+    expect(arrival.galaxy.systems.flatMap((s) => s.planets).find((p) => p.id === target.id)).toMatchObject({
+      observation: "current",
+      ownerPlayerId: null,
+    })
+    expect(arrival.buildings.filter((b) => b.planetId === target.id)).toStrictEqual([])
+  })
+
   it("should meet YARD-0004 When the owner selects an eligible shipyard, Scout is a distinct 15-credit build option using the same private preview, reservation and cancellation as a transport. On resolution it creates one selectable empty scout at that yard.", async () => {
     // Arrange
     await using db = await createIntegrationTestDb()

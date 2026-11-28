@@ -26,7 +26,11 @@ export class PlanetPage extends GamePage {
   }
 
   public attribute(label: string): Locator {
-    return this.details.getByText(label, { exact: true }).locator("..").getByRole("definition")
+    return this.details
+      .getByRole("region", { name: "Planet attributes" })
+      .getByText(label, { exact: true })
+      .locator("..")
+      .getByRole("definition")
   }
 
   public site(name: string): Locator {
@@ -54,6 +58,9 @@ export class PlanetPage extends GamePage {
   }
   public get shipTypeChoice(): Locator {
     return this.shipyard.getByRole("combobox", { name: "Ship to build" })
+  }
+  public async chooseColonyShip(): Promise<void> {
+    await this.shipTypeChoice.selectOption("COLONY_SHIP")
   }
   public async chooseScout(): Promise<void> {
     await this.shipTypeChoice.selectOption("SCOUT")

@@ -198,7 +198,7 @@ describe("resolveTurn", () => {
           x: origin.x + tenths / 10,
           y: origin.y + 0.25,
         }
-        const route = quoteTravel(origin, destination, { thrust, emptyMass: 4 }, [])
+        const route = quoteTravel(origin, destination, { thrust, emptyMass: 4, cargoSize: 4 }, [])
         const enRoute = Array.from({ length: route.turns - 1 }, (_, step) => ({
           shipId,
           station: null,
@@ -250,7 +250,7 @@ describe("resolveTurn", () => {
           colony = createPlanetStub({ id: "colony", ownerPlayerId: alice, area: 4 }),
           rival = createPlanetStub({ id: "rival", ownerPlayerId: bob, area: 4 })
         const colonies = [
-          [rival, bob, "TRANSPORT"],
+          [rival, bob, "COLONY_SHIP"],
           [home, alice, "SCOUT"],
           [colony, alice, "TRANSPORT"],
         ] as const
@@ -297,7 +297,7 @@ describe("resolveTurn", () => {
         expect(result.shipsToLaunch).toStrictEqual([
           { id: `S-1-${turn}-1`, ownerPlayerId: alice, type: "SCOUT", planetId: home.id },
           { id: `T-1-${turn}-2`, ownerPlayerId: alice, type: "TRANSPORT", planetId: colony.id },
-          { id: `T-2-${turn}-1`, ownerPlayerId: bob, type: "TRANSPORT", planetId: rival.id },
+          { id: `C-2-${turn}-1`, ownerPlayerId: bob, type: "COLONY_SHIP", planetId: rival.id },
         ])
         expect(own.shipsToLaunch).toStrictEqual(result.shipsToLaunch.slice(0, 2))
         expect(

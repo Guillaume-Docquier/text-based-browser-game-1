@@ -24,14 +24,17 @@ export function departureSpeed(thrust: number, emptyMass: number, cargoMasses: r
   return SPEED_SCALE * Math.sqrt(thrust / totalMass)
 }
 
-export function quoteTravel(
-  origin: TravelBody,
-  destination: TravelBody,
-  ship: { thrust: number; emptyMass: number },
-  cargoMasses: readonly number[],
-): TravelRoute {
+type ShipDrive = { thrust: number; emptyMass: number; cargoSize: number }
+export function shipDepartureSpeed(ship: ShipDrive, cargoMasses: readonly number[]): number {
+  if (cargoMasses.length > ship.cargoSize) {
+    throw new RangeError("Ship cargo exceeds its slot capacity")
+  }
+  return departureSpeed(ship.thrust, ship.emptyMass, cargoMasses)
+}
+
+export function quoteTravel(origin: TravelBody, destination: TravelBody, ship: ShipDrive, cargoMasses: readonly number[]): TravelRoute {
   const distance = Math.hypot(destination.x - origin.x, destination.y - origin.y)
-  const speed = departureSpeed(ship.thrust, ship.emptyMass, cargoMasses)
+  const speed = shipDepartureSpeed(ship, cargoMasses)
   return { origin, destination, distance, speed, turns: Math.ceil(distance / speed), cost: distance }
 }
 

@@ -22,7 +22,7 @@ describe("position scanning", () => {
         const planets = [{ ...base, x, y }, outpost]
         const stars = [{ ...station, x: x + 11, y }]
         for (const template of Object.values(SHIP_TEMPLATES)) {
-          for (const cargo of [[], [1]]) {
+          for (const cargo of [[], [1]].filter((items) => items.length <= template.cargoSize)) {
             const here = locateShips([{ ...ship, ...template, cargo }], planets, stars)
             const sources = scanSources(owner, planets, here)
             expect(inCurrentVision({ x: x + 3, y }, sources)).toBe(true)

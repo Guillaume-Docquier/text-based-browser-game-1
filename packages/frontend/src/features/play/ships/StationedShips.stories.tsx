@@ -20,6 +20,7 @@ const transport: PlayerView["ships"][number] = {
   order: null,
 }
 const visitor: PlayerView["ships"][number] = { ...transport, id: ShipIdSchema.parse("T-010"), ownerPlayerId: guest.id }
+const colonyShip = { ...transport, id: ShipIdSchema.parse("C-01"), ...inspectShip(ShipType.COLONY_SHIP, []) }
 const loadedScout = {
   id: ShipIdSchema.parse("S-01"),
   planetId: planet.id,
@@ -30,7 +31,7 @@ const loadedScout = {
 const meta = {
   title: "Application/Stationed Ships",
   component: StationedShips,
-  args: { body: { kind: "planet", ...planet }, players: [owner, guest], ships: [transport, visitor, loadedScout] },
+  args: { body: { kind: "planet", ...planet }, players: [owner, guest], ships: [transport, visitor, loadedScout, colonyShip] },
 } satisfies Meta<typeof StationedShips>
 export default meta
 type Story = StoryObj<typeof meta>
@@ -43,5 +44,8 @@ export const Interactive: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "Scout S-01" }))
     await canvas.findByText("3.58 LY/turn")
     await canvas.findByText("1 slot occupied")
+    await userEvent.click(canvas.getByRole("button", { name: "Colony ship C-01" }))
+    await canvas.findByText("0 slots")
+    await canvas.findByText("Empty")
   },
 }

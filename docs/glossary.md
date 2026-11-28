@@ -41,3 +41,4 @@ These are terms and their meaning in the context of this app.
 | Credits                 | A participant’s private currency balance in one match, available across all their colonies.                                                                                                        |
 | Shipyard                | A building that can produce one ship per turn at its planet. Each shipyard has its own production order.                                                                                           |
 | Scout                   | A one-slot ship built at a shipyard. Its low empty mass gives it a longer empty travel segment than a transport.                                                                                   |
+| Colony ship             | A ship with no cargo slots that can travel to and station at an unowned planet.                                                                                                                    |

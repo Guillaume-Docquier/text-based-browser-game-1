@@ -59,12 +59,12 @@ describe("direct travel", () => {
 
   it("should meet TRAV-0002 When a trip is planned, its duration in turns is the ceiling of direct distance in LY divided by departure speed in LY per turn, and its price is one credit per actual LY. Preview and resolution use the same distance and departure load.", () => {
     // Arrange
-    const ship = { thrust: 4, emptyMass: 1 }
+    const ship = { thrust: 4, emptyMass: 1, cargoSize: 1 }
     const star: TravelBody = { ...origin, kind: "star", id: "b", x: 4 }
     // Act & Assert
     expect(quoteTravel(origin, star, ship, [])).toMatchObject({ distance: 4, cost: 4, speed: 2, turns: 2 })
     expect(quoteTravel(origin, { ...star, x: 4.1 }, ship, []).turns).toBe(3)
-    expect(quoteTravel(origin, { ...star, x: 1 }, { thrust: 1, emptyMass: 1 }, []).turns).toBe(1)
+    expect(quoteTravel(origin, { ...star, x: 1 }, { thrust: 1, emptyMass: 1, cargoSize: 0 }, []).turns).toBe(1)
     assert(
       property(integer({ min: 1, max: 50 }), integer({ min: 1, max: 50 }), integer({ min: 1, max: 50 }), (x, y, mass) => {
         const end = { ...star, x: x / 1e5, y: y / 1e5 }
@@ -79,7 +79,7 @@ describe("direct travel", () => {
         expect(traveledDistance(loaded, loaded.turns)).toBe(distance)
       }),
     )
-    const boundary = quoteTravel(origin, { ...star, x: 13.435028842544405 }, { thrust: 1, emptyMass: 2 }, [])
+    const boundary = quoteTravel(origin, { ...star, x: 13.435028842544405 }, { thrust: 1, emptyMass: 2, cargoSize: 0 }, [])
     expect(boundary.turns).toBe(19)
     expect(traveledDistance(boundary, boundary.turns)).toBe(boundary.distance)
     const route = quoteTravel({ ...origin, x: 1, y: 2 }, { ...star, x: 4, y: 6 }, ship, [])

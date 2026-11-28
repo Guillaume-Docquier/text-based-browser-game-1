@@ -14,7 +14,7 @@ export class ShipsPage extends GamePage {
     this.preview = page.getByRole("region", { name: "Move preview" })
     this.planned = page.getByRole("region", { name: "Planned move" })
     this.underway = page.getByRole("region", { name: "Trip in progress" })
-    this.ship = page.getByRole("article", { name: /^(Transport|Scout) / })
+    this.ship = page.getByRole("article", { name: /^(Transport|Scout|Colony ship) / })
   }
 
   public async chooseShip(id: string): Promise<void> {

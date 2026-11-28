@@ -162,6 +162,13 @@
       "when": 1795855385284,
       "tag": "0022_scout_ship_type",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1795855997857,
+      "tag": "0023_colony_ship_type",
+      "breakpoints": true
     }
   ]
 }
