@@ -1,3 +1,4 @@
+import type { PlayerView } from "@api-types"
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { useState, type ReactElement } from "react"
 import { availableCredits } from "shared/domain/games/credits.ts"
@@ -21,6 +22,7 @@ const meta = {
       createBuildingStub({ planetId: planet.id }),
       createBuildingStub({ planetId: planet.id, type: BuildingType.TRADE_CENTER, site: 1 }),
       createBuildingStub({ planetId: planet.id, type: BuildingType.SHIPYARD, site: 2 }),
+      createBuildingStub({ planetId: planet.id, type: BuildingType.MINE, site: 5 }),
     ],
   },
 } satisfies Meta<typeof PlanetSurface>
@@ -30,6 +32,7 @@ export const Interactive: Story = { render: () => <OwnerPlanning /> }
 export const EmptySurface: Story = { args: { buildings: [] } }
 
 function OwnerPlanning(): ReactElement {
+  const [outputs, setOutputs] = useState<PlayerView["mineOutputs"]>([])
   const [owner] = useState(() => createPlayerStub())
   const [shipbuilds, setShipbuilds] = useState<ShipbuildOrder[]>([])
   const [orders, setOrders] = useState<ConstructionOrder[]>([])
@@ -37,6 +40,15 @@ function OwnerPlanning(): ReactElement {
     <PlanetSurface
       {...meta.args}
       planet={{ ...planet, ownerPlayerId: owner.id }}
+      mining={{
+        outputs,
+        open: true,
+        pending: false,
+        error: undefined,
+        set: (mineId, pile) => {
+          setOutputs([{ mineId, pile }])
+        },
+      }}
       shipbuilding={{
         orders: shipbuilds,
         available: availableCredits(100, [...orders, ...shipbuilds]),

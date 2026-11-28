@@ -10,6 +10,10 @@ import {
 import { Button } from "@/components/button.tsx"
 import { formatCredits } from "@/lib/formatCredits.ts"
 
+export const CONSTRUCTION_NAMES = { TRADE_CENTER: "Trade center", SHIPYARD: "Shipyard", MINE: "Mine" } satisfies Record<
+  ConstructionOrder["type"],
+  string
+>
 export type ConstructionPlanning = {
   playerId: PlayerView["player"]["id"]
   turn: number
@@ -57,6 +61,7 @@ export function ConstructionPanel({
             >
               <option value="">Choose a building</option>
               <option value={BuildingType.TRADE_CENTER}>Trade center · {CONSTRUCTION_COST.TRADE_CENTER} credits</option>
+              <option value={BuildingType.MINE}>Mine · {CONSTRUCTION_COST.MINE} credits</option>
               <option value={BuildingType.SHIPYARD}>Shipyard · {CONSTRUCTION_COST.SHIPYARD} credits</option>
             </select>
           </label>
@@ -64,7 +69,7 @@ export function ConstructionPanel({
             <div className="flex flex-wrap items-center gap-3 text-sm">
               <span>
                 {problem !== "SITE_UNAVAILABLE"
-                  ? `${type === BuildingType.SHIPYARD ? "Shipyard" : "Trade center"} on Hex ${site + 1} · ${CONSTRUCTION_COST[type]} credits`
+                  ? `${CONSTRUCTION_NAMES[type]} on Hex ${site + 1} · ${CONSTRUCTION_COST[type]} credits`
                   : "Select an empty surface hex."}
               </span>
               {problem === "INSUFFICIENT_CREDITS" && <span>Insufficient available credits.</span>}
@@ -83,8 +88,7 @@ export function ConstructionPanel({
       ) : (
         <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
           <span>
-            <strong>Planned {order.type === BuildingType.SHIPYARD ? "shipyard" : "trade center"}</strong> · Hex {order.site + 1} ·{" "}
-            {order.cost} credits reserved
+            <strong>Planned {CONSTRUCTION_NAMES[order.type].toLowerCase()}</strong> · Hex {order.site + 1} · {order.cost} credits reserved
           </span>
           <Button
             variant="outline"

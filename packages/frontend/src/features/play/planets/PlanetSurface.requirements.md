@@ -1,6 +1,6 @@
 # `PlanetSurface` requirements
 
-Next ID number: 0005
+Next ID number: 0006
 
 ## Prefixes
 
@@ -16,3 +16,4 @@ Next ID number: 0005
 | SURF-0002 | When a player inspects a trade center, its dedicated art and income per turn identify the building, and after resolution its owner can see the increased balance.                                                        |
 | SURF-0003 | When a planning turn is open, the owner of a planet at turn start can use its existing command center to select a constructible building and an empty surface hex. A command center cannot be selected for construction. |
 | SURF-0004 | When a player inspects a built ship, the same shared type template supplies thrust, empty mass, capacity and current speed as for a starting ship of that type. A shipyard uses dedicated shipyard hex art.              |
+| SURF-0005 | When an owner constructs a mine for 15 credits, it occupies the chosen permanent site with dedicated mine artwork. A mine first extracts on a turn when it exists at turn start.                                         |

@@ -1,19 +1,23 @@
 import type { Planet, PlayerView } from "@api-types"
 import { type ReactElement, useState } from "react"
 import { BuildingType, TRADE_CENTER_INCOME } from "shared/domain/world/buildings/Building.ts"
+import type { BuildingId } from "shared/domain/world/buildings/Building.ts"
 import { constructionProblem, hasOwnedCommandCenter } from "shared/domain/world/buildings/ConstructionOrder.ts"
+import { Pile, PileSchema } from "shared/domain/world/Item.ts"
 import { planetSurface } from "shared/domain/world/planets/planetSurface.ts"
 import commandCenterArt from "@/assets/buildings/command-center.png"
+import mineArt from "@/assets/buildings/mine.png"
 import shipyardArt from "@/assets/buildings/shipyard.png"
 import tradeCenterArt from "@/assets/buildings/trade-center.png"
 import { observationLabel } from "../observationLabel.ts"
-import { ConstructionPanel, type ConstructionPlanning } from "./ConstructionPanel.tsx"
+import { CONSTRUCTION_NAMES, ConstructionPanel, type ConstructionPlanning } from "./ConstructionPanel.tsx"
 import { ShipyardPanel, type ShipbuildingPlanning } from "./ShipyardPanel.tsx"
 
 const BUILDING_APPEARANCE = {
-  [BuildingType.SHIPYARD]: { name: "Shipyard", art: shipyardArt },
+  [BuildingType.MINE]: { name: CONSTRUCTION_NAMES.MINE, art: mineArt },
+  [BuildingType.SHIPYARD]: { name: CONSTRUCTION_NAMES.SHIPYARD, art: shipyardArt },
   [BuildingType.COMMAND_CENTER]: { name: "Command center", art: commandCenterArt },
-  [BuildingType.TRADE_CENTER]: { name: "Trade center", art: tradeCenterArt },
+  [BuildingType.TRADE_CENTER]: { name: CONSTRUCTION_NAMES.TRADE_CENTER, art: tradeCenterArt },
 } satisfies Record<BuildingType, { name: string; art: string }>
 
 const RADIUS = 40
@@ -26,10 +30,18 @@ export function PlanetSurface({
   buildings,
   shipbuilding,
   planning,
+  mining,
 }: {
   planet: Exclude<Planet, { observation: "unknown" }>
   artwork: string
   buildings: PlayerView["buildings"]
+  mining?: {
+    outputs: PlayerView["mineOutputs"]
+    open: boolean
+    pending: boolean
+    error: string | undefined
+    set: (mineId: BuildingId, pile: Pile) => void
+  }
   shipbuilding?: ShipbuildingPlanning
   planning?: ConstructionPlanning | undefined
 }): ReactElement {
@@ -126,6 +138,32 @@ export function PlanetSurface({
           <span className="ml-3 text-muted-foreground">{TRADE_CENTER_INCOME} credits per turn</span>
         )}
       </p>
+      {selectedBuilding?.type === BuildingType.MINE && (
+        <section aria-label="Mine" className="space-y-2 border-t border-border/60 px-4 py-3">
+          <h3 className="font-heading font-semibold">Mine · {siteName(selectedSite)}</h3>
+          <p>
+            Capacity {planet.metalProduction} metal per turn ·{" "}
+            {planet.remainingMetalDeposit === 0 ? "Deposit exhausted" : `${planet.remainingMetalDeposit} remaining in deposit`}
+          </p>
+          {mining !== undefined && (
+            <label className="flex flex-wrap items-center gap-3 text-sm">
+              Mine output
+              <select
+                className="rounded border border-border bg-background px-2 py-1.5"
+                disabled={!mining.open || mining.pending}
+                value={mining.outputs.find((o) => o.mineId === selectedBuilding.id)?.pile ?? Pile.DROP_OFF}
+                onChange={(event) => {
+                  mining.set(selectedBuilding.id, PileSchema.parse(event.target.value))
+                }}
+              >
+                <option value={Pile.DROP_OFF}>Private drop-off</option>
+                <option value={Pile.PICKUP}>Public pickup</option>
+              </select>
+            </label>
+          )}
+          {mining?.error !== undefined && <p role="alert">{mining.error}</p>}
+        </section>
+      )}
       {selectedBuilding?.type === BuildingType.SHIPYARD && shipbuilding !== undefined && (
         <ShipyardPanel
           key={`${selectedBuilding.id}-${planning?.turn}-${shipbuilding.orders.find((candidate) => candidate.yardId === selectedBuilding.id)?.id ?? "draft"}`}
@@ -134,25 +172,28 @@ export function PlanetSurface({
           plan={shipbuilding}
         />
       )}
-      {planning !== undefined && selectedType !== BuildingType.SHIPYARD && hasOwnedCommandCenter(planet, planning.playerId, buildings) && (
-        <ConstructionPanel
-          key={`${planning.turn}-${order?.id ?? "draft"}`}
-          plan={planning}
-          site={selectedSite}
-          problemFor={(type) =>
-            constructionProblem({
-              type,
-              planet,
-              playerId: planning.playerId,
-              buildings,
-              orders: planning.orders,
-              available: planning.available,
-              site: selectedSite,
-            })
-          }
-          order={order}
-        />
-      )}
+      {planning !== undefined &&
+        selectedType !== BuildingType.SHIPYARD &&
+        selectedType !== BuildingType.MINE &&
+        hasOwnedCommandCenter(planet, planning.playerId, buildings) && (
+          <ConstructionPanel
+            key={`${planning.turn}-${order?.id ?? "draft"}`}
+            plan={planning}
+            site={selectedSite}
+            problemFor={(type) =>
+              constructionProblem({
+                type,
+                planet,
+                playerId: planning.playerId,
+                buildings,
+                orders: planning.orders,
+                available: planning.available,
+                site: selectedSite,
+              })
+            }
+            order={order}
+          />
+        )}
     </section>
   )
 }

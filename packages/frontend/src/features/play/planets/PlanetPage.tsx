@@ -8,10 +8,12 @@ import { buttonVariants } from "@/components/button.tsx"
 import { planetArtwork } from "@/features/play/galaxy/star-system/planetArtwork.ts"
 import { usePlayGameContext } from "@/features/play/PlayContext.tsx"
 import { useConstruction } from "@/lib/api/useConstruction.ts"
+import { useSetMineOutput } from "@/lib/api/useSetMineOutput.ts"
 import { useShipbuild } from "@/lib/api/useShipbuild.ts"
 import { observationLabel } from "../observationLabel.ts"
 import { StationedShips } from "../ships/StationedShips.tsx"
 import { PlanetSurface } from "./PlanetSurface.tsx"
+import { Stockpiles } from "./Stockpiles.tsx"
 
 export function PlanetPage({ planetId }: { planetId: PlanetId }): ReactElement {
   const { gameDetails, playerView } = usePlayGameContext()
@@ -37,6 +39,7 @@ export function PlanetPage({ planetId }: { planetId: PlanetId }): ReactElement {
         : (owner?.alias ?? `Player ${planet.ownerPlayerId}`)
   const systemName = system.star.id === SUN_ID ? "Sol" : system.star.name
 
+  const piles = playerView.stockpiles.colonies.find((colony) => colony.planetId === planetId)
   const canBuild = planet.observation === "current" && planet.ownerPlayerId === playerView.player.id
   const artwork = planetArtwork(planet, system.star.id)
   return (
@@ -88,6 +91,9 @@ export function PlanetPage({ planetId }: { planetId: PlanetId }): ReactElement {
             moveFor={{ gameId: gameDetails.id, playerId: playerView.player.id, claimOrders: playerView.claimOrders }}
           />
           <PlanetFacts planet={planet} ownerName={ownerName} />
+          {piles !== undefined && (
+            <Stockpiles systems={playerView.galaxy.systems} dropOff={piles.dropOff} pickup={piles.pickup} players={gameDetails.players} />
+          )}
         </div>
       </div>
     </article>
@@ -97,6 +103,7 @@ export function PlanetPage({ planetId }: { planetId: PlanetId }): ReactElement {
 function ColonySurface({ planet, artwork }: { planet: Exclude<Planet, { observation: "unknown" }>; artwork: string }): ReactElement {
   const { playerView, canTakeAction } = usePlayGameContext()
   const shipbuild = useShipbuild(playerView.gameId)
+  const mine = useSetMineOutput(playerView.gameId)
   const construction = useConstruction(playerView.gameId)
   const target = { gameId: playerView.gameId, turn: playerView.turn }
   return (
@@ -104,6 +111,15 @@ function ColonySurface({ planet, artwork }: { planet: Exclude<Planet, { observat
       planet={planet}
       artwork={artwork}
       buildings={playerView.buildings}
+      mining={{
+        outputs: playerView.mineOutputs,
+        open: canTakeAction,
+        pending: mine.isPending,
+        error: mine.error?.message,
+        set: (mineId, pile) => {
+          mine.mutate({ ...target, mineId, pile })
+        },
+      }}
       shipbuilding={{
         orders: playerView.shipbuildOrders,
         open: canTakeAction,

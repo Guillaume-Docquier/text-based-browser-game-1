@@ -1,0 +1,70 @@
+import type { GameDetails, PlayerView } from "@api-types"
+import { useMemo, type ReactElement } from "react"
+import type { Item } from "shared/domain/world/Item.ts"
+
+export function Stockpiles({
+  dropOff,
+  pickup,
+  players,
+  systems,
+}: {
+  systems: PlayerView["galaxy"]["systems"]
+  dropOff: readonly Item[]
+  pickup?: readonly Item[]
+  players: GameDetails["players"]
+}): ReactElement {
+  const origins = useMemo(
+    () => new Map(systems.flatMap((s) => s.planets.map((p) => [p.id, p.name + " · " + p.coordinates] as const))),
+    [systems],
+  )
+  const title = pickup === undefined ? "Sun stockpile" : "Colony stockpiles"
+  return (
+    <section aria-label={title} className="min-w-0 space-y-3 rounded-xl border border-border/70 bg-card px-5 py-4">
+      <h2 className="font-heading text-lg font-semibold">{title}</h2>
+      <ItemPile title={pickup === undefined ? "Public drop-off" : "Private drop-off"} items={dropOff} players={players} origins={origins} />
+      {pickup !== undefined && <ItemPile title="Public pickup" items={pickup} players={players} origins={origins} />}
+    </section>
+  )
+}
+function ItemPile({
+  title,
+  items,
+  players,
+  origins,
+}: {
+  origins: ReadonlyMap<Item["originPlanetId"], string>
+  title: string
+  items: readonly Item[]
+  players: GameDetails["players"]
+}): ReactElement {
+  return (
+    <section aria-label={title}>
+      <h3 className="text-sm font-semibold">
+        {title} · {items.length}
+      </h3>
+      {items.length === 0 ? (
+        <p className="text-sm text-muted-foreground">Empty</p>
+      ) : (
+        <ul className="mt-1 max-h-60 divide-y divide-border/65 overflow-y-auto">
+          {items.map((item) => (
+            <li key={item.id}>
+              <details className="py-1.5 text-sm">
+                <summary className="cursor-pointer break-all font-medium">Metal {item.id}</summary>
+                <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
+                  <dt>Mass</dt>
+                  <dd>{item.mass}</dd>
+                  <dt>Producer</dt>
+                  <dd>{players.find((player) => player.id === item.producerPlayerId)?.alias ?? item.producerPlayerId}</dd>
+                  <dt>Produced</dt>
+                  <dd className="min-w-0 break-words">
+                    Turn {item.producedTurn} · {origins.get(item.originPlanetId) ?? item.originPlanetId} · Hex {item.originSite + 1}
+                  </dd>
+                </dl>
+              </details>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  )
+}

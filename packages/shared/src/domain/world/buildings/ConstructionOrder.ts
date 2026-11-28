@@ -7,8 +7,12 @@ import { PlanetIdSchema } from "#shared/domain/world/planets/PlanetId.ts"
 import { BuildingType, type Building } from "./Building.ts"
 
 export const TRADE_CENTER_COST = 30
-export const ConstructibleTypeSchema = z.enum([BuildingType.TRADE_CENTER, BuildingType.SHIPYARD])
-export const CONSTRUCTION_COST = { [BuildingType.TRADE_CENTER]: TRADE_CENTER_COST, [BuildingType.SHIPYARD]: 40 } as const
+export const ConstructibleTypeSchema = z.enum([BuildingType.TRADE_CENTER, BuildingType.SHIPYARD, BuildingType.MINE])
+export const CONSTRUCTION_COST = {
+  [BuildingType.TRADE_CENTER]: TRADE_CENTER_COST,
+  [BuildingType.SHIPYARD]: 40,
+  [BuildingType.MINE]: 15,
+} as const
 export type ConstructionOrderId = Branded<"ConstructionOrderId", string>
 export const ConstructionOrderIdSchema = z.uuid().transform(branded<ConstructionOrderId>)
 export const ConstructionOrderSchema = z.object({

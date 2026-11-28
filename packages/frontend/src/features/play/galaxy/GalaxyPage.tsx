@@ -8,6 +8,7 @@ import { Button } from "@/components/button.tsx"
 import { GalaxyMap } from "@/features/play/galaxy/GalaxyMap.tsx"
 import { StarSystemMap } from "@/features/play/galaxy/star-system/StarSystemMap.tsx"
 import { usePlayGameContext } from "@/features/play/PlayContext.tsx"
+import { Stockpiles } from "../planets/Stockpiles.tsx"
 import { StationedShips } from "../ships/StationedShips.tsx"
 
 export function GalaxyPage({ starId }: { starId: StarId | undefined }): ReactElement {
@@ -124,7 +125,10 @@ export function GalaxyPage({ starId }: { starId: StarId | undefined }): ReactEle
         </div>
 
         {selectedSystem !== undefined && (
-          <div className="absolute bottom-12 right-4 max-h-[48%] max-w-[min(20rem,90%)] overflow-y-auto">
+          <div className="absolute bottom-12 right-4 max-h-[48%] max-w-[min(20rem,90%)] space-y-2 overflow-y-auto">
+            {selectedSystem.star.id === SUN_ID && (
+              <Stockpiles systems={playerView.galaxy.systems} dropOff={playerView.stockpiles.sun.dropOff} players={gameDetails.players} />
+            )}
             <StationedShips
               key={selectedSystem.star.id}
               body={{ kind: "star", ...selectedSystem.star }}

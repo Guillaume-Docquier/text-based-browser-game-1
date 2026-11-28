@@ -3,6 +3,7 @@ import type { PlayerId } from "#shared/domain/players/PlayerId.ts"
 import type { Building } from "#shared/domain/world/buildings/Building.ts"
 import type { ConstructionOrder } from "#shared/domain/world/buildings/ConstructionOrder.ts"
 import type { ShipbuildOrder } from "#shared/domain/world/buildings/ShipbuildOrder.ts"
+import type { Pile } from "#shared/domain/world/Item.ts"
 import type { Planet } from "#shared/domain/world/planets/Planet.ts"
 import type { ClaimOrder } from "#shared/domain/world/ships/ClaimOrder.ts"
 import type { Ship, ShipId } from "#shared/domain/world/ships/Ship.ts"
@@ -18,6 +19,7 @@ export type TurnState = Readonly<{
   >
   shipMoves: ReadonlyArray<{ shipId: ShipId; playerId: PlayerId; route: TravelRoute; completedTurns: number }>
   constructionOrders: ReadonlyArray<Pick<ConstructionOrder, "planetId" | "site" | "type" | "cost"> & { playerId: PlayerId }>
+  mines: ReadonlyArray<Pick<Building, "planetId" | "site"> & { pile: Pile }>
   buildings: ReadonlyArray<Pick<Building, "type" | "planetId">>
-  planets: ReadonlyArray<Pick<Planet, "id" | "name" | "ownerPlayerId" | "x" | "y">>
+  planets: ReadonlyArray<Pick<Planet, "id" | "name" | "ownerPlayerId" | "x" | "y" | "metalProduction" | "remainingMetalDeposit">>
 }>

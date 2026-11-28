@@ -1,5 +1,5 @@
 import { type Branded, Assert, branded, type Logger, Result } from "@guillaume-docquier/tools-ts"
-import { and, desc, eq, sql } from "drizzle-orm"
+import { and, desc, eq, sql, inArray, or } from "drizzle-orm"
 import { availableCredits } from "shared/domain/games/credits.ts"
 import type { GameId } from "shared/domain/games/GameId.ts"
 import type { PlayerId } from "shared/domain/players/PlayerId.ts"
@@ -7,11 +7,13 @@ import { TurnStatus } from "shared/domain/turns/TurnStatus.ts"
 import { BuildingType, type Building, type BuildingId } from "shared/domain/world/buildings/Building.ts"
 import type { ConstructionOrder } from "shared/domain/world/buildings/ConstructionOrder.ts"
 import type { ShipbuildOrder } from "shared/domain/world/buildings/ShipbuildOrder.ts"
+import { Pile, type Item } from "shared/domain/world/Item.ts"
 import type { Planet } from "shared/domain/world/planets/Planet.ts"
 import type { PlanetId } from "shared/domain/world/planets/PlanetId.ts"
 import type { ClaimOrder } from "shared/domain/world/ships/ClaimOrder.ts"
 import { inspectShip, type Ship, type ShipId, type ShipProfile } from "shared/domain/world/ships/Ship.ts"
 import type { BodyRef, TravelBody, TravelRoute } from "shared/domain/world/ships/travel.ts"
+import { SUN_ID } from "shared/domain/world/Sol.ts"
 import type { Star } from "shared/domain/world/stars/Star.ts"
 import type { StarId } from "shared/domain/world/stars/StarId.ts"
 import { canSeeShip, inCurrentVision, scanSources } from "shared/domain/world/vision.ts"
@@ -24,6 +26,7 @@ import { planetFacts, PlanetObservationsRepository } from "#lib/db/planetObserva
 import { PostgresRepository } from "#lib/db/PostgresRepository.ts"
 import {
   buildingsTable,
+  itemsTable,
   claimOrdersTable,
   constructionOrdersTable,
   shipbuildOrdersTable,
@@ -140,6 +143,12 @@ export class GameplayRepository extends PostgresRepository {
           } = await this.getOrderBudget({ gameId, turn: turn.turn, playerId }, tx)
           const byShip = new Map(moves.map((move) => [move.shipId, { id: move.id, route: move.route }]))
           return {
+            stockpiles: await this.getStockpiles(
+              gameId,
+              visiblePlanets.filter((p) => p.observation === "current" && p.ownerPlayerId !== null).map((p) => p.id),
+              tx,
+            ),
+            mineOutputs: await this.getMineOutputs(gameId, playerId, tx),
             claimOrders: await this.getClaimOrders({ gameId, playerId, turn: turn.turn }, tx),
             availableCredits: available,
             ships: ships
@@ -174,6 +183,68 @@ export class GameplayRepository extends PostgresRepository {
     }
 
     return playerViewResult
+  }
+
+  private async getStockpiles(gameId: GameId, visibleColonies: PlanetId[], tx: Transaction): Promise<PlayerView["stockpiles"]> {
+    const byColony = new Map(visibleColonies.map((planetId) => [planetId, { planetId, dropOff: [] as Item[], pickup: [] as Item[] }]))
+    const sun: PlayerView["stockpiles"]["sun"] = { dropOff: [] }
+    const t = itemsTable
+    const rows = await tx
+      .select()
+      .from(t)
+      .where(and(eq(t.gameId, gameId), or(eq(t.starId, SUN_ID), inArray(t.planetId, visibleColonies))))
+      .orderBy(t.id)
+    for (const row of rows) {
+      const item: Item = {
+        id: row.id,
+        type: row.type,
+        mass: 1,
+        originPlanetId: row.originPlanetId,
+        originSite: row.originSite,
+        producedTurn: row.producedTurn,
+        producerPlayerId: row.producerPlayerId,
+      }
+      if (row.planetId === null) {
+        sun.dropOff.push(item)
+      } else {
+        const colony = byColony.get(row.planetId)
+        Assert.isDefined(colony)
+        const pile = row.pile === Pile.DROP_OFF ? colony.dropOff : colony.pickup
+        pile.push(item)
+      }
+    }
+    return { colonies: Array.from(byColony.values()), sun }
+  }
+
+  private async getMineOutputs(gameId: GameId, playerId: PlayerId, tx: Transaction): Promise<PlayerView["mineOutputs"]> {
+    const t = buildingsTable
+    const rows = await tx
+      .select({ mineId: t.id, pile: t.mineOutput })
+      .from(t)
+      .innerJoin(planetsTable, and(eq(t.gameId, planetsTable.gameId), eq(t.planetId, planetsTable.id)))
+      .where(and(eq(t.gameId, gameId), eq(t.type, BuildingType.MINE), eq(planetsTable.ownerPlayerId, playerId)))
+      .orderBy(t.id)
+    return rows.map(({ mineId, pile }) => ({ mineId, pile: pile ?? Pile.DROP_OFF }))
+  }
+
+  public async setMineOutput(
+    { gameId }: OpenPlanningTurn,
+    playerId: PlayerId,
+    mineId: BuildingId,
+    pile: Pile,
+    tx: Transaction,
+  ): Promise<boolean> {
+    const t = buildingsTable
+    const owned = tx
+      .select({ id: planetsTable.id })
+      .from(planetsTable)
+      .where(and(eq(planetsTable.gameId, gameId), eq(planetsTable.ownerPlayerId, playerId)))
+    const changed = await tx
+      .update(t)
+      .set({ mineOutput: pile })
+      .where(and(eq(t.gameId, gameId), eq(t.id, mineId), eq(t.type, BuildingType.MINE), inArray(t.planetId, owned)))
+      .returning({ id: t.id })
+    return changed.length === 1
   }
 
   public async getTurnState({ gameId }: { gameId: GameId }): Promise<Result<TurnState, GetTurnStateError>> {

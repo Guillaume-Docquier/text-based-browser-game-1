@@ -8,8 +8,10 @@ import { SHIP_ID_PREFIX, type Ship, type ShipId } from "#shared/domain/world/shi
 import { tripPosition, traveledDistance, type BodyRef, type Trip } from "#shared/domain/world/ships/travel.ts"
 import { inSurveyRange } from "#shared/domain/world/vision.ts"
 import type { TurnState } from "#shared/turn-resolution/TurnState.ts"
+import { extractMetal } from "./extractMetal.ts"
 
 export type TurnResolution = {
+  readonly metalBatches: ReturnType<typeof extractMetal>
   readonly claimedPlanets: ReadonlyArray<{ planetId: PlanetId; playerId: PlayerId; shipId: ShipId }>
   readonly shipsToLaunch: ReadonlyArray<Pick<Ship, "id" | "ownerPlayerId" | "type" | "planetId">>
   readonly surveyedPlanets: ReadonlyMap<PlayerId, ReadonlySet<PlanetId>>
@@ -93,5 +95,5 @@ export function resolveTurn(state: TurnState, rng: Rng): TurnResolution {
   for (const { planetId } of claimedPlanets) {
     buildingsToPlace.push({ planetId, type: BuildingType.COMMAND_CENTER, site: 0 })
   }
-  return { claimedPlanets, shipsToLaunch, creditChanges, buildingsToPlace, shipUpdates, surveyedPlanets }
+  return { metalBatches: extractMetal(state), claimedPlanets, shipsToLaunch, creditChanges, buildingsToPlace, shipUpdates, surveyedPlanets }
 }

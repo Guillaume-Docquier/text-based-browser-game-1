@@ -81,6 +81,23 @@ export class PlanetPage extends GamePage {
     return this.details.getByRole("region", { name: "Command center construction" })
   }
 
+  public async chooseMine(): Promise<void> {
+    await this.construction.getByRole("combobox", { name: "Building to construct" }).selectOption("MINE")
+  }
+  public get mineOutput(): Locator {
+    return this.details.getByRole("combobox", { name: "Mine output" })
+  }
+  public async directMineToPickup(): Promise<void> {
+    await this.mineOutput.selectOption("PICKUP")
+  }
+  public pile(name: string): Locator {
+    return this.details.getByRole("region", { name, exact: true })
+  }
+  public async inspectMetal(pile: string, id: string): Promise<void> {
+    await this.pile(pile)
+      .getByText("Metal " + id, { exact: true })
+      .click()
+  }
   public async chooseTradeCenter(): Promise<void> {
     await this.construction.getByRole("combobox", { name: "Building to construct" }).selectOption("TRADE_CENTER")
   }

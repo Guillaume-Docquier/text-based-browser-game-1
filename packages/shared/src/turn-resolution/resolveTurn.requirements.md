@@ -1,6 +1,6 @@
 # `resolveTurn` requirements
 
-Next ID number: 0011
+Next ID number: 0014
 
 ## Prefixes
 
@@ -22,3 +22,6 @@ Next ID number: 0011
 | TR-0008 | When a valid shipbuild resolves, charge its owner once and station one individually selectable empty ship of the ordered type at that yard’s planet. The ship first accepts an order on the next turn.                                              |
 | TR-0009 | When one or more valid claims remain for an unowned planet at resolution, choose one winning ship with a seeded fair draw independent of submission order. Consume only that ship and leave each unsuccessful ship stationed there.                 |
 | TR-0010 | When a claim succeeds, assign the winner as the planet’s sole owner and place one command center on its center hex. Its owner can first use the command center during the following turn.                                                           |
+| TR-0011 | When a turn resolves, each eligible mine extracts up to its planet’s metal production from the shared remaining deposit. Total extraction cannot exceed the remaining deposit or make it negative.                                                  |
+| TR-0012 | When metal is extracted, each unit becomes one identifiable mass-one metal item in that mine’s selected pile with its producer recorded. Its first eligible turn for another order is the following turn.                                           |
+| TR-0013 | When a deposit is exhausted, it remains at zero and its mine retains its hex. A mine in any starting home system or in Sol produces no metal.                                                                                                       |

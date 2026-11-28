@@ -1,6 +1,6 @@
 # `getPlayerView` requirements
 
-Next ID number: 0017
+Next ID number: 0019
 
 ## Prefixes
 
@@ -23,8 +23,10 @@ Next ID number: 0017
 | PVR-0009 | When a planet is in current vision, the player sees its resolved ownership, biome, size, area, metal production, remaining deposit and buildings. Store those observations for that player.                                                 |
 | PVR-0010 | When a planet leaves current vision, show that player’s last recorded planet facts and buildings as previously observed. Before any observation those facts are unknown. When current coverage returns, refresh them to the resolved state. |
 | PVR-0011 | When a foreign ship is outside current vision, omit that ship and its cargo from the player’s current data and all player-facing views. Previously seeing it creates no remembered ship or cargo record.                                    |
-| PVR-0012 | When the Sun or a ship stationed at the Sun is viewed, its current resolved state is public. The Sun’s stockpile becomes public when stockpiles are introduced.                                                                             |
+| PVR-0012 | When the Sun is viewed, its current resolved state, ships stationed there and single drop-off stockpile are public regardless of the player’s scan coverage. Private orders remain visible only to their owner.                             |
 | PVR-0013 | When a surveyed planet is outside the player’s current vision at the end of that turn, save its final resolved ownership, biome, size, area, metal production, remaining deposit and buildings as that player’s latest observation.         |
 | PVR-0014 | When a ship passes within range of ships, cargo or stockpiles and leaves them outside final current vision, the flyby stores no record of those ships, items or contents. The Sun retains its public visibility.                            |
 | PVR-0015 | When a colony ship arrives at an unowned planet, it remains individually selectable at that planet and the planet remains unowned. Arrival does not issue a claim.                                                                          |
 | PVR-0016 | When a player sees the resolved planet or ships, its new ownership, center and remaining ships follow the existing current-vision and planet-observation rules.                                                                             |
+| PVR-0017 | When stockpiles and items are present, both colony piles and their individual item histories are inspectable in current vision, both are hidden with no memory outside current vision, and the Sun’s stockpile remains public.              |
+| PVR-0018 | When a mine is visible or remembered by another player, that player can identify the mine and its site but cannot read its selected output setting. Only its owner can inspect or change that setting.                                      |
