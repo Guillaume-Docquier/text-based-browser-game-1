@@ -1621,3 +1621,15 @@ At `ed0b4eb3`, CodeScene passed its hotspot and critical-nesting gates. No share
 ## Second CodeScene remediation pass
 
 At the preceding hosted head, all Actions jobs and Codecov passed, including 47 Chromium and 180 backend cases. CodeScene cleared the three declining hotspots, critical complexity gate and every shared finding. Backend commit `082a0ee8` simplified movement destination selection. Frontend commit `30438d54` separated fleet selection, the system-map layer, colony inventory and cargo-panel states. Independent review passed the movement entry points and 108 component cases. All 48 native browser cases passed at `30438d54`, including a fresh three-player match that ended at 38/36 on turn 100. Repeat the hosted analysis of the remaining gates.
+
+## Hosted CodeScene measurement after the second pass
+
+CodeScene passed five of six gates on `bc031d67`. The backend and all shared modules cleared their actionable findings. The remaining advisory was the `GalaxyPage` function at cyclomatic complexity 10. Move camera transition lifecycle responsibilities into their own hook while preserving selection, pan and zoom state, return navigation and the public swarm shortcut. Repeat native navigation and independent review before the next hosted check.
+
+## CodeScene acceptance and draft handoff
+
+Commit `58bf097d282b0c282145de1e456bd44666febd8d` isolated the selected star system's exit transition. The independent browser verifier exercised keyboard and pointer selection, camera return, zoom and reset, public swarm navigation, the saved pre-Sol fallback and two-player visibility. All seven focused native checks passed. The production changes retained the previously verified 47-case Chromium suite and 25-turn multiplayer campaign.
+
+Hosted CodeScene passed all six gates at the existing thresholds. The sole annotation records improved complexity in the lobby projection. The 65 original annotations have no remaining actionable findings. Every other hosted check passed, including 47/47 Chromium, 180/180 backend, 108/108 frontend interactions, shared tests and both mutation suites. No quality threshold, suppression or analysis exclusion was changed. This supersedes the earlier open CodeScene disposition. The economy and historical compatibility decisions remain available for human review.
+
+The PR description provides additions and deletions from its merge base, broken down by purpose and package or shared module. SQL migration includes the Drizzle schema, the full generated migration tree with snapshots and journal, and the handrolled migration scripts. Both independent audit paths reconciled with Git's totals. The existing draft is the handoff for the human merge decision.

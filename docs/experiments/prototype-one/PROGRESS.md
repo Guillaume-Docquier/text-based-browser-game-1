@@ -35,4 +35,4 @@ Check each increment after verifying its acceptance criteria. Record decisions, 
 
 ## Active work
 
-All 28 increments remain accepted. The package owners addressed the outstanding hosted annotations and independent agents verified the combined code. The coordinator owns the hosted CodeScene result, further assignments if needed and the final PR description with audited line counts. The human owns the merge decision.
+All 28 increments are accepted. The CodeScene remediation and hosted verification are complete. All six CodeScene gates and all hosted checks passed at `58bf097d`. This checkpoint records those results. The draft PR carries the final line-count breakdown and remains with the human for the merge decision.
