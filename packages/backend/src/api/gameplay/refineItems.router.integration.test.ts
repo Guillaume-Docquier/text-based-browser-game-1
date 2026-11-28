@@ -1,4 +1,6 @@
 import { Assert } from "@guillaume-docquier/tools-ts"
+import type { PlayerId } from "shared/domain/players/PlayerId.ts"
+import type { ItemId } from "shared/domain/world/Item.ts"
 import { SUN_ID } from "shared/domain/world/Sol.ts"
 import { describe, it, expect } from "vitest"
 import { createApiStub } from "#api/createApi.stub.ts"
@@ -9,6 +11,7 @@ import { advanceTestTurn, flyTo } from "#testing/scoutPlanet.ts"
 import { createTurnProcessorStub } from "#turn-processing/TurnProcessor.stub.ts"
 import type { TurnProcessor } from "#turn-processing/TurnProcessor.ts"
 import { LoadItemsErrorResponses } from "./loadItems.error.ts"
+import type { PlayerView } from "./PlayerView.ts"
 import { RefineItemsErrorResponses } from "./refineItems.error.ts"
 import { ReleaseItemsErrorResponses } from "./releaseItems.error.ts"
 // oxlint-disable-next-line typescript/explicit-function-return-type -- Infer authenticated clients and match-scoped inventory from the real game.
@@ -240,14 +243,21 @@ describe("refinement", () => {
     // Assert
     for (const participant of players) {
       const settled = await participant.client.gameplay.getPlayerView.query({ gameId })
-      expect(settled.scores[view.player.id]?.refining).toBe(4)
-      expect(settled.scores[hauler.ownerPlayerId]?.refining).toBe(0)
-      expect(settled.stockpiles.sun.dropOff.map((item) => item.id).sort()).toStrictEqual([...itemIds].sort())
-      for (const item of settled.stockpiles.sun.dropOff) {
-        expect(item).toMatchObject({ type: "ALLOY", refinerPlayerId: view.player.id, delivery: { turn, playerId: hauler.ownerPlayerId } })
-      }
+      expectDeliveredAlloys(settled, { refiner: view.player.id, hauler: hauler.ownerPlayerId, itemIds, turn })
     }
     await advanceTestTurn(gameId, turn + 1, players, worker)
     expect((await visitor.client.gameplay.getPlayerView.query({ gameId })).scores[view.player.id]?.refining).toBe(4)
   })
 })
+
+function expectDeliveredAlloys(
+  settled: PlayerView,
+  { refiner, hauler, itemIds, turn }: { refiner: PlayerId; hauler: PlayerId; itemIds: ItemId[]; turn: number },
+): void {
+  expect(settled.scores[refiner]?.refining).toBe(4)
+  expect(settled.scores[hauler]?.refining).toBe(0)
+  expect(settled.stockpiles.sun.dropOff.map((item) => item.id).sort()).toStrictEqual([...itemIds].sort())
+  for (const item of settled.stockpiles.sun.dropOff) {
+    expect(item).toMatchObject({ type: "ALLOY", refinerPlayerId: refiner, delivery: { turn, playerId: hauler } })
+  }
+}

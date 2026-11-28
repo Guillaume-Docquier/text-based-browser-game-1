@@ -1,4 +1,6 @@
 import { Assert } from "@guillaume-docquier/tools-ts"
+import type { PlayerId } from "shared/domain/players/PlayerId.ts"
+import type { Item } from "shared/domain/world/Item.ts"
 import { SUN_ID } from "shared/domain/world/Sol.ts"
 import { describe, it, expect } from "vitest"
 import { createApiStub } from "#api/createApi.stub.ts"
@@ -28,11 +30,7 @@ describe("visible haul history", () => {
     const back = await flyTo({ gameId, players, worker, owner: visitor, destination: source })
     const carried = (await read({ gameId })).ships.find((s) => s.id === guestShip.id)?.cargo.find((i) => i.id === c.id)
     Assert.isDefined(carried)
-    expect(carried.haulHistory.map((leg) => leg.turn)).toStrictEqual(Array.from({ length: back - start }, (_, i) => i + start))
-    for (const leg of carried.haulHistory) {
-      expect(leg.playerId).toBe(guestShip.ownerPlayerId)
-      expect(leg.distance).toBeGreaterThan(0)
-    }
+    expectTravelLegs(carried.haulHistory, guestShip.ownerPlayerId, start, back)
     expect(carried.haulHistory.reduce((total, leg) => total + leg.distance, 0)).toBeCloseTo(
       2 * Math.hypot(nearby.x - target.x, nearby.y - target.y),
       10,
@@ -55,12 +53,8 @@ describe("visible haul history", () => {
     const atSun = manifest?.find((i) => i.id === c.id)
     Assert.isDefined(atSun)
     const newLegs = atSun.haulHistory.slice(carried.haulHistory.length)
-    expect(newLegs.map((leg) => leg.turn)).toStrictEqual(Array.from({ length: arrived - back - 2 }, (_, i) => back + 2 + i))
     expect(newLegs.length).toBeGreaterThan(0)
-    for (const leg of newLegs) {
-      expect(leg.playerId).toBe(homeShip.ownerPlayerId)
-      expect(leg.distance).toBeGreaterThan(0)
-    }
+    expectTravelLegs(newLegs, homeShip.ownerPlayerId, back + 2, arrived)
     expect(atSun).toStrictEqual({ ...c, haulHistory: [...carried.haulHistory, ...newLegs] })
     const left = (await read({ gameId })).stockpiles.colonies.find((p) => p.planetId === target.id)?.dropOff.find((i) => i.id === d.id)
     expect(left).toStrictEqual({ ...d, haulHistory: carried.haulHistory })
@@ -78,3 +72,11 @@ describe("visible haul history", () => {
     ])
   }, 45000)
 })
+
+function expectTravelLegs(legs: Item["haulHistory"], playerId: PlayerId, departure: number, arrival: number): void {
+  expect(legs.map((leg) => leg.turn)).toStrictEqual(Array.from({ length: arrival - departure }, (_, i) => departure + i))
+  for (const leg of legs) {
+    expect(leg.playerId).toBe(playerId)
+    expect(leg.distance).toBeGreaterThan(0)
+  }
+}
