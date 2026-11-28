@@ -698,3 +698,86 @@ Release is a colony inventory operation. It spends no credits and uses no ship, 
 ## 10 · Acceptance
 
 Accepted d3f3184d. The independent verifier reopened saved observations on the committed code and confirmed the current, remembered and unknown states through both accounts. All current-position scenarios passed. The actual inventory and loaded-scout checks remain attached to their later playable increments.
+
+## 17 · Assigned behavior
+
+- When a ship is stationed at a colony at turn start, its owner may use that ship’s action to select individual items already in an eligible pile. A visiting ship can load only from pickup; a colony owner’s ship can load from either pile.
+- When the owner plans a load, show that ship, the exact selected items, their source piles and the planned slot usage privately. Select at least one distinct eligible item and no more than the ship’s free cargo slots. Each metal or alloy occupies one slot.
+- When a player has already committed an item to a pending order, reject another commitment for that same item by that player while preserving their other orders. Items produced, released or unloaded on N are first eligible to load on N+1.
+- When different players request the same pickup item, choose one eligible requesting ship at random for that item independently of submission time. Load uncontested items that still fit even if another selected item was lost.
+- When a load resolves, move only the awarded items from their source piles to the ship, preserving identity and history. Increase departure mass only by those items’ mass, so the next trip uses the new speed.
+- When an owner cancels a pending load before planning closes, release that ship’s action, planned slots and item requests immediately. Other ships remain eligible and no mass or cargo changes until a valid load resolves.
+
+A transport has four slots, a scout has one, and a colony ship has none. Run the ordinary load controls with the same mass-one metal on empty scout and transport, compare their next trip previews and actual survey lengths, and repeat the 10/11 visibility cases with real cargo. A same-owner request must not double-commit an item even across different ships. Different owners’ requests stay private until the per-item fair draw. At the Sun all items are permanently ineligible for load.
+
+## 11 · Inclusive segment boundary
+
+Two independent examples exposed rounding at exactly 1.5 LY: a translated diagonal and a horizontal segment 3.5777087639996634 LY long passing a planet at (2, 1.5). Both planets should be observed. Preserve the inclusive physical boundary under translation and rotation and keep representably outside points outside. Compare relative coordinates robustly at the decision boundary and include both reproductions in the relevant property cases.
+
+## 11 · Consistent point and segment range
+
+The reviewer found that rounding a Euclidean distance can classify (-1.5, 0.00000001) as in range of a ship at the origin, even though its distance exceeds 1.5 LY. Use the same inclusive decision for a stationary scan, a segment endcap and current vision at the end of travel. Apply it to the existing 3 LY planet radius as well. This preserves VIS-0001’s existing wording. Check the point just outside a fractional horizontal segment and check that an exact-endcap rejection cannot reappear through the final current-vision projection.
+
+## 11 · Legacy observation boundary
+
+The unpublished 10 backfill also uses rounded PostgreSQL point distance. Correct the maintained backfill and its packaged copy for installations applying it for the first time, and verify the populated 09-to-latest upgrade. Preserve observations already recorded by an existing 10 database. They have no historical source position with which to distinguish a legitimate prior sighting from a rounded boundary case. Later turns will correctly refresh them when observed. This historical ambiguity is a limitation for human review.
+
+## 11 · Independent geometry review
+
+For the segment from (33, 63) to (36, 67), the planet at (33, 65.5) lies exactly 1.5 LY away. Reconstructing the nearest point in absolute coordinates gives 1.5000000000000058. A relative-coordinate implementation passed 30,000 quarter-LY layouts, including reversed segments, but additional near-boundary checks found 348 disagreements in 21,000 comparisons with an independent exact binary64 oracle. A segment of length √2 admitted the first representable value above 1.5 on its perpendicular. An end cap admitted (-1.5, 0.00000001) relative to the origin.
+
+The PostgreSQL-compatible migration fixture reproduced the end-cap problem for both 1.5 and 3 LY. The rulings above extend the correction to point coverage and future installations applying the legacy backfill. An existing observation has no historical source coordinates from which to reconstruct its original coverage.
+
+## 18 · Assigned behavior
+
+- When a ship is stationed at a colony at turn start, its owner can use its action to unload selected distinct items already aboard. A visiting ship can unload only into private drop-off, and the planet owner’s ship can choose drop-off or public pickup.
+- When a ship is stationed at the Sun, the same unload action delivers selected items into its single public drop-off pile. Every delivered item remains individually inspectable and permanently ineligible for pickup.
+- When the owner plans an unload, the private preview identifies the ship, selected cargo items and destination pile. Canceling before planning closes frees its action, keeps the selected items aboard and preserves the current load and speed.
+- When an unload resolves, move only its selected items with identities and contributor history intact. Remove their mass from the ship and use the resulting mass for its next move. Incoming items at a colony can first be targeted on the following turn.
+- When a ship unloads, loads a return shipment and departs, those actions require three different planning turns. A canceled Sun unload contributes no material, progress or points.
+
+The Sun accepts the same unload order as a colony but offers no return pickup. Keep a successfully delivered item permanently in the Sun pile. This is the common delivery event for 21–24. Repeat the actual scout/transport speed and visibility checks after a partial load is removed and again after the ship is empty.
+
+## 19 · Assigned behavior
+
+- When a ship travels a resolved segment of X LY, append that actual distance for the ship’s owner to the history of each individual item that was aboard during that travel. Detours, repeated legs and the clamped last segment all count.
+- When a player can inspect an item under the vision rules, they can inspect its producer and successive haulers and distances. Transferring an item between ship and pile preserves its identity and entire history.
+- When several items share a trip, each records its own actual LY independently of shipment size, other cargo or previous history. At refinement an alloy begins its own history and its source histories are retained as they were.
+
+Use actual settled segment endpoints and the turn-start cargo, including departure and final arrival. A retry adds no duplicate leg. Transfers, stationary turns and private movement previews add no distance. Preserve successive different haulers in the visible history; the score in 23 will aggregate their contributions per delivered item.
+
+## 18–25 · Delivery identity across upgrades
+
+The Sun stockpile persists each item permanently. Record the delivery turn and the delivering ship owner when the item first enters it. These facts distinguish a valid delivery from an attempted or canceled unload and support the later one-time totals, finishing-turn checks and zero-distance fallback. Match each effect to the delivered item so retries do not count it twice. When adding progress or a scoring category to a saved match that already has Sun inventory, derive that category exactly once from those deliveries and their available provenance. Preserve the other categories. For cargo that predates recorded hauling history, preserve known facts and start measuring from the first actual recorded segment. Do not invent earlier distances.
+
+## 11 · Final diff review
+
+Reviewed 74976b50b9aab8a6647623f7fb68a98c8f42bddc against the three local criteria and four exact requirement and test names. The resolver uses the ship’s stored departure load and the endpoints of the movement completed on that turn. Overlapping surveys by the same owner produce one planet ID. The worker reads and saves final planet facts and buildings after movement and construction, inside the guarded settlement transaction. The API retains its final-position filter for ships and private plans. A ship passing the planet leaves no remembered ship or cargo. The Sun exception continues to apply.
+
+The corrected code matched all 21,000 near-boundary segment comparisons and 10,500 point comparisons against the independent exact binary64 oracle. The SQL helper decoded 211 values exactly, including subnormal, negative and maximum finite values. The verifier exercised the real PostgreSQL upgrade and confirmed that new legacy installations seed the corrected 14 observations in its fixture. Reopening an existing installation preserved all 18 earlier observations and their row versions, as required because their historic source positions are unavailable. Independent geometry, turn resolution, worker and authenticated vision suites passed. The end-to-end exercise reaches a remembered survey through the normal planet inspector.
+
+The official turn mutation run killed 47 of 47. The geometry suite killed 123 of 144, with zero uncovered. The new lower-edge case killed the mutation that excluded the exact lower boundary. The remaining mutations weaken optional bounding-box shortcuts, give the same exact distance at an endpoint, perform an equivalent missing-station lookup, or change all signs together or the sign of zero. No review findings remain.
+
+## 11 · Implementation and mutation evidence
+
+- Committed `74976b50`. Resolution groups the planets surveyed on each ship’s actual closed segment by owner. Settlement saves final planet facts and buildings after applying construction and movement, inside the transaction guarded against duplicate resolution. The player can reopen a passed planet and see its observation turn. The departure endpoint can advance a previous timestamp by one turn.
+- Shared tests passed 64/64, backend integration 93/93, PostgreSQL concurrency 22/22, all three package type checks and scoped type-aware lint. The maintained flyby browser scenario passed. The independent verifier exercised simultaneous surveys, rollback and retry, and reopening the remembered planet with authenticated players.
+- The [turn-resolution mutation report](../../../packages/shared/src/turn-resolution/.stryker/reports/11-turn-resolution.json) killed all 47 mutants. The [focused geometry report](../../../packages/shared/src/turn-resolution/.stryker/reports/11-survey.json) killed 123 of 144, with zero uncovered, timeouts or errors. Surviving mutants 64–66, 70, 74, 80–86, 91, 96, 101 and 106 weaken or remove bounding-box early exits. The exact distance comparison then returns the same result. Mutants 117 and 125 transfer equality between mathematically identical endpoint and line tests. Mutant 49 changes only the sign of zero, and 50 reflects every coordinate globally, preserving distances and projections. Inherited mutant 12 looks up a null planet ID, producing the same missing-station result. The lower-edge regression killed mutant 97.
+- Both current coverage and the survey use exact binary64 coordinates at the inclusive boundary. The reviewer compared 21,000 segment and 10,500 point checks with an independent rational oracle. The maintained and packaged legacy backfill also compare the exact stored coordinates. The upgrade keeps existing observations where historical positions cannot be reconstructed. Actual item, cargo and stockpile visibility remains assigned to the relevant inventory increments.
+
+## 12 · Pending orders during the home upgrade
+
+Treat a hex reserved by a still-submitted construction order as unavailable when granting a missing home shipyard. If all normal sites are occupied or reserved, append one stable outer site under the existing legacy-home rule. Preserve the pending order, its selected hex, its price and the existing buildings. Exercise settlement after the upgrade to confirm both the granted yard and the separately paid construction persist.
+
+## 11 · Independent flight, observation and upgrade acceptance
+
+Verified `74976b50b9aab8a6647623f7fb68a98c8f42bddc` with PostgreSQL 18.4, the production worker and authenticated Chromium clients. The maintained flyby, vision and movement scenarios and both independent departure scenarios passed. After a backend restart, a fresh three-player browser run passed all four checks including authentication.
+
+- **Travel geometry.** The corrected predicates matched 38,590 independent exact comparisons. Six matches produced 1,292 planet-by-turn checks against actual before/after ship positions. Coverage included diagonal and reversed segments, inclusive side and endpoint boundaries, just-outside points, overlapping sweeps, varied load and speed, and the final shortened leg. A target beyond the final endcap remained unknown. The tests exercised prepared departure snapshots for scout, colony and loaded transport capabilities. Normal scout creation and actual player cargo loading are follow-ups for 12a and 17.
+- **Remembered planet.** On an unmodified multiplayer map, the sixth leg from `43:75:15` toward `46:57` passed the other player's home at `45:78:15` at 1.169 LY. The endpoint distances were 2.965 and 1.730 LY. The observer could inspect the trade center built during that same turn. In the controlled three-player game both endpoints were 2.5 LY from a colony exactly 1.5 LY from the segment. Its saved turn-three facts and building ID survived a restart and direct reopening. A later building and deposit change became visible on re-entry at turn seven. The third player still saw Unknown. A forced observation-write failure rolled back movement, construction and memory together; a successful retry wrote each once.
+- **Final vision.** The passing foreign transport was absent from the remembered planet and raw ship list, and became inspectable when the observer returned. Public Sun ships remained inspectable. Stored flyby observations contained planet facts and buildings only. Live cargo and stockpile contents require the inventory increments 15–20.
+- **Populated upgrades.** An actual 09-to-latest startup seeded 14 observation rows at the exact 1.5/3 LY boundaries, including the position of a loaded underway ship. Separate startup from original 10 retained all 18 existing rows, including earlier near-edge records. Row identities, observation turns, recorded facts and row versions survived repeat startup and backfill replay.
+
+## 11 · Acceptance
+
+Accepted 74976b50. The verifier independently checked 38,590 closed-segment cases and 1,292 worker planet/turn cases, plus a real generated-galaxy flyby, fresh sessions and PostgreSQL upgrade. All three criteria passed with actual inventories and playable scouts scheduled for their introducing increments. The resolver killed 47/47 mutants; the report accounts for the 21 equivalent geometry survivors.
