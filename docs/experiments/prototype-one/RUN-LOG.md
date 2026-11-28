@@ -914,3 +914,38 @@ Verified `b87857e2c8ddcee200a69ce7d88d08a0c7b75fd2` with two authenticated Chrom
 ## 12a · Acceptance
 
 Accepted b87857e2. New matches continued to grant transports. Independently built scouts traveled 8 LY empty compared with 4 LY for transports, while the same mass-one item caused the predicted 55.28% and 10.56% losses. Both movement entry points, final observations and restarted state passed.
+
+## 13 · Independent colony ship review
+
+The shipyard exposes the three real ship types at their own prices and persists the ordered type. A fresh start still creates a transport. The owner-local launch ordinal keeps each C-prefixed ship selectable across retries and hidden rival builds. I replayed 640 mixed launches and 160 routes with 440 resolved legs. All 14,080 exact point and swept-radius comparisons agreed, including the 1.5 LY edge, near misses and shortened final legs.
+
+Inspection and route quotation now both require a ship capacity and reject a nonempty manifest for the zero-slot colony ship. A zero-mass item still uses a slot. The unladen profile and quote agree on thrust 64, mass 4 and speed 4 LY per turn. The real populated upgrade retained prior scouts, transports, their stations or routes and competing paid orders. Its worker settled the original quotes before launching the new type. Private yard and movement cancellations restored exactly 35 and 9.125 credits in the independent PostgreSQL run. Arrival and the following turn left the planet unowned with an empty surface.
+
+## 14–15 · Claim targets and fixed deposits
+
+Any unowned planet is a valid claim target for a colony ship already stationed there at turn start, including a planet in Sol or in a starting home system. Stars, including the Sun, cannot be claimed. Claiming a planet changes its owner and installs a command center. It preserves the planet’s stored metal rate and remaining deposit and has no effect on neighboring planets’ deposits. The zero-metal restriction refers to the starting home systems and Sol at generation, so a new colony in another system can operate its existing deposit.
+
+## 13 · Implementation and mutation evidence
+
+- Commit `eb5eb68676ec64528a45888c495d320797697945` adds the 35-credit Colony ship yard option, stable C-prefixed identities and the enum member. Existing ship and order rows retain their values. Inspection and departure both validate item count against the template’s cargo slots. A single massless item also exceeds the colony ship’s zero capacity. The numerical speed formula remains shared.
+- Verified the exact YARD-0005, SHIP-0002, FLET-0005 and PVR-0015 scenarios. The seeded browser regression distinguishes the ship owner from the unclaimed destination after a real arrival and reload. Shared tests passed 68/68, backend integration 101/101, PostgreSQL concurrency 22/22 and frontend browser/component tests 87/87. Workspace typechecks, changed-file type-aware lint and production frontend build passed.
+- Stryker killed all 62 official turn-resolution mutants and all 19 focused inspection, capacity and travel mutants. Both reports have zero survivors and zero uncovered mutants. Local reports are `packages/shared/src/turn-resolution/.stryker/reports/13-turn-resolution.json` and `13-colony-profile.json` in the same directory.
+- Increment 17 must repeat the rejection through the player-facing load command for an otherwise eligible item. This increment checks the shared inspection and departure boundaries and the actual settled empty ship.
+
+## 13 · Final independent clearance
+
+Reviewed `eb5eb68676ec64528a45888c495d320797697945`. The four approved rows match their exact retained test names. Nine yard and movement API checks, sixteen shared resolution, profile, travel and vision checks and the shared typecheck passed independently. The corrected browser scenario passed both entry points and distinguished the ship owner from the planet owner after arrival and reload. The published local reports record 62/62 turn-resolution kills and 19/19 inspection, capacity and travel kills. No open findings.
+
+## 13 · Independent colony ship acceptance
+
+Verified `eb5eb68676ec64528a45888c495d320797697945` with PostgreSQL 18.4, the production turn worker and two authenticated Chromium players. The independent generated-map walkthrough and maintained colony ship, scout, yard, movement and flyby scenarios passed 11/11. The fresh-service arrival run passed 4/4, including authentication. A previously ambiguous test locator was corrected to select the planet’s Owner separately from the selected ship’s Owner.
+
+- **Build.** The owned yard displayed Colony ship at 35, Scout at 15 and Transport at 25. The colony build reserved 35 privately and stationed one distinct colony ship at the yard. A fixed quote stayed 35 through settlement. In a separate match an isolated price setting of 37.25 changed both the quote and the charge.
+- **Movement and arrival.** Both entry points quoted the same trip from `43:75:15` to `45:77:15`. Restart preserved the starting transport ID, colony ship ID and in-flight progress. After six 4-LY-or-shorter legs, both players could select the colony ship at its destination and distinguish its owner from the planet’s Unclaimed label. After another stationary turn, ownership, resources and buildings were unchanged. The owner then flew the ship away. The observer saw the resolved ship without getting its pending order or movement controls.
+- **Capabilities and survey.** Inspection showed zero slots, empty cargo, thrust 64, mass 4 and speed 4 LY/turn. Shared inspection and travel quoting rejected a single item even at zero mass. The real worker surveyed a lateral point exactly 1.5 LY from the second segment and included an exact endpoint boundary. Both the adjacent outside lateral coordinate and a just-outside endcap stayed unknown. On the generated map the second leg remembered `44:60:40` at 1.348 LY while the two endpoints were 2.003 and 2.856 LY away. Normal item loading is exercised again when 17 introduces the control.
+- **Cancellation.** Canceling a build while ready restored 35 credits and released the yard. A separate command-center order kept its reservation. A balance of exactly 65 funded the 30-credit building and 35-credit ship; a shortfall of 0.00000000000000001 was rejected. Canceling the real 21.61088876773874-credit move restored all 75 available credits and left the ship at home. It could replan immediately. Requests to cancel after closure or recall after departure were rejected.
+- **Populated upgrade.** The real 12a upgrade kept six previous ship rows, including a scout and transport in flight, existing movement and construction orders and the previously quoted scout and transport builds. Those builds settled at their original prices, and a later build produced a distinct colony ship. Repeated startup retained the stored types and IDs.
+
+## 13 · Acceptance
+
+Accepted eb5eb686. Independent clients distinguished ship ownership from planetary ownership after arrival and after backend restart. Both the 35-credit build and the full fractional movement cost returned on cancellation; the actual empty ship flew using the existing movement and survey rules. All four local criteria passed.
