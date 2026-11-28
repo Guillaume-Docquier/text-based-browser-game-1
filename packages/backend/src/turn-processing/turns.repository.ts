@@ -163,10 +163,30 @@ export class TurnsRepository extends PostgresRepository {
     Assert.isTrue(games.length === 1)
     Assert.isDefined(games[0])
 
+    const target = startTurnProcessingModel.turn
+    return {
+      ...target,
+      ...(await this.coloniesAtTurnStart(target.gameId, tx)),
+      ...(await this.buildingOrders(target, tx)),
+      shipMoves: await this.shipMovements(target, tx),
+      ...(await this.cargoTransfers(target, tx)),
+      ...(await this.stockpileReleases(target, tx)),
+      claims: await this.colonyClaims(target, tx),
+      refining: await new RefineOrdersRepository(tx).snapshot(target.gameId, target.turn),
+      closedAt: turn.closedAt,
+      turnInterval: Time.create(games[0].turnIntervalSeconds, UnitOfTime.SECONDS),
+      rngState: { generatorState: turn.rngGeneratorState, spareNormal: turn.rngSpareNormal },
+    }
+  }
+
+  private async coloniesAtTurnStart(
+    gameId: GameId,
+    tx: Transaction,
+  ): Promise<Pick<TurnState, "players" | "planets" | "buildings" | "mines">> {
     const players = await tx
       .select({ id: playersTable.playerId })
       .from(playersTable)
-      .where(eq(playersTable.gameId, startTurnProcessingModel.turn.gameId))
+      .where(eq(playersTable.gameId, gameId))
       .orderBy(asc(playersTable.playerId))
     const planets = await tx
       .select({
@@ -179,7 +199,7 @@ export class TurnsRepository extends PostgresRepository {
         y: planetsTable.y,
       })
       .from(planetsTable)
-      .where(eq(planetsTable.gameId, startTurnProcessingModel.turn.gameId))
+      .where(eq(planetsTable.gameId, gameId))
       .orderBy(asc(planetsTable.id))
 
     const buildings = await tx
@@ -190,9 +210,19 @@ export class TurnsRepository extends PostgresRepository {
         mineOutput: buildingsTable.mineOutput,
       })
       .from(buildingsTable)
-      .where(eq(buildingsTable.gameId, startTurnProcessingModel.turn.gameId))
+      .where(eq(buildingsTable.gameId, gameId))
       .orderBy(asc(buildingsTable.id))
 
+    const mines = buildings
+      .filter((b) => b.type === BuildingType.MINE)
+      .map((b) => ({ planetId: b.planetId, site: b.site, pile: b.mineOutput ?? Pile.DROP_OFF }))
+    return { players, planets, buildings, mines }
+  }
+
+  private async buildingOrders(
+    { gameId, turn }: TurnForProcessing,
+    tx: Transaction,
+  ): Promise<Pick<TurnState, "constructionOrders" | "shipbuildOrders">> {
     const constructionOrders = await tx
       .select({
         planetId: constructionOrdersTable.planetId,
@@ -202,12 +232,7 @@ export class TurnsRepository extends PostgresRepository {
         cost: constructionOrdersTable.cost,
       })
       .from(constructionOrdersTable)
-      .where(
-        and(
-          eq(constructionOrdersTable.gameId, startTurnProcessingModel.turn.gameId),
-          eq(constructionOrdersTable.turn, startTurnProcessingModel.turn.turn),
-        ),
-      )
+      .where(and(eq(constructionOrdersTable.gameId, gameId), eq(constructionOrdersTable.turn, turn)))
       .orderBy(asc(constructionOrdersTable.id))
 
     const yardOrders = shipbuildOrdersTable
@@ -221,44 +246,73 @@ export class TurnsRepository extends PostgresRepository {
       })
       .from(yardOrders)
       .innerJoin(buildingsTable, and(eq(buildingsTable.gameId, yardOrders.gameId), eq(buildingsTable.id, yardOrders.yardId)))
-      .where(and(eq(yardOrders.gameId, startTurnProcessingModel.turn.gameId), eq(yardOrders.turn, startTurnProcessingModel.turn.turn)))
+      .where(and(eq(yardOrders.gameId, gameId), eq(yardOrders.turn, turn)))
       .orderBy(yardOrders.yardId)
+    return { constructionOrders, shipbuildOrders }
+  }
+
+  private async shipMovements({ gameId, turn }: TurnForProcessing, tx: Transaction): Promise<TurnState["shipMoves"]> {
     const moves = await tx
       .select()
       .from(moveOrdersTable)
-      .where(
-        and(eq(moveOrdersTable.gameId, startTurnProcessingModel.turn.gameId), eq(moveOrdersTable.turn, startTurnProcessingModel.turn.turn)),
-      )
+      .where(and(eq(moveOrdersTable.gameId, gameId), eq(moveOrdersTable.turn, turn)))
       .orderBy(moveOrdersTable.shipId)
     const underway = await tx
       .select({ shipId: shipsTable.id, playerId: shipsTable.ownerPlayerId, trip: shipsTable.trip })
       .from(shipsTable)
-      .where(and(eq(shipsTable.gameId, startTurnProcessingModel.turn.gameId), isNotNull(shipsTable.trip)))
+      .where(and(eq(shipsTable.gameId, gameId), isNotNull(shipsTable.trip)))
       .orderBy(shipsTable.id)
+    const shipMoves = [
+      ...moves.map((move) => ({ playerId: move.playerId, shipId: move.shipId, route: move.route, completedTurns: 0 })),
+      ...underway.map(({ shipId, playerId, trip }) => {
+        Assert.isTrue(trip !== null)
+        return { shipId, playerId, ...trip }
+      }),
+    ]
+    const travelCargo = await new CargoRepository(tx).manifests(
+      gameId,
+      shipMoves.map((move) => move.shipId),
+    )
+    return shipMoves.map((move) => ({ ...move, cargoIds: travelCargo.get(move.shipId) ?? [] }))
+  }
+
+  private async cargoTransfers(
+    { gameId, turn }: TurnForProcessing,
+    tx: Transaction,
+  ): Promise<Pick<TurnState, "unloadOrders" | "unloadShips" | "loadOrders" | "loadShips" | "loadItems">> {
     const cargo = new CargoRepository(tx)
-    const unloadOrders = await cargo.unloads(startTurnProcessingModel.turn.gameId, startTurnProcessingModel.turn.turn)
+    const unloadOrders = await cargo.unloads(gameId, turn)
     const unloadShips = await cargo.ships(
-      startTurnProcessingModel.turn.gameId,
+      gameId,
       unloadOrders.map((o) => o.shipId),
     )
-    const loadOrders = await cargo.orders(startTurnProcessingModel.turn.gameId, startTurnProcessingModel.turn.turn)
+    const loadOrders = await cargo.orders(gameId, turn)
     const loadShips = await cargo.ships(
-      startTurnProcessingModel.turn.gameId,
+      gameId,
       loadOrders.map((o) => o.shipId),
     )
     const loadItems = await cargo.items(
-      startTurnProcessingModel.turn.gameId,
+      gameId,
       loadOrders.flatMap((o) => o.items.map((i) => i.id)),
     )
-    const releaseOrders = await new ReleaseOrdersRepository(tx).read(startTurnProcessingModel.turn)
+    return { unloadOrders, unloadShips, loadOrders, loadShips, loadItems }
+  }
+
+  private async stockpileReleases(target: TurnForProcessing, tx: Transaction): Promise<Pick<TurnState, "releaseOrders" | "releaseItems">> {
+    const { gameId, turn } = target
+    const releaseOrders = await new ReleaseOrdersRepository(tx).read(target)
     const lines = releaseOrderItemsTable
     const releaseItems = await tx
       .select({ id: itemsTable.id, producedTurn: itemsTable.producedTurn, pile: itemsTable.pile, planetId: itemsTable.planetId })
       .from(lines)
       .innerJoin(itemsTable, and(eq(lines.gameId, itemsTable.gameId), eq(lines.itemId, itemsTable.id)))
-      .where(and(eq(lines.gameId, startTurnProcessingModel.turn.gameId), eq(lines.turn, startTurnProcessingModel.turn.turn)))
+      .where(and(eq(lines.gameId, gameId), eq(lines.turn, turn)))
+    return { releaseOrders, releaseItems }
+  }
+
+  private async colonyClaims({ gameId, turn }: TurnForProcessing, tx: Transaction): Promise<TurnState["claims"]> {
     const c = claimOrdersTable
-    const claims = await tx
+    return await tx
       .select({
         planetId: c.planetId,
         shipId: c.shipId,
@@ -267,45 +321,7 @@ export class TurnsRepository extends PostgresRepository {
       })
       .from(c)
       .innerJoin(shipsTable, and(eq(c.gameId, shipsTable.gameId), eq(c.shipId, shipsTable.id)))
-      .where(and(eq(c.gameId, startTurnProcessingModel.turn.gameId), eq(c.turn, startTurnProcessingModel.turn.turn)))
-    const shipMoves = [
-      ...moves.map((move) => ({ playerId: move.playerId, shipId: move.shipId, route: move.route, completedTurns: 0 })),
-      ...underway.map(({ shipId, playerId, trip }) => {
-        Assert.isTrue(trip !== null)
-        return { shipId, playerId, ...trip }
-      }),
-    ]
-    const travelCargo = await cargo.manifests(
-      startTurnProcessingModel.turn.gameId,
-      shipMoves.map((move) => move.shipId),
-    )
-    return {
-      ...startTurnProcessingModel.turn,
-      refining: await new RefineOrdersRepository(tx).snapshot(startTurnProcessingModel.turn.gameId, startTurnProcessingModel.turn.turn),
-      unloadOrders,
-      unloadShips,
-      loadOrders,
-      loadShips,
-      loadItems,
-      releaseOrders,
-      releaseItems,
-      mines: buildings
-        .filter((b) => b.type === BuildingType.MINE)
-        .map((b) => ({ planetId: b.planetId, site: b.site, pile: b.mineOutput ?? Pile.DROP_OFF })),
-      claims,
-      shipMoves: shipMoves.map((move) => ({ ...move, cargoIds: travelCargo.get(move.shipId) ?? [] })),
-      shipbuildOrders,
-      constructionOrders,
-      buildings,
-      closedAt: turn.closedAt,
-      turnInterval: Time.create(games[0].turnIntervalSeconds, UnitOfTime.SECONDS),
-      rngState: {
-        generatorState: turn.rngGeneratorState,
-        spareNormal: turn.rngSpareNormal,
-      },
-      players,
-      planets,
-    }
+      .where(and(eq(c.gameId, gameId), eq(c.turn, turn)))
   }
 
   public async resetProcessingAttempt(
