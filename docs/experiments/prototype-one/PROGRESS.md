@@ -26,7 +26,7 @@ Check each increment after verifying its acceptance criteria. Record decisions, 
 - [x] [18/26 · Unload selected items from a ship](issues/18-unload-selected-items-from-a-ship.md) — `c90498d3`. Reviewer and verifier cleared five criteria. Owner and visitor unloading, restored empty speeds, unload/load/depart on turns 16/17/18 and public permanent Sun delivery passed. Delivery facts and item IDs survived retry and restart.
 - [x] [19/26 · Track hauling history](issues/19-track-hauling-history.md) — `72e62925`. Reviewer and verifier cleared all three criteria. Independent histories followed individual metals through repeated legs, handoffs, a shortened final segment and restart. Existing underway cargo accrued only its actual remaining distance. Component/own alloy histories are exercised in 20.
 - [x] [20/26 · Refine metal into alloy](issues/20-refine-metal-into-alloy.md) — `45f361e5`. All six criteria passed independent review and verification. Two refineries consumed eight distinct inputs. An ordinary alloy retained four component histories through delivery, with only the alloy accruing its final 7.259423 LY.
-- [ ] [21/26 · Track Dyson swarm progress](issues/21-track-dyson-swarm-progress.md)
+- [x] [21/26 · Track Dyson swarm progress](issues/21-track-dyson-swarm-progress.md) — `f6d02e8e`. All three criteria passed review and independent verification. Targets matched 1–16 actual starters, metal plus alloy added seven exactly once, and simultaneous deliveries took 22/24 to 30/24. Public totals and items survived restart.
 - [ ] [22/26 · Award production contribution points](issues/22-award-production-contribution-points.md)
 - [ ] [23/26 · Award transport contribution points](issues/23-award-transport-contribution-points.md)
 - [ ] [24/26 · Award refining contribution points](issues/24-award-refining-contribution-points.md)
@@ -35,4 +35,4 @@ Check each increment after verifying its acceptance criteria. Record decisions, 
 
 ## Active work
 
-21 is active. The implementer owns the fixed swarm target, delivery accounting and Sun display. The reviewer owns the diff and mutation dispositions. The verifier owns solo and multiplayer targets, simultaneous overshoot, upgrades, persistence and player walkthroughs. Next, compare the public totals with the independently inspectable items.
+22 is active. The implementer owns producer attribution and the public score display. The reviewer owns the diff, property coverage and mutation dispositions. The verifier owns multi-producer scoring, delivery timing, overshoot and both players' views. Next, reconcile the public production awards with each source metal.
