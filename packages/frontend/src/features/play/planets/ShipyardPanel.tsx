@@ -2,7 +2,7 @@ import type { PlayerView, Planet } from "@api-types"
 import { type ReactElement, useState } from "react"
 import type { Building, BuildingId } from "shared/domain/world/buildings/Building.ts"
 import { shipbuildProblem, SHIPBUILD_COST } from "shared/domain/world/buildings/ShipbuildOrder.ts"
-import { ShipType } from "shared/domain/world/ships/Ship.ts"
+import { ShipType, ShipSchema, SHIP_NAMES } from "shared/domain/world/ships/Ship.ts"
 import { Button } from "@/components/button.tsx"
 import { formatCredits } from "@/lib/formatCredits.ts"
 
@@ -46,16 +46,22 @@ export function ShipyardPanel({
               disabled={disabled}
               className="rounded border border-border bg-background px-2 py-1.5"
               onChange={(event) => {
-                setType(event.target.value === ShipType.TRANSPORT ? ShipType.TRANSPORT : undefined)
+                setType(ShipSchema.shape.type.safeParse(event.target.value).data)
               }}
             >
               <option value="">Choose a ship</option>
-              <option value={ShipType.TRANSPORT}>Transport · {SHIPBUILD_COST.TRANSPORT} credits</option>
+              {Object.values(ShipType).map((option) => (
+                <option key={option} value={option}>
+                  {SHIP_NAMES[option]} · {SHIPBUILD_COST[option]} credits
+                </option>
+              ))}
             </select>
           </label>
           {type !== undefined && (
             <div className="flex flex-wrap items-center gap-3">
-              <span>Transport · {SHIPBUILD_COST[type]} credits</span>
+              <span>
+                {SHIP_NAMES[type]} · {SHIPBUILD_COST[type]} credits
+              </span>
               {problem === "INSUFFICIENT_CREDITS" && <span>Insufficient available credits.</span>}
               <Button
                 size="sm"
@@ -71,7 +77,7 @@ export function ShipyardPanel({
         </>
       ) : (
         <div className="flex flex-wrap items-center gap-3">
-          <strong>Planned transport</strong>
+          <strong>Planned {SHIP_NAMES[order.type].toLowerCase()}</strong>
           <span>{order.cost} credits reserved</span>
           <Button
             variant="outline"

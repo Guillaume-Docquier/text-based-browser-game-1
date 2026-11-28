@@ -41,6 +41,8 @@ export const PlayerViewSchema = z.object({
     ShipSchema.extend({
       thrust: z.number(),
       emptyMass: z.number(),
+      currentSpeed: z.number().positive(),
+      occupiedSlots: z.int().nonnegative(),
       cargoSize: z.int().nonnegative(),
       cargo: z.tuple([]),
       order: MoveOrderSchema.nullable(),

@@ -11,6 +11,45 @@ import type { PlayerView } from "./PlayerView.ts"
 import { ShipbuildErrorResponses } from "./shipbuild.error.ts"
 
 describe("shipyard production", () => {
+  it("should meet YARD-0004 When the owner selects an eligible shipyard, Scout is a distinct 15-credit build option using the same private preview, reservation and cancellation as a transport. On resolution it creates one selectable empty scout at that yard.", async () => {
+    // Arrange
+    await using db = await createIntegrationTestDb()
+    using server = new ApiServer(await createApiStub({ db }))
+    const { alice, bob, gameId, yard, submit } = await startPair(server)
+    const { turnProcessor } = await createTurnProcessorStub({ db })
+    const build = alice.client.gameplay.shipbuild.mutate
+    const scout = { ...submit, type: "SCOUT" as const }
+    const read = async (): Promise<PlayerView> => await alice.client.gameplay.getPlayerView.query({ gameId })
+    const before = await bob.client.gameplay.getPlayerView.query({ gameId })
+    // Act & Assert
+    await build(scout)
+    const reserved = await read()
+    const [order] = reserved.shipbuildOrders
+    Assert.isDefined(order)
+    expect(order).toMatchObject({ type: "SCOUT", planetId: yard.planetId, yardId: yard.id, cost: 15 })
+    expect(reserved.availableCredits).toBe("85")
+    expect(await bob.client.gameplay.getPlayerView.query({ gameId })).toStrictEqual(before)
+    await build({ gameId, turn: 1, action: "cancel", orderId: order.id })
+    const restored = await read()
+    expect(restored.availableCredits).toBe("100")
+    expect(restored.shipbuildOrders).toStrictEqual([])
+    await build(scout)
+    await advanceTestTurn(gameId, 1, [alice, bob], turnProcessor)
+    const next = await read()
+    expect(next.player.creditBalanceExact).toBe("95")
+    expect(next.ships.filter((s) => s.type === "SCOUT")).toStrictEqual([
+      expect.objectContaining({
+        id: expect.stringMatching(/^S-/),
+        ownerPlayerId: next.player.id,
+        planetId: yard.planetId,
+        cargo: [],
+        occupiedSlots: 0,
+        currentSpeed: 8,
+        order: null,
+      }),
+    ])
+  })
+
   it("should meet YARD-0001 When an owner selects a shipyard present on their planet at turn start, they can privately plan one transport for 25 credits. The preview identifies the specific yard, destination planet, ship type and full price.", async () => {
     // Arrange
     await using db = await createIntegrationTestDb()

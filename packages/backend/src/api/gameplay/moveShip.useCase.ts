@@ -1,7 +1,6 @@
 import { Result, type Logger } from "@guillaume-docquier/tools-ts"
 import { canAfford } from "shared/domain/games/credits.ts"
 import type { PlayerId } from "shared/domain/players/PlayerId.ts"
-import { SHIP_TEMPLATES } from "shared/domain/world/ships/Ship.ts"
 import { quoteTravel } from "shared/domain/world/ships/travel.ts"
 import type { CreateTransaction } from "#lib/db/createDb.ts"
 import type { GameplayRepository } from "./gameplay.repository.ts"
@@ -46,7 +45,7 @@ export class MoveShipUseCase {
       if (destination === undefined || (destination.kind === origin.kind && destination.id === origin.id)) {
         throw new MoveShipRollbackError("DESTINATION_UNAVAILABLE")
       }
-      const route = quoteTravel(origin, destination, SHIP_TEMPLATES[ship.type], [])
+      const route = quoteTravel(origin, destination, ship, ship.cargo)
       if (!canAfford(availableCredits, route.cost)) {
         throw new MoveShipRollbackError("INSUFFICIENT_CREDITS")
       }

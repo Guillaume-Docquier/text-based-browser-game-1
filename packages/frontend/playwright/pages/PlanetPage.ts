@@ -13,8 +13,8 @@ export class PlanetPage extends GamePage {
     return new ShipsPage(this.page)
   }
 
-  public async moveSelectedShip(): Promise<ShipsPage> {
-    await this.ships.getByRole("button", { name: "Transport T-01", exact: true }).click()
+  public async moveSelectedShip(name = "Transport T-01"): Promise<ShipsPage> {
+    await this.inspectShip(name)
     await this.ships.getByRole("link", { name: "Move", exact: true }).click()
     return new ShipsPage(this.page)
   }
@@ -54,6 +54,9 @@ export class PlanetPage extends GamePage {
   }
   public get shipTypeChoice(): Locator {
     return this.shipyard.getByRole("combobox", { name: "Ship to build" })
+  }
+  public async chooseScout(): Promise<void> {
+    await this.shipTypeChoice.selectOption("SCOUT")
   }
   public async chooseTransport(): Promise<void> {
     await this.shipTypeChoice.selectOption("TRANSPORT")

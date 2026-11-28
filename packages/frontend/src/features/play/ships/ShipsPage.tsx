@@ -1,6 +1,7 @@
 import type { PlayerView } from "@api-types"
 import { useMemo, useState, type ReactElement } from "react"
 import { canAfford } from "shared/domain/games/credits.ts"
+import { SHIP_NAMES } from "shared/domain/world/ships/Ship.ts"
 import { quoteTravel, type BodyRef, type TravelBody } from "shared/domain/world/ships/travel.ts"
 import { Button } from "@/components/button.tsx"
 import { usePlayGameContext } from "@/features/play/PlayContext.tsx"
@@ -57,7 +58,7 @@ export function ShipsPage({
           >
             {mine.map((ship) => (
               <option key={ship.id} value={ship.id}>
-                Transport {ship.id} · {ship.trip === null ? "Stationed" : "Underway"}
+                {SHIP_NAMES[ship.type]} {ship.id} · {ship.trip === null ? "Stationed" : "Underway"}
               </option>
             ))}
           </select>
@@ -69,7 +70,9 @@ export function ShipsPage({
             <ul className="divide-y divide-border/50">
               {sightings.map((ship) => (
                 <li key={ship.id} className="flex flex-wrap justify-between gap-3 py-2">
-                  <span>Transport {ship.id}</span>
+                  <span>
+                    {SHIP_NAMES[ship.type]} {ship.id}
+                  </span>
                   <span>{sightingLocation(ship, bodies)}</span>
                 </li>
               ))}
@@ -104,13 +107,15 @@ function ShipMovement({
   const destination = initialDestination?.coordinates === address ? initialDestination : matches.length === 1 ? matches[0] : undefined
   const origin = bodies.find((body) => (body.kind === "star" ? body.id === ship.starId : body.id === ship.planetId))
   const same = origin !== undefined && destination?.kind === origin.kind && origin.id === destination.id
-  const draft = origin !== undefined && destination !== undefined && !same ? quoteTravel(origin, destination, ship, []) : undefined
+  const draft = origin !== undefined && destination !== undefined && !same ? quoteTravel(origin, destination, ship, ship.cargo) : undefined
   const route = ship.order?.route ?? draft
   const disabled = mutation.isPending || !canTakeAction
   return (
-    <article aria-label={`Transport ${ship.id}`} className="space-y-4 rounded-xl border border-border/70 bg-card p-5">
+    <article aria-label={`${SHIP_NAMES[ship.type]} ${ship.id}`} className="space-y-4 rounded-xl border border-border/70 bg-card p-5">
       <header className="flex flex-wrap items-baseline justify-between gap-3">
-        <h2 className="font-heading text-xl font-semibold">Transport {ship.id}</h2>
+        <h2 className="font-heading text-xl font-semibold">
+          {SHIP_NAMES[ship.type]} {ship.id}
+        </h2>
         <span className="text-sm tabular-nums">{formatCredits(playerView.availableCredits)} credits available</span>
       </header>
       {ship.trip !== null ? (

@@ -2,11 +2,9 @@ import type { GameDetails, PlayerView } from "@api-types"
 import { Link } from "@tanstack/react-router"
 import { Rocket } from "lucide-react"
 import { useState, type ReactElement } from "react"
-import { ShipType, type ShipId } from "shared/domain/world/ships/Ship.ts"
-import { departureSpeed, type TravelBody } from "shared/domain/world/ships/travel.ts"
+import { SHIP_NAMES, type ShipId } from "shared/domain/world/ships/Ship.ts"
+import type { TravelBody } from "shared/domain/world/ships/travel.ts"
 import { Button, buttonVariants } from "@/components/button.tsx"
-
-const TYPE_NAMES = { [ShipType.TRANSPORT]: "Transport" } satisfies Record<ShipType, string>
 
 export function StationedShips({
   body,
@@ -15,7 +13,12 @@ export function StationedShips({
   moveFor,
 }: {
   body: Pick<TravelBody, "kind" | "id" | "name" | "coordinates">
-  ships: PlayerView["ships"]
+  ships: ReadonlyArray<
+    Pick<
+      PlayerView["ships"][number],
+      "id" | "type" | "planetId" | "starId" | "ownerPlayerId" | "currentSpeed" | "thrust" | "emptyMass" | "cargoSize" | "occupiedSlots"
+    >
+  >
   moveFor?: { gameId: GameDetails["id"]; playerId: PlayerView["player"]["id"] }
   players: GameDetails["players"]
 }): ReactElement | null {
@@ -42,25 +45,30 @@ export function StationedShips({
             }}
           >
             <Rocket aria-hidden="true" />
-            {TYPE_NAMES[ship.type]} {ship.id}
+            {SHIP_NAMES[ship.type]} {ship.id}
           </Button>
         ))}
       </div>
       {selected !== undefined && (
         <section aria-label="Ship details" className="mt-4 border-t border-border/60 pt-3">
           <h3 className="font-heading font-semibold">
-            {TYPE_NAMES[selected.type]} {selected.id}
+            {SHIP_NAMES[selected.type]} {selected.id}
           </h3>
           <dl className="mt-1 divide-y divide-border/50">
             {[
               ["Owner", owner?.alias ?? selected.ownerPlayerId],
               ["Location", `${body.name} · ${body.coordinates}`],
-              ["Type", TYPE_NAMES[selected.type]],
+              ["Type", SHIP_NAMES[selected.type]],
               ["Thrust", selected.thrust],
               ["Empty mass", selected.emptyMass],
-              ["Current speed", `${departureSpeed(selected.thrust, selected.emptyMass, selected.cargo)} LY/turn`],
-              ["Cargo capacity", `${selected.cargoSize} slots`],
-              ["Cargo", "Empty"],
+              ["Current speed", `${Number(selected.currentSpeed.toFixed(2))} LY/turn`],
+              ["Cargo capacity", `${selected.cargoSize} ${selected.cargoSize === 1 ? "slot" : "slots"}`],
+              [
+                "Cargo",
+                selected.occupiedSlots === 0
+                  ? "Empty"
+                  : `${selected.occupiedSlots} ${selected.occupiedSlots === 1 ? "slot" : "slots"} occupied`,
+              ],
             ].map(([name, value]) => (
               <div key={name} className="flex items-baseline justify-between gap-3 py-1.5 text-sm">
                 <dt className="text-muted-foreground">{name}</dt>

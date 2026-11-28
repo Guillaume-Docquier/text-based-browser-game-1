@@ -1,10 +1,42 @@
 import { assert, integer, property } from "fast-check"
 import { describe, expect, it } from "vitest"
-import { SHIP_TEMPLATES } from "./Ship.ts"
+import { inspectShip, ShipType, SHIP_TEMPLATES } from "./Ship.ts"
 import { departureSpeed, quoteTravel, traveledDistance, tripPosition, type TravelBody } from "./travel.ts"
 
 const origin: TravelBody = { kind: "planet", id: "a", name: "A", coordinates: "00:00:01", x: 0, y: 0 }
 describe("direct travel", () => {
+  it("should meet TRAV-0003 When an empty scout and an empty transport each take the same mass-one item, the scout loses about 55% of its speed and the transport loses about 11%. Removing the item restores each ship’s original empty speed.", () => {
+    assert(
+      property(integer({ min: 1, max: 100 }), integer({ min: 1, max: 100 }), (x, y) => {
+        // Arrange
+        const end: TravelBody = { ...origin, id: "destination", x, y }
+        const cases = [
+          [ShipType.SCOUT, 8, 55.27864],
+          [ShipType.TRANSPORT, 4, 10.55728],
+        ] as const
+        for (const [type, expectedEmptySpeed, expectedPercentageLoss] of cases) {
+          const template = SHIP_TEMPLATES[type]
+          const cargo: number[] = []
+          // Act
+          const initial = quoteTravel(origin, end, template, cargo)
+          cargo.push(1)
+          const loaded = quoteTravel(origin, end, template, cargo)
+          const loadedProfile = inspectShip(type, cargo)
+          cargo.pop()
+          const restored = quoteTravel(origin, end, template, cargo)
+          // Assert
+          expect(initial.speed).toBe(expectedEmptySpeed)
+          expect(loaded.speed).toBeCloseTo(3.577708764, 8)
+          expect(100 * (1 - loaded.speed / initial.speed)).toBeCloseTo(expectedPercentageLoss, 4)
+          expect(loadedProfile.currentSpeed).toBe(loaded.speed)
+          expect(loaded.turns).toBe(Math.ceil(Math.hypot(x, y) / loadedProfile.currentSpeed))
+          expect(restored).toStrictEqual(initial)
+          expect(inspectShip(type, cargo).currentSpeed).toBe(expectedEmptySpeed)
+        }
+      }),
+    )
+  })
+
   it("should meet TRAV-0001 When a ship departs, its speed in LY per turn is the shared scale times the square root of thrust divided by total departure mass. Total departure mass is empty ship mass plus the mass of every cargo item aboard.", () => {
     // Arrange
     const { TRANSPORT, SCOUT, COLONY_SHIP } = SHIP_TEMPLATES

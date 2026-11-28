@@ -155,6 +155,32 @@ describe("games.router", () => {
       }
     })
 
+    it("should meet STRT-0006 When a new match starts, each player still starts with a transport. A scout becomes available through a shipyard build.", async () => {
+      // Arrange
+      await using db = await createIntegrationTestDb()
+      using server = new ApiServer(await createApiStub({ db }))
+      const alice = await server.createClient({ authenticated: true }),
+        bob = await server.createClient({ authenticated: true })
+      const { createdGameId: gameId } = await alice.client.games.create.mutate({
+        configuration: createGameConfigurationStub({ nbSeats: 2, mapGenerationSeed: 2 }),
+      })
+      await bob.client.games.join.mutate({ gameId })
+      // Act
+      await alice.client.games.startGame.mutate({ gameId })
+      // Assert
+      for (const participant of [alice, bob]) {
+        const view = await participant.client.gameplay.getPlayerView.query({ gameId })
+        expect(view.ships.filter((s) => s.ownerPlayerId === view.player.id).map((s) => s.type)).toStrictEqual(["TRANSPORT"])
+        const home = view.ships.find((s) => s.ownerPlayerId === view.player.id)
+        const yard = view.buildings.filter((b) => b.planetId === home?.planetId).find((b) => b.type === "SHIPYARD")
+        Assert.isDefined(yard)
+        await participant.client.gameplay.shipbuild.mutate({ gameId, turn: 1, action: "submit", yardId: yard.id, type: "SCOUT" })
+        const planned = await participant.client.gameplay.getPlayerView.query({ gameId })
+        expect(planned.shipbuildOrders).toHaveLength(1)
+        expect(planned.ships.map((s) => s.type)).not.toContain("SCOUT")
+      }
+    })
+
     it("should meet STRT-0005 When a match starts, each home has one shipyard on a free permanent hex distinct from its command center and trade center. The command center can construct additional shipyards for 40 credits apiece.", async () => {
       // Arrange
       await using db = await createIntegrationTestDb()

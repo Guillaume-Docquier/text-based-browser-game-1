@@ -4,7 +4,7 @@ import { PlanetIdSchema } from "#shared/domain/world/planets/PlanetId.ts"
 import { ShipType } from "#shared/domain/world/ships/Ship.ts"
 import { BuildingSchema, type BuildingId } from "./Building.ts"
 
-export const SHIPBUILD_COST = { [ShipType.TRANSPORT]: 25 } satisfies Record<ShipType, number>
+export const SHIPBUILD_COST = { [ShipType.TRANSPORT]: 25, [ShipType.SCOUT]: 15 } satisfies Record<ShipType, number>
 export const ShipbuildOrderSchema = z.object({
   id: z.uuid(),
   yardId: BuildingSchema.shape.id,

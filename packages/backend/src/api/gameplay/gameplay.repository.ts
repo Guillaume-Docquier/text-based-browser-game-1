@@ -9,7 +9,7 @@ import type { ConstructionOrder } from "shared/domain/world/buildings/Constructi
 import type { ShipbuildOrder } from "shared/domain/world/buildings/ShipbuildOrder.ts"
 import type { Planet } from "shared/domain/world/planets/Planet.ts"
 import type { PlanetId } from "shared/domain/world/planets/PlanetId.ts"
-import { SHIP_TEMPLATES, type ShipId } from "shared/domain/world/ships/Ship.ts"
+import { inspectShip, type Ship, type ShipId, type ShipProfile } from "shared/domain/world/ships/Ship.ts"
 import type { BodyRef, TravelBody, TravelRoute } from "shared/domain/world/ships/travel.ts"
 import type { Star } from "shared/domain/world/stars/Star.ts"
 import type { StarId } from "shared/domain/world/stars/StarId.ts"
@@ -36,6 +36,11 @@ import {
 } from "#lib/db/schema.ts"
 import { GetTurnStateError } from "./getTurnState.error.ts"
 import type { TurnState } from "./TurnState.ts"
+
+function shipWithCargo<T extends Pick<Ship, "type">>(ship: T): T & ShipProfile & { cargo: [] } {
+  const cargo: [] = []
+  return { ...ship, ...inspectShip(ship.type, cargo), cargo }
+}
 
 export type OpenPlanningTurn = Branded<"OpenPlanningTurn", Readonly<{ gameId: GameId; turn: number }>>
 
@@ -137,11 +142,9 @@ export class GameplayRepository extends PostgresRepository {
             ships: ships
               .filter((ship) => canSeeShip(ship, sources))
               .map((ship): PlayerView["ships"][number] => ({
-                ...ship,
-                ...SHIP_TEMPLATES[ship.type],
+                ...shipWithCargo(ship),
                 trip: ship.ownerPlayerId === playerId ? ship.trip : null,
                 position: ship.trip === null ? null : ship.position,
-                cargo: [],
                 order: byShip.get(ship.id) ?? null,
               })),
             constructionOrders,
@@ -398,7 +401,7 @@ export class GameplayRepository extends PostgresRepository {
     shipId: ShipId,
     tx: Transaction,
   ): Promise<{
-    ship: typeof shipsTable.$inferSelect | undefined
+    ship: (typeof shipsTable.$inferSelect & ShipProfile & { cargo: [] }) | undefined
     origin: TravelBody | undefined
     availableCredits: string
     reserved: boolean
@@ -416,7 +419,12 @@ export class GameplayRepository extends PostgresRepository {
         origin = await this.getTravelBody(context.gameId, { kind: "star", id: ship.starId }, tx)
       }
     }
-    return { ship, origin, availableCredits: available, reserved: moves.some((move) => move.shipId === shipId) }
+    return {
+      ship: ship === undefined ? undefined : shipWithCargo(ship),
+      origin,
+      availableCredits: available,
+      reserved: moves.some((move) => move.shipId === shipId),
+    }
   }
 
   public async submitMove(

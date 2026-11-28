@@ -3,15 +3,18 @@ import { z } from "zod"
 import { PlayerIdSchema } from "#shared/domain/players/PlayerId.ts"
 import { PlanetIdSchema } from "#shared/domain/world/planets/PlanetId.ts"
 import { StarIdSchema } from "#shared/domain/world/stars/StarId.ts"
-import { TripSchema } from "./travel.ts"
+import { departureSpeed, TripSchema } from "./travel.ts"
 
 export type ShipId = Branded<"ShipId", string>
 export const ShipIdSchema = z
   .string()
   .min(1)
   .transform(branded<ShipId>)
-export const ShipType = { TRANSPORT: "TRANSPORT" } as const
+export const ShipType = { TRANSPORT: "TRANSPORT", SCOUT: "SCOUT" } as const
 export type ShipType = (typeof ShipType)[keyof typeof ShipType]
+
+export const SHIP_NAMES = { TRANSPORT: "Transport", SCOUT: "Scout" } satisfies Record<ShipType, string>
+export const SHIP_ID_PREFIX = { TRANSPORT: "T", SCOUT: "S" } satisfies Record<ShipType, string>
 
 export const ShipSchema = z.object({
   id: ShipIdSchema,
@@ -25,6 +28,11 @@ export type Ship = z.infer<typeof ShipSchema>
 
 export const SHIP_TEMPLATES = {
   [ShipType.TRANSPORT]: { type: ShipType.TRANSPORT, thrust: 64, emptyMass: 4, cargoSize: 4 },
-  SCOUT: { type: "SCOUT", thrust: 16, emptyMass: 0.25, cargoSize: 1 },
+  [ShipType.SCOUT]: { type: ShipType.SCOUT, thrust: 16, emptyMass: 0.25, cargoSize: 1 },
   COLONY_SHIP: { type: "COLONY_SHIP", thrust: 64, emptyMass: 4, cargoSize: 0 },
 } as const
+export type ShipProfile = (typeof SHIP_TEMPLATES)[ShipType] & { currentSpeed: number; occupiedSlots: number }
+export function inspectShip(type: ShipType, cargoMasses: readonly number[]): ShipProfile {
+  const template = SHIP_TEMPLATES[type]
+  return { ...template, currentSpeed: departureSpeed(template.thrust, template.emptyMass, cargoMasses), occupiedSlots: cargoMasses.length }
+}

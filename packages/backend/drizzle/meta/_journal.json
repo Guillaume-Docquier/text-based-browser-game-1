@@ -155,6 +155,13 @@
       "when": 1795854491076,
       "tag": "0021_backfill-home-shipyards",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1795855385284,
+      "tag": "0022_scout_ship_type",
+      "breakpoints": true
     }
   ]
 }

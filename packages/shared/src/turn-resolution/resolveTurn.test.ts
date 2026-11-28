@@ -250,11 +250,11 @@ describe("resolveTurn", () => {
           colony = createPlanetStub({ id: "colony", ownerPlayerId: alice, area: 4 }),
           rival = createPlanetStub({ id: "rival", ownerPlayerId: bob, area: 4 })
         const colonies = [
-          [rival, bob],
-          [home, alice],
-          [colony, alice],
+          [rival, bob, "TRANSPORT"],
+          [home, alice, "SCOUT"],
+          [colony, alice, "TRANSPORT"],
         ] as const
-        const yards = colonies.map(([planet, playerId], i) => ({
+        const yards = colonies.map(([planet, playerId, type], i) => ({
           yard: createBuildingStub({
             planetId: planet.id,
             id: `00000000-0000-4000-8000-00000000000${i + 1}`,
@@ -262,12 +262,13 @@ describe("resolveTurn", () => {
             type: BuildingType.SHIPYARD,
           }),
           playerId,
+          type,
         }))
-        const shipbuildOrders = yards.map(({ yard, playerId }, i) => ({
+        const shipbuildOrders = yards.map(({ yard, playerId, type }, i) => ({
           yardId: yard.id,
           playerId,
           planetId: yard.planetId,
-          type: "TRANSPORT" as const,
+          type,
           cost: cost + i,
         }))
         const state: TurnState = {
@@ -294,7 +295,7 @@ describe("resolveTurn", () => {
           ]),
         )
         expect(result.shipsToLaunch).toStrictEqual([
-          { id: `T-1-${turn}-1`, ownerPlayerId: alice, type: "TRANSPORT", planetId: home.id },
+          { id: `S-1-${turn}-1`, ownerPlayerId: alice, type: "SCOUT", planetId: home.id },
           { id: `T-1-${turn}-2`, ownerPlayerId: alice, type: "TRANSPORT", planetId: colony.id },
           { id: `T-2-${turn}-1`, ownerPlayerId: bob, type: "TRANSPORT", planetId: rival.id },
         ])

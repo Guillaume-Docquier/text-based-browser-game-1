@@ -14,9 +14,12 @@ export class ShipsPage extends GamePage {
     this.preview = page.getByRole("region", { name: "Move preview" })
     this.planned = page.getByRole("region", { name: "Planned move" })
     this.underway = page.getByRole("region", { name: "Trip in progress" })
-    this.ship = page.getByRole("article", { name: /Transport / })
+    this.ship = page.getByRole("article", { name: /^(Transport|Scout) / })
   }
 
+  public async chooseShip(id: string): Promise<void> {
+    await this.page.getByRole("combobox", { name: "Ship", exact: true }).selectOption(id)
+  }
   public get quoteFacts(): Locator {
     return this.preview.locator("dl")
   }
