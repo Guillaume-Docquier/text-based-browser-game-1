@@ -64,12 +64,13 @@ export class GalaxyPage extends GamePage {
   public swarmFact(label: "Progress" | "Target"): Locator {
     return this.swarm.getByText(label, { exact: true }).locator("..").getByRole("definition")
   }
-  public productionScore(alias: string): Locator {
+  public score(alias: string, category: "Production" | "Transport"): Locator {
     return this.page
       .getByRole("table", { name: "Contribution points" })
       .getByRole("row")
       .filter({ has: this.page.getByRole("rowheader", { name: alias, exact: true }) })
       .getByRole("cell")
+      .nth(category === "Production" ? 0 : 1)
   }
   public async inspectSunItem(name: string): Promise<void> {
     await this.sunPile.getByText(name, { exact: true }).click()

@@ -14,6 +14,7 @@ import { ShipSchema } from "shared/domain/world/ships/Ship.ts"
 import { MoveOrderSchema } from "shared/domain/world/ships/travel.ts"
 import { UnloadOrderSchema } from "shared/domain/world/ships/UnloadOrder.ts"
 import { StarSchema } from "shared/domain/world/stars/Star.ts"
+import { PointFractionSchema } from "shared/domain/world/transportPoints.ts"
 import { z } from "zod"
 
 export type PlayerViewPlayer = z.infer<typeof PlayerViewPlayerSchema>
@@ -55,7 +56,7 @@ export const PlayerViewSchema = z.object({
       position: z.object({ x: z.number(), y: z.number() }).nullable(),
     }),
   ),
-  scores: z.record(PlayerIdSchema, z.object({ production: z.int().nonnegative() })),
+  scores: z.record(PlayerIdSchema, z.object({ production: z.int().nonnegative(), transport: PointFractionSchema })),
   swarm: z.object({ progress: z.int().nonnegative(), target: z.int().positive() }),
   stockpiles: StockpilesSchema,
   mineOutputs: z.array(z.object({ mineId: BuildingIdSchema, pile: PileSchema })),

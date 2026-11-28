@@ -1,6 +1,6 @@
 # `getPlayerView` requirements
 
-Next ID number: 0024
+Next ID number: 0025
 
 ## Prefixes
 
@@ -35,3 +35,4 @@ Next ID number: 0024
 | PVR-0021 | When a visible alloy is inspected, it records the refinery owner and exactly four source components. Each component retains its own identity, producer and haul history at refinement. The alloy occupies one cargo slot, has mass one, and begins its own haul history at zero.             |
 | PVR-0022 | When several Sun unloads resolve together, count every eligible item even if an earlier item crosses the target. Show the same total and target to every player and keep each delivered item inspectable.                                                                                    |
 | PVR-0023 | When Sun deliveries resolve, update every participant’s public score for all delivered sources on that turn, including deliveries above target. Creation, refining and transfers elsewhere award no production points.                                                                       |
+| PVR-0024 | When deliveries resolve, the public transport score includes every transport share from those items exactly once, including finishing-turn overshoot. Preserve fractional entitlements for later totals and ranking.                                                                         |

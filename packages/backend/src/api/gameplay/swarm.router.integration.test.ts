@@ -66,7 +66,10 @@ describe("Dyson swarm", () => {
     turn = await flyTo({ ...route, owner, destination: sun })
     const staged = await read({ gameId })
     expect(staged.swarm).toStrictEqual({ progress: 0, target: 24 })
-    expect(staged.scores).toStrictEqual({ [local.ownerPlayerId]: { production: 0 }, [guest.ownerPlayerId]: { production: 0 } })
+    expect(staged.scores).toStrictEqual({
+      [local.ownerPlayerId]: { production: 0, transport: { numerator: "0", denominator: "1" } },
+      [guest.ownerPlayerId]: { production: 0, transport: { numerator: "0", denominator: "1" } },
+    })
     await owner.client.gameplay.unloadItems.mutate({
       ...common,
       turn,
@@ -96,7 +99,10 @@ describe("Dyson swarm", () => {
     for (const player of players) {
       const view = await player.client.gameplay.getPlayerView.query({ gameId })
       expect(view.swarm).toStrictEqual({ progress: 25, target: 24 })
-      expect(view.scores).toStrictEqual({ [local.ownerPlayerId]: { production: 17 }, [guest.ownerPlayerId]: { production: 0 } })
+      expect(view.scores).toStrictEqual({
+        [local.ownerPlayerId]: { production: 17, transport: { numerator: "19", denominator: "1" } },
+        [guest.ownerPlayerId]: { production: 0, transport: { numerator: "6", denominator: "1" } },
+      })
       expect(view.stockpiles.sun.dropOff.map((i) => i.id).sort()).toStrictEqual([...owned, alloy.id, metal.id].sort())
       expect(view.stockpiles.sun.dropOff.find((i) => i.id === alloy.id)).toMatchObject({
         components: alloy.components,
@@ -115,7 +121,10 @@ describe("Dyson swarm", () => {
     const { gameId, owner, visitor, guestShip, homeShip, players, c, d } = await loadTransports(server, worker)
     const destination = { kind: "star" as const, id: SUN_ID }
     const turn = await flyTo({ owner: visitor, gameId, players, worker, destination })
-    const zero = { [homeShip.ownerPlayerId]: { production: 0 }, [guestShip.ownerPlayerId]: { production: 0 } }
+    const zero = {
+      [homeShip.ownerPlayerId]: { production: 0, transport: { numerator: "0", denominator: "1" } },
+      [guestShip.ownerPlayerId]: { production: 0, transport: { numerator: "0", denominator: "1" } },
+    }
     // Act & Assert
     await visitor.client.gameplay.unloadItems.mutate({
       action: "submit",
@@ -128,7 +137,10 @@ describe("Dyson swarm", () => {
     })
     expect((await owner.client.gameplay.getPlayerView.query({ gameId })).scores).toStrictEqual(zero)
     await advanceTestTurn(gameId, turn, players, worker)
-    const delivered = { [homeShip.ownerPlayerId]: { production: 2 }, [guestShip.ownerPlayerId]: { production: 0 } }
+    const delivered = {
+      [homeShip.ownerPlayerId]: { production: 2, transport: { numerator: "0", denominator: "1" } },
+      [guestShip.ownerPlayerId]: { production: 0, transport: { numerator: "2", denominator: "1" } },
+    }
     for (const client of players) {
       const view = await client.client.gameplay.getPlayerView.query({ gameId })
       expect(view.scores).toStrictEqual(delivered)
@@ -136,5 +148,61 @@ describe("Dyson swarm", () => {
     }
     await advanceTestTurn(gameId, turn + 1, players, worker)
     expect((await owner.client.gameplay.getPlayerView.query({ gameId })).scores).toStrictEqual(delivered)
+  })
+
+  it("should meet PVR-0024 When deliveries resolve, the public transport score includes every transport share from those items exactly once, including finishing-turn overshoot. Preserve fractional entitlements for later totals and ranking.", async () => {
+    // Arrange
+    await using db = await createIntegrationTestDb()
+    using server = new ApiServer(await createApiStub({ db }))
+    const { turnProcessor: worker } = await createTurnProcessorStub({ db })
+    const { owner, visitor, gameId, target, view, homeShip, guestShip, a, c, players } = await loadTransports(server, worker)
+    const ownStar = view.galaxy.systems.find((system) => system.planets.some((planet) => planet.id === target.id))
+    Assert.isDefined(ownStar)
+    const route = { gameId, players, worker }
+    const colony = { kind: "planet" as const, id: target.id }
+    await flyTo({ ...route, owner, destination: { kind: "star", id: ownStar.star.id } })
+    let turn = await flyTo({ ...route, owner, destination: colony })
+    await owner.client.gameplay.unloadItems.mutate({
+      action: "submit",
+      gameId,
+      turn,
+      shipId: homeShip.id,
+      destination: colony,
+      pile: "PICKUP",
+      itemIds: [a.id],
+    })
+    await advanceTestTurn(gameId, turn++, players, worker)
+    await visitor.client.gameplay.loadItems.mutate({
+      action: "submit",
+      gameId,
+      turn,
+      shipId: guestShip.id,
+      planetId: target.id,
+      itemIds: [a.id],
+    })
+    await advanceTestTurn(gameId, turn++, players, worker)
+    const sun = { kind: "star" as const, id: SUN_ID }
+    turn = await flyTo({ ...route, owner: visitor, destination: sun })
+    // Act
+    await visitor.client.gameplay.unloadItems.mutate({
+      action: "submit",
+      gameId,
+      turn,
+      shipId: guestShip.id,
+      destination: sun,
+      pile: "DROP_OFF",
+      itemIds: [a.id, c.id],
+    })
+    await advanceTestTurn(gameId, turn, players, worker)
+    // Assert
+    const expected = {
+      [homeShip.ownerPlayerId]: { production: 2, transport: { numerator: "1265000592784627", denominator: "10123465118188061927" } },
+      [guestShip.ownerPlayerId]: { production: 0, transport: { numerator: "20245665235783339227", denominator: "10123465118188061927" } },
+    }
+    for (const participant of players) {
+      expect((await participant.client.gameplay.getPlayerView.query({ gameId })).scores).toStrictEqual(expected)
+    }
+    await advanceTestTurn(gameId, turn + 1, players, worker)
+    expect((await owner.client.gameplay.getPlayerView.query({ gameId })).scores).toStrictEqual(expected)
   })
 })

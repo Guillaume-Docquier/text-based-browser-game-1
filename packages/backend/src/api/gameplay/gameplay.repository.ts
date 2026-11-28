@@ -22,6 +22,7 @@ import type { UnloadOrder, UnloadShip } from "shared/domain/world/ships/UnloadOr
 import { SUN_ID } from "shared/domain/world/Sol.ts"
 import type { Star } from "shared/domain/world/stars/Star.ts"
 import type { StarId } from "shared/domain/world/stars/StarId.ts"
+import { transportPoints, ZERO_POINTS } from "shared/domain/world/transportPoints.ts"
 import { canSeeShip, inCurrentVision, scanSources } from "shared/domain/world/vision.ts"
 import { GetPlayerViewError, GetPlayerViewRollbackError } from "#api/gameplay/getPlayerView.error.ts"
 import type { PlayerView } from "#api/gameplay/PlayerView.ts"
@@ -177,9 +178,12 @@ export class GameplayRepository extends PostgresRepository {
             tx,
           )
           const production = productionPoints(stockpiles.sun.dropOff)
+          const transport = transportPoints(stockpiles.sun.dropOff)
           Assert.isTrue(turn.swarmTarget !== null)
           return {
-            scores: Object.fromEntries(players.map(({ id }) => [id, { production: production.get(id) ?? 0 }])),
+            scores: Object.fromEntries(
+              players.map(({ id }) => [id, { production: production.get(id) ?? 0, transport: transport.get(id) ?? ZERO_POINTS }]),
+            ),
             swarm: { progress: swarmProgress(stockpiles.sun.dropOff), target: turn.swarmTarget },
             stockpiles,
             mineOutputs: await this.getMineOutputs(gameId, playerId, tx),

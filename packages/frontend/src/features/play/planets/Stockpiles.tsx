@@ -2,6 +2,8 @@ import type { GameDetails, PlayerView } from "@api-types"
 import { useMemo, type ReactElement } from "react"
 import { itemName, makerOf, type Item } from "shared/domain/world/Item.ts"
 import { productionPoints } from "shared/domain/world/productionPoints.ts"
+import { transportPoints } from "shared/domain/world/transportPoints.ts"
+import { formatPointShares } from "../formatPointShares.ts"
 import { AlloyComponents } from "./AlloyComponents.tsx"
 import { HaulHistory } from "./HaulHistory.tsx"
 
@@ -76,6 +78,16 @@ function ItemPile({
                           ))}
                         </ul>
                       </dd>
+                      <dt>Transport points</dt>
+                      <dd className="min-w-0 break-words">
+                        <ul>
+                          {Array.from(formatPointShares(transportPoints([item])), ([id, amount]) => (
+                            <li key={id}>
+                              {players.find((p) => p.id === id)?.alias ?? id} · {amount}
+                            </li>
+                          ))}
+                        </ul>
+                      </dd>
                     </>
                   )}
                   <dt>Produced</dt>
@@ -83,6 +95,16 @@ function ItemPile({
                     Turn {item.producedTurn} · {origins.get(item.originPlanetId) ?? item.originPlanetId} · Hex {item.originSite + 1}
                   </dd>
                 </dl>
+                {item.delivery !== undefined && item.type === "ALLOY" && (
+                  <p className="mt-2 text-muted-foreground">Source-metal LY count once. Each LY hauling the alloy counts four times.</p>
+                )}
+                {item.delivery !== undefined &&
+                  item.haulHistory.length === 0 &&
+                  (item.type === "METAL" || item.components.every((component) => component.haulHistory.length === 0)) && (
+                    <p className="mt-2 text-muted-foreground">
+                      With no recorded hauling, the delivering player earns all transport points.
+                    </p>
+                  )}
                 <HaulHistory legs={item.haulHistory} players={players} />
                 {item.type === "ALLOY" && <AlloyComponents components={item.components} players={players} />}
               </details>
