@@ -155,6 +155,40 @@ describe("games.router", () => {
       }
     })
 
+    it("should meet STRT-0005 When a match starts, each home has one shipyard on a free permanent hex distinct from its command center and trade center. The command center can construct additional shipyards for 40 credits apiece.", async () => {
+      // Arrange
+      await using db = await createIntegrationTestDb()
+      using server = new ApiServer(await createApiStub({ db }))
+      const alice = await server.createClient({ authenticated: true })
+      const { createdGameId: gameId } = await alice.client.games.create.mutate({
+        configuration: createGameConfigurationStub({ mapGenerationSeed: 2 }),
+      })
+      // Act
+      await alice.client.games.startGame.mutate({ gameId })
+      const initial = await alice.client.gameplay.getPlayerView.query({ gameId })
+      const yard = initial.buildings.find((b) => b.type === "SHIPYARD")
+      Assert.isDefined(yard)
+      await alice.client.gameplay.construction.mutate({
+        gameId,
+        turn: 1,
+        action: "submit",
+        type: "SHIPYARD",
+        planetId: yard.planetId,
+        site: 3,
+      })
+      const planned = await alice.client.gameplay.getPlayerView.query({ gameId })
+      // Assert
+      expect(initial.buildings.map((b) => [b.site, b.type])).toStrictEqual([
+        [0, "COMMAND_CENTER"],
+        [1, "TRADE_CENTER"],
+        [2, "SHIPYARD"],
+      ])
+      expect(planned.constructionOrders).toStrictEqual([
+        expect.objectContaining({ planetId: yard.planetId, site: 3, type: "SHIPYARD", cost: 40 }),
+      ])
+      expect(planned.availableCredits).toBe("60")
+    })
+
     it("should meet STRT-0003 When a match starts, each home has one operating trade center on the first free surface hex alongside its command center.", async () => {
       // Arrange
       await using db = await createIntegrationTestDb()
@@ -175,6 +209,7 @@ describe("games.router", () => {
         expect(view.buildings.filter((b) => b.planetId === home?.id)).toStrictEqual([
           expect.objectContaining({ type: "COMMAND_CENTER", site: 0 }),
           expect.objectContaining({ type: "TRADE_CENTER", site: 1 }),
+          expect.objectContaining({ type: "SHIPYARD", site: 2 }),
         ])
       }
     })

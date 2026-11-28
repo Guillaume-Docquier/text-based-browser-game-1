@@ -2,14 +2,13 @@ import type { Planet, StarSystem } from "@api-types"
 import { Link } from "@tanstack/react-router"
 import { ArrowLeft } from "lucide-react"
 import type { ReactElement } from "react"
-import { BuildingType } from "shared/domain/world/buildings/Building.ts"
-import { hasOwnedCommandCenter } from "shared/domain/world/buildings/ConstructionOrder.ts"
 import type { PlanetId } from "shared/domain/world/planets/PlanetId.ts"
 import { SUN_ID } from "shared/domain/world/Sol.ts"
 import { buttonVariants } from "@/components/button.tsx"
 import { planetArtwork } from "@/features/play/galaxy/star-system/planetArtwork.ts"
 import { usePlayGameContext } from "@/features/play/PlayContext.tsx"
 import { useConstruction } from "@/lib/api/useConstruction.ts"
+import { useShipbuild } from "@/lib/api/useShipbuild.ts"
 import { observationLabel } from "../observationLabel.ts"
 import { StationedShips } from "../ships/StationedShips.tsx"
 import { PlanetSurface } from "./PlanetSurface.tsx"
@@ -38,7 +37,7 @@ export function PlanetPage({ planetId }: { planetId: PlanetId }): ReactElement {
         : (owner?.alias ?? `Player ${planet.ownerPlayerId}`)
   const systemName = system.star.id === SUN_ID ? "Sol" : system.star.name
 
-  const canBuild = planet.observation === "current" && hasOwnedCommandCenter(planet, playerView.player.id, playerView.buildings)
+  const canBuild = planet.observation === "current" && planet.ownerPlayerId === playerView.player.id
   const artwork = planetArtwork(planet, system.star.id)
   return (
     <article aria-labelledby="planet-name" className="flex min-w-0 flex-1 flex-col gap-5 overflow-y-auto p-4 sm:p-6">
@@ -97,6 +96,7 @@ export function PlanetPage({ planetId }: { planetId: PlanetId }): ReactElement {
 
 function ColonySurface({ planet, artwork }: { planet: Exclude<Planet, { observation: "unknown" }>; artwork: string }): ReactElement {
   const { playerView, canTakeAction } = usePlayGameContext()
+  const shipbuild = useShipbuild(playerView.gameId)
   const construction = useConstruction(playerView.gameId)
   const target = { gameId: playerView.gameId, turn: playerView.turn }
   return (
@@ -104,6 +104,19 @@ function ColonySurface({ planet, artwork }: { planet: Exclude<Planet, { observat
       planet={planet}
       artwork={artwork}
       buildings={playerView.buildings}
+      shipbuilding={{
+        orders: playerView.shipbuildOrders,
+        open: canTakeAction,
+        pending: shipbuild.isPending,
+        available: playerView.availableCredits,
+        error: shipbuild.error?.message,
+        submit: (yardId, type) => {
+          shipbuild.mutate({ ...target, action: "submit", yardId, type })
+        },
+        cancel: (orderId) => {
+          shipbuild.mutate({ ...target, action: "cancel", orderId })
+        },
+      }}
       planning={{
         playerId: playerView.player.id,
         turn: playerView.turn,
@@ -112,8 +125,8 @@ function ColonySurface({ planet, artwork }: { planet: Exclude<Planet, { observat
         open: canTakeAction,
         pending: construction.isPending,
         error: construction.error?.message,
-        submit: (site) => {
-          construction.mutate({ ...target, action: "submit", planetId: planet.id, type: BuildingType.TRADE_CENTER, site })
+        submit: (site, type) => {
+          construction.mutate({ ...target, action: "submit", planetId: planet.id, type, site })
         },
         cancel: (orderId) => {
           construction.mutate({ ...target, action: "cancel", orderId })

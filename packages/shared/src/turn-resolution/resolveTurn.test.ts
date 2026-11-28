@@ -4,6 +4,7 @@ import { assert, integer, property, uuid } from "fast-check"
 import { describe, expect, it } from "vitest"
 import { GameIdSchema } from "#shared/domain/games/GameId.ts"
 import { PlayerIdSchema } from "#shared/domain/players/PlayerId.ts"
+import { createBuildingStub } from "#shared/domain/world/buildings/Building.stub.ts"
 import { BuildingType } from "#shared/domain/world/buildings/Building.ts"
 import { createPlanetStub } from "#shared/domain/world/planets/Planet.stub.ts"
 import { SHIP_TEMPLATES, ShipIdSchema } from "#shared/domain/world/ships/Ship.ts"
@@ -22,6 +23,7 @@ describe("resolveTurn", () => {
           turn,
           players: [{ id: typedParse(PlayerIdSchema, playerId) }],
           shipMoves: [],
+          shipbuildOrders: [],
           constructionOrders: [],
           buildings: [],
           planets: [createPlanetStub({ id: planetId, ownerPlayerId: playerId })],
@@ -48,6 +50,7 @@ describe("resolveTurn", () => {
           players: [],
           planets: [],
           shipMoves: [],
+          shipbuildOrders: [],
           constructionOrders: [],
           buildings: [],
         }
@@ -79,6 +82,7 @@ describe("resolveTurn", () => {
           players: [{ id: first }, { id: second }],
           planets: [other, unowned, home, colony],
           shipMoves: [],
+          shipbuildOrders: [],
           constructionOrders: [],
           buildings: [
             { type: BuildingType.TRADE_CENTER, planetId: home.id },
@@ -136,6 +140,7 @@ describe("resolveTurn", () => {
               { type: BuildingType.COMMAND_CENTER, planetId: colony.id },
             ],
             shipMoves: [],
+            shipbuildOrders: [],
             constructionOrders: orders,
           }
           const before = structuredClone(state)
@@ -143,7 +148,14 @@ describe("resolveTurn", () => {
           const resolved = resolveTurn(state, createSeededRng(seed))
           const replay = resolveTurn(before, createSeededRng(seed))
           const next = resolveTurn(
-            { ...state, turn: 4, shipMoves: [], constructionOrders: [], buildings: [...state.buildings, ...resolved.buildingsToPlace] },
+            {
+              ...state,
+              turn: 4,
+              shipMoves: [],
+              shipbuildOrders: [],
+              constructionOrders: [],
+              buildings: [...state.buildings, ...resolved.buildingsToPlace],
+            },
             createSeededRng(seed),
           )
           // Assert
@@ -202,6 +214,7 @@ describe("resolveTurn", () => {
             players: [{ id: playerId }],
             planets: [],
             buildings: [],
+            shipbuildOrders: [],
             constructionOrders: [],
             shipMoves: [{ playerId, shipId, route, completedTurns: step }],
           }
@@ -223,6 +236,75 @@ describe("resolveTurn", () => {
           expect(result.creditChanges).toStrictEqual(charges[step])
         }
         expect(traveled).toBeCloseTo(route.distance, 13)
+      }),
+    )
+  })
+
+  it("TR-0008 When a valid shipbuild resolves, charge its owner once and station one individually selectable empty ship of the ordered type at that yard’s planet. The ship first accepts an order on the next turn.", () => {
+    assert(
+      property(integer({ min: 1, max: 100 }), integer({ min: 1, max: 75 }), integer(), (turn, cost, seed) => {
+        // Arrange
+        const alice = PlayerIdSchema.parse("00000000-0000-4000-8000-000000000001")
+        const bob = PlayerIdSchema.parse("00000000-0000-4000-8000-000000000002")
+        const home = createPlanetStub({ id: "home", ownerPlayerId: alice, area: 6 }),
+          colony = createPlanetStub({ id: "colony", ownerPlayerId: alice, area: 4 }),
+          rival = createPlanetStub({ id: "rival", ownerPlayerId: bob, area: 4 })
+        const colonies = [
+          [rival, bob],
+          [home, alice],
+          [colony, alice],
+        ] as const
+        const yards = colonies.map(([planet, playerId], i) => ({
+          yard: createBuildingStub({
+            planetId: planet.id,
+            id: `00000000-0000-4000-8000-00000000000${i + 1}`,
+            site: 2,
+            type: BuildingType.SHIPYARD,
+          }),
+          playerId,
+        }))
+        const shipbuildOrders = yards.map(({ yard, playerId }, i) => ({
+          yardId: yard.id,
+          playerId,
+          planetId: yard.planetId,
+          type: "TRANSPORT" as const,
+          cost: cost + i,
+        }))
+        const state: TurnState = {
+          gameId: typedParse(GameIdSchema, 1),
+          turn,
+          players: [{ id: bob }, { id: alice }],
+          shipbuildOrders,
+          planets: [home, colony, rival],
+          buildings: yards.map(({ yard }) => yard),
+          shipMoves: [],
+          constructionOrders: [],
+        }
+        // Act
+        const result = resolveTurn(state, createSeededRng(seed))
+        const own = resolveTurn(
+          { ...state, shipbuildOrders: shipbuildOrders.filter((o) => o.playerId === alice).toReversed() },
+          createSeededRng(seed),
+        )
+        // Assert
+        expect(result.creditChanges).toStrictEqual(
+          new Map([
+            [alice, String(-2 * cost - 3)],
+            [bob, String(-cost)],
+          ]),
+        )
+        expect(result.shipsToLaunch).toStrictEqual([
+          { id: `T-1-${turn}-1`, ownerPlayerId: alice, type: "TRANSPORT", planetId: home.id },
+          { id: `T-1-${turn}-2`, ownerPlayerId: alice, type: "TRANSPORT", planetId: colony.id },
+          { id: `T-2-${turn}-1`, ownerPlayerId: bob, type: "TRANSPORT", planetId: rival.id },
+        ])
+        expect(own.shipsToLaunch).toStrictEqual(result.shipsToLaunch.slice(0, 2))
+        expect(
+          resolveTurn(
+            { ...state, players: state.players.toReversed(), shipbuildOrders: shipbuildOrders.toReversed() },
+            createSeededRng(seed),
+          ),
+        ).toStrictEqual(result)
       }),
     )
   })
@@ -258,6 +340,7 @@ describe("resolveTurn", () => {
           turn: 2,
           players: [{ id: alice }, { id: bob }],
           buildings: [],
+          shipbuildOrders: [],
           constructionOrders: [],
           planets: [early, mid, overlap, far, past, other],
           shipMoves: [
@@ -308,6 +391,7 @@ describe("resolveTurn", () => {
           players: [{ id: player }],
           planets: [home],
           shipMoves: [],
+          shipbuildOrders: [],
           constructionOrders: [],
           buildings: [{ type: BuildingType.TRADE_CENTER, planetId: home.id }],
         }

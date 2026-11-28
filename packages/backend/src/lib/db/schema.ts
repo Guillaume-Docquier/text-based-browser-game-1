@@ -277,6 +277,26 @@ export const planetObservationsTable = pgTable(
     foreignKey({ columns: [table.gameId, table.planetId], foreignColumns: [planetsTable.gameId, planetsTable.id] }).onDelete("cascade"),
   ],
 )
+
+export const shipbuildOrdersTable = pgTable(
+  "shipbuild_orders",
+  {
+    gameId: gameIdColumn("game_id").notNull(),
+    turn: integer("turn").notNull(),
+    id: uuid("id").defaultRandom().notNull(),
+    yardId: uuid("yard_id").$type<BuildingId>().notNull(),
+    playerId: playerIdColumn("player_id").notNull(),
+    type: shipTypeEnum("type").notNull(),
+    cost: doublePrecision("cost").notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.gameId, t.id] }),
+    unique("one_shipbuild_per_yard_per_turn").on(t.gameId, t.turn, t.yardId),
+    foreignKey({ columns: [t.gameId, t.yardId], foreignColumns: [buildingsTable.gameId, buildingsTable.id] }).onDelete("cascade"),
+    foreignKey({ columns: [t.gameId, t.turn], foreignColumns: [turnsTable.gameId, turnsTable.turn] }).onDelete("cascade"),
+    foreignKey({ columns: [t.gameId, t.playerId], foreignColumns: [playersTable.gameId, playersTable.playerId] }).onDelete("cascade"),
+  ],
+)
 export const constructionOrdersTable = pgTable(
   "construction_orders",
   {

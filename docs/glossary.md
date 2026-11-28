@@ -39,3 +39,4 @@ These are terms and their meaning in the context of this app.
 | Construction order      | An owner’s private plan to use one command center, an empty surface hex and a reserved price to build when the turn resolves.                                                                      |
 | Available credits       | The player’s settled credit balance minus the prices reserved for pending orders.                                                                                                                  |
 | Credits                 | A participant’s private currency balance in one match, available across all their colonies.                                                                                                        |
+| Shipyard                | A building that can produce one ship per turn at its planet. Each shipyard has its own production order.                                                                                           |

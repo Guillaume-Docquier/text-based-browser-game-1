@@ -141,6 +141,20 @@
       "when": 1795848467417,
       "tag": "0019_backfill-planet-observations",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1795854430222,
+      "tag": "0020_shipyards",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1795854491076,
+      "tag": "0021_backfill-home-shipyards",
+      "breakpoints": true
     }
   ]
 }

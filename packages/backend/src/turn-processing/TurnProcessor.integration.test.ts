@@ -325,7 +325,7 @@ describe("TurnProcessor", () => {
         action: "submit",
         planetId: home.id,
         type: "TRADE_CENTER",
-        site: 2,
+        site: 3,
       })
       const turnsRepository = new FailingTurnsRepository({ db, logger, failingGameId: createdGameId })
       const { turnProcessor } = await createTurnProcessorStub({ db, clock, turnsRepository })

@@ -23,7 +23,7 @@ describe("player observations", () => {
       action: "submit",
       planetId: residentHome.id,
       type: "TRADE_CENTER",
-      site: 2,
+      site: 3,
     })
     // Act
     await advanceTestTurn(gameId, 6, [traveler, resident], worker)
@@ -36,7 +36,7 @@ describe("player observations", () => {
       observedTurn: 7,
     })
     const built = current.buildings.filter((b) => b.planetId === residentHome.id)
-    expect(built).toHaveLength(3)
+    expect(built).toHaveLength(4)
     expect(after.buildings.filter((b) => b.planetId === residentHome.id)).toStrictEqual(built)
     expect(await worker.processNextDueTurn()).toBe("idle")
     expect(await traveler.client.gameplay.getPlayerView.query({ gameId })).toStrictEqual(after)
@@ -92,6 +92,7 @@ describe("player observations", () => {
     expect(inRange.buildings.filter((b) => b.planetId === bobHome.id).map((b) => [b.site, b.type])).toStrictEqual([
       [0, "COMMAND_CENTER"],
       [1, "TRADE_CENTER"],
+      [2, "SHIPYARD"],
     ])
     expect(away.buildings.filter((b) => b.planetId === bobHome.id)).toStrictEqual(
       inRange.buildings.filter((b) => b.planetId === bobHome.id),
@@ -102,7 +103,7 @@ describe("player observations", () => {
     // Arrange
     await using db = await createIntegrationTestDb()
     using server = new ApiServer(await createApiStub({ db }))
-    const { alice, bob, gameId, aliceHome, bobHome } = await startPair(server)
+    const { alice, bob, gameId, aliceHome, bobHome } = await startPair(server, 2)
     const { turnProcessor: worker } = await createTurnProcessorStub({ db })
     const args = { gameId, owner: alice, players: [alice, bob], worker }
     const toBob = { kind: "planet" as const, id: bobHome.id }
@@ -121,16 +122,16 @@ describe("player observations", () => {
     expect(initial.buildings.filter((b) => b.planetId === bobHome.id)).toStrictEqual([])
     await flyTo({ ...args, destination: toBob })
     const turn = await flyTo({ ...args, destination: { kind: "planet", id: aliceHome.id } })
-    await bob.client.gameplay.construction.mutate({ gameId, turn, action: "submit", planetId: bobHome.id, type: "TRADE_CENTER", site: 2 })
+    await bob.client.gameplay.construction.mutate({ gameId, turn, action: "submit", planetId: bobHome.id, type: "TRADE_CENTER", site: 3 })
     await advanceTestTurn(gameId, turn, args.players, worker)
     const stale = await alice.client.gameplay.getPlayerView.query({ gameId })
     expect(planet(stale, bobHome.id)?.observation).toBe("remembered")
-    expect(stale.buildings.filter((b) => b.planetId === bobHome.id)).toHaveLength(2)
+    expect(stale.buildings.filter((b) => b.planetId === bobHome.id)).toHaveLength(3)
     await flyTo({ ...args, destination: toBob })
     const refreshed = await alice.client.gameplay.getPlayerView.query({ gameId })
     expect(planet(refreshed, bobHome.id)).toMatchObject({ observation: "current", observedTurn: refreshed.turn })
-    expect(refreshed.buildings.filter((b) => b.planetId === bobHome.id)).toHaveLength(3)
-    expect(refreshed.buildings.filter((b) => b.planetId === bobHome.id).find((b) => b.site === 2)?.type).toBe("TRADE_CENTER")
+    expect(refreshed.buildings.filter((b) => b.planetId === bobHome.id)).toHaveLength(4)
+    expect(refreshed.buildings.filter((b) => b.planetId === bobHome.id).find((b) => b.site === 3)?.type).toBe("TRADE_CENTER")
   })
 
   it("should meet PVR-0011 When a foreign ship is outside current vision, omit that ship and its cargo from the player’s current data and all player-facing views. Previously seeing it creates no remembered ship or cargo record.", async () => {
@@ -215,11 +216,11 @@ function planet(view: PlayerView, id: string): PlayerView["galaxy"]["systems"][n
   return view.galaxy.systems.flatMap((s) => s.planets).find((p) => p.id === id)
 }
 // oxlint-disable-next-line typescript/explicit-function-return-type -- Preserve the clients and branded identifiers returned by the API.
-async function startPair(server: ApiServer) {
+async function startPair(server: ApiServer, mapGenerationSeed = 1234) {
   const alice = await server.createClient({ authenticated: true })
   const bob = await server.createClient({ authenticated: true })
   const { createdGameId: gameId } = await alice.client.games.create.mutate({
-    configuration: createGameConfigurationStub({ nbSeats: 2, mapGenerationSeed: 1234 }),
+    configuration: createGameConfigurationStub({ nbSeats: 2, mapGenerationSeed }),
   })
   await bob.client.games.join.mutate({ gameId })
   await alice.client.games.startGame.mutate({ gameId })

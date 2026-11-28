@@ -1,9 +1,11 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { useState, type ReactElement } from "react"
+import { availableCredits } from "shared/domain/games/credits.ts"
 import { createPlayerStub } from "shared/domain/players/Player.stub.ts"
 import { createBuildingStub } from "shared/domain/world/buildings/Building.stub.ts"
 import { BuildingType } from "shared/domain/world/buildings/Building.ts"
-import { ConstructionOrderIdSchema, TRADE_CENTER_COST, type ConstructionOrder } from "shared/domain/world/buildings/ConstructionOrder.ts"
+import { ConstructionOrderIdSchema, CONSTRUCTION_COST, type ConstructionOrder } from "shared/domain/world/buildings/ConstructionOrder.ts"
+import { SHIPBUILD_COST, type ShipbuildOrder } from "shared/domain/world/buildings/ShipbuildOrder.ts"
 import oceanicArt from "@/assets/planets/oceanic-small.png"
 import { observedPlanetStub } from "../observation.stub.ts"
 import { PlanetSurface } from "./PlanetSurface.tsx"
@@ -18,37 +20,52 @@ const meta = {
     buildings: [
       createBuildingStub({ planetId: planet.id }),
       createBuildingStub({ planetId: planet.id, type: BuildingType.TRADE_CENTER, site: 1 }),
+      createBuildingStub({ planetId: planet.id, type: BuildingType.SHIPYARD, site: 2 }),
     ],
   },
 } satisfies Meta<typeof PlanetSurface>
 export default meta
 type Story = StoryObj<typeof meta>
-export const Interactive: Story = {}
+export const Interactive: Story = { render: () => <OwnerPlanning /> }
 export const EmptySurface: Story = { args: { buildings: [] } }
 
 function OwnerPlanning(): ReactElement {
-  const owner = createPlayerStub()
+  const [owner] = useState(() => createPlayerStub())
+  const [shipbuilds, setShipbuilds] = useState<ShipbuildOrder[]>([])
   const [orders, setOrders] = useState<ConstructionOrder[]>([])
   return (
     <PlanetSurface
       {...meta.args}
       planet={{ ...planet, ownerPlayerId: owner.id }}
+      shipbuilding={{
+        orders: shipbuilds,
+        available: availableCredits(100, [...orders, ...shipbuilds]),
+        open: true,
+        pending: false,
+        error: undefined,
+        submit: (yardId, type) => {
+          setShipbuilds([{ id: "00000000-0000-4000-8000-000000000003", yardId, planetId: planet.id, type, cost: SHIPBUILD_COST[type] }])
+        },
+        cancel: () => {
+          setShipbuilds([])
+        },
+      }}
       planning={{
         turn: 1,
         playerId: owner.id,
-        available: "100",
+        available: availableCredits(100, [...orders, ...shipbuilds]),
         open: true,
         pending: false,
         error: undefined,
         orders,
-        submit: (site) => {
+        submit: (site, type) => {
           setOrders([
             {
               id: ConstructionOrderIdSchema.parse("00000000-0000-4000-8000-000000000002"),
-              type: BuildingType.TRADE_CENTER,
+              type,
               planetId: planet.id,
               site,
-              cost: TRADE_CENTER_COST,
+              cost: CONSTRUCTION_COST[type],
             },
           ])
         },
@@ -59,4 +76,3 @@ function OwnerPlanning(): ReactElement {
     />
   )
 }
-export const OwnerConstruction: Story = { render: () => <OwnerPlanning /> }

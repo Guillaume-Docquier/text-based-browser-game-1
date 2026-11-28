@@ -14,6 +14,9 @@ import type { GetTurnStateUseCase } from "./getTurnState.useCase.ts"
 import { MoveShipCommandSchema } from "./moveShip.command.ts"
 import { MoveShipErrorResponses } from "./moveShip.error.ts"
 import type { MoveShipUseCase } from "./moveShip.useCase.ts"
+import { ShipbuildCommandSchema } from "./shipbuild.command.ts"
+import { ShipbuildErrorResponses } from "./shipbuild.error.ts"
+import type { ShipbuildUseCase } from "./shipbuild.useCase.ts"
 import { UpdateReadinessCommandSchema } from "./updateReadiness.command.ts"
 import type { UpdateReadinessUseCase } from "./updateReadiness.useCase.ts"
 
@@ -23,6 +26,7 @@ export function createGameplayRouter({
   getPlayerViewUseCase,
   getTurnStateUseCase,
   updateReadinessUseCase,
+  shipbuildUseCase,
   constructionUseCase,
   moveShipUseCase,
 }: {
@@ -30,6 +34,7 @@ export function createGameplayRouter({
   getPlayerViewUseCase: GetPlayerViewUseCase
   getTurnStateUseCase: GetTurnStateUseCase
   moveShipUseCase: MoveShipUseCase
+  shipbuildUseCase: ShipbuildUseCase
   constructionUseCase: ConstructionUseCase
   updateReadinessUseCase: UpdateReadinessUseCase
 }) {
@@ -39,6 +44,12 @@ export function createGameplayRouter({
       .output(NO_OUTPUT)
       .mutation(
         async ({ input, ctx: { playerId } }) => await toTrpcOutput(moveShipUseCase.execute(input, { playerId }), MoveShipErrorResponses),
+      ),
+    shipbuild: trpc.inGameProcedure
+      .input(ShipbuildCommandSchema)
+      .output(NO_OUTPUT)
+      .mutation(
+        async ({ input, ctx: { playerId } }) => await toTrpcOutput(shipbuildUseCase.execute(input, { playerId }), ShipbuildErrorResponses),
       ),
     construction: trpc.inGameProcedure
       .input(ConstructionCommandSchema)

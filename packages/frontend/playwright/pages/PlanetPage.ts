@@ -49,6 +49,24 @@ export class PlanetPage extends GamePage {
       .getByRole("definition")
   }
 
+  public get shipyard(): Locator {
+    return this.details.getByRole("region", { name: "Shipyard production" })
+  }
+  public get shipTypeChoice(): Locator {
+    return this.shipyard.getByRole("combobox", { name: "Ship to build" })
+  }
+  public async chooseTransport(): Promise<void> {
+    await this.shipTypeChoice.selectOption("TRANSPORT")
+  }
+  public async buildShip(): Promise<void> {
+    await this.shipyard.getByRole("button", { name: "Build ship" }).click()
+  }
+  public async cancelShipbuild(): Promise<void> {
+    await this.shipyard.getByRole("button", { name: "Cancel shipbuild" }).click()
+  }
+  public async inspectShip(name: string): Promise<void> {
+    await this.ships.getByRole("button", { name, exact: true }).click()
+  }
   public get construction(): Locator {
     return this.details.getByRole("region", { name: "Command center construction" })
   }

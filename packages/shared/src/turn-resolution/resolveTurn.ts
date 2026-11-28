@@ -1,15 +1,16 @@
-import type { Rng } from "@guillaume-docquier/tools-ts"
+import { branded, type Rng } from "@guillaume-docquier/tools-ts"
 import { addCredits } from "#shared/domain/games/credits.ts"
 import type { PlayerId } from "#shared/domain/players/PlayerId.ts"
 import { BuildingType, TRADE_CENTER_INCOME } from "#shared/domain/world/buildings/Building.ts"
 import type { ConstructionOrder } from "#shared/domain/world/buildings/ConstructionOrder.ts"
 import type { PlanetId } from "#shared/domain/world/planets/PlanetId.ts"
-import type { ShipId } from "#shared/domain/world/ships/Ship.ts"
+import type { Ship, ShipId } from "#shared/domain/world/ships/Ship.ts"
 import { tripPosition, traveledDistance, type BodyRef, type Trip } from "#shared/domain/world/ships/travel.ts"
 import { inSurveyRange } from "#shared/domain/world/vision.ts"
 import type { TurnState } from "#shared/turn-resolution/TurnState.ts"
 
 export type TurnResolution = {
+  readonly shipsToLaunch: ReadonlyArray<Pick<Ship, "id" | "ownerPlayerId" | "type" | "planetId">>
   readonly surveyedPlanets: ReadonlyMap<PlayerId, ReadonlySet<PlanetId>>
   readonly creditChanges: ReadonlyMap<PlayerId, string>
   readonly shipUpdates: ReadonlyArray<{ shipId: ShipId; station: BodyRef | null; trip: Trip | null; segmentDistance: number }>
@@ -29,6 +30,18 @@ export function resolveTurn(state: TurnState, _rng: Rng): TurnResolution {
     creditChanges.set(playerId, addCredits(creditChanges.get(playerId) ?? 0, -cost))
     return { planetId, type, site }
   })
+  const shipsToLaunch = state.players
+    .map((player) => player.id)
+    .toSorted()
+    .flatMap((ownerPlayerId, seat) =>
+      state.shipbuildOrders
+        .filter((order) => order.playerId === ownerPlayerId)
+        .toSorted((a, b) => a.yardId.localeCompare(b.yardId))
+        .map(({ type, planetId, cost }, index) => {
+          creditChanges.set(ownerPlayerId, addCredits(creditChanges.get(ownerPlayerId) ?? 0, -cost))
+          return { id: branded<ShipId>(`T-${seat + 1}-${state.turn}-${index + 1}`), ownerPlayerId, type, planetId }
+        }),
+    )
   const surveyedPlanets = new Map<PlayerId, Set<PlanetId>>()
   const shipUpdates = state.shipMoves.map(({ shipId, playerId, route, completedTurns }) => {
     if (completedTurns === 0) {
@@ -53,5 +66,5 @@ export function resolveTurn(state: TurnState, _rng: Rng): TurnResolution {
       segmentDistance,
     }
   })
-  return { creditChanges, buildingsToPlace, shipUpdates, surveyedPlanets }
+  return { shipsToLaunch, creditChanges, buildingsToPlace, shipUpdates, surveyedPlanets }
 }

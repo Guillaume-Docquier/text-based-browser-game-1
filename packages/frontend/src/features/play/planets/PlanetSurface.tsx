@@ -1,14 +1,17 @@
 import type { Planet, PlayerView } from "@api-types"
 import { type ReactElement, useState } from "react"
 import { BuildingType, TRADE_CENTER_INCOME } from "shared/domain/world/buildings/Building.ts"
-import { constructionProblem } from "shared/domain/world/buildings/ConstructionOrder.ts"
+import { constructionProblem, hasOwnedCommandCenter } from "shared/domain/world/buildings/ConstructionOrder.ts"
 import { planetSurface } from "shared/domain/world/planets/planetSurface.ts"
 import commandCenterArt from "@/assets/buildings/command-center.png"
+import shipyardArt from "@/assets/buildings/shipyard.png"
 import tradeCenterArt from "@/assets/buildings/trade-center.png"
 import { observationLabel } from "../observationLabel.ts"
 import { ConstructionPanel, type ConstructionPlanning } from "./ConstructionPanel.tsx"
+import { ShipyardPanel, type ShipbuildingPlanning } from "./ShipyardPanel.tsx"
 
 const BUILDING_APPEARANCE = {
+  [BuildingType.SHIPYARD]: { name: "Shipyard", art: shipyardArt },
   [BuildingType.COMMAND_CENTER]: { name: "Command center", art: commandCenterArt },
   [BuildingType.TRADE_CENTER]: { name: "Trade center", art: tradeCenterArt },
 } satisfies Record<BuildingType, { name: string; art: string }>
@@ -21,17 +24,17 @@ export function PlanetSurface({
   planet,
   artwork,
   buildings,
+  shipbuilding,
   planning,
 }: {
   planet: Exclude<Planet, { observation: "unknown" }>
   artwork: string
   buildings: PlayerView["buildings"]
+  shipbuilding?: ShipbuildingPlanning
   planning?: ConstructionPlanning | undefined
 }): ReactElement {
   const [selectedSite, setSelectedSite] = useState(0)
-  const occupied = new Map(
-    buildings.filter((building) => building.planetId === planet.id).map((building) => [building.site, building.type]),
-  )
+  const occupied = new Map(buildings.filter((building) => building.planetId === planet.id).map((building) => [building.site, building]))
   const sites = planetSurface(planet.area).map(({ site, q, r }) => ({
     site,
     x: HEX_WIDTH * (q + r / 2),
@@ -39,7 +42,8 @@ export function PlanetSurface({
   }))
   const halfWidth = Math.max(HEX_WIDTH * 1.5, ...sites.map(({ x }) => Math.abs(x) + HEX_WIDTH / 2 + 5))
   const halfHeight = Math.max(RADIUS * 2, ...sites.map(({ y }) => Math.abs(y) + RADIUS + 5))
-  const selectedType = occupied.get(selectedSite)
+  const selectedBuilding = occupied.get(selectedSite)
+  const selectedType = selectedBuilding?.type
   const order = planning?.orders.find((candidate) => candidate.planetId === planet.id)
 
   return (
@@ -56,7 +60,7 @@ export function PlanetSurface({
         className="my-auto h-56 w-full sm:h-72"
       >
         {sites.map(({ site, x, y }) => {
-          const type = occupied.get(site)
+          const type = occupied.get(site)?.type
           const planned = order?.site === site
           const displayType = planned ? order.type : type
           const appearance = displayType === undefined ? undefined : BUILDING_APPEARANCE[displayType]
@@ -68,7 +72,7 @@ export function PlanetSurface({
               role="button"
               tabIndex={0}
               aria-pressed={isSelected}
-              aria-label={`${siteName(site)}, ${planned ? "Planned trade center" : (appearance?.name ?? "Empty")}`}
+              aria-label={`${siteName(site)}, ${planned ? `Planned ${BUILDING_APPEARANCE[order.type].name.toLowerCase()}` : (appearance?.name ?? "Empty")}`}
               className="group/hex cursor-pointer outline-none"
               onClick={() => {
                 setSelectedSite(site)
@@ -114,7 +118,7 @@ export function PlanetSurface({
           ·
         </span>
         {order?.site === selectedSite
-          ? "Planned trade center"
+          ? `Planned ${BUILDING_APPEARANCE[order.type].name.toLowerCase()}`
           : selectedType === undefined
             ? "Empty"
             : BUILDING_APPEARANCE[selectedType].name}
@@ -122,19 +126,30 @@ export function PlanetSurface({
           <span className="ml-3 text-muted-foreground">{TRADE_CENTER_INCOME} credits per turn</span>
         )}
       </p>
-      {planning !== undefined && (
+      {selectedBuilding?.type === BuildingType.SHIPYARD && shipbuilding !== undefined && (
+        <ShipyardPanel
+          key={`${selectedBuilding.id}-${planning?.turn}-${shipbuilding.orders.find((candidate) => candidate.yardId === selectedBuilding.id)?.id ?? "draft"}`}
+          yard={selectedBuilding}
+          planet={planet}
+          plan={shipbuilding}
+        />
+      )}
+      {planning !== undefined && selectedType !== BuildingType.SHIPYARD && hasOwnedCommandCenter(planet, planning.playerId, buildings) && (
         <ConstructionPanel
           key={`${planning.turn}-${order?.id ?? "draft"}`}
           plan={planning}
           site={selectedSite}
-          problem={constructionProblem({
-            planet,
-            playerId: planning.playerId,
-            buildings,
-            orders: planning.orders,
-            available: planning.available,
-            site: selectedSite,
-          })}
+          problemFor={(type) =>
+            constructionProblem({
+              type,
+              planet,
+              playerId: planning.playerId,
+              buildings,
+              orders: planning.orders,
+              available: planning.available,
+              site: selectedSite,
+            })
+          }
           order={order}
         />
       )}

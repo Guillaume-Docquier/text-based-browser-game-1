@@ -36,10 +36,10 @@ describe("construction planning", () => {
     Assert.isDefined(order)
 
     // Assert
-    expect(order).toStrictEqual({ id: expect.any(String), planetId: command.planetId, site: 2, type: "TRADE_CENTER", cost: 30 })
+    expect(order).toStrictEqual({ id: expect.any(String), planetId: command.planetId, site: 3, type: "TRADE_CENTER", cost: 30 })
     expect(mine.player.creditBalance).toBe(ownBefore.player.creditBalance)
     expect(mine.buildings).toStrictEqual(ownBefore.buildings)
-    expect(before.buildings.filter((b) => b.planetId === command.planetId)).toHaveLength(2)
+    expect(before.buildings.filter((b) => b.planetId === command.planetId)).toHaveLength(3)
     expect(await bob.client.gameplay.getPlayerView.query({ gameId })).toStrictEqual(before)
     await expect(
       bob.client.gameplay.construction.mutate({ gameId, turn, action: "cancel", orderId: order.id }),
@@ -57,7 +57,7 @@ describe("construction planning", () => {
     await expect(bob.client.gameplay.construction.mutate(command)).rejects.toMatchErrorResponse(
       ConstructionErrorResponses.NO_COMMAND_CENTER,
     )
-    for (const site of [0, 1, 999]) {
+    for (const site of [0, 1, 2, 999]) {
       await expect(submit({ ...command, site })).rejects.toMatchErrorResponse(ConstructionErrorResponses.SITE_UNAVAILABLE)
     }
 
@@ -92,7 +92,7 @@ describe("construction planning", () => {
     expect((await readTurnState(alice.client, gameId)).readinessByPlayerId[released.player.id]).toBe(true)
     await expect(alice.client.gameplay.construction.mutate(cancel)).rejects.toMatchErrorResponse(ConstructionErrorResponses.ORDER_NOT_FOUND)
     const [replacement] = (await alice.client.gameplay.getPlayerView.query({ gameId })).constructionOrders
-    expect(replacement).toMatchObject({ planetId: command.planetId, site: 2, cost: 30 })
+    expect(replacement).toMatchObject({ planetId: command.planetId, site: 3, cost: 30 })
     expect(replacement?.id).not.toBe(first.id)
   })
 
@@ -120,7 +120,7 @@ describe("construction planning", () => {
     const next = await alice.client.gameplay.getPlayerView.query({ gameId })
     expect(next.turn).toBe(2)
     expect(next.player.creditBalance).toBe(110)
-    expect(next.buildings.filter((building) => building.planetId === command.planetId)).toHaveLength(2)
+    expect(next.buildings.filter((building) => building.planetId === command.planetId)).toHaveLength(3)
     await expect(alice.client.gameplay.construction.mutate(command)).rejects.toMatchErrorResponse(ConstructionErrorResponses.TURN_NOT_OPEN)
   })
 })
@@ -130,7 +130,7 @@ async function startMatch(server: ApiServer) {
   const alice = await server.createClient({ authenticated: true })
   const bob = await server.createClient({ authenticated: true })
   const { createdGameId: gameId } = await alice.client.games.create.mutate({
-    configuration: createGameConfigurationStub({ nbSeats: 2, mapGenerationSeed: 1234 }),
+    configuration: createGameConfigurationStub({ nbSeats: 2, mapGenerationSeed: 2 }),
   })
   await bob.client.games.join.mutate({ gameId })
   await alice.client.games.startGame.mutate({ gameId })
@@ -141,6 +141,6 @@ async function startMatch(server: ApiServer) {
     alice,
     bob,
     gameId,
-    command: { action: "submit" as const, gameId, turn: 1, planetId: home.id, type: BuildingType.TRADE_CENTER, site: 2 },
+    command: { action: "submit" as const, gameId, turn: 1, planetId: home.id, type: BuildingType.TRADE_CENTER, site: 3 },
   }
 }

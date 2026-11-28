@@ -1,6 +1,6 @@
 import { Result, type Logger } from "@guillaume-docquier/tools-ts"
 import type { PlayerId } from "shared/domain/players/PlayerId.ts"
-import { constructionProblem, TRADE_CENTER_COST } from "shared/domain/world/buildings/ConstructionOrder.ts"
+import { constructionProblem, CONSTRUCTION_COST } from "shared/domain/world/buildings/ConstructionOrder.ts"
 import type { CreateTransaction } from "#lib/db/createDb.ts"
 import type { ConstructionCommand } from "./construction.command.ts"
 import { ConstructionRollbackError, type ConstructionError } from "./construction.error.ts"
@@ -40,11 +40,11 @@ export class ConstructionUseCase {
       }
       const { planetId, type, site } = command
       const inputs = await this.gameplayRepository.getConstructionInputs({ gameId, turn, playerId, planetId }, tx)
-      const problem = constructionProblem({ ...inputs, playerId, site })
+      const problem = constructionProblem({ ...inputs, playerId, type, site })
       if (problem !== undefined) {
         throw new ConstructionRollbackError(problem)
       }
-      await this.gameplayRepository.submitConstruction(context, { playerId, planetId, type, site, cost: TRADE_CENTER_COST }, tx)
+      await this.gameplayRepository.submitConstruction(context, { playerId, planetId, type, site, cost: CONSTRUCTION_COST[type] }, tx)
     })
     if (Result.isFailure(result)) {
       if (result.error instanceof ConstructionRollbackError) {

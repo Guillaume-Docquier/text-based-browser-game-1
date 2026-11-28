@@ -3,6 +3,7 @@ import { PlayerColorSchema } from "shared/domain/players/PlayerColor.ts"
 import { PlayerIdSchema } from "shared/domain/players/PlayerId.ts"
 import { BuildingSchema } from "shared/domain/world/buildings/Building.ts"
 import { ConstructionOrderSchema } from "shared/domain/world/buildings/ConstructionOrder.ts"
+import { ShipbuildOrderSchema } from "shared/domain/world/buildings/ShipbuildOrder.ts"
 import { PlanetSchema } from "shared/domain/world/planets/Planet.ts"
 import { ShipSchema } from "shared/domain/world/ships/Ship.ts"
 import { MoveOrderSchema } from "shared/domain/world/ships/travel.ts"
@@ -46,6 +47,7 @@ export const PlayerViewSchema = z.object({
       position: z.object({ x: z.number(), y: z.number() }).nullable(),
     }),
   ),
+  shipbuildOrders: z.array(ShipbuildOrderSchema),
   constructionOrders: z.array(ConstructionOrderSchema),
   buildings: z.array(BuildingSchema),
   turn: z.number(),

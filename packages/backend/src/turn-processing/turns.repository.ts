@@ -14,6 +14,7 @@ import {
   moveOrdersTable,
   buildingsTable,
   constructionOrdersTable,
+  shipbuildOrdersTable,
   gamesTable,
   planetsTable,
   playersTable,
@@ -168,6 +169,19 @@ export class TurnsRepository extends PostgresRepository {
       )
       .orderBy(asc(constructionOrdersTable.id))
 
+    const yardOrders = shipbuildOrdersTable
+    const shipbuildOrders = await tx
+      .select({
+        yardId: yardOrders.yardId,
+        planetId: buildingsTable.planetId,
+        playerId: yardOrders.playerId,
+        type: yardOrders.type,
+        cost: yardOrders.cost,
+      })
+      .from(yardOrders)
+      .innerJoin(buildingsTable, and(eq(buildingsTable.gameId, yardOrders.gameId), eq(buildingsTable.id, yardOrders.yardId)))
+      .where(and(eq(yardOrders.gameId, startTurnProcessingModel.turn.gameId), eq(yardOrders.turn, startTurnProcessingModel.turn.turn)))
+      .orderBy(yardOrders.yardId)
     const moves = await tx
       .select()
       .from(moveOrdersTable)
@@ -190,6 +204,7 @@ export class TurnsRepository extends PostgresRepository {
     return {
       ...startTurnProcessingModel.turn,
       shipMoves,
+      shipbuildOrders,
       constructionOrders,
       buildings,
       closedAt: turn.closedAt,
@@ -279,6 +294,14 @@ export class TurnsRepository extends PostgresRepository {
               trip,
             })
             .where(and(eq(shipsTable.gameId, processedTurnModel.gameId), eq(shipsTable.id, shipId)))
+        }
+        if (processedTurnModel.shipsToLaunch.length > 0) {
+          await tx
+            .insert(shipsTable)
+            .values(processedTurnModel.shipsToLaunch.map((ship) => ({ ...ship, gameId: processedTurnModel.gameId })))
+          await tx
+            .delete(shipbuildOrdersTable)
+            .where(and(eq(shipbuildOrdersTable.gameId, processedTurnModel.gameId), eq(shipbuildOrdersTable.turn, processedTurnModel.turn)))
         }
         if (processedTurnModel.shipUpdates.length > 0) {
           await tx

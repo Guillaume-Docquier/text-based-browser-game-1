@@ -3,7 +3,7 @@ import { Link } from "@tanstack/react-router"
 import { Rocket } from "lucide-react"
 import { useState, type ReactElement } from "react"
 import { ShipType, type ShipId } from "shared/domain/world/ships/Ship.ts"
-import type { TravelBody } from "shared/domain/world/ships/travel.ts"
+import { departureSpeed, type TravelBody } from "shared/domain/world/ships/travel.ts"
 import { Button, buttonVariants } from "@/components/button.tsx"
 
 const TYPE_NAMES = { [ShipType.TRANSPORT]: "Transport" } satisfies Record<ShipType, string>
@@ -58,6 +58,7 @@ export function StationedShips({
               ["Type", TYPE_NAMES[selected.type]],
               ["Thrust", selected.thrust],
               ["Empty mass", selected.emptyMass],
+              ["Current speed", `${departureSpeed(selected.thrust, selected.emptyMass, selected.cargo)} LY/turn`],
               ["Cargo capacity", `${selected.cargoSize} slots`],
               ["Cargo", "Empty"],
             ].map(([name, value]) => (

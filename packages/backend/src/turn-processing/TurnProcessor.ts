@@ -101,11 +101,12 @@ export class TurnProcessor {
     players,
     planets,
     buildings,
+    shipbuildOrders,
     constructionOrders,
     shipMoves,
   }: TurnToProcessModel): ProcessedTurnModel {
     const rng = Rng.fromState(rngState, mulberry32Prng)
-    const resolution = resolveTurn({ gameId, turn, players, planets, buildings, constructionOrders, shipMoves }, rng)
+    const resolution = resolveTurn({ gameId, turn, players, planets, buildings, shipbuildOrders, constructionOrders, shipMoves }, rng)
 
     const processedAt = this.clock.now()
     return {

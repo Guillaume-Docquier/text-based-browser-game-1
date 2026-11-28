@@ -7,13 +7,15 @@ import { PlanetIdSchema } from "#shared/domain/world/planets/PlanetId.ts"
 import { BuildingType, type Building } from "./Building.ts"
 
 export const TRADE_CENTER_COST = 30
+export const ConstructibleTypeSchema = z.enum([BuildingType.TRADE_CENTER, BuildingType.SHIPYARD])
+export const CONSTRUCTION_COST = { [BuildingType.TRADE_CENTER]: TRADE_CENTER_COST, [BuildingType.SHIPYARD]: 40 } as const
 export type ConstructionOrderId = Branded<"ConstructionOrderId", string>
 export const ConstructionOrderIdSchema = z.uuid().transform(branded<ConstructionOrderId>)
 export const ConstructionOrderSchema = z.object({
   id: ConstructionOrderIdSchema,
   planetId: PlanetIdSchema,
   site: z.int().nonnegative(),
-  type: z.literal(BuildingType.TRADE_CENTER),
+  type: ConstructibleTypeSchema,
   cost: z.number().nonnegative(),
 })
 export type ConstructionOrder = z.infer<typeof ConstructionOrderSchema>
@@ -34,6 +36,7 @@ export function constructionProblem({
   buildings,
   orders,
   available,
+  type,
   site,
 }: {
   planet: ConstructionPlanet | undefined
@@ -41,6 +44,7 @@ export function constructionProblem({
   buildings: readonly SiteBuilding[]
   orders: readonly ConstructionOrder[]
   available: string
+  type: ConstructionOrder["type"]
   site: number
 }): "NO_COMMAND_CENTER" | "CENTER_RESERVED" | "SITE_UNAVAILABLE" | "INSUFFICIENT_CREDITS" | undefined {
   if (planet === undefined || !hasOwnedCommandCenter(planet, playerId, buildings)) {
@@ -57,7 +61,7 @@ export function constructionProblem({
   ) {
     return "SITE_UNAVAILABLE"
   }
-  if (!canAfford(available, TRADE_CENTER_COST)) {
+  if (!canAfford(available, CONSTRUCTION_COST[type])) {
     return "INSUFFICIENT_CREDITS"
   }
   return undefined

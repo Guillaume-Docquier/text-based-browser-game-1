@@ -1,7 +1,12 @@
 import type { PlayerView } from "@api-types"
 import { useState, type ReactElement } from "react"
 import { BuildingType } from "shared/domain/world/buildings/Building.ts"
-import { type constructionProblem, TRADE_CENTER_COST, type ConstructionOrder } from "shared/domain/world/buildings/ConstructionOrder.ts"
+import {
+  type constructionProblem,
+  CONSTRUCTION_COST,
+  ConstructibleTypeSchema,
+  type ConstructionOrder,
+} from "shared/domain/world/buildings/ConstructionOrder.ts"
 import { Button } from "@/components/button.tsx"
 import { formatCredits } from "@/lib/formatCredits.ts"
 
@@ -13,7 +18,7 @@ export type ConstructionPlanning = {
   open: boolean
   pending: boolean
   error: string | undefined
-  submit: (site: number) => void
+  submit: (site: number, type: ConstructionOrder["type"]) => void
   cancel: (id: ConstructionOrder["id"]) => void
 }
 
@@ -21,14 +26,15 @@ export function ConstructionPanel({
   plan,
   order,
   site,
-  problem,
+  problemFor,
 }: {
   plan: ConstructionPlanning
   order: ConstructionOrder | undefined
   site: number
-  problem: ReturnType<typeof constructionProblem>
+  problemFor: (type: ConstructionOrder["type"]) => ReturnType<typeof constructionProblem>
 }): ReactElement {
-  const [choosing, setChoosing] = useState(false)
+  const [type, setType] = useState<ConstructionOrder["type"]>()
+  const problem = type === undefined ? undefined : problemFor(type)
   const available = plan.available
   const disabled = !plan.open || plan.pending
   return (
@@ -42,22 +48,23 @@ export function ConstructionPanel({
           <label className="flex flex-wrap items-center gap-3 text-sm">
             Building to construct
             <select
-              value={choosing ? BuildingType.TRADE_CENTER : ""}
+              value={type ?? ""}
               disabled={disabled}
               className="rounded border border-border bg-background px-2 py-1.5"
               onChange={(event) => {
-                setChoosing(event.target.value === BuildingType.TRADE_CENTER)
+                setType(ConstructibleTypeSchema.safeParse(event.target.value).data)
               }}
             >
               <option value="">Choose a building</option>
-              <option value={BuildingType.TRADE_CENTER}>Trade center · {TRADE_CENTER_COST} credits</option>
+              <option value={BuildingType.TRADE_CENTER}>Trade center · {CONSTRUCTION_COST.TRADE_CENTER} credits</option>
+              <option value={BuildingType.SHIPYARD}>Shipyard · {CONSTRUCTION_COST.SHIPYARD} credits</option>
             </select>
           </label>
-          {choosing && (
+          {type !== undefined && (
             <div className="flex flex-wrap items-center gap-3 text-sm">
               <span>
                 {problem !== "SITE_UNAVAILABLE"
-                  ? `Trade center on Hex ${site + 1} · ${TRADE_CENTER_COST} credits`
+                  ? `${type === BuildingType.SHIPYARD ? "Shipyard" : "Trade center"} on Hex ${site + 1} · ${CONSTRUCTION_COST[type]} credits`
                   : "Select an empty surface hex."}
               </span>
               {problem === "INSUFFICIENT_CREDITS" && <span>Insufficient available credits.</span>}
@@ -65,7 +72,7 @@ export function ConstructionPanel({
                 size="sm"
                 disabled={disabled || problem !== undefined}
                 onClick={() => {
-                  plan.submit(site)
+                  plan.submit(site, type)
                 }}
               >
                 Submit construction
@@ -76,7 +83,8 @@ export function ConstructionPanel({
       ) : (
         <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
           <span>
-            <strong>Planned trade center</strong> · Hex {order.site + 1} · {order.cost} credits reserved
+            <strong>Planned {order.type === BuildingType.SHIPYARD ? "shipyard" : "trade center"}</strong> · Hex {order.site + 1} ·{" "}
+            {order.cost} credits reserved
           </span>
           <Button
             variant="outline"

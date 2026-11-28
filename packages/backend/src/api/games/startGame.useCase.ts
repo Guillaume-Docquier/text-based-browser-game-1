@@ -88,6 +88,7 @@ export class StartGameUseCase {
           buildings: [...homes.values()].flatMap((planetId) => [
             { type: BuildingType.COMMAND_CENTER, planetId, site: 0 },
             { type: BuildingType.TRADE_CENTER, planetId, site: 1 },
+            { type: BuildingType.SHIPYARD, planetId, site: 2 },
           ]),
         },
         tx,

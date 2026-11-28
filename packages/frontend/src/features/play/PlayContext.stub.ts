@@ -30,6 +30,7 @@ export function createPlayGameContextStub({ galaxy = { systems: [] } }: { galaxy
       opponents: {},
       availableCredits: String(STARTING_CREDITS),
       ships: [],
+      shipbuildOrders: [],
       constructionOrders: [],
       buildings: [],
       galaxy,

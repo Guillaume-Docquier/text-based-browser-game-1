@@ -4,8 +4,9 @@ import { availableCredits } from "shared/domain/games/credits.ts"
 import type { GameId } from "shared/domain/games/GameId.ts"
 import type { PlayerId } from "shared/domain/players/PlayerId.ts"
 import { TurnStatus } from "shared/domain/turns/TurnStatus.ts"
-import type { Building } from "shared/domain/world/buildings/Building.ts"
+import { BuildingType, type Building, type BuildingId } from "shared/domain/world/buildings/Building.ts"
 import type { ConstructionOrder } from "shared/domain/world/buildings/ConstructionOrder.ts"
+import type { ShipbuildOrder } from "shared/domain/world/buildings/ShipbuildOrder.ts"
 import type { Planet } from "shared/domain/world/planets/Planet.ts"
 import type { PlanetId } from "shared/domain/world/planets/PlanetId.ts"
 import { SHIP_TEMPLATES, type ShipId } from "shared/domain/world/ships/Ship.ts"
@@ -23,6 +24,7 @@ import { PostgresRepository } from "#lib/db/PostgresRepository.ts"
 import {
   buildingsTable,
   constructionOrdersTable,
+  shipbuildOrdersTable,
   planetObservationsTable,
   planetsTable,
   playersTable,
@@ -90,13 +92,6 @@ export class GameplayRepository extends PostgresRepository {
           Assert.isDefined(player)
           const opponents = Object.fromEntries(players.filter(({ id }) => id !== playerId).map((opponent) => [opponent.id, opponent]))
 
-          const [balance] = await tx
-            .select({ credits: playersTable.creditBalance, exact: sql<string>`${playersTable.creditBalance}::text` })
-            .from(playersTable)
-            .where(and(eq(playersTable.gameId, gameId), eq(playersTable.playerId, playerId)))
-          Assert.isDefined(balance)
-          Assert.isTrue(balance.credits !== null)
-
           const { stars, planets, ships, buildingsByPlanet } = await new PlanetObservationsRepository(tx).readWorld(gameId)
           const sources = scanSources(playerId, planets, ships)
           const memory = await tx
@@ -129,11 +124,16 @@ export class GameplayRepository extends PostgresRepository {
               remainingMetalDeposit: null,
             }
           })
-          const constructionOrders = await this.getConstructionOrders({ gameId, turn: turn.turn, playerId }, tx)
-          const moves = await this.getMoveOrders({ gameId, turn: turn.turn, playerId }, tx)
+          const {
+            orders: constructionOrders,
+            shipbuilds: shipbuildOrders,
+            moves,
+            available,
+            balance,
+          } = await this.getOrderBudget({ gameId, turn: turn.turn, playerId }, tx)
           const byShip = new Map(moves.map((move) => [move.shipId, { id: move.id, route: move.route }]))
           return {
-            availableCredits: availableCredits(balance.exact, [...constructionOrders, ...moves.map((move) => move.route)]),
+            availableCredits: available,
             ships: ships
               .filter((ship) => canSeeShip(ship, sources))
               .map((ship): PlayerView["ships"][number] => ({
@@ -145,8 +145,9 @@ export class GameplayRepository extends PostgresRepository {
                 order: byShip.get(ship.id) ?? null,
               })),
             constructionOrders,
+            shipbuildOrders,
             buildings,
-            player: { ...player, creditBalance: balance.credits, creditBalanceExact: balance.exact },
+            player: { ...player, creditBalance: Number(balance), creditBalanceExact: balance },
             opponents,
             galaxy: toGalaxyModel({ stars, planets: visiblePlanets }),
             gameId,
@@ -233,6 +234,60 @@ export class GameplayRepository extends PostgresRepository {
     return locked !== undefined && this.clock.now() < locked.endsAt ? branded({ gameId, turn }) : undefined
   }
 
+  private async getShipbuildOrders(
+    { gameId, turn, playerId }: { gameId: GameId; turn: number; playerId: PlayerId },
+    tx: Transaction,
+  ): Promise<ShipbuildOrder[]> {
+    const t = shipbuildOrdersTable
+    return await tx
+      .select({ id: t.id, yardId: t.yardId, planetId: buildingsTable.planetId, type: t.type, cost: t.cost })
+      .from(t)
+      .innerJoin(buildingsTable, and(eq(t.gameId, buildingsTable.gameId), eq(t.yardId, buildingsTable.id)))
+      .where(and(eq(t.gameId, gameId), eq(t.turn, turn), eq(t.playerId, playerId)))
+      .orderBy(t.yardId)
+  }
+
+  public async getShipbuildInputs(
+    context: OpenPlanningTurn,
+    playerId: PlayerId,
+    yardId: BuildingId,
+    tx: Transaction,
+  ): Promise<{ yard: BuildingId | undefined; orders: ShipbuildOrder[]; available: string }> {
+    const [yard] = await tx
+      .select({ id: buildingsTable.id })
+      .from(buildingsTable)
+      .innerJoin(planetsTable, and(eq(buildingsTable.gameId, planetsTable.gameId), eq(buildingsTable.planetId, planetsTable.id)))
+      .where(
+        and(
+          eq(buildingsTable.gameId, context.gameId),
+          eq(buildingsTable.id, yardId),
+          eq(buildingsTable.type, BuildingType.SHIPYARD),
+          eq(planetsTable.ownerPlayerId, playerId),
+        ),
+      )
+    const { shipbuilds, available } = await this.getOrderBudget({ ...context, playerId }, tx)
+    return { yard: yard?.id, orders: shipbuilds, available }
+  }
+  public async submitShipbuild(
+    context: OpenPlanningTurn,
+    order: Omit<typeof shipbuildOrdersTable.$inferInsert, "id" | "gameId" | "turn">,
+    tx: Transaction,
+  ): Promise<void> {
+    await tx.insert(shipbuildOrdersTable).values({ ...context, ...order })
+  }
+  public async cancelShipbuild(
+    context: OpenPlanningTurn,
+    { playerId, orderId }: { playerId: PlayerId; orderId: string },
+    tx: Transaction,
+  ): Promise<boolean> {
+    const t = shipbuildOrdersTable
+    const rows = await tx
+      .delete(t)
+      .where(and(eq(t.gameId, context.gameId), eq(t.turn, context.turn), eq(t.playerId, playerId), eq(t.id, orderId)))
+      .returning({ id: t.id })
+    return rows.length === 1
+  }
+
   private async getConstructionOrders(
     { gameId, turn, playerId }: { gameId: GameId; turn: number; playerId: PlayerId },
     tx: Transaction,
@@ -280,7 +335,13 @@ export class GameplayRepository extends PostgresRepository {
   private async getOrderBudget(
     target: { gameId: GameId; turn: number; playerId: PlayerId },
     tx: Transaction,
-  ): Promise<{ orders: ConstructionOrder[]; moves: Array<typeof moveOrdersTable.$inferSelect>; available: string }> {
+  ): Promise<{
+    orders: ConstructionOrder[]
+    balance: string
+    shipbuilds: ShipbuildOrder[]
+    moves: Array<typeof moveOrdersTable.$inferSelect>
+    available: string
+  }> {
     const [player] = await tx
       .select({ balance: sql<string | null>`${playersTable.creditBalance}::text` })
       .from(playersTable)
@@ -289,7 +350,14 @@ export class GameplayRepository extends PostgresRepository {
     Assert.isTrue(player.balance !== null)
     const orders = await this.getConstructionOrders(target, tx)
     const moves = await this.getMoveOrders(target, tx)
-    return { orders, moves, available: availableCredits(player.balance, [...orders, ...moves.map((move) => move.route)]) }
+    const shipbuilds = await this.getShipbuildOrders(target, tx)
+    return {
+      orders,
+      balance: player.balance,
+      shipbuilds,
+      moves,
+      available: availableCredits(player.balance, [...orders, ...shipbuilds, ...moves.map((move) => move.route)]),
+    }
   }
 
   private async getMoveOrders(

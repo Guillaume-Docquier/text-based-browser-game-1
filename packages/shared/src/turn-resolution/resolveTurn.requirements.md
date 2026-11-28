@@ -1,6 +1,6 @@
 # `resolveTurn` requirements
 
-Next ID number: 0008
+Next ID number: 0009
 
 ## Prefixes
 
@@ -19,3 +19,4 @@ Next ID number: 0008
 | TR-0005 | When the turn resolves, construct each still-submitted building once at its chosen hex and charge its owner once. It first provides its capability on the next turn.                                                                                |
 | TR-0006 | When a turn resolves a submitted move, charge the full price once and travel the first segment during that turn. Each subsequent turn travels up to the departure speed on the same direct route and stops at the destination on the final segment. |
 | TR-0007 | When the ship’s departure load changes its travel distance, use the actual segment traveled with that load. Every ship type retains the same 1.5 LY survey radius and the final segment stops at the destination.                                   |
+| TR-0008 | When a valid shipbuild resolves, charge its owner once and station one individually selectable empty ship of the ordered type at that yard’s planet. The ship first accepts an order on the next turn.                                              |

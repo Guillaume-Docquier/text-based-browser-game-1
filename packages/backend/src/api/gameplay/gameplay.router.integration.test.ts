@@ -98,7 +98,7 @@ describe("gameplay.router", () => {
       const after = await fresh.client.gameplay.getPlayerView.query({ gameId })
 
       // Assert
-      expect(before.buildings.filter((b) => b.planetId === home.id)).toHaveLength(2)
+      expect(before.buildings.filter((b) => b.planetId === home.id)).toHaveLength(3)
       expect(before.buildings).toStrictEqual(
         expect.arrayContaining([
           expect.objectContaining({ id: expect.any(String), type: "COMMAND_CENTER", site: 0, planetId: expect.any(String) }),
@@ -214,6 +214,7 @@ describe("gameplay.router", () => {
         player: { id: branded(player.account.id), color: PlayerColor.TURQUOISE, creditBalance: 100, creditBalanceExact: "100" },
         opponents: {},
         ships: [expect.objectContaining({ type: "TRANSPORT", ownerPlayerId: getPlayerViewResult.player.id })],
+        shipbuildOrders: [],
         constructionOrders: [],
         buildings: expect.arrayContaining([
           expect.objectContaining({ type: "COMMAND_CENTER", site: 0 }),

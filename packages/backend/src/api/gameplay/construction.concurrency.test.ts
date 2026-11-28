@@ -28,7 +28,7 @@ describe("construction reservations", () => {
     const view = await alice.client.gameplay.getPlayerView.query({ gameId })
     const home = view.galaxy.systems.flatMap((s) => s.planets).find((p) => p.ownerPlayerId === view.player.id)
     Assert.isDefined(home)
-    const submit = { action: "submit" as const, gameId, turn: 1, planetId: home.id, type: BuildingType.TRADE_CENTER, site: 2 }
+    const submit = { action: "submit" as const, gameId, turn: 1, planetId: home.id, type: BuildingType.TRADE_CENTER, site: 3 }
     const command = await prepareCutoffCommand(action, alice, submit)
     const before = await alice.client.gameplay.getPlayerView.query({ gameId })
 
@@ -71,7 +71,7 @@ describe("construction reservations", () => {
       .set({ ownerPlayerId: view.player.id })
       .where(and(eq(planetsTable.gameId, gameId), eq(planetsTable.id, colony.id)))
     await db.insert(buildingsTable).values({ gameId, planetId: colony.id, site: 0, type: BuildingType.COMMAND_CENTER })
-    const first = { action: "submit" as const, gameId, turn: 1, type: BuildingType.TRADE_CENTER, planetId: home.id, site: 2 }
+    const first = { action: "submit" as const, gameId, turn: 1, type: BuildingType.TRADE_CENTER, planetId: home.id, site: 3 }
     const second = { ...first, planetId: colony.id, site: 1 }
     const { turnProcessor } = await createTurnProcessorStub({ db, clock })
 
@@ -98,7 +98,7 @@ describe("construction reservations", () => {
     expect(reserved.constructionOrders).toHaveLength(1)
     const [order] = reserved.constructionOrders
     Assert.isDefined(order)
-    expect(order).toMatchObject({ planetId: home.id, site: 2, cost: 30 })
+    expect(order).toMatchObject({ planetId: home.id, site: 3, cost: 30 })
 
     await alice.client.gameplay.construction.mutate({ action: "cancel", gameId, turn: 1, orderId: order.id })
     await alice.client.gameplay.updateReadiness.mutate({ gameId, turn: 1, isReady: true })
@@ -122,7 +122,7 @@ describe("construction reservations", () => {
     expect(settled.constructionOrders).toStrictEqual([])
     expect(settled.buildings).toStrictEqual(
       expect.arrayContaining([
-        expect.objectContaining({ planetId: home.id, site: 2, type: "TRADE_CENTER" }),
+        expect.objectContaining({ planetId: home.id, site: 3, type: "TRADE_CENTER" }),
         expect.objectContaining({ planetId: colony.id, site: 1, type: "TRADE_CENTER" }),
       ]),
     )

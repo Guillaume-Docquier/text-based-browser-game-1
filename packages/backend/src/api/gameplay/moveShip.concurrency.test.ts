@@ -78,7 +78,7 @@ describe("movement and construction share a budget", () => {
         turn: 1,
         planetId: ship.planetId,
         type: BuildingType.TRADE_CENTER,
-        site: 2,
+        site: 3,
       })
       .then(
         () => null,
