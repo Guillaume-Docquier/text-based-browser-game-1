@@ -30,9 +30,9 @@ Check each increment after verifying its acceptance criteria. Record decisions, 
 - [x] [22/26 · Award production contribution points](issues/22-award-production-contribution-points.md) — `bc55f5de`. Review and verification passed all three criteria. A raw metal and a two-producer alloy gave the original producers 3 and 2, with zero for their carrier. Both simultaneous shipments scored through overshoot and retry.
 - [x] [23/26 · Award transport contribution points](issues/23-award-transport-contribution-points.md) — `d26b9df9`. All three criteria passed review and verification. Three players reproduced the 2/4 transport split. Repeated legs, overlapping roles, per-item fractions, zero-distance deliveries, overshoot and retry retained exact entitlements.
 - [x] [24/26 · Award refining contribution points](issues/24-award-refining-contribution-points.md) — `49ba805d`. All three criteria passed review and verification. Two cross-delivered alloys paid their distinct refinery owners through overshoot. Raw deliveries, colony handoffs and canceled shipments paid zero refining points.
-- [ ] [25/26 · End the match on completion or timeout](issues/25-end-the-match-on-completion-or-timeout.md)
+- [x] [25/26 · End the match on completion or timeout](issues/25-end-the-match-on-completion-or-timeout.md) — `992b8b3f`. All three criteria passed review and verification. Solo success, turn-100 success at and above target, and shared losses counted every final award, survived retry and restart, and admitted no further play.
 - [ ] [26/26 · Rank players at match end](issues/26-rank-players-at-match-end.md)
 
 ## Active work
 
-25 is active. The implementer owns the public deadline, final settlement, saved outcomes and terminal guards. The reviewer owns the diff, properties and official mutations. The verifier owns shared success, timeout, turn-100 precedence, all final scores and rejection of further play. Next, exercise the boundary through ordinary player and worker entry points.
+26 is active. The implementer owns public final standings, exact ranking and shared winner display. The reviewer owns exact tie arithmetic, ordering and final diff. The verifier owns solo results, shared losses, 1st/1st/3rd ties, near ties and final score reconciliation. Next, verify all three local criteria before the integrated audit.
