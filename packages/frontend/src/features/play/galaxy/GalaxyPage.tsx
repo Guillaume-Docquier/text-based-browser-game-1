@@ -66,26 +66,14 @@ export function GalaxyPage({ starId, showLegacySwarm = false }: { starId: StarId
             />
           </div>
           {selectedSystem !== undefined && (
-            <div
-              className={`absolute inset-0 bg-[#05080f] ${
-                isExitingStarSystem ? "animate-out fade-out-0 duration-300 fill-mode-forwards" : ""
-              }`}
-              onAnimationEnd={finishShowingGalaxy}
-            >
-              <div
-                className={`size-full duration-300 ${
-                  isExitingStarSystem ? "animate-out zoom-out-95 fill-mode-forwards" : "animate-in fade-in-0 zoom-in-95"
-                }`}
-              >
-                <StarSystemMap
-                  system={selectedSystem}
-                  players={gameDetails.players}
-                  resetSignal={starSystemResetSignal}
-                  onSelectGalaxy={showGalaxy}
-                  onSelectPlanet={selectPlanet}
-                />
-              </div>
-            </div>
+            <SystemLayer
+              system={selectedSystem}
+              exiting={isExitingStarSystem}
+              resetSignal={starSystemResetSignal}
+              finishExit={finishShowingGalaxy}
+              showGalaxy={showGalaxy}
+              selectPlanet={selectPlanet}
+            />
           )}
         </div>
 
@@ -235,5 +223,41 @@ function SystemInventory({
         </div>
       )}
     </>
+  )
+}
+
+function SystemLayer({
+  system,
+  exiting,
+  resetSignal,
+  finishExit,
+  showGalaxy,
+  selectPlanet,
+}: {
+  system: StarSystem
+  exiting: boolean
+  resetSignal: number
+  finishExit: (event: AnimationEvent<HTMLDivElement>) => void
+  showGalaxy: () => void
+  selectPlanet: (planet: Planet) => void
+}): ReactElement {
+  const { gameDetails } = usePlayGameContext()
+  return (
+    <div
+      className={`absolute inset-0 bg-[#05080f] ${exiting ? "animate-out fade-out-0 duration-300 fill-mode-forwards" : ""}`}
+      onAnimationEnd={finishExit}
+    >
+      <div
+        className={`size-full duration-300 ${exiting ? "animate-out zoom-out-95 fill-mode-forwards" : "animate-in fade-in-0 zoom-in-95"}`}
+      >
+        <StarSystemMap
+          system={system}
+          players={gameDetails.players}
+          resetSignal={resetSignal}
+          onSelectGalaxy={showGalaxy}
+          onSelectPlanet={selectPlanet}
+        />
+      </div>
+    </div>
   )
 }

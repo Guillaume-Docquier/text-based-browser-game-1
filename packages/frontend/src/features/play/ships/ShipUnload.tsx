@@ -87,7 +87,8 @@ export function UnloadPanel({
   const ids = order?.itemIds ?? chosen,
     retained = cargo.filter((i) => !ids.includes(i.id))
   const pile = order?.pile ?? (piles.includes(choice) ? choice : Pile.DROP_OFF)
-  const pileName = (p: Pile): string => (p === Pile.PICKUP ? "Public pickup" : sun ? "Public drop-off" : "Private drop-off")
+  const pileName = (p: Pile): string => unloadPileName(p, sun)
+  const disabled = !open || pending
   const title = order === undefined ? "Unload cargo" : "Planned unload"
   return (
     <section aria-label={title} className="mt-3 space-y-2 rounded-lg border border-border p-3 text-sm">
@@ -106,31 +107,18 @@ export function UnloadPanel({
           chosen={chosen}
           toggle={toggle}
           submit={submit}
-          disabled={!open || pending}
+          disabled={disabled}
         />
       ) : (
-        <>
-          <p>
-            {pileName(pile)} · {ids.length} selected
-          </p>
-          <ul className="break-all">
-            {ids.map((id) => (
-              <li key={id}>
-                {itemName(cargo.find((i) => i.id === id)?.type ?? "METAL")} {id}
-              </li>
-            ))}
-          </ul>
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={!open || pending}
-            onClick={() => {
-              cancel(order.id)
-            }}
-          >
-            Cancel unload
-          </Button>
-        </>
+        <PlannedUnload
+          cargo={cargo}
+          ids={ids}
+          destinationLabel={pileName(pile)}
+          disabled={disabled}
+          onCancel={() => {
+            cancel(order.id)
+          }}
+        />
       )}
       {ids.length > 0 && <RemainingCargo retained={retained} />}
       {error !== undefined && <p role="alert">{error}</p>}
@@ -225,5 +213,42 @@ function UnloadChoices({
         Submit unload
       </Button>
     </fieldset>
+  )
+}
+
+function unloadPileName(pile: Pile, sun: boolean): string {
+  if (pile === Pile.PICKUP) {
+    return "Public pickup"
+  }
+  return sun ? "Public drop-off" : "Private drop-off"
+}
+function PlannedUnload({
+  cargo,
+  ids,
+  destinationLabel,
+  disabled,
+  onCancel,
+}: Pick<Props, "cargo"> & {
+  ids: readonly ItemId[]
+  destinationLabel: string
+  disabled: boolean
+  onCancel: () => void
+}): ReactElement {
+  return (
+    <>
+      <p>
+        {destinationLabel} · {ids.length} selected
+      </p>
+      <ul className="break-all">
+        {ids.map((id) => (
+          <li key={id}>
+            {itemName(cargo.find((i) => i.id === id)?.type ?? "METAL")} {id}
+          </li>
+        ))}
+      </ul>
+      <Button variant="outline" size="sm" disabled={disabled} onClick={onCancel}>
+        Cancel unload
+      </Button>
+    </>
   )
 }

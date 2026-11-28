@@ -37,7 +37,6 @@ export function PlanetPage({ planetId }: { planetId: PlanetId }): ReactElement {
   const { system, planet } = target
   const systemName = system.star.id === SUN_ID ? "Sol" : system.star.name
 
-  const piles = playerView.stockpiles.colonies.find((colony) => colony.planetId === planetId)
   const canBuild = playerView.ending === null && planet.observation === "current" && planet.ownerPlayerId === playerView.player.id
   const artwork = planetArtwork(planet, system.star.id)
   return (
@@ -89,12 +88,7 @@ export function PlanetPage({ planetId }: { planetId: PlanetId }): ReactElement {
             }
           />
           <PlanetFacts planet={planet} ownerName={planetOwnerName(planet, gameDetails.players)} />
-          {canBuild && piles !== undefined && (
-            <ColonyRelease key={`${playerView.gameId}-${playerView.turn}-${planet.id}`} planet={planet} dropOff={piles.dropOff} />
-          )}
-          {piles !== undefined && (
-            <Stockpiles systems={playerView.galaxy.systems} dropOff={piles.dropOff} pickup={piles.pickup} players={gameDetails.players} />
-          )}
+          <PlanetStockpiles planet={planet} canBuild={canBuild} />
         </div>
       </div>
     </article>
@@ -273,5 +267,19 @@ function ObservedSurface({ planet, artwork, canBuild }: { planet: Planet; artwor
     <ColonySurface key={planet.id} planet={planet} artwork={artwork} />
   ) : (
     <PlanetSurface key={planet.id} planet={planet} artwork={artwork} buildings={playerView.buildings} />
+  )
+}
+
+function PlanetStockpiles({ planet, canBuild }: { planet: Planet; canBuild: boolean }): ReactElement | null {
+  const { playerView, gameDetails } = usePlayGameContext()
+  const piles = playerView.stockpiles.colonies.find((colony) => colony.planetId === planet.id)
+  if (piles === undefined) {
+    return null
+  }
+  return (
+    <>
+      {canBuild && <ColonyRelease key={`${playerView.gameId}-${playerView.turn}-${planet.id}`} planet={planet} dropOff={piles.dropOff} />}
+      <Stockpiles systems={playerView.galaxy.systems} dropOff={piles.dropOff} pickup={piles.pickup} players={gameDetails.players} />
+    </>
   )
 }

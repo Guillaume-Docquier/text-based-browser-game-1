@@ -12,7 +12,7 @@ import { useItemSelection } from "../useItemSelection.ts"
 export function ShipLoad({ shipId, planetId }: { shipId: ShipId; planetId: PlanetId }): ReactElement | null {
   const { playerView, gameDetails, canTakeAction } = usePlayGameContext(),
     mutation = useLoadItems(playerView.gameId)
-  const ship = playerView.ships.find((s) => s.id === shipId && s.ownerPlayerId === playerView.player.id && s.planetId === planetId)
+  const ship = stationedLoader(playerView, shipId, planetId)
   const colony = playerView.stockpiles.colonies.find((c) => c.planetId === planetId)
   if (ship === undefined || colony === undefined) {
     return null
@@ -20,6 +20,7 @@ export function ShipLoad({ shipId, planetId }: { shipId: ShipId; planetId: Plane
   if (playerView.turn === null || ship.cargoSize === 0) {
     return null
   }
+  const competing = [...playerView.unloadOrders, ...playerView.claimOrders]
   const order = playerView.loadOrders.find((o) => o.shipId === shipId),
     target = { gameId: playerView.gameId, turn: playerView.turn }
   return (
@@ -30,12 +31,7 @@ export function ShipLoad({ shipId, planetId }: { shipId: ShipId; planetId: Plane
       used={ship.cargo.length}
       options={loadOptions(playerView, colony, order, gameDetails.players)}
       order={order}
-      open={
-        canTakeAction &&
-        ship.order === null &&
-        !playerView.unloadOrders.some((o) => o.shipId === shipId) &&
-        !playerView.claimOrders.some((o) => o.shipId === shipId)
-      }
+      open={canTakeAction && ship.order === null && !competing.some((order) => order.shipId === shipId)}
       pending={mutation.isPending}
       error={mutation.error?.message}
       submit={(itemIds) => {
@@ -47,6 +43,10 @@ export function ShipLoad({ shipId, planetId }: { shipId: ShipId; planetId: Plane
     />
   )
 }
+function stationedLoader(view: PlayerView, shipId: ShipId, planetId: PlanetId): PlayerView["ships"][number] | undefined {
+  return view.ships.find((ship) => ship.id === shipId && ship.ownerPlayerId === view.player.id && ship.planetId === planetId)
+}
+
 type LoadProps = {
   name: string
   used: number
@@ -65,13 +65,12 @@ function pileName(pile: Pile): string {
 export function LoadPanel({ name, capacity, used, options, order, open, pending, error, submit, cancel }: LoadProps): ReactElement {
   const { selected, toggle } = useItemSelection(options.map((o) => o.item.id))
   const planned = order?.items.length ?? selected.length
+  const title = order === undefined ? "Load cargo" : "Planned load"
+  const disabled = !open || pending
   return (
-    <section
-      aria-label={order === undefined ? "Load cargo" : "Planned load"}
-      className="mt-3 space-y-2 rounded-lg border border-border p-3 text-sm"
-    >
+    <section aria-label={title} className="mt-3 space-y-2 rounded-lg border border-border p-3 text-sm">
       <h3 className="font-heading font-semibold">
-        {order === undefined ? "Load cargo" : "Planned load"} · {name}
+        {title} · {name}
       </h3>
       <p>
         {used} occupied · {capacity - used} free · {capacity} total slots
@@ -82,14 +81,7 @@ export function LoadPanel({ name, capacity, used, options, order, open, pending,
         </p>
       )}
       {order === undefined ? (
-        <LoadChoices
-          options={options}
-          disabled={!open || pending}
-          selected={selected}
-          toggle={toggle}
-          free={capacity - used}
-          submit={submit}
-        />
+        <LoadChoices options={options} disabled={disabled} selected={selected} toggle={toggle} free={capacity - used} submit={submit} />
       ) : (
         <>
           <ul>
@@ -102,7 +94,7 @@ export function LoadPanel({ name, capacity, used, options, order, open, pending,
           <Button
             size="sm"
             variant="outline"
-            disabled={!open || pending}
+            disabled={disabled}
             onClick={() => {
               cancel(order.id)
             }}
