@@ -16,7 +16,7 @@ Check each increment after verifying its acceptance criteria. Record decisions, 
 - [x] [09/26 · Move a ship between bodies](issues/09-move-a-ship-between-bodies.md) — `d4cd6f47`. Reviewer and verifier cleared all seven criteria. Both menus, solo and concurrent ships, fractional affordability, actual segment timing, cancellation, privacy, restart and exactly-once charging passed. Scout and real cargo checks recur in 12a and 17.
 - [x] [10/26 · Apply fog of war at current positions](issues/10-apply-fog-of-war-at-current-positions.md) — `d3f3184d`. Reviewer and verifier cleared the commit. Across 60,205 projections, public coordinates, current coverage, memory and unknowns matched the independent check. Two-player UI, account switch, restart and the Sun exception passed. Actual inventory visibility is revisited in 15–20.
 - [x] [11/26 · Survey planets along a ship’s route](issues/11-survey-planets-along-a-ships-route.md) — `74976b50`. Reviewed and verified on the same commit. A natural sixth-leg flyby recorded a newly completed foreign trade center, with both endpoints out of range. Exact boundaries, atomic retry, memory across restart and no lingering ship sighting passed.
-- [ ] [12/26 · Build ships at shipyards](issues/12-build-ships-at-shipyards.md)
+- [x] [12/26 · Build ships at shipyards](issues/12-build-ships-at-shipyards.md) — `ce4a0b68`. Reviewed and verified at this commit. Two yards and a command center could work together, cancellations released only their own reservations, and the worker charged and launched once. Saved full or reserved homes retained their existing sites and plans. All 62 resolver mutants were killed.
 - [ ] [12a · Add scout ships](issues/12a-add-scout-ships.md)
 - [ ] [13/26 · Add colony ships](issues/13-add-colony-ships.md)
 - [ ] [14/26 · Claim a planet](issues/14-claim-a-planet.md)
@@ -35,4 +35,4 @@ Check each increment after verifying its acceptance criteria. Record decisions, 
 
 ## Active work
 
-12 is active. The implementer owns starting and constructible shipyards, private shipbuilding and settlement. The reviewer owns the diff, upgrade and mutation dispositions. The verifier owns simultaneous yards and construction, cancellations, upgrade and player walkthrough. Next, verify all five local criteria at the final commit.
+12a is active. The implementer owns the scout build option and template integration. The reviewer owns the final diff. The verifier owns real shipbuilding, both travel controls, scan and survey distance, speed comparisons and the player walkthrough. Next, verify the five local criteria on the final commit.

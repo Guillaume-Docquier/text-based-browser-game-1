@@ -781,3 +781,101 @@ Verified `74976b50b9aab8a6647623f7fb68a98c8f42bddc` with PostgreSQL 18.4, the pr
 ## 11 · Acceptance
 
 Accepted 74976b50. The verifier independently checked 38,590 closed-segment cases and 1,292 worker planet/turn cases, plus a real generated-galaxy flyby, fresh sessions and PostgreSQL upgrade. All three criteria passed with actual inventories and playable scouts scheduled for their introducing increments. The resolver killed 47/47 mutants; the report accounts for the 21 equivalent geometry survivors.
+
+## 20 · Assigned behavior
+
+- When a refinery is built for 25 credits, it occupies its permanent site with dedicated refinery art. A refinery present at turn start may receive one order from its owner and stays idle without an order.
+- When an owner plans a refinement, select exactly four different metal items already in that colony’s private drop-off pile at turn start. Default the output to drop-off and allow pickup. The private preview identifies the refinery, the four inputs and the chosen output pile.
+- When an item is reserved for release, loading or another refinery by that owner, reject a conflicting refinement without altering existing plans. Independent refineries can each refine four disjoint inputs in the same turn.
+- When an owner cancels a pending refinement before planning closes, release the refinery and its four item reservations immediately. The metals remain in drop-off and can be used in another plan that turn.
+- When a valid refinement resolves, consume only its four selected metals and create one separately identifiable alloy in its chosen output pile. Inputs delivered or mined during N and alloy produced during N first become eligible for another action on N+1.
+- When a visible alloy is inspected, it records the refinery owner and exactly four source components. Each component retains its own identity, producer and haul history at refinement. The alloy occupies one cargo slot, has mass one, and begins its own haul history at zero.
+- When a ship carries an alloy after refinement, append its actual LY only to that alloy’s own history. The four component histories remain unchanged.
+
+Refining costs the four metal inputs and one refinery action. There is no additional credit charge. Preserve the refinery owner and the four individual source histories so two producers, earlier haulers and a later alloy carrier can each be credited on delivery. Inspecting a component inside the alloy does not make it available as a separate transferable item. Use real multi-player handoffs for this check.
+
+## 12 · Individually selectable built ships
+
+Keep distinct match-scoped ship IDs for independently built ships, including two transports completed on the same turn. The implementer proposed a short production-turn identifier plus a stable ordinal. Base the ordinal on stable actors rather than request arrival, preserve the starting ship IDs, and regenerate the same IDs on worker retry. The UI must let a player select the intended ship without ambiguity when several transports are at the same station.
+
+## 21 · Assigned behavior
+
+- When a match starts, the public Dyson swarm at the Sun has zero progress and a target of 12 times its actual starting participant count. The target is fixed for that match.
+- When an ordinary Sun unload resolves, add one progress for each delivered metal and six for each delivered alloy exactly once. Loading, refining, staging at colonies and canceled deliveries add no progress.
+- When several Sun unloads resolve together, count every eligible item even if an earlier item crosses the target. Show the same total and target to every player and keep each delivered item inspectable.
+
+## 22 · Assigned behavior
+
+- When one metal is delivered to the Sun, award one production contribution point to that individual metal’s recorded producer, regardless of who delivered it.
+- When an alloy reaches the Sun, award one production contribution point for each of its four recorded source metals to that source’s producer. Each source contributes exactly once.
+- When Sun deliveries resolve, update every participant’s public score for all delivered sources on that turn, including deliveries above target. Creation, refining and transfers elsewhere award no production points.
+
+## 23 · Assigned behavior
+
+- When a delivered metal has positive recorded hauling distance, allocate its one transport point among its haulers in proportion to their actual recorded LY for that item.
+- When a delivered alloy has positive weighted distance, allocate its six transport points in proportion to each hauler’s recorded LY across all four component histories plus four times that hauler’s LY on the alloy itself.
+- When a delivery has no positive hauling distance, allocate its whole transport pool to the delivering ship’s owner. Other delivered items in the same turn use their own histories independently.
+- When deliveries resolve, the public transport score includes every transport share from those items exactly once, including finishing-turn overshoot. Preserve fractional entitlements for later totals and ranking.
+
+## 24 · Assigned behavior
+
+- When an alloy enters the Sun’s stockpile, award exactly two refining contribution points to its recorded refinery owner, even if another player delivers it.
+- When refining creates an alloy, when it is handed off away from the Sun, or when a raw metal reaches the Sun, award no refining points.
+- When several alloys reach the Sun, update the public score once per alloy, including finishing-turn overshoot, and preserve each alloy’s inspectable refinery attribution.
+
+## 12 · Production ordinals and foreign visibility
+
+The reviewer found that a game-wide ordinal can expose another participant’s out-of-range production. If a player builds only one ship and receives ordinal two, they know another build occurred that turn. Revise the identity ruling to use a stable public participant discriminator and an ordinal local to that participant’s own builds on the turn, or an equivalently independent stable identifier. Keep labels short, match-unique, independent of request timing and reproducible on retry. A player must receive the same own ship identity whether or not a hidden opponent builds concurrently.
+
+## 12 · Independent shipyard review
+
+A game-wide build ordinal could tell a player that an unseen rival also built a ship. The corrected resolver uses the public participant order, turn, and an ordinal based on that owner’s yards. An independent replay of 250 generated matches checked 5,374 launches across 2,235 participant outcomes. Reversing order arrival, reversing the participant list and removing all other participants’ builds preserved each owner’s IDs, destinations and charges.
+
+The initial shipyard panel retained the selected transport after cancellation and immediately displayed its old draft price again. The updated panel resets the draft when the chosen yard, planning turn or submitted order changes. The interactive planet surface also supports both command-center and yard planning. The shipyard sprite shows a purple dock with a transport and cranes, distinguishable from the blue command center and copper trade center.
+
+## 25 · Assigned behavior
+
+- When a turn resolves, apply every valid Sun unloading order and all production, transport and refining awards before deciding the shared outcome. Item processing order and submission time cannot change which deliveries count.
+- When final progress for the turn reaches or exceeds the fixed swarm target, record shared success on that turn, including when the completing turn is 100. Preserve the full progress, including overshoot.
+- When turn 100 resolves below the target, record a shared loss for every player. Turn 100 remains playable through its normal resolution; turn 101 never opens.
+- When a match ends, show the same settled outcome, progress and target to every participant, including a solo player. Keep the final game readable and reject further orders, cancellations, readiness changes and turn advancement.
+
+Make the fixed turn-100 deadline and public swarm objective visible before play in line with the accepted bounded-length decision. Decide success before timeout on turn 100, but only after every valid delivery and award has settled in the same transaction. A worker retry must retain one ending with the same full final totals.
+
+## 26 · Assigned behavior
+
+- When the swarm is completed, show each participant’s production, transport and refining points and total from all valid deliveries through the finishing turn.
+- When a successful match is ranked, sort players by their full total contribution points and use competition ranking. Equal totals receive the same rank and occupy that many places, and every player tied for first wins.
+- When a solo player completes the swarm, show that player as first with the same score breakdown. When turn 100 ends without completion, show a shared loss for all participants.
+
+Two equal first-place totals followed by a lower total produce ranks 1, 1, 3. The deterministic presentation order inside a tie must not change the shared rank or winner status. The public breakdown and the final total use the same scoring source. No tie-breaking bonus or subsequent turn is permitted.
+
+## 12a · Relative slowdown and restoration
+
+Add this explicit comparison alongside the four scout requirements: “When an empty scout and an empty transport each take the same mass-one item, the scout loses about 55% of its speed and the transport loses about 11%. Removing the item restores each ship’s original empty speed.” Exercise it through the shared departure and inspection entry points now and the ordinary inventory controls in 17 and 18. The shipyard’s existing transport requirement remains valid alongside the new scout option.
+
+## 12 · Implementation and mutation evidence
+
+- Committed `ce4a0b68`. A command center can reserve 40 credits for an additional shipyard. Each already operating yard can privately reserve 25 credits for one transport. The player view and all three paid planning operations share one exact available-budget calculation. Canceling resets only the selected actor’s order, price and draft.
+- The worker settles ship launches, income, construction and movement with the same turn guard. Built ship IDs combine the participant’s public seat, production turn and owner-local ordinal sorted by yard identity. Changing or reordering another participant’s builds cannot affect the owner’s IDs. The inspector derives current speed from the same shared formula used for movement. The purple dock and gold cranes identify the yard on the surface.
+- Fresh home worlds use site 2 for the shipyard. The populated upgrade preserves both building identities and pending order targets and quotes, selects the first unused and unreserved site, and adds exactly one outer site only when an older home is full. The enum transition converts both building and pending construction columns in the startup migrator’s single transaction. Tests using the former first empty starting hex now use site 3. Construction fixtures that require multiple free sites use seed 2.
+- Shared 65/65, API and worker integration 97/97, real PostgreSQL concurrency 22/22, frontend stories and component checks 87/87. All package type checks, scoped typed lint, the production frontend build and staged checks passed. The [turn-resolution mutation report](../../../packages/shared/src/turn-resolution/.stryker/reports/12-shipyards.json) killed 62 of 62 mutants, with zero surviving, uncovered, timed out or erroneous cases. The seeded replay property changes player and order enumeration, removes a rival’s builds, and checks each owner’s exact debit and the launch location, type and ID for each transport.
+
+## 12 · Final independent clearance
+
+Reviewed `ce4a0b68770601ef425b85a144edec30004100fd`. The player view and all three order paths use the same transaction-scoped budget calculation. The maintained and packaged home backfills match byte for byte. The populated PostgreSQL upgrade preserved existing occupied and reserved sites and the worker subsequently settled the original orders. The final turn-resolution report records 62 kills from 62 mutants. The six named requirements, private actor selection and cancellation, independent launch identities, cutoff races and rollback evidence have no open findings.
+
+## 12 · Independent shipyard acceptance
+
+Verified `ce4a0b68770601ef425b85a144edec30004100fd` with PostgreSQL 18.4, the real turn worker and two authenticated Chromium players. The normal two-player walkthrough used a generated galaxy and no database edits. The shipyard, construction, planet, ship and flyby browser checks and independent walkthrough passed 12/12. Fresh authenticated sessions after restarting the service passed 4/4, including the owner’s 390-pixel-wide inspector.
+
+- **Home and additional yards.** All 19 homes across solo, two-player and full 16-player starts had one command center, trade center and shipyard on three different sites. Coordinates and areas matched the pre-yard generator. The purple hangar with yellow cranes had dedicated artwork. A 40-credit command-center order built a second yard on its chosen hex. Its controls became available the following turn.
+- **Private production and settlement.** The selected yard displayed its hex, planet, address and 25-credit transport choice. One transport build and one yard construction left 35 of 100 credits available. Resolution left 45 after income. The new ship had a distinct ID and accepted a real move on the next turn. An observer who flew seven turns to the colony saw its resolved ships and buildings. The observer’s raw view and UI showed no pending ship or construction order. On departure the observer retained the yard observation and lost the ship list.
+- **Template and identity.** Starting and built transport inspectors agreed on thrust 64, empty mass 4, four cargo slots, empty cargo and speed 4 LY/turn. An isolated template change affected existing and built ships without rewriting their rows. Shared scout and colony profiles gave one and zero slots and empty speeds eight and four. Player production of those types belongs to 12a and 13. Eight real settlements showed the same one or two owner launch IDs with a hidden rival order absent, submitted first, submitted last or canceled.
+- **Independent actors and shared funds.** Two 25-credit yards, one 30-credit building and a 0.1-credit move exactly exhausted 80.1. A balance smaller by 0.00000000000000001 failed. Competing shipbuild and movement or construction requests could reserve the shared funds only once. Two paid yards on separate colonies each stationed a ship at their own planet. At 20 credits available the second yard displayed the shortage and disabled its build button.
+- **Cancellation and retry.** Canceling while ready cleared the selected type and preview, restored the full 25 credits and freed that yard. The other yard and command-center plan remained. One canceled order produced no ship. Both a submit and a cancellation blocked until after the deadline were rejected. A forced settlement failure rolled back motion, charges, construction and launches. Retry settled them once. Reopened player sessions retained the ships, yards and balance.
+- **Populated upgrade.** The real 11-to-12 migration assigned the first free site, preserved intact minimum-area homes, and expanded a fully occupied three-site home and a three-site home with the last hex reserved to area four. The granted yards retained their IDs on replay. Existing paid construction orders kept their IDs, costs and reserved sites and subsequently settled there. The already-closed turn’s reserved last site remained available to its paid build.
+
+## 12 · Acceptance
+
+Accepted ce4a0b68. All five criteria passed. Nineteen new homes retained their existing areas and had three separate starting buildings. The verifier compared eight real settlements with and without hidden rival production and confirmed unchanged own ship identities. The rare populated-home extension and reservation cases passed the actual upgrade and subsequent paid construction.
