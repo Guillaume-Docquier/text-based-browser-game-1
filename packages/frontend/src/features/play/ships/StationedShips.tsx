@@ -5,6 +5,7 @@ import { useState, type ReactElement } from "react"
 import { SHIP_NAMES, type ShipId } from "shared/domain/world/ships/Ship.ts"
 import type { TravelBody } from "shared/domain/world/ships/travel.ts"
 import { Button, buttonVariants } from "@/components/button.tsx"
+import { ShipClaim } from "./ShipClaim.tsx"
 
 export function StationedShips({
   body,
@@ -19,7 +20,7 @@ export function StationedShips({
       "id" | "type" | "planetId" | "starId" | "ownerPlayerId" | "currentSpeed" | "thrust" | "emptyMass" | "cargoSize" | "occupiedSlots"
     >
   >
-  moveFor?: { gameId: GameDetails["id"]; playerId: PlayerView["player"]["id"] }
+  moveFor?: { gameId: GameDetails["id"]; playerId: PlayerView["player"]["id"]; claimOrders?: PlayerView["claimOrders"] }
   players: GameDetails["players"]
 }): ReactElement | null {
   const [selectedId, setSelectedId] = useState<ShipId>()
@@ -76,16 +77,22 @@ export function StationedShips({
               </div>
             ))}
           </dl>
-          {moveFor !== undefined && selected.ownerPlayerId === moveFor.playerId && (
-            <Link
-              to="/games/$gameId/play/ships"
-              params={{ gameId: moveFor.gameId }}
-              search={{ shipId: selected.id }}
-              className={buttonVariants({ size: "sm", variant: "outline", className: "mt-3" })}
-            >
-              Move
-            </Link>
-          )}
+          {moveFor !== undefined &&
+            selected.ownerPlayerId === moveFor.playerId &&
+            selected.type === "COLONY_SHIP" &&
+            selected.planetId !== null && <ShipClaim shipId={selected.id} planetId={selected.planetId} />}
+          {moveFor !== undefined &&
+            selected.ownerPlayerId === moveFor.playerId &&
+            moveFor.claimOrders?.some((order) => order.shipId === selected.id) !== true && (
+              <Link
+                to="/games/$gameId/play/ships"
+                params={{ gameId: moveFor.gameId }}
+                search={{ shipId: selected.id }}
+                className={buttonVariants({ size: "sm", variant: "outline", className: "mt-3" })}
+              >
+                Move
+              </Link>
+            )}
         </section>
       )}
     </section>

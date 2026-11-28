@@ -9,6 +9,7 @@ import type { ConstructionOrder } from "shared/domain/world/buildings/Constructi
 import type { ShipbuildOrder } from "shared/domain/world/buildings/ShipbuildOrder.ts"
 import type { Planet } from "shared/domain/world/planets/Planet.ts"
 import type { PlanetId } from "shared/domain/world/planets/PlanetId.ts"
+import type { ClaimOrder } from "shared/domain/world/ships/ClaimOrder.ts"
 import { inspectShip, type Ship, type ShipId, type ShipProfile } from "shared/domain/world/ships/Ship.ts"
 import type { BodyRef, TravelBody, TravelRoute } from "shared/domain/world/ships/travel.ts"
 import type { Star } from "shared/domain/world/stars/Star.ts"
@@ -23,6 +24,7 @@ import { planetFacts, PlanetObservationsRepository } from "#lib/db/planetObserva
 import { PostgresRepository } from "#lib/db/PostgresRepository.ts"
 import {
   buildingsTable,
+  claimOrdersTable,
   constructionOrdersTable,
   shipbuildOrdersTable,
   planetObservationsTable,
@@ -138,6 +140,7 @@ export class GameplayRepository extends PostgresRepository {
           } = await this.getOrderBudget({ gameId, turn: turn.turn, playerId }, tx)
           const byShip = new Map(moves.map((move) => [move.shipId, { id: move.id, route: move.route }]))
           return {
+            claimOrders: await this.getClaimOrders({ gameId, playerId, turn: turn.turn }, tx),
             availableCredits: available,
             ships: ships
               .filter((ship) => canSeeShip(ship, sources))
@@ -395,6 +398,62 @@ export class GameplayRepository extends PostgresRepository {
     return planet === undefined ? undefined : { ...planet, kind: "planet" }
   }
 
+  private async getClaimOrders(target: { gameId: GameId; turn: number; playerId: PlayerId }, tx: Transaction): Promise<ClaimOrder[]> {
+    const t = claimOrdersTable
+    return await tx
+      .select({ id: t.id, shipId: t.shipId, planetId: t.planetId })
+      .from(t)
+      .where(and(eq(t.gameId, target.gameId), eq(t.turn, target.turn), eq(t.playerId, target.playerId)))
+      .orderBy(t.shipId)
+  }
+
+  public async getClaimInputs(
+    context: OpenPlanningTurn,
+    playerId: PlayerId,
+    shipId: ShipId,
+    planetId: PlanetId,
+    tx: Transaction,
+  ): Promise<{
+    ship: Pick<Ship, "type" | "ownerPlayerId" | "planetId"> | undefined
+    planet: Pick<Planet, "id" | "ownerPlayerId"> | undefined
+    reserved: boolean
+  }> {
+    const [ship] = await tx
+      .select({ type: shipsTable.type, ownerPlayerId: shipsTable.ownerPlayerId, planetId: shipsTable.planetId })
+      .from(shipsTable)
+      .where(and(eq(shipsTable.gameId, context.gameId), eq(shipsTable.id, shipId), eq(shipsTable.ownerPlayerId, playerId)))
+    const [planet] = await tx
+      .select({ id: planetsTable.id, ownerPlayerId: planetsTable.ownerPlayerId })
+      .from(planetsTable)
+      .where(and(eq(planetsTable.gameId, context.gameId), eq(planetsTable.id, planetId)))
+    const claims = await this.getClaimOrders({ ...context, playerId }, tx)
+    const moves = await this.getMoveOrders({ ...context, playerId }, tx)
+    return {
+      ship,
+      planet,
+      reserved: claims.some((c) => c.planetId === planetId || c.shipId === shipId) || moves.some((m) => m.shipId === shipId),
+    }
+  }
+
+  public async submitClaim(
+    context: OpenPlanningTurn,
+    playerId: PlayerId,
+    shipId: ShipId,
+    planetId: PlanetId,
+    tx: Transaction,
+  ): Promise<void> {
+    await tx.insert(claimOrdersTable).values({ ...context, playerId, shipId, planetId })
+  }
+
+  public async cancelClaim(context: OpenPlanningTurn, playerId: PlayerId, orderId: string, tx: Transaction): Promise<boolean> {
+    const t = claimOrdersTable
+    const removed = await tx
+      .delete(t)
+      .where(and(eq(t.gameId, context.gameId), eq(t.turn, context.turn), eq(t.id, orderId), eq(t.playerId, playerId)))
+      .returning({ id: t.id })
+    return removed.length === 1
+  }
+
   public async getMoveInputs(
     context: OpenPlanningTurn,
     playerId: PlayerId,
@@ -411,6 +470,7 @@ export class GameplayRepository extends PostgresRepository {
       .from(shipsTable)
       .where(and(eq(shipsTable.gameId, context.gameId), eq(shipsTable.ownerPlayerId, playerId), eq(shipsTable.id, shipId)))
     const { available, moves } = await this.getOrderBudget({ ...context, playerId }, tx)
+    const claims = await this.getClaimOrders({ ...context, playerId }, tx)
     let origin: TravelBody | undefined
     if (ship !== undefined && ship.trip === null) {
       if (ship.planetId !== null) {
@@ -423,7 +483,7 @@ export class GameplayRepository extends PostgresRepository {
       ship: ship === undefined ? undefined : shipWithCargo(ship),
       origin,
       availableCredits: available,
-      reserved: moves.some((move) => move.shipId === shipId),
+      reserved: moves.some((move) => move.shipId === shipId) || claims.some((c) => c.shipId === shipId),
     }
   }
 

@@ -1,6 +1,6 @@
 # `resolveTurn` requirements
 
-Next ID number: 0009
+Next ID number: 0011
 
 ## Prefixes
 
@@ -20,3 +20,5 @@ Next ID number: 0009
 | TR-0006 | When a turn resolves a submitted move, charge the full price once and travel the first segment during that turn. Each subsequent turn travels up to the departure speed on the same direct route and stops at the destination on the final segment. |
 | TR-0007 | When the ship’s departure load changes its travel distance, use the actual segment traveled with that load. Every ship type retains the same 1.5 LY survey radius and the final segment stops at the destination.                                   |
 | TR-0008 | When a valid shipbuild resolves, charge its owner once and station one individually selectable empty ship of the ordered type at that yard’s planet. The ship first accepts an order on the next turn.                                              |
+| TR-0009 | When one or more valid claims remain for an unowned planet at resolution, choose one winning ship with a seeded fair draw independent of submission order. Consume only that ship and leave each unsuccessful ship stationed there.                 |
+| TR-0010 | When a claim succeeds, assign the winner as the planet’s sole owner and place one command center on its center hex. Its owner can first use the command center during the following turn.                                                           |

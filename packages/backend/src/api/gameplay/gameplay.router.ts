@@ -2,6 +2,9 @@ import { PlayerViewSchema } from "#api/gameplay/PlayerView.ts"
 import { TurnStateStreamSchema } from "#api/gameplay/TurnState.ts"
 import { UpdateReadinessErrorResponses } from "#api/gameplay/updateReadiness.error.ts"
 import { NO_OUTPUT, type Trpc, toTrpcOutput } from "#api/trpc.ts"
+import { ClaimPlanetCommandSchema } from "./claimPlanet.command.ts"
+import { ClaimPlanetErrorResponses } from "./claimPlanet.error.ts"
+import type { ClaimPlanetUseCase } from "./claimPlanet.useCase.ts"
 import { ConstructionCommandSchema } from "./construction.command.ts"
 import { ConstructionErrorResponses } from "./construction.error.ts"
 import type { ConstructionUseCase } from "./construction.useCase.ts"
@@ -29,16 +32,25 @@ export function createGameplayRouter({
   shipbuildUseCase,
   constructionUseCase,
   moveShipUseCase,
+  claimPlanetUseCase,
 }: {
   trpc: Trpc
   getPlayerViewUseCase: GetPlayerViewUseCase
   getTurnStateUseCase: GetTurnStateUseCase
+  claimPlanetUseCase: ClaimPlanetUseCase
   moveShipUseCase: MoveShipUseCase
   shipbuildUseCase: ShipbuildUseCase
   constructionUseCase: ConstructionUseCase
   updateReadinessUseCase: UpdateReadinessUseCase
 }) {
   return trpc.router({
+    claimPlanet: trpc.inGameProcedure
+      .input(ClaimPlanetCommandSchema)
+      .output(NO_OUTPUT)
+      .mutation(
+        async ({ input, ctx: { playerId } }) =>
+          await toTrpcOutput(claimPlanetUseCase.execute(input, { playerId }), ClaimPlanetErrorResponses),
+      ),
     moveShip: trpc.inGameProcedure
       .input(MoveShipCommandSchema)
       .output(NO_OUTPUT)

@@ -27,6 +27,16 @@ export abstract class GamePage extends BasePage {
     this.playersLink = gameNavigation.getByRole("link", { name: "Players", exact: true })
   }
 
+  public get plannedClaim(): Locator {
+    return this.page.getByRole("region", { name: "Planned claim" })
+  }
+  public async claimPlanet(): Promise<void> {
+    await this.page.getByRole("button", { name: "Claim planet", exact: true }).click()
+  }
+  public async cancelClaim(): Promise<void> {
+    await this.plannedClaim.getByRole("button", { name: "Cancel claim" }).click()
+  }
+
   public async toggleLockIn(): Promise<void> {
     await this.turnButton.click()
   }

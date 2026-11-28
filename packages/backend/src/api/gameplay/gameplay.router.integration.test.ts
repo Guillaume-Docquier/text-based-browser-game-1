@@ -214,6 +214,7 @@ describe("gameplay.router", () => {
         player: { id: branded(player.account.id), color: PlayerColor.TURQUOISE, creditBalance: 100, creditBalanceExact: "100" },
         opponents: {},
         ships: [expect.objectContaining({ type: "TRANSPORT", ownerPlayerId: getPlayerViewResult.player.id })],
+        claimOrders: [],
         shipbuildOrders: [],
         constructionOrders: [],
         buildings: expect.arrayContaining([

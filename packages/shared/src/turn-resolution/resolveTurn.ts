@@ -1,23 +1,44 @@
-import { branded, type Rng } from "@guillaume-docquier/tools-ts"
+import { Assert, branded, Range, type Rng } from "@guillaume-docquier/tools-ts"
 import { addCredits } from "#shared/domain/games/credits.ts"
 import type { PlayerId } from "#shared/domain/players/PlayerId.ts"
-import { BuildingType, TRADE_CENTER_INCOME } from "#shared/domain/world/buildings/Building.ts"
-import type { ConstructionOrder } from "#shared/domain/world/buildings/ConstructionOrder.ts"
+import { type Building, BuildingType, TRADE_CENTER_INCOME } from "#shared/domain/world/buildings/Building.ts"
 import type { PlanetId } from "#shared/domain/world/planets/PlanetId.ts"
+import { canClaimPlanet } from "#shared/domain/world/ships/ClaimOrder.ts"
 import { SHIP_ID_PREFIX, type Ship, type ShipId } from "#shared/domain/world/ships/Ship.ts"
 import { tripPosition, traveledDistance, type BodyRef, type Trip } from "#shared/domain/world/ships/travel.ts"
 import { inSurveyRange } from "#shared/domain/world/vision.ts"
 import type { TurnState } from "#shared/turn-resolution/TurnState.ts"
 
 export type TurnResolution = {
+  readonly claimedPlanets: ReadonlyArray<{ planetId: PlanetId; playerId: PlayerId; shipId: ShipId }>
   readonly shipsToLaunch: ReadonlyArray<Pick<Ship, "id" | "ownerPlayerId" | "type" | "planetId">>
   readonly surveyedPlanets: ReadonlyMap<PlayerId, ReadonlySet<PlanetId>>
   readonly creditChanges: ReadonlyMap<PlayerId, string>
   readonly shipUpdates: ReadonlyArray<{ shipId: ShipId; station: BodyRef | null; trip: Trip | null; segmentDistance: number }>
-  readonly buildingsToPlace: ReadonlyArray<Pick<ConstructionOrder, "planetId" | "site" | "type">>
+  readonly buildingsToPlace: ReadonlyArray<Pick<Building, "planetId" | "site" | "type">>
 }
 
-export function resolveTurn(state: TurnState, _rng: Rng): TurnResolution {
+function resolveClaims(state: TurnState, rng: Rng): TurnResolution["claimedPlanets"] {
+  const planets = new Map(state.planets.map((p) => [p.id, p]))
+  const moving = new Set(state.shipMoves.map((m) => m.shipId))
+  const valid = state.claims.filter(({ ship, playerId, planetId, shipId }) => {
+    const planet = planets.get(planetId)
+    return planet !== undefined && canClaimPlanet(ship, planet, playerId) && !moving.has(shipId)
+  })
+  const groups = Map.groupBy(valid, (c) => c.planetId)
+  return Array.from(groups.keys())
+    .sort()
+    .map((planetId) => {
+      const contenders = groups.get(planetId)
+      Assert.isDefined(contenders)
+      const ordered = contenders.toSorted((a, b) => a.playerId.localeCompare(b.playerId))
+      const winner = ordered.length === 1 ? ordered[0] : ordered[rng.int(Range.integer({ min: 0, max: ordered.length - 1 }))]
+      Assert.isDefined(winner)
+      return { planetId, playerId: winner.playerId, shipId: winner.shipId }
+    })
+}
+
+export function resolveTurn(state: TurnState, rng: Rng): TurnResolution {
   const owners = new Map(state.planets.map((planet) => [planet.id, planet.ownerPlayerId]))
   const creditChanges = new Map<PlayerId, string>()
   for (const building of state.buildings) {
@@ -26,10 +47,12 @@ export function resolveTurn(state: TurnState, _rng: Rng): TurnResolution {
       creditChanges.set(owner, addCredits(creditChanges.get(owner) ?? 0, TRADE_CENTER_INCOME))
     }
   }
-  const buildingsToPlace = state.constructionOrders.map(({ playerId, planetId, type, site, cost }) => {
-    creditChanges.set(playerId, addCredits(creditChanges.get(playerId) ?? 0, -cost))
-    return { planetId, type, site }
-  })
+  const buildingsToPlace: Array<Pick<Building, "planetId" | "type" | "site">> = state.constructionOrders.map(
+    ({ playerId, planetId, type, site, cost }) => {
+      creditChanges.set(playerId, addCredits(creditChanges.get(playerId) ?? 0, -cost))
+      return { planetId, type, site }
+    },
+  )
   const shipsToLaunch = state.players
     .map((player) => player.id)
     .toSorted()
@@ -66,5 +89,9 @@ export function resolveTurn(state: TurnState, _rng: Rng): TurnResolution {
       segmentDistance,
     }
   })
-  return { shipsToLaunch, creditChanges, buildingsToPlace, shipUpdates, surveyedPlanets }
+  const claimedPlanets = resolveClaims(state, rng)
+  for (const { planetId } of claimedPlanets) {
+    buildingsToPlace.push({ planetId, type: BuildingType.COMMAND_CENTER, site: 0 })
+  }
+  return { claimedPlanets, shipsToLaunch, creditChanges, buildingsToPlace, shipUpdates, surveyedPlanets }
 }

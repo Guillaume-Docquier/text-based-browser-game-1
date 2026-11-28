@@ -42,3 +42,4 @@ These are terms and their meaning in the context of this app.
 | Shipyard                | A building that can produce one ship per turn at its planet. Each shipyard has its own production order.                                                                                           |
 | Scout                   | A one-slot ship built at a shipyard. Its low empty mass gives it a longer empty travel segment than a transport.                                                                                   |
 | Colony ship             | A ship with no cargo slots that can travel to and station at an unowned planet.                                                                                                                    |
+| Claim                   | An order to settle an unowned planet using a colony ship stationed there. The winning ship becomes a command center on the planet’s center hex.                                                    |

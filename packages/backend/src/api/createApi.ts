@@ -9,6 +9,7 @@ import type { AccountsRepository } from "#api/accounts/accounts.repository.ts"
 import { createAccountsRouter } from "#api/accounts/accounts.router.ts"
 import { FinishOnboardingUseCase } from "#api/accounts/finishOnboarding.useCase.ts"
 import type { AuthService } from "#api/auth/auth.service.ts"
+import { ClaimPlanetUseCase } from "#api/gameplay/claimPlanet.useCase.ts"
 import { ConstructionUseCase } from "#api/gameplay/construction.useCase.ts"
 import type { GameplayRepository } from "#api/gameplay/gameplay.repository.ts"
 import { createGameplayRouter } from "#api/gameplay/gameplay.router.ts"
@@ -57,6 +58,7 @@ export async function createApi({
     getPlayerViewUseCase: new GetPlayerViewUseCase(applicationServices),
     getTurnStateUseCase: new GetTurnStateUseCase(applicationServices),
     startGameUseCase: new StartGameUseCase(applicationServices),
+    claimPlanetUseCase: new ClaimPlanetUseCase(applicationServices),
     moveShipUseCase: new MoveShipUseCase(applicationServices),
     shipbuildUseCase: new ShipbuildUseCase(applicationServices),
     constructionUseCase: new ConstructionUseCase(applicationServices),
@@ -108,6 +110,7 @@ function createTrpcRouter({
   getPlayerViewUseCase: GetPlayerViewUseCase
   getTurnStateUseCase: GetTurnStateUseCase
   startGameUseCase: StartGameUseCase
+  claimPlanetUseCase: ClaimPlanetUseCase
   moveShipUseCase: MoveShipUseCase
   shipbuildUseCase: ShipbuildUseCase
   constructionUseCase: ConstructionUseCase

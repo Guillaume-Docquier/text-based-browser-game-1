@@ -85,7 +85,7 @@ export function PlanetPage({ planetId }: { planetId: PlanetId }): ReactElement {
             body={{ kind: "planet", ...planet }}
             ships={playerView.ships}
             players={gameDetails.players}
-            moveFor={{ gameId: gameDetails.id, playerId: playerView.player.id }}
+            moveFor={{ gameId: gameDetails.id, playerId: playerView.player.id, claimOrders: playerView.claimOrders }}
           />
           <PlanetFacts planet={planet} ownerName={ownerName} />
         </div>

@@ -11,6 +11,7 @@ import { PlanetObservationsRepository } from "#lib/db/planetObservations.reposit
 import { PostgresRepository } from "#lib/db/PostgresRepository.ts"
 import {
   shipsTable,
+  claimOrdersTable,
   moveOrdersTable,
   buildingsTable,
   constructionOrdersTable,
@@ -194,6 +195,17 @@ export class TurnsRepository extends PostgresRepository {
       .from(shipsTable)
       .where(and(eq(shipsTable.gameId, startTurnProcessingModel.turn.gameId), isNotNull(shipsTable.trip)))
       .orderBy(shipsTable.id)
+    const c = claimOrdersTable
+    const claims = await tx
+      .select({
+        planetId: c.planetId,
+        shipId: c.shipId,
+        playerId: c.playerId,
+        ship: { type: shipsTable.type, ownerPlayerId: shipsTable.ownerPlayerId, planetId: shipsTable.planetId },
+      })
+      .from(c)
+      .innerJoin(shipsTable, and(eq(c.gameId, shipsTable.gameId), eq(c.shipId, shipsTable.id)))
+      .where(and(eq(c.gameId, startTurnProcessingModel.turn.gameId), eq(c.turn, startTurnProcessingModel.turn.turn)))
     const shipMoves = [
       ...moves.map((move) => ({ playerId: move.playerId, shipId: move.shipId, route: move.route, completedTurns: 0 })),
       ...underway.map(({ shipId, playerId, trip }) => {
@@ -203,6 +215,7 @@ export class TurnsRepository extends PostgresRepository {
     ]
     return {
       ...startTurnProcessingModel.turn,
+      claims,
       shipMoves,
       shipbuildOrders,
       constructionOrders,
@@ -285,6 +298,31 @@ export class TurnsRepository extends PostgresRepository {
           .returning()
         Assert.isTrue(updatedProcessingRows.length === 1)
 
+        await tx
+          .delete(claimOrdersTable)
+          .where(and(eq(claimOrdersTable.gameId, processedTurnModel.gameId), eq(claimOrdersTable.turn, processedTurnModel.turn)))
+        for (const { planetId, shipId, playerId } of processedTurnModel.claimedPlanets) {
+          const assigned = await tx
+            .update(planetsTable)
+            .set({ ownerPlayerId: playerId })
+            .where(
+              and(eq(planetsTable.gameId, processedTurnModel.gameId), eq(planetsTable.id, planetId), isNull(planetsTable.ownerPlayerId)),
+            )
+            .returning({ id: planetsTable.id })
+          Assert.isTrue(assigned.length === 1)
+          const consumed = await tx
+            .delete(shipsTable)
+            .where(
+              and(
+                eq(shipsTable.gameId, processedTurnModel.gameId),
+                eq(shipsTable.id, shipId),
+                eq(shipsTable.ownerPlayerId, playerId),
+                eq(shipsTable.planetId, planetId),
+              ),
+            )
+            .returning({ id: shipsTable.id })
+          Assert.isTrue(consumed.length === 1)
+        }
         for (const { shipId, station, trip } of processedTurnModel.shipUpdates) {
           await tx
             .update(shipsTable)

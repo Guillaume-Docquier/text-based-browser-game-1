@@ -1,4 +1,4 @@
-import { Assert } from "@guillaume-docquier/tools-ts"
+import { Assert, Range } from "@guillaume-docquier/tools-ts"
 import { typedParse } from "@guillaume-docquier/tools-ts/schemas"
 import { assert, integer, property, uuid } from "fast-check"
 import { describe, expect, it } from "vitest"
@@ -14,11 +14,91 @@ import { resolveTurn } from "#shared/turn-resolution/resolveTurn.ts"
 import type { TurnState } from "#shared/turn-resolution/TurnState.ts"
 
 describe("resolveTurn", () => {
+  it("TR-0009 When one or more valid claims remain for an unowned planet at resolution, choose one winning ship with a seeded fair draw independent of submission order. Consume only that ship and leave each unsuccessful ship stationed there.", () => {
+    assert(
+      property(integer(), integer({ min: 2, max: 16 }), (seed, count) => {
+        // Arrange
+        const players = Array.from({ length: count }, (_, i) => ({
+          id: PlayerIdSchema.parse("00000000-0000-4000-8000-" + String(i + 1).padStart(12, "0")),
+        }))
+        const first = createPlanetStub({ id: "A" }),
+          solo = createPlanetStub({ id: "B" }),
+          last = createPlanetStub({ id: "C" })
+        const [leader] = players
+        Assert.isDefined(leader)
+        const rival = players.at(-1)
+        Assert.isDefined(rival)
+        const owned = createPlanetStub({ id: "D", ownerPlayerId: leader.id })
+        const contenders = (planet: typeof first): TurnState["claims"] =>
+          players.map(({ id: playerId }, i) => ({
+            playerId,
+            planetId: planet.id,
+            shipId: ShipIdSchema.parse(planet.id + "-" + i),
+            ship: { ownerPlayerId: playerId, type: "COLONY_SHIP", planetId: planet.id },
+          }))
+        const a = contenders(first),
+          c = contenders(last)
+        const [single] = contenders(solo)
+        Assert.isDefined(single)
+        const moving = { ...single, shipId: ShipIdSchema.parse("departing") }
+        const invalid: TurnState["claims"] = [
+          ...contenders(owned),
+          moving,
+          { ...single, shipId: ShipIdSchema.parse("wrong-type"), ship: { ...single.ship, type: "TRANSPORT" } },
+          { ...single, shipId: ShipIdSchema.parse("wrong-owner"), ship: { ...single.ship, ownerPlayerId: rival.id } },
+          { ...single, shipId: ShipIdSchema.parse("at-star"), ship: { ...single.ship, planetId: null } },
+          { ...single, planetId: createPlanetStub({ id: "absent" }).id },
+        ]
+        const start: TravelBody = { kind: "planet", id: solo.id, name: "B", x: 0, y: 0, coordinates: "10:10:05" }
+        const route = quoteTravel(start, { ...start, kind: "star", id: "far", x: 4 }, SHIP_TEMPLATES.COLONY_SHIP, [])
+        const state: TurnState = {
+          gameId: GameIdSchema.parse(1),
+          turn: 4,
+          players,
+          planets: [last, owned, solo, first],
+          claims: [...c, single, ...invalid, ...a],
+          shipMoves: [{ shipId: moving.shipId, playerId: moving.playerId, route, completedTurns: 0 }],
+          shipbuildOrders: [],
+          constructionOrders: [],
+          buildings: [],
+        }
+        const oracle = createSeededRng(seed),
+          rng = createSeededRng(seed),
+          replay = createSeededRng(seed)
+        const expected = [
+          a[oracle.int(Range.integer({ min: 0, max: count - 1 }))],
+          single,
+          c[oracle.int(Range.integer({ min: 0, max: count - 1 }))],
+        ]
+        // Act
+        const resolved = resolveTurn(state, rng)
+        const reversed = resolveTurn(
+          { ...structuredClone(state), claims: state.claims.toReversed(), planets: state.planets.toReversed() },
+          replay,
+        )
+        // Assert
+        expect(resolved.claimedPlanets).toStrictEqual(
+          expected.map((winner) => {
+            Assert.isDefined(winner)
+            return { planetId: winner.planetId, shipId: winner.shipId, playerId: winner.playerId }
+          }),
+        )
+        expect(resolved.buildingsToPlace).toStrictEqual(
+          [first, solo, last].map((p) => ({ planetId: p.id, type: "COMMAND_CENTER", site: 0 })),
+        )
+        expect(rng.getState()).toStrictEqual(oracle.getState())
+        expect(replay.getState()).toStrictEqual(oracle.getState())
+        expect(reversed).toStrictEqual(resolved)
+      }),
+    )
+  })
+
   it("TR-0001 When a turn has no eligible automatic effects, trips in progress or submitted orders, resolving it preserves the supplied game state.", () => {
     assert(
       property(integer({ min: 1, max: 100 }), uuid({ version: 4 }), uuid({ version: 4 }), (turn, playerId, planetId) => {
         // Arrange
         const state: TurnState = {
+          claims: [],
           gameId: typedParse(GameIdSchema, 1),
           turn,
           players: [{ id: typedParse(PlayerIdSchema, playerId) }],
@@ -45,6 +125,7 @@ describe("resolveTurn", () => {
       property(integer(), (seed) => {
         // Arrange
         const state: TurnState = {
+          claims: [],
           gameId: typedParse(GameIdSchema, 1),
           turn: 1,
           players: [],
@@ -77,6 +158,7 @@ describe("resolveTurn", () => {
         const other = createPlanetStub({ id: "other", ownerPlayerId: second })
         const unowned = createPlanetStub({ id: "unowned" })
         const state: TurnState = {
+          claims: [],
           gameId: typedParse(GameIdSchema, 1),
           turn: 3,
           players: [{ id: first }, { id: second }],
@@ -130,6 +212,7 @@ describe("resolveTurn", () => {
             { playerId: second, planetId: colony.id, site: site + 1, type: BuildingType.TRADE_CENTER, cost: quote + 1 },
           ]
           const state: TurnState = {
+            claims: [],
             gameId: typedParse(GameIdSchema, 1),
             turn: 3,
             players: [{ id: first }, { id: second }],
@@ -209,6 +292,7 @@ describe("resolveTurn", () => {
         let traveled = 0
         for (let step = 0; step < route.turns; step++) {
           const state: TurnState = {
+            claims: [],
             gameId: typedParse(GameIdSchema, 1),
             turn: step + 1,
             players: [{ id: playerId }],
@@ -272,6 +356,7 @@ describe("resolveTurn", () => {
           cost: cost + i,
         }))
         const state: TurnState = {
+          claims: [],
           gameId: typedParse(GameIdSchema, 1),
           turn,
           players: [{ id: bob }, { id: alice }],
@@ -337,6 +422,7 @@ describe("resolveTurn", () => {
           second = ShipIdSchema.parse("C-02"),
           third = ShipIdSchema.parse("S-03")
         const state: TurnState = {
+          claims: [],
           gameId: typedParse(GameIdSchema, 1),
           turn: 2,
           players: [{ id: alice }, { id: bob }],
@@ -387,6 +473,7 @@ describe("resolveTurn", () => {
         const player = typedParse(PlayerIdSchema, id)
         const home = createPlanetStub({ id: "home", ownerPlayerId: player })
         const state: TurnState = {
+          claims: [],
           gameId: typedParse(GameIdSchema, 1),
           turn: 1,
           players: [{ id: player }],

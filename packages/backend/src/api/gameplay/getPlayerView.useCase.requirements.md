@@ -1,6 +1,6 @@
 # `getPlayerView` requirements
 
-Next ID number: 0016
+Next ID number: 0017
 
 ## Prefixes
 
@@ -27,3 +27,4 @@ Next ID number: 0016
 | PVR-0013 | When a surveyed planet is outside the player’s current vision at the end of that turn, save its final resolved ownership, biome, size, area, metal production, remaining deposit and buildings as that player’s latest observation.         |
 | PVR-0014 | When a ship passes within range of ships, cargo or stockpiles and leaves them outside final current vision, the flyby stores no record of those ships, items or contents. The Sun retains its public visibility.                            |
 | PVR-0015 | When a colony ship arrives at an unowned planet, it remains individually selectable at that planet and the planet remains unowned. Arrival does not issue a claim.                                                                          |
+| PVR-0016 | When a player sees the resolved planet or ships, its new ownership, center and remaining ships follow the existing current-vision and planet-observation rules.                                                                             |
