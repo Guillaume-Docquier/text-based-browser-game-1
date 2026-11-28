@@ -35,4 +35,4 @@ Check each increment after verifying its acceptance criteria. Record decisions, 
 
 ## Active work
 
-All 28 gameplay increments remain accepted. Independent agents reviewed the first CodeScene remediation pass, and local package and browser verification passed. The coordinator owns the hosted rerun, any further assignments and the final PR line-count audit. Package owners retain responsibility for any remaining annotations.
+All 28 increments remain accepted. The package owners addressed the outstanding hosted annotations and independent agents verified the combined code. The coordinator owns the hosted CodeScene result, further assignments if needed and the final PR description with audited line counts. The human owns the merge decision.

@@ -1613,3 +1613,11 @@ The backend team separated authenticated planning and cancellation, turn snapsho
 ## First remediation pass · Independent clearance
 
 The backend snapshot and planning refactors passed independent inspection, authenticated integration and PostgreSQL contention checks. The independent shared verifier compared 512 turn results and 24 complete seeded galaxies with the accepted runtime. Frontend review passed the component and production Storybook checks. At `1c2709fc`, native Chromium passed all 47 maintained cases and a separate three-player campaign. Game 424 used normal controls through a 38/36 finish, with standings of 32, 32 and 12. Publish this candidate for measurement by the unchanged hosted CodeScene rules.
+
+## Hosted CodeScene measurement after the first pass
+
+At `ed0b4eb3`, CodeScene passed its hotspot and critical-nesting gates. No shared file had an outstanding finding. The remaining actionable annotations cover one backend planning method and five frontend files. CodeScene also recorded a positive backend change. Focus the next pass on the five new-file score failures and six files with advisory findings, which overlap. Preserve each route, control and plan transition during the revisions.
+
+## Second CodeScene remediation pass
+
+At the preceding hosted head, all Actions jobs and Codecov passed, including 47 Chromium and 180 backend cases. CodeScene cleared the three declining hotspots, critical complexity gate and every shared finding. Backend commit `082a0ee8` simplified movement destination selection. Frontend commit `30438d54` separated fleet selection, the system-map layer, colony inventory and cargo-panel states. Independent review passed the movement entry points and 108 component cases. All 48 native browser cases passed at `30438d54`, including a fresh three-player match that ended at 38/36 on turn 100. Repeat the hosted analysis of the remaining gates.
