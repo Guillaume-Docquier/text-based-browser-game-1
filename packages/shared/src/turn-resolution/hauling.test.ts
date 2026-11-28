@@ -28,6 +28,7 @@ const state: TurnState = {
   loadOrders: [],
   loadItems: [],
   loadShips: [],
+  refining: [],
   unloadOrders: [],
   unloadShips: [],
 }

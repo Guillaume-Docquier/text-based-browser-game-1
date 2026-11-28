@@ -1,6 +1,6 @@
 import { useState, type ReactElement } from "react"
 import type { Item, ItemId } from "shared/domain/world/Item.ts"
-import { Pile } from "shared/domain/world/Item.ts"
+import { Pile, itemName, makerOf } from "shared/domain/world/Item.ts"
 import { SHIP_NAMES, type ShipId } from "shared/domain/world/ships/Ship.ts"
 import type { BodyRef } from "shared/domain/world/ships/travel.ts"
 import { unloadPiles, type UnloadOrder } from "shared/domain/world/ships/UnloadOrder.ts"
@@ -121,16 +121,19 @@ export function UnloadPanel({
               <input
                 type="checkbox"
                 className="mt-1"
-                aria-label={`Unload Metal ${item.id}`}
+                aria-label={`Unload ${itemName(item.type)} ${item.id}`}
                 checked={chosen.includes(item.id)}
                 onChange={(e) => {
                   setDraft(e.target.checked ? [...chosen, item.id] : chosen.filter((id) => id !== item.id))
                 }}
               />
               <span className="min-w-0">
-                <span className="block break-all">Metal {item.id}</span>
+                <span className="block break-all">
+                  {itemName(item.type)} {item.id}
+                </span>
                 <span className="text-muted-foreground">
-                  Producer {players.find((p) => p.id === item.producerPlayerId)?.alias ?? item.producerPlayerId} · Turn {item.producedTurn}
+                  {item.type === "METAL" ? "Producer" : "Refinery owner"}{" "}
+                  {players.find((p) => p.id === makerOf(item))?.alias ?? makerOf(item)} · Turn {item.producedTurn}
                 </span>
               </span>
             </label>
@@ -152,7 +155,9 @@ export function UnloadPanel({
           </p>
           <ul className="break-all">
             {ids.map((id) => (
-              <li key={id}>Metal {id}</li>
+              <li key={id}>
+                {itemName(cargo.find((i) => i.id === id)?.type ?? "METAL")} {id}
+              </li>
             ))}
           </ul>
           <Button
@@ -175,7 +180,9 @@ export function UnloadPanel({
           ) : (
             <ul className="break-all">
               {retained.map((item) => (
-                <li key={item.id}>Metal {item.id}</li>
+                <li key={item.id}>
+                  {itemName(item.type)} {item.id}
+                </li>
               ))}
             </ul>
           )}

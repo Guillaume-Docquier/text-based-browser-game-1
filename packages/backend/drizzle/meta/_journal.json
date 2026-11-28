@@ -211,6 +211,13 @@
       "when": 1795861979711,
       "tag": "0029_item_haul_legs",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1795862830148,
+      "tag": "0030_refinery_alloys",
+      "breakpoints": true
     }
   ]
 }

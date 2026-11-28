@@ -12,9 +12,11 @@ import { CargoRepository } from "#lib/db/cargo.repository.ts"
 import type { Transaction } from "#lib/db/createDb.ts"
 import { PlanetObservationsRepository } from "#lib/db/planetObservations.repository.ts"
 import { PostgresRepository } from "#lib/db/PostgresRepository.ts"
+import { RefineOrdersRepository } from "#lib/db/refineOrders.repository.ts"
 import { ReleaseOrdersRepository } from "#lib/db/releaseOrders.repository.ts"
 import {
   itemsTable,
+  refineOrdersTable,
   itemHaulLegsTable,
   releaseOrdersTable,
   loadOrdersTable,
@@ -258,6 +260,7 @@ export class TurnsRepository extends PostgresRepository {
     )
     return {
       ...startTurnProcessingModel.turn,
+      refining: await new RefineOrdersRepository(tx).snapshot(startTurnProcessingModel.turn.gameId, startTurnProcessingModel.turn.turn),
       unloadOrders,
       unloadShips,
       loadOrders,
@@ -480,6 +483,40 @@ export class TurnsRepository extends PostgresRepository {
         await tx
           .delete(releaseOrdersTable)
           .where(and(eq(releaseOrdersTable.gameId, processedTurnModel.gameId), eq(releaseOrdersTable.turn, processedTurnModel.turn)))
+        for (const alloy of processedTurnModel.alloys) {
+          const t = itemsTable
+          const consumed = await tx
+            .delete(t)
+            .where(
+              and(
+                eq(t.gameId, processedTurnModel.gameId),
+                eq(t.planetId, alloy.planetId),
+                eq(t.type, "METAL"),
+                eq(t.pile, Pile.DROP_OFF),
+                inArray(
+                  t.id,
+                  alloy.components.map((i) => i.id),
+                ),
+              ),
+            )
+            .returning({ id: t.id })
+          Assert.isTrue(consumed.length === 4)
+          await tx.insert(t).values({
+            gameId: processedTurnModel.gameId,
+            id: alloy.id,
+            type: "ALLOY",
+            planetId: alloy.planetId,
+            pile: alloy.pile,
+            originPlanetId: alloy.planetId,
+            originSite: alloy.site,
+            producedTurn: processedTurnModel.turn,
+            producerPlayerId: alloy.refinerPlayerId,
+            components: alloy.components,
+          })
+        }
+        await tx
+          .delete(refineOrdersTable)
+          .where(and(eq(refineOrdersTable.gameId, processedTurnModel.gameId), eq(refineOrdersTable.turn, processedTurnModel.turn)))
         for (const batch of processedTurnModel.metalBatches) {
           await tx
             .update(planetsTable)

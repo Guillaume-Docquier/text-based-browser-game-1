@@ -1,5 +1,5 @@
 import { useState, type ReactElement } from "react"
-import type { Item, ItemId, Pile } from "shared/domain/world/Item.ts"
+import { itemName, makerOf, type Item, type ItemId, type Pile } from "shared/domain/world/Item.ts"
 import type { PlanetId } from "shared/domain/world/planets/PlanetId.ts"
 import { accessiblePile, type LoadOrder } from "shared/domain/world/ships/LoadOrder.ts"
 import { SHIP_NAMES, type ShipId } from "shared/domain/world/ships/Ship.ts"
@@ -18,17 +18,22 @@ export function ShipLoad({ shipId, planetId }: { shipId: ShipId; planetId: Plane
   const owner = playerView.galaxy.systems.flatMap((s) => s.planets).find((p) => p.id === planetId)?.ownerPlayerId === playerView.player.id
   const committed = new Set([
     ...playerView.loadOrders.flatMap((o) => o.items.map((i) => i.id)),
+    ...playerView.refineOrders.flatMap((o) => o.itemIds),
     ...playerView.releaseOrders.flatMap((o) => o.itemIds),
   ])
   const options = [
     ...colony.dropOff.map((item) => ({ item, pile: "DROP_OFF" as const })),
     ...colony.pickup.map((item) => ({ item, pile: "PICKUP" as const })),
   ]
-    .filter(({ item, pile }) => accessiblePile(pile, owner) && !committed.has(item.id))
+    .filter(
+      ({ item, pile }) =>
+        accessiblePile(pile, owner) &&
+        (!committed.has(item.id) || playerView.loadOrders.some((o) => o.shipId === shipId && o.items.some((i) => i.id === item.id))),
+    )
     .map(({ item, pile }) => ({
       item,
       pile,
-      producer: gameDetails.players.find((p) => p.id === item.producerPlayerId)?.alias ?? item.producerPlayerId,
+      producer: gameDetails.players.find((p) => p.id === makerOf(item))?.alias ?? makerOf(item),
     }))
   const order = playerView.loadOrders.find((o) => o.shipId === shipId),
     target = { gameId: playerView.gameId, turn: playerView.turn }
@@ -102,7 +107,7 @@ export function LoadPanel({ name, capacity, used, options, order, open, pending,
               <input
                 type="checkbox"
                 className="mt-1"
-                aria-label={`Load Metal ${item.id}`}
+                aria-label={`Load ${itemName(item.type)} ${item.id}`}
                 checked={selected.includes(item.id)}
                 disabled={!selected.includes(item.id) && selected.length >= capacity - used}
                 onChange={(e) => {
@@ -110,7 +115,9 @@ export function LoadPanel({ name, capacity, used, options, order, open, pending,
                 }}
               />
               <span className="min-w-0">
-                <span className="block break-all">Metal {item.id}</span>
+                <span className="block break-all">
+                  {itemName(item.type)} {item.id}
+                </span>
                 <span className="text-muted-foreground">
                   {pileName(pile)} · {producer} · Turn {item.producedTurn}
                 </span>
@@ -133,7 +140,7 @@ export function LoadPanel({ name, capacity, used, options, order, open, pending,
           <ul>
             {order.items.map((item) => (
               <li className="break-all" key={item.id}>
-                Metal {item.id} · {pileName(item.pile)}
+                {itemName(options.find((o) => o.item.id === item.id)?.item.type ?? "METAL")} {item.id} · {pileName(item.pile)}
               </li>
             ))}
           </ul>

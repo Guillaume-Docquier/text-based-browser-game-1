@@ -7,13 +7,16 @@ import { Pile, PileSchema } from "shared/domain/world/Item.ts"
 import { planetSurface } from "shared/domain/world/planets/planetSurface.ts"
 import commandCenterArt from "@/assets/buildings/command-center.png"
 import mineArt from "@/assets/buildings/mine.png"
+import refineryArt from "@/assets/buildings/refinery.png"
 import shipyardArt from "@/assets/buildings/shipyard.png"
 import tradeCenterArt from "@/assets/buildings/trade-center.png"
 import { observationLabel } from "../observationLabel.ts"
 import { CONSTRUCTION_NAMES, ConstructionPanel, type ConstructionPlanning } from "./ConstructionPanel.tsx"
+import { RefineryPanel, type RefineryPlanning } from "./RefineryPanel.tsx"
 import { ShipyardPanel, type ShipbuildingPlanning } from "./ShipyardPanel.tsx"
 
 const BUILDING_APPEARANCE = {
+  [BuildingType.REFINERY]: { name: CONSTRUCTION_NAMES.REFINERY, art: refineryArt },
   [BuildingType.MINE]: { name: CONSTRUCTION_NAMES.MINE, art: mineArt },
   [BuildingType.SHIPYARD]: { name: CONSTRUCTION_NAMES.SHIPYARD, art: shipyardArt },
   [BuildingType.COMMAND_CENTER]: { name: "Command center", art: commandCenterArt },
@@ -31,10 +34,12 @@ export function PlanetSurface({
   shipbuilding,
   planning,
   mining,
+  refining,
 }: {
   planet: Exclude<Planet, { observation: "unknown" }>
   artwork: string
   buildings: PlayerView["buildings"]
+  refining?: RefineryPlanning
   mining?: {
     outputs: PlayerView["mineOutputs"]
     open: boolean
@@ -138,6 +143,14 @@ export function PlanetSurface({
           <span className="ml-3 text-muted-foreground">{TRADE_CENTER_INCOME} credits per turn</span>
         )}
       </p>
+      {selectedBuilding?.type === BuildingType.REFINERY && refining !== undefined && (
+        <RefineryPanel
+          key={`${selectedBuilding.id}-${planning?.turn}-${refining.orders.find((o) => o.refineryId === selectedBuilding.id)?.id ?? "draft"}`}
+          plan={refining}
+          id={selectedBuilding.id}
+          site={selectedSite}
+        />
+      )}
       {selectedBuilding?.type === BuildingType.MINE && (
         <section aria-label="Mine" className="space-y-2 border-t border-border/60 px-4 py-3">
           <h3 className="font-heading font-semibold">Mine · {siteName(selectedSite)}</h3>
@@ -174,6 +187,7 @@ export function PlanetSurface({
       )}
       {planning !== undefined &&
         selectedType !== BuildingType.SHIPYARD &&
+        selectedType !== BuildingType.REFINERY &&
         selectedType !== BuildingType.MINE &&
         hasOwnedCommandCenter(planet, planning.playerId, buildings) && (
           <ConstructionPanel

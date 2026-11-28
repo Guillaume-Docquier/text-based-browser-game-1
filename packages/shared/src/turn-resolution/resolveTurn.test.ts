@@ -52,6 +52,7 @@ describe("resolveTurn", () => {
         const start: TravelBody = { kind: "planet", id: solo.id, name: "B", x: 0, y: 0, coordinates: "10:10:05" }
         const route = quoteTravel(start, { ...start, kind: "star", id: "far", x: 4 }, SHIP_TEMPLATES.COLONY_SHIP, [])
         const state: TurnState = {
+          refining: [],
           unloadOrders: [],
           unloadShips: [],
           loadShips: [],
@@ -106,6 +107,7 @@ describe("resolveTurn", () => {
       property(integer({ min: 1, max: 100 }), uuid({ version: 4 }), uuid({ version: 4 }), (turn, playerId, planetId) => {
         // Arrange
         const state: TurnState = {
+          refining: [],
           unloadOrders: [],
           unloadShips: [],
           loadShips: [],
@@ -141,6 +143,7 @@ describe("resolveTurn", () => {
       property(integer(), (seed) => {
         // Arrange
         const state: TurnState = {
+          refining: [],
           unloadOrders: [],
           unloadShips: [],
           loadShips: [],
@@ -182,6 +185,7 @@ describe("resolveTurn", () => {
         const other = createPlanetStub({ id: "other", ownerPlayerId: second })
         const unowned = createPlanetStub({ id: "unowned" })
         const state: TurnState = {
+          refining: [],
           unloadOrders: [],
           unloadShips: [],
           loadShips: [],
@@ -244,6 +248,7 @@ describe("resolveTurn", () => {
             { playerId: second, planetId: colony.id, site: site + 1, type: BuildingType.TRADE_CENTER, cost: quote + 1 },
           ]
           const state: TurnState = {
+            refining: [],
             unloadOrders: [],
             unloadShips: [],
             loadShips: [],
@@ -332,6 +337,7 @@ describe("resolveTurn", () => {
         let traveled = 0
         for (let step = 0; step < route.turns; step++) {
           const state: TurnState = {
+            refining: [],
             unloadOrders: [],
             unloadShips: [],
             loadShips: [],
@@ -404,6 +410,7 @@ describe("resolveTurn", () => {
           cost: cost + i,
         }))
         const state: TurnState = {
+          refining: [],
           unloadOrders: [],
           unloadShips: [],
           loadShips: [],
@@ -478,6 +485,7 @@ describe("resolveTurn", () => {
           second = ShipIdSchema.parse("C-02"),
           third = ShipIdSchema.parse("S-03")
         const state: TurnState = {
+          refining: [],
           unloadOrders: [],
           unloadShips: [],
           loadShips: [],
@@ -541,6 +549,7 @@ describe("resolveTurn", () => {
         const player = typedParse(PlayerIdSchema, id)
         const home = createPlanetStub({ id: "home", ownerPlayerId: player })
         const state: TurnState = {
+          refining: [],
           unloadOrders: [],
           unloadShips: [],
           loadShips: [],

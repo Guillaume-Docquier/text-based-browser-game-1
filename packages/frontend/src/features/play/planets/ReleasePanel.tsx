@@ -1,5 +1,5 @@
 import { useState, type ReactElement } from "react"
-import type { Item, ItemId } from "shared/domain/world/Item.ts"
+import { itemName, type Item, type ItemId } from "shared/domain/world/Item.ts"
 import type { ReleaseOrder } from "shared/domain/world/ReleaseOrder.ts"
 import { Button } from "@/components/button.tsx"
 
@@ -33,13 +33,13 @@ export function ReleasePanel({ colony, dropOff, orders, open, pending, error, su
               <input
                 type="checkbox"
                 className="mt-1"
-                aria-label={`Release Metal ${item.id}`}
+                aria-label={`Release ${itemName(item.type)} ${item.id}`}
                 checked={selected.includes(item.id)}
                 onChange={(e) => {
                   setDraft(e.target.checked ? [...selected, item.id] : selected.filter((id) => id !== item.id))
                 }}
               />
-              Metal {item.id}
+              {itemName(item.type)} {item.id}
             </label>
           ))}
           <Button
@@ -62,7 +62,9 @@ export function ReleasePanel({ colony, dropOff, orders, open, pending, error, su
           <p className="text-sm">{colony} · Private drop-off → Public pickup</p>
           <ul className="space-y-1 break-all text-sm">
             {order.itemIds.map((id) => (
-              <li key={id}>Metal {id}</li>
+              <li key={id}>
+                {itemName(dropOff.find((i) => i.id === id)?.type ?? "METAL")} {id}
+              </li>
             ))}
           </ul>
           <Button

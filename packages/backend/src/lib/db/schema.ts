@@ -24,7 +24,7 @@ import { PlayerColor } from "shared/domain/players/PlayerColor.ts"
 import { TurnStatus } from "shared/domain/turns/TurnStatus.ts"
 import { BuildingType, type Building, type BuildingId } from "shared/domain/world/buildings/Building.ts"
 import type { ConstructionOrder, ConstructionOrderId } from "shared/domain/world/buildings/ConstructionOrder.ts"
-import { Pile, ItemType, type ItemId } from "shared/domain/world/Item.ts"
+import { Pile, ItemType, type ItemId, type Metal } from "shared/domain/world/Item.ts"
 import { PlanetBiome } from "shared/domain/world/planets/PlanetBiome.ts"
 import { PlanetSize } from "shared/domain/world/planets/PlanetSize.ts"
 import type { LoadOrder } from "shared/domain/world/ships/LoadOrder.ts"
@@ -254,6 +254,7 @@ export const itemsTable = pgTable(
     producedTurn: integer("produced_turn").notNull(),
     originPlanetId: planetIdColumn("origin_planet_id").notNull(),
     originSite: integer("origin_site").notNull(),
+    components: jsonb("components").$type<Metal[]>(),
     planetId: planetIdColumn("planet_id"),
     starId: starIdColumn("star_id"),
     deliveredTurn: integer("delivered_turn"),
@@ -298,6 +299,28 @@ export const itemHaulLegsTable = pgTable(
     foreignKey({ columns: [t.gameId, t.itemId], foreignColumns: [itemsTable.gameId, itemsTable.id] }).onDelete("cascade"),
     foreignKey({ columns: [t.gameId, t.turn], foreignColumns: [turnsTable.gameId, turnsTable.turn] }).onDelete("cascade"),
     foreignKey({ columns: [t.gameId, t.playerId], foreignColumns: [playersTable.gameId, playersTable.playerId] }).onDelete("cascade"),
+  ],
+)
+
+export const refineOrdersTable = pgTable(
+  "refine_orders",
+  {
+    gameId: gameIdColumn("game_id").notNull(),
+    turn: integer("turn").notNull(),
+    id: uuid("id").defaultRandom().notNull(),
+    refineryId: uuid("refinery_id").$type<BuildingId>().notNull(),
+    planetId: planetIdColumn("planet_id").notNull(),
+    playerId: playerIdColumn("player_id").notNull(),
+    itemIds: jsonb("item_ids").$type<ItemId[]>().notNull(),
+    pile: pileEnum("pile").notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.gameId, t.turn, t.id] }),
+    unique("one_refinement_per_refinery_turn").on(t.gameId, t.turn, t.refineryId),
+    foreignKey({ columns: [t.gameId, t.refineryId], foreignColumns: [buildingsTable.gameId, buildingsTable.id] }).onDelete("cascade"),
+    foreignKey({ columns: [t.gameId, t.playerId], foreignColumns: [playersTable.gameId, playersTable.playerId] }).onDelete("cascade"),
+    foreignKey({ columns: [t.gameId, t.planetId], foreignColumns: [planetsTable.gameId, planetsTable.id] }).onDelete("cascade"),
+    foreignKey({ columns: [t.gameId, t.turn], foreignColumns: [turnsTable.gameId, turnsTable.turn] }).onDelete("cascade"),
   ],
 )
 

@@ -40,6 +40,7 @@ describe("per-item load resolution", () => {
           { ...common, id: "00000000-0000-4000-8000-000000000002", shipId: a.id, playerId: alice, items: [z, y, x] },
         ]
         const state: TurnState = {
+          refining: [],
           unloadOrders: [],
           unloadShips: [],
           gameId: GameIdSchema.parse(1),
@@ -182,6 +183,7 @@ describe("per-item load resolution", () => {
             freeSlots: SHIP_TEMPLATES[type].cargoSize,
           }
           const state: TurnState = {
+            refining: [],
             unloadOrders: [],
             unloadShips: [],
             gameId: GameIdSchema.parse(1),

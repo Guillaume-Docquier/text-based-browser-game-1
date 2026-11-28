@@ -10,10 +10,12 @@ import {
 import { Button } from "@/components/button.tsx"
 import { formatCredits } from "@/lib/formatCredits.ts"
 
-export const CONSTRUCTION_NAMES = { TRADE_CENTER: "Trade center", SHIPYARD: "Shipyard", MINE: "Mine" } satisfies Record<
-  ConstructionOrder["type"],
-  string
->
+export const CONSTRUCTION_NAMES = {
+  TRADE_CENTER: "Trade center",
+  SHIPYARD: "Shipyard",
+  MINE: "Mine",
+  REFINERY: "Refinery",
+} satisfies Record<ConstructionOrder["type"], string>
 export type ConstructionPlanning = {
   playerId: PlayerView["player"]["id"]
   turn: number
@@ -61,6 +63,7 @@ export function ConstructionPanel({
             >
               <option value="">Choose a building</option>
               <option value={BuildingType.TRADE_CENTER}>Trade center · {CONSTRUCTION_COST.TRADE_CENTER} credits</option>
+              <option value={BuildingType.REFINERY}>Refinery · {CONSTRUCTION_COST.REFINERY} credits</option>
               <option value={BuildingType.MINE}>Mine · {CONSTRUCTION_COST.MINE} credits</option>
               <option value={BuildingType.SHIPYARD}>Shipyard · {CONSTRUCTION_COST.SHIPYARD} credits</option>
             </select>

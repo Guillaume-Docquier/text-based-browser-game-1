@@ -3,6 +3,7 @@ import { PlayerColorSchema } from "shared/domain/players/PlayerColor.ts"
 import { PlayerIdSchema } from "shared/domain/players/PlayerId.ts"
 import { BuildingIdSchema, BuildingSchema } from "shared/domain/world/buildings/Building.ts"
 import { ConstructionOrderSchema } from "shared/domain/world/buildings/ConstructionOrder.ts"
+import { RefineOrderSchema } from "shared/domain/world/buildings/RefineOrder.ts"
 import { ShipbuildOrderSchema } from "shared/domain/world/buildings/ShipbuildOrder.ts"
 import { StockpilesSchema, PileSchema, ItemSchema } from "shared/domain/world/Item.ts"
 import { PlanetSchema } from "shared/domain/world/planets/Planet.ts"
@@ -58,6 +59,7 @@ export const PlayerViewSchema = z.object({
   mineOutputs: z.array(z.object({ mineId: BuildingIdSchema, pile: PileSchema })),
   unloadOrders: z.array(UnloadOrderSchema),
   loadOrders: z.array(LoadOrderSchema),
+  refineOrders: z.array(RefineOrderSchema),
   releaseOrders: z.array(ReleaseOrderSchema),
   claimOrders: z.array(ClaimOrderSchema),
   shipbuildOrders: z.array(ShipbuildOrderSchema),

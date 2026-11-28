@@ -1,6 +1,7 @@
 import type { GameDetails, PlayerView } from "@api-types"
 import { useMemo, type ReactElement } from "react"
-import type { Item } from "shared/domain/world/Item.ts"
+import { itemName, makerOf, type Item } from "shared/domain/world/Item.ts"
+import { AlloyComponents } from "./AlloyComponents.tsx"
 import { HaulHistory } from "./HaulHistory.tsx"
 
 export function Stockpiles({
@@ -50,12 +51,14 @@ function ItemPile({
           {items.map((item) => (
             <li key={item.id}>
               <details className="py-1.5 text-sm">
-                <summary className="cursor-pointer break-all font-medium">Metal {item.id}</summary>
+                <summary className="cursor-pointer break-all font-medium">
+                  {itemName(item.type)} {item.id}
+                </summary>
                 <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
                   <dt>Mass</dt>
                   <dd>{item.mass}</dd>
-                  <dt>Producer</dt>
-                  <dd>{players.find((player) => player.id === item.producerPlayerId)?.alias ?? item.producerPlayerId}</dd>
+                  <dt>{item.type === "METAL" ? "Producer" : "Refinery owner"}</dt>
+                  <dd>{players.find((player) => player.id === makerOf(item))?.alias ?? makerOf(item)}</dd>
                   {item.delivery !== undefined && (
                     <>
                       <dt>Delivered</dt>
@@ -70,6 +73,7 @@ function ItemPile({
                   </dd>
                 </dl>
                 <HaulHistory legs={item.haulHistory} players={players} />
+                {item.type === "ALLOY" && <AlloyComponents components={item.components} players={players} />}
               </details>
             </li>
           ))}

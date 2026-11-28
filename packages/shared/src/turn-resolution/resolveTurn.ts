@@ -12,10 +12,12 @@ import { canUnload } from "#shared/domain/world/ships/UnloadOrder.ts"
 import { inSurveyRange } from "#shared/domain/world/vision.ts"
 import type { TurnState } from "#shared/turn-resolution/TurnState.ts"
 import { extractMetal } from "./extractMetal.ts"
+import { refineMetals } from "./refineMetals.ts"
 import { resolveLoads } from "./resolveLoads.ts"
 
 export type TurnResolution = {
   readonly haulLegs: ReadonlyArray<{ itemId: ItemId; playerId: PlayerId; distance: number }>
+  readonly alloys: ReturnType<typeof refineMetals>
   readonly unloads: TurnState["unloadOrders"]
   readonly loadedItems: ReturnType<typeof resolveLoads>
   readonly releasedItemIds: readonly ItemId[]
@@ -122,6 +124,7 @@ export function resolveTurn(state: TurnState, rng: Rng): TurnResolution {
   })
   return {
     haulLegs,
+    alloys: refineMetals(state),
     unloads,
     loadedItems: resolveLoads(state, rng),
     releasedItemIds,

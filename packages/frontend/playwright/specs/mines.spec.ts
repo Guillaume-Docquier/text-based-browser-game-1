@@ -4,6 +4,7 @@ import { CreateGamePage } from "../pages/CreateGamePage.ts"
 test("SURF-0005 When an owner constructs a mine for 15 credits, it occupies the chosen permanent site with dedicated mine artwork. A mine first extracts on a turn when it exists at turn start.", async ({
   alice,
 }) => {
+  test.setTimeout(90000)
   const details = await CreateGamePage.createGame({ creator: alice })
   const galaxy = await details.startGame()
   await galaxy.openStarSystem(galaxy.ownStar(0))
@@ -166,5 +167,44 @@ test("SURF-0005 When an owner constructs a mine for 15 credits, it occupies the 
     await fleet.inspectCargo()
     await expect(fleet.haulingHistory).toContainText(`Turn 13 · ${alice.alias} · 0.000474375222293518 LY`)
     await expect(fleet.ship).toContainText(first)
+  })
+  await test.step("Refine four selected metals and inspect the finished alloy", async () => {
+    const list = await planet.openPlanets(),
+      colony = await list.openCoordinate(address)
+    await colony.chooseRefinery()
+    await colony.selectSite("Hex 3, Empty")
+    await expect(colony.construction).toContainText("25 credits")
+    await colony.submitConstruction()
+    await expect(colony.site("Hex 3, Planned refinery")).toBeVisible()
+    await colony.toggleLockIn()
+    await expect(colony.siteArtwork("Hex 3, Refinery")).toHaveAttribute("href", /refinery/, { timeout: 30000 })
+    const ids = [7, 8].flatMap((turn) => [1, 2].map((unit) => "M-06b0a274-bb8a-5d2a-af2c-6797fa470915-2-" + turn + "-" + unit))
+    for (const id of ids) {
+      await colony.refineMetal(id)
+    }
+    await colony.submitRefinement()
+    await expect(colony.plannedRefinement).toContainText("Private drop-off")
+    await colony.cancelRefinement()
+    await expect(colony.plannedRefinement).toHaveCount(0)
+    for (const id of ids) {
+      await colony.refineMetal(id)
+    }
+    await colony.refineToPickup()
+    await colony.submitRefinement()
+    await expect(colony.plannedRefinement).toContainText("Public pickup")
+    await colony.reload()
+    await colony.selectSite("Hex 3, Refinery")
+    for (const id of ids) {
+      await expect(colony.plannedRefinement).toContainText(id)
+    }
+    await colony.toggleLockIn()
+    const id = "A-06b0a274-bb8a-5d2a-af2c-6797fa470915-3-15"
+    await expect(colony.pile("Public pickup")).toContainText(id, { timeout: 30000 })
+    await colony.inspectAlloy("Public pickup", id)
+    await expect(colony.pile("Public pickup")).toContainText("Refinery owner")
+    for (const metal of ids) {
+      await expect(colony.components).toContainText(metal)
+    }
+    await expect(colony.components).toContainText(alice.alias)
   })
 })

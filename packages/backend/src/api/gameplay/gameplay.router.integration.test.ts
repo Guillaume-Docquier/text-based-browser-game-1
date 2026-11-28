@@ -218,6 +218,7 @@ describe("gameplay.router", () => {
         mineOutputs: [],
         unloadOrders: [],
         loadOrders: [],
+        refineOrders: [],
         releaseOrders: [],
         claimOrders: [],
         shipbuildOrders: [],

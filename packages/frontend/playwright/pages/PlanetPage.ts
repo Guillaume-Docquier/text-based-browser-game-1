@@ -126,6 +126,35 @@ export class PlanetPage extends GamePage {
     return this.details.getByRole("region", { name: "Command center construction" })
   }
 
+  public async chooseRefinery(): Promise<void> {
+    await this.construction.getByRole("combobox", { name: "Building to construct" }).selectOption("REFINERY")
+  }
+  public get refinery(): Locator {
+    return this.details.getByRole("region", { name: "Refinery", exact: true })
+  }
+  public async refineMetal(id: string): Promise<void> {
+    await this.refinery.getByRole("checkbox", { name: "Refine Metal " + id }).check()
+  }
+  public async refineToPickup(): Promise<void> {
+    await this.refinery.getByRole("combobox", { name: "Alloy output" }).selectOption("PICKUP")
+  }
+  public async submitRefinement(): Promise<void> {
+    await this.refinery.getByRole("button", { name: "Refine into alloy" }).click()
+  }
+  public get plannedRefinement(): Locator {
+    return this.refinery.getByRole("region", { name: "Planned refinement" })
+  }
+  public async cancelRefinement(): Promise<void> {
+    await this.plannedRefinement.getByRole("button", { name: "Cancel refinement" }).click()
+  }
+  public async inspectAlloy(pile: string, id: string): Promise<void> {
+    await this.pile(pile)
+      .getByText("Alloy " + id, { exact: true })
+      .click()
+  }
+  public get components(): Locator {
+    return this.details.getByRole("region", { name: "Source metals" })
+  }
   public async chooseMine(): Promise<void> {
     await this.construction.getByRole("combobox", { name: "Building to construct" }).selectOption("MINE")
   }

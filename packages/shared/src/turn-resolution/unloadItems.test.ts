@@ -51,6 +51,7 @@ describe("unload settlement", () => {
           loadOrders: [],
           loadShips: [],
           loadItems: [],
+          refining: [],
           unloadOrders: [order],
           unloadShips: [ship],
         }

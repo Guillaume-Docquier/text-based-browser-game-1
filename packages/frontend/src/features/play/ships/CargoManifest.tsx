@@ -1,6 +1,7 @@
 import type { GameDetails } from "@api-types"
 import type { ReactElement } from "react"
-import type { Item } from "shared/domain/world/Item.ts"
+import { itemName, makerOf, type Item } from "shared/domain/world/Item.ts"
+import { AlloyComponents } from "../planets/AlloyComponents.tsx"
 import { HaulHistory } from "../planets/HaulHistory.tsx"
 export function CargoManifest({ cargo, players }: { cargo: readonly Item[]; players: GameDetails["players"] }): ReactElement | null {
   if (cargo.length === 0) {
@@ -12,12 +13,16 @@ export function CargoManifest({ cargo, players }: { cargo: readonly Item[]; play
       <ul className="mt-2 space-y-2">
         {cargo.map((item) => (
           <li key={item.id}>
-            <p className="break-all font-medium">Metal {item.id}</p>
+            <p className="break-all font-medium">
+              {itemName(item.type)} {item.id}
+            </p>
             <p className="break-words text-muted-foreground">
-              Mass {item.mass} · Producer {players.find((p) => p.id === item.producerPlayerId)?.alias ?? item.producerPlayerId} · Turn{" "}
-              {item.producedTurn} · {item.originPlanetId} · Hex {item.originSite + 1}
+              Mass {item.mass} · {item.type === "METAL" ? "Producer" : "Refinery owner"}{" "}
+              {players.find((p) => p.id === makerOf(item))?.alias ?? makerOf(item)} · Turn {item.producedTurn} · {item.originPlanetId} · Hex{" "}
+              {item.originSite + 1}
             </p>
             <HaulHistory legs={item.haulHistory} players={players} />
+            {item.type === "ALLOY" && <AlloyComponents components={item.components} players={players} />}
           </li>
         ))}
       </ul>

@@ -78,6 +78,7 @@ describe("unload cargo", () => {
     const view = await read({ gameId }),
       delivery = { ...arrivedC, delivery: { turn: turn + 1, playerId: guestShip.ownerPlayerId } }
     expect(view.stockpiles.sun.dropOff).toStrictEqual([delivery])
+    Assert.isTrue(delivery.type === "METAL")
     expect(delivery.producerPlayerId).not.toBe(guestShip.ownerPlayerId)
     expect(view.ships.find((s) => s.id === guestShip.id)?.cargo).toStrictEqual([arrivedD])
     await expect(

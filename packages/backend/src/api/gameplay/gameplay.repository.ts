@@ -6,6 +6,7 @@ import type { PlayerId } from "shared/domain/players/PlayerId.ts"
 import { TurnStatus } from "shared/domain/turns/TurnStatus.ts"
 import { BuildingType, type Building, type BuildingId } from "shared/domain/world/buildings/Building.ts"
 import type { ConstructionOrder } from "shared/domain/world/buildings/ConstructionOrder.ts"
+import type { Refinement, RefiningItem } from "shared/domain/world/buildings/RefineOrder.ts"
 import type { ShipbuildOrder } from "shared/domain/world/buildings/ShipbuildOrder.ts"
 import { Pile, type Item, type ItemId } from "shared/domain/world/Item.ts"
 import type { Planet } from "shared/domain/world/planets/Planet.ts"
@@ -28,8 +29,10 @@ import { CargoRepository, projectItem } from "#lib/db/cargo.repository.ts"
 import type { Transaction } from "#lib/db/createDb.ts"
 import { planetFacts, PlanetObservationsRepository } from "#lib/db/planetObservations.repository.ts"
 import { PostgresRepository } from "#lib/db/PostgresRepository.ts"
+import { RefineOrdersRepository } from "#lib/db/refineOrders.repository.ts"
 import { ReleaseOrdersRepository } from "#lib/db/releaseOrders.repository.ts"
 import {
+  refineOrdersTable,
   buildingsTable,
   itemsTable,
   loadOrdersTable,
@@ -172,6 +175,7 @@ export class GameplayRepository extends PostgresRepository {
             mineOutputs: await this.getMineOutputs(gameId, playerId, tx),
             unloadOrders: await cargoRepo.unloads(gameId, turn.turn, playerId),
             loadOrders: await cargoRepo.orders(gameId, turn.turn, playerId),
+            refineOrders: await new RefineOrdersRepository(tx).read(gameId, turn.turn, playerId),
             releaseOrders: await new ReleaseOrdersRepository(tx).read({ gameId, playerId, turn: turn.turn }),
             claimOrders: await this.getClaimOrders({ gameId, playerId, turn: turn.turn }, tx),
             availableCredits: available,
@@ -487,22 +491,65 @@ export class GameplayRepository extends PostgresRepository {
     return planet === undefined ? undefined : { ...planet, kind: "planet" }
   }
 
+  public async getRefineInputs(
+    context: OpenPlanningTurn,
+    selection: Refinement,
+    tx: Transaction,
+  ): Promise<{
+    owner: PlayerId | null | undefined
+    items: Map<ItemId, RefiningItem>
+    committed: Set<ItemId>
+    refinery: Building | undefined
+    busy: boolean
+  }> {
+    const inputs = await this.getReleaseInputs(context, selection, tx)
+    const [refinery] = await tx
+      .select()
+      .from(buildingsTable)
+      .where(and(eq(buildingsTable.gameId, context.gameId), eq(buildingsTable.id, selection.refineryId)))
+    const [existing] = await tx
+      .select({ id: refineOrdersTable.id })
+      .from(refineOrdersTable)
+      .where(
+        and(
+          eq(refineOrdersTable.gameId, context.gameId),
+          eq(refineOrdersTable.turn, context.turn),
+          eq(refineOrdersTable.refineryId, selection.refineryId),
+        ),
+      )
+    return { ...inputs, refinery, busy: existing !== undefined }
+  }
+  public async submitRefine(context: OpenPlanningTurn, order: Refinement, tx: Transaction): Promise<void> {
+    await tx.insert(refineOrdersTable).values({ ...context, ...order, itemIds: order.itemIds.toSorted() })
+  }
+  public async cancelRefine(context: OpenPlanningTurn, playerId: PlayerId, orderId: string, tx: Transaction): Promise<boolean> {
+    const t = refineOrdersTable
+    return (
+      (
+        await tx
+          .delete(t)
+          .where(and(eq(t.gameId, context.gameId), eq(t.turn, context.turn), eq(t.playerId, playerId), eq(t.id, orderId)))
+          .returning({ id: t.id })
+      ).length === 1
+    )
+  }
   public async getReleaseInputs(
     context: OpenPlanningTurn,
     selection: ReleaseSelection,
     tx: Transaction,
-  ): Promise<{ owner: PlayerId | null | undefined; items: Map<ItemId, ReleaseItem>; committed: Set<ItemId> }> {
+  ): Promise<{ owner: PlayerId | null | undefined; items: Map<ItemId, RefiningItem>; committed: Set<ItemId> }> {
     const [planet] = await tx
       .select({ owner: planetsTable.ownerPlayerId })
       .from(planetsTable)
       .where(and(eq(planetsTable.gameId, context.gameId), eq(planetsTable.id, selection.planetId)))
     const t = itemsTable
     const items = await tx
-      .select({ id: t.id, producedTurn: t.producedTurn, pile: t.pile, planetId: t.planetId })
+      .select({ id: t.id, type: t.type, producedTurn: t.producedTurn, pile: t.pile, planetId: t.planetId })
       .from(t)
       .where(and(eq(t.gameId, context.gameId), eq(t.planetId, selection.planetId), inArray(t.id, selection.itemIds)))
     const l = releaseOrderItemsTable
     const loads = await new CargoRepository(tx).orders(context.gameId, context.turn, selection.playerId)
+    const refining = await new RefineOrdersRepository(tx).read(context.gameId, context.turn, selection.playerId)
     const commitments = await tx
       .select({ id: l.itemId })
       .from(l)
@@ -510,7 +557,11 @@ export class GameplayRepository extends PostgresRepository {
     return {
       owner: planet?.owner,
       items: new Map(items.map((item) => [item.id, item])),
-      committed: new Set([...commitments.map((item) => item.id), ...loads.flatMap((load) => load.items.map((i) => i.id))]),
+      committed: new Set([
+        ...refining.flatMap((o) => o.itemIds),
+        ...commitments.map((item) => item.id),
+        ...loads.flatMap((load) => load.items.map((i) => i.id)),
+      ]),
     }
   }
   public async getLoadInputs(

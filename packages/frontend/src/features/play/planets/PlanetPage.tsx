@@ -9,6 +9,7 @@ import { buttonVariants } from "@/components/button.tsx"
 import { planetArtwork } from "@/features/play/galaxy/star-system/planetArtwork.ts"
 import { usePlayGameContext } from "@/features/play/PlayContext.tsx"
 import { useConstruction } from "@/lib/api/useConstruction.ts"
+import { useRefineItems } from "@/lib/api/useRefineItems.ts"
 import { useReleaseItems } from "@/lib/api/useReleaseItems.ts"
 import { useSetMineOutput } from "@/lib/api/useSetMineOutput.ts"
 import { useShipbuild } from "@/lib/api/useShipbuild.ts"
@@ -119,7 +120,11 @@ function ColonyRelease({ planet, dropOff }: { planet: Planet; dropOff: readonly 
   return (
     <ReleasePanel
       colony={`${planet.name} · ${planet.coordinates}`}
-      dropOff={dropOff.filter((item) => !playerView.loadOrders.some((order) => order.items.some((i) => i.id === item.id)))}
+      dropOff={dropOff.filter(
+        (item) =>
+          !playerView.refineOrders.some((o) => o.itemIds.includes(item.id)) &&
+          !playerView.loadOrders.some((order) => order.items.some((i) => i.id === item.id)),
+      )}
       orders={playerView.releaseOrders.filter((order) => order.planetId === planet.id)}
       open={canTakeAction}
       pending={release.isPending}
@@ -135,7 +140,14 @@ function ColonyRelease({ planet, dropOff }: { planet: Planet; dropOff: readonly 
 }
 
 function ColonySurface({ planet, artwork }: { planet: Exclude<Planet, { observation: "unknown" }>; artwork: string }): ReactElement {
-  const { playerView, canTakeAction } = usePlayGameContext()
+  const { playerView, canTakeAction, gameDetails } = usePlayGameContext()
+  const refine = useRefineItems(playerView.gameId)
+  const stored = playerView.stockpiles.colonies.find((c) => c.planetId === planet.id)?.dropOff ?? []
+  const reserved = new Set([
+    ...playerView.refineOrders.flatMap((o) => o.itemIds),
+    ...playerView.releaseOrders.flatMap((o) => o.itemIds),
+    ...playerView.loadOrders.flatMap((o) => o.items.map((i) => i.id)),
+  ])
   const shipbuild = useShipbuild(playerView.gameId)
   const mine = useSetMineOutput(playerView.gameId)
   const construction = useConstruction(playerView.gameId)
@@ -145,6 +157,20 @@ function ColonySurface({ planet, artwork }: { planet: Exclude<Planet, { observat
       planet={planet}
       artwork={artwork}
       buildings={playerView.buildings}
+      refining={{
+        players: gameDetails.players,
+        metals: stored.filter((i) => i.type === "METAL").filter((i) => !reserved.has(i.id)),
+        orders: playerView.refineOrders,
+        open: canTakeAction,
+        pending: refine.isPending,
+        error: refine.error?.message,
+        submit: (refineryId, itemIds, pile) => {
+          refine.mutate({ ...target, action: "submit", planetId: planet.id, refineryId, itemIds, pile })
+        },
+        cancel: (orderId) => {
+          refine.mutate({ ...target, action: "cancel", orderId })
+        },
+      }}
       mining={{
         outputs: playerView.mineOutputs,
         open: canTakeAction,

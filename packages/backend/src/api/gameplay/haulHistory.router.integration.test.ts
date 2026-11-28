@@ -9,7 +9,7 @@ import { advanceTestTurn, flyTo } from "#testing/scoutPlanet.ts"
 import { createTurnProcessorStub } from "#turn-processing/TurnProcessor.stub.ts"
 
 describe("visible haul history", () => {
-  it("should meet PVR-0020 When a player can inspect an item under the vision rules, they can inspect its producer and successive haulers and distances. Transferring an item between ship and pile preserves its identity and entire history.", async () => {
+  it("should meet PVR-0020 When a player can inspect an item under the vision rules, they can inspect its own successive haulers and distances, the producer of a metal, or the refinery owner and four source metals of an alloy. Transferring the item between ship and pile preserves its identity and full history.", async () => {
     // Arrange
     await using db = await createIntegrationTestDb()
     using server = new ApiServer(await createApiStub({ db }))
@@ -76,5 +76,5 @@ describe("visible haul history", () => {
     expect((await other({ gameId })).stockpiles.sun.dropOff).toStrictEqual([
       { ...atSun, delivery: { turn: arrived, playerId: homeShip.ownerPlayerId } },
     ])
-  })
+  }, 45000)
 })

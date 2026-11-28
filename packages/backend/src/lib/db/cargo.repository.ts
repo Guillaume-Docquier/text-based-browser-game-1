@@ -1,3 +1,4 @@
+import { Assert } from "@guillaume-docquier/tools-ts"
 import { and, eq, inArray } from "drizzle-orm"
 import type { GameId } from "shared/domain/games/GameId.ts"
 import type { PlayerId } from "shared/domain/players/PlayerId.ts"
@@ -15,7 +16,12 @@ export function projectItem(row: typeof itemsTable.$inferSelect, haulHistory: It
     row.deliveredTurn !== null && row.deliveringPlayerId !== null
       ? { delivery: { turn: row.deliveredTurn, playerId: row.deliveringPlayerId } }
       : {}
-  return { ...delivery, haulHistory, id, type, mass: 1, originPlanetId, originSite, producedTurn, producerPlayerId }
+  const base = { ...delivery, haulHistory, id, mass: 1 as const, originPlanetId, originSite, producedTurn }
+  if (type === "METAL") {
+    return { ...base, type, producerPlayerId }
+  }
+  Assert.isTrue(row.components !== null)
+  return { ...base, type, refinerPlayerId: producerPlayerId, components: row.components }
 }
 export class CargoRepository {
   private readonly tx: Transaction

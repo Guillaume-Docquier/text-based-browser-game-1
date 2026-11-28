@@ -17,6 +17,7 @@ import { GetPlayerViewUseCase } from "#api/gameplay/getPlayerView.useCase.ts"
 import { GetTurnStateUseCase } from "#api/gameplay/getTurnState.useCase.ts"
 import { LoadItemsUseCase } from "#api/gameplay/loadItems.useCase.ts"
 import { MoveShipUseCase } from "#api/gameplay/moveShip.useCase.ts"
+import { RefineItemsUseCase } from "#api/gameplay/refineItems.useCase.ts"
 import { ReleaseItemsUseCase } from "#api/gameplay/releaseItems.useCase.ts"
 import { SetMineOutputUseCase } from "#api/gameplay/setMineOutput.useCase.ts"
 import { ShipbuildUseCase } from "#api/gameplay/shipbuild.useCase.ts"
@@ -64,6 +65,7 @@ export async function createApi({
     startGameUseCase: new StartGameUseCase(applicationServices),
     setMineOutputUseCase: new SetMineOutputUseCase(applicationServices),
     claimPlanetUseCase: new ClaimPlanetUseCase(applicationServices),
+    refineItemsUseCase: new RefineItemsUseCase(applicationServices),
     releaseItemsUseCase: new ReleaseItemsUseCase(applicationServices),
     loadItemsUseCase: new LoadItemsUseCase(applicationServices),
     unloadItemsUseCase: new UnloadItemsUseCase(applicationServices),
@@ -120,6 +122,7 @@ function createTrpcRouter({
   startGameUseCase: StartGameUseCase
   setMineOutputUseCase: SetMineOutputUseCase
   claimPlanetUseCase: ClaimPlanetUseCase
+  refineItemsUseCase: RefineItemsUseCase
   releaseItemsUseCase: ReleaseItemsUseCase
   loadItemsUseCase: LoadItemsUseCase
   unloadItemsUseCase: UnloadItemsUseCase
