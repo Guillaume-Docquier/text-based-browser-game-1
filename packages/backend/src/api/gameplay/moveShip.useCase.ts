@@ -1,6 +1,6 @@
 import { canAfford } from "shared/domain/games/credits.ts"
 import type { PlayerId } from "shared/domain/players/PlayerId.ts"
-import { quoteTravel, type BodyRef } from "shared/domain/world/ships/travel.ts"
+import { quoteTravel, type BodyRef, type TravelBody } from "shared/domain/world/ships/travel.ts"
 import type { Transaction } from "#lib/db/createDb.ts"
 import type { OpenPlanningTurn } from "./gameplay.repository.ts"
 import type { MoveShipCommand } from "./moveShip.command.ts"
@@ -24,10 +24,8 @@ export class MoveShipUseCase extends PlanningOrderUseCase<Submission, MoveShipEr
     if (ship === undefined || origin === undefined || reserved) {
       throw new MoveShipRollbackError("SHIP_UNAVAILABLE")
     }
-    const destination = await this.gameplayRepository.getTravelBody(locked.gameId, command.destination, tx)
-    if (destination === undefined || sameBody(destination, origin)) {
-      throw new MoveShipRollbackError("DESTINATION_UNAVAILABLE")
-    }
+    const body = await this.gameplayRepository.getTravelBody(locked.gameId, command.destination, tx)
+    const destination = requireDistinctDestination(origin, body)
     const route = quoteTravel(
       origin,
       destination,
@@ -41,6 +39,12 @@ export class MoveShipUseCase extends PlanningOrderUseCase<Submission, MoveShipEr
   }
 }
 
-function sameBody(left: BodyRef, right: BodyRef): boolean {
-  return left.kind === right.kind && left.id === right.id
+function requireDistinctDestination(origin: BodyRef, destination: TravelBody | undefined): TravelBody {
+  if (destination === undefined) {
+    throw new MoveShipRollbackError("DESTINATION_UNAVAILABLE")
+  }
+  if (destination.kind === origin.kind && destination.id === origin.id) {
+    throw new MoveShipRollbackError("DESTINATION_UNAVAILABLE")
+  }
+  return destination
 }
