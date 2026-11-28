@@ -19,7 +19,7 @@ Check each increment after verifying its acceptance criteria. Record decisions, 
 - [x] [12/26 · Build ships at shipyards](issues/12-build-ships-at-shipyards.md) — `ce4a0b68`. Reviewed and verified at this commit. Two yards and a command center could work together, cancellations released only their own reservations, and the worker charged and launched once. Saved full or reserved homes retained their existing sites and plans. All 62 resolver mutants were killed.
 - [x] [12a · Add scout ships](issues/12a-add-scout-ships.md) — `b87857e2`. Reviewed and verified at this commit. A real 15-credit scout build, cancellation, two movement paths, longer flyby, same radius, template slowdown and restored speed passed. Ordinary loading and unloading repeat the comparison in 17 and 18.
 - [x] [13/26 · Add colony ships](issues/13-add-colony-ships.md) — `eb5eb686`. Both roles cleared the commit. Build and movement cancellation, a zero-slot medium-speed ship, scan radius, populated upgrade, and arrival on a still-unowned world passed. Actual cargo controls repeat the rejection in 17.
-- [ ] [14/26 · Claim a planet](issues/14-claim-a-planet.md)
+- [x] [14/26 · Claim a planet](issues/14-claim-a-planet.md) — `8354e9c6`. Reviewed and verified on the same commit. Competing colonists, reversed submissions, atomic retry, single owner and center, loser's retained ship and N+1 construction passed. All four local criteria cleared.
 - [ ] [15/26 · Extract metal with mines](issues/15-extract-metal-with-mines.md)
 - [ ] [16/26 · Release stockpile items for pickup](issues/16-release-stockpile-items-for-pickup.md)
 - [ ] [17/26 · Load selected items onto a ship](issues/17-load-selected-items-onto-a-ship.md)
@@ -35,4 +35,4 @@ Check each increment after verifying its acceptance criteria. Record decisions, 
 
 ## Active work
 
-14 is active. The implementer owns private claims, seeded contention and colony settlement. The reviewer owns the diff and mutation dispositions. The verifier owns two-player contested claims, cancellation, next-turn construction and visibility checks. Next, verify all four local criteria on the final commit.
+15 is active. The implementer owns mines, finite extraction, item provenance and stockpile visibility. The reviewer owns the diff and mutation dispositions. The verifier owns claim/build/extract timing, output settings, deposit exhaustion and multi-player pile inspection. Next, verify the four local criteria on the final commit.

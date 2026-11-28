@@ -949,3 +949,46 @@ Verified `eb5eb68676ec64528a45888c495d320797697945` with PostgreSQL 18.4, the pr
 ## 13 · Acceptance
 
 Accepted eb5eb686. Independent clients distinguished ship ownership from planetary ownership after arrival and after backend restart. Both the 35-credit build and the full fractional movement cost returned on cancellation; the actual empty ship flew using the existing movement and survey rules. All four local criteria passed.
+
+## 15 and 20 · Item identity and retry
+
+Players must be able to distinguish individual units of the same material in the same pile or ship. Give each produced metal or alloy a stable match-scoped identity independent of unrelated hidden production. Preserve it through transfers, retries and reloads. Retrying one mine’s or refinery’s settlement must neither duplicate an item nor consume its deposit or inputs twice. An alloy’s four consumed components retain their source identities as inspectable history; they cease to be independent cargo or stockpile candidates.
+
+## 14 · Independent claim review
+
+I compared the resolver against independently ordered draws over 1,600 seeds and 3,200 contested planets. Reversing the submissions, participants and planets produced the same winners and the same next RNG state. Uncontested cases consumed no draw. The comparison excluded 9,600 ineligible submissions, including wrong-owner, moving, wrong-type, wrong-station, owned and missing targets. Each winner generated exactly one center on site zero and no credit charge.
+
+In the four-player PostgreSQL verification, a forced settlement rollback preserved the original RNG. Retry consumed the same winning ship once. The target and neighboring planet retained deposits of 5 and 11. Current players saw the new owner and center. An out-of-range observer retained the older unowned observation, and a player without an observation saw neither ships nor center. Both orders of a claim/movement race and competing claims by the same owner respected the actor and target reservations. The new center first accepted construction on the following turn.
+
+Review found a stale fleet selection after the selected colony ship was consumed. The corrected fleet selector uses a surviving owned ship when the old ID disappears. The station view also hides its Move link while that ship has a claim.
+
+## 14 · Final independent clearance
+
+Reviewed `8354e9c6e6419746b7c6c5ef30b5712d36284d78`. The five exact behavioral rows match their named tests. Seven API checks, nine resolver checks and three observed PostgreSQL contention schedules passed independently. The schedules now build and fly their claimant ships through normal game actions. Chromium confirmed that the consumed ship’s fleet URL selects the surviving transport and exposes its inspector and movement controls after refresh.
+
+The eligibility report killed 15/15 mutants. The resolver report killed 88/90 with zero uncovered. The two survivors remove assertions that the selected group and winner exist. Every group comes from its own map keys, and the in-range draw always selects a member of that nonempty group. No open findings.
+
+## 14 · Implementation and mutation evidence
+
+- Commit `8354e9c6e6419746b7c6c5ef30b5712d36284d78` adds private, cancellable colony ship claims to the planet and fleet inspectors. The planning transaction locks the open turn for claim, movement and closure. The additive PostgreSQL migration limits claims to one per ship and one per owner and planet per turn. Owner-filtered reads preserve the privacy of rival plans.
+- The shared resolver rechecks each claimant against the turn-start station, owner, ship type, planet ownership and movement orders. It visits target IDs in deterministic order and draws among sorted player IDs once per contested planet. A sole valid claimant uses no randomness. The worker atomically consumes each winning ship, changes the planet’s owner, places the central command center, saves final observations and advances the generator. It leaves deposit values and losing ships in place.
+- The five exact entry-point requirements are CLAIM-0001, CLAIM-0002, TR-0009, TR-0010 and PVR-0016. Verification passed 69 shared tests, 105 backend integration tests, 25 PostgreSQL concurrency tests, 89 frontend browser and component tests, workspace typechecks, typed lint and the production frontend build. The contention tests launch and fly two colony ships through real turns before testing both claim/move schedules and two ships of one owner at the same planet.
+- The official turn-resolution report killed 88 of 90 mutants and had zero uncovered mutants. Mutants 17 and 24 remove runtime assertions: iteration uses existing keys of nonempty groups, and the guarded single contender or bounded integer draw always yields a valid array entry. Removing either assertion cannot change a valid result. The separate shared eligibility run killed 15 of 15 mutants with zero uncovered. Local reports are `packages/shared/src/turn-resolution/.stryker/reports/14-turn-resolution.json` and `14-claim-eligibility.json` in that directory.
+
+## 15 · Public Sun pile
+
+With stockpiles now present, revise PVR-0012 in place: “When the Sun is viewed, its current resolved state, ships stationed there and single drop-off stockpile are public regardless of the player’s scan coverage. Private orders remain visible only to their owner.” The pile may be empty before the ordinary unload action arrives in 18. A colony’s two piles remain current-vision-only and their contents are never copied into planet observations.
+
+## 14 · Independent claim contest acceptance
+
+Verified `8354e9c6e6419746b7c6c5ef30b5712d36284d78` with PostgreSQL 18.4, the production worker and three authenticated Chromium players on an unmodified generated galaxy. The retained browser scenario and the independent departure/claim suite passed 12/12. Reopening both pending claims on a fresh backend and settling the contest passed 4/4. A further backend restart recovered the same center, paid building and surviving ship (4/4).
+
+- **Eligibility and privacy.** Two participants bought colony ships and flew three turns to the same unowned, productive planet. Arrival left the planet unclaimed. The verified contest was at `44:09:50`, with 19 units of metal. The following turn, each owner could submit a private claim identifying their ship, target name and coordinate. The other claimant, although stationed there, saw only their own plan. The uninvolved third player saw Unknown. The real API rejected transports, scouts, a star station, an owned planet, a different target, a foreign ship, an arriving ship and a second claim by the same owner on the same planet.
+- **Settlement and construction.** The winning `C-3-1-1` was consumed and `C-1-1-1` remained. The winner gained sole ownership and received one command center at site zero. No trade center, shipyard or transport was granted. The loser’s colony ship stayed at the planet and remained selectable. The target and a productive neighbor retained their deposits and production rates. Credits changed only by existing income. Only the winner could order construction on the next turn. A paid trade center then appeared on its chosen hex. The winner’s old fleet URL recovered the surviving transport, whose movement controls worked before and after reload.
+- **Contests and visibility.** Eight real seed pairs with reversed submission order gave identical winners and next RNG states, and both players won across those seeds. Across 1,024 seeds and two target planets the three-way winner counts were 658, 694 and 696. The two-way counts were 1,008 and 1,040. Reordering claimants and targets preserved the outcomes. An observer outside current view retained its earlier unowned observation. Another observer with no prior sighting saw Unknown. A forced failure during observation persistence rolled back ownership, ship consumption, center placement, credits and RNG. An independent database counter recorded the failed attempt’s winner, and retry selected that same ship exactly once.
+- **Cancellation.** While ready, an owner canceled their claim, retained the stationed ship and successfully submitted a movement order with it. Canceling that move freed it for a new claim. Real PostgreSQL lock schedules allowed only one action for that ship and one claim per owner per target, while allowing the same owner to claim two different planets with separate ships. A canceled, departed or wrong-type rival was excluded at settlement, leaving the sole claimant to win without advancing the RNG. Claim submission and cancellation that acquired the turn lock after the deadline were rejected.
+- **Saved games.** An actual populated 13 upgrade preserved seven ships, outstanding orders and an unowned planet occupied by a colony ship. Settlement of an explicit subsequent claim retained its 17-unit deposit, and restart retained one center and the updated owner.
+
+## 14 · Acceptance
+
+Accepted 8354e9c6. Two players reached and claimed the same unowned planet through normal play. Only the winning ship was consumed, the 19-metal deposit stayed fixed, and the command center accepted paid construction on the next turn. The verifier compared 1,024 seeds, submission-order permutations and a failed settlement followed by retry.
