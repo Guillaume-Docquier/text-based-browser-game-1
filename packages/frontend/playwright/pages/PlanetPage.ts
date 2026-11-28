@@ -87,6 +87,24 @@ export class PlanetPage extends GamePage {
   public get mineOutput(): Locator {
     return this.details.getByRole("combobox", { name: "Mine output" })
   }
+  public async directMineToDropOff(): Promise<void> {
+    await this.mineOutput.selectOption("DROP_OFF")
+  }
+  public releaseChoice(id: string): Locator {
+    return this.details.getByRole("checkbox", { name: "Release Metal " + id, exact: true })
+  }
+  public plannedRelease(id: string): Locator {
+    return this.details.getByRole("region", { name: "Planned release", exact: true }).filter({ hasText: id })
+  }
+  public async selectReleaseItem(id: string): Promise<void> {
+    await this.releaseChoice(id).check()
+  }
+  public async submitRelease(): Promise<void> {
+    await this.details.getByRole("button", { name: "Release to public pickup" }).click()
+  }
+  public async cancelRelease(id: string): Promise<void> {
+    await this.plannedRelease(id).getByRole("button", { name: "Cancel release" }).click()
+  }
   public async directMineToPickup(): Promise<void> {
     await this.mineOutput.selectOption("PICKUP")
   }

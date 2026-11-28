@@ -1,6 +1,6 @@
 # `resolveTurn` requirements
 
-Next ID number: 0014
+Next ID number: 0015
 
 ## Prefixes
 
@@ -25,3 +25,4 @@ Next ID number: 0014
 | TR-0011 | When a turn resolves, each eligible mine extracts up to its planet’s metal production from the shared remaining deposit. Total extraction cannot exceed the remaining deposit or make it negative.                                                  |
 | TR-0012 | When metal is extracted, each unit becomes one identifiable mass-one metal item in that mine’s selected pile with its producer recorded. Its first eligible turn for another order is the following turn.                                           |
 | TR-0013 | When a deposit is exhausted, it remains at zero and its mine retains its hex. A mine in any starting home system or in Sol produces no metal.                                                                                                       |
+| TR-0014 | When a release resolves, move only the selected items, preserving identities and contributors. Items entering pickup on N are first eligible to load on N+1.                                                                                        |

@@ -6,6 +6,7 @@ import { ConstructionOrderSchema } from "shared/domain/world/buildings/Construct
 import { ShipbuildOrderSchema } from "shared/domain/world/buildings/ShipbuildOrder.ts"
 import { StockpilesSchema, PileSchema } from "shared/domain/world/Item.ts"
 import { PlanetSchema } from "shared/domain/world/planets/Planet.ts"
+import { ReleaseOrderSchema } from "shared/domain/world/ReleaseOrder.ts"
 import { ClaimOrderSchema } from "shared/domain/world/ships/ClaimOrder.ts"
 import { ShipSchema } from "shared/domain/world/ships/Ship.ts"
 import { MoveOrderSchema } from "shared/domain/world/ships/travel.ts"
@@ -53,6 +54,7 @@ export const PlayerViewSchema = z.object({
   ),
   stockpiles: StockpilesSchema,
   mineOutputs: z.array(z.object({ mineId: BuildingIdSchema, pile: PileSchema })),
+  releaseOrders: z.array(ReleaseOrderSchema),
   claimOrders: z.array(ClaimOrderSchema),
   shipbuildOrders: z.array(ShipbuildOrderSchema),
   constructionOrders: z.array(ConstructionOrderSchema),

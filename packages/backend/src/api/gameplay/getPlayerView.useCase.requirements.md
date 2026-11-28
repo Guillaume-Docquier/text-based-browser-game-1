@@ -1,6 +1,6 @@
 # `getPlayerView` requirements
 
-Next ID number: 0019
+Next ID number: 0020
 
 ## Prefixes
 
@@ -30,3 +30,4 @@ Next ID number: 0019
 | PVR-0016 | When a player sees the resolved planet or ships, its new ownership, center and remaining ships follow the existing current-vision and planet-observation rules.                                                                             |
 | PVR-0017 | When stockpiles and items are present, both colony piles and their individual item histories are inspectable in current vision, both are hidden with no memory outside current vision, and the Sun’s stockpile remains public.              |
 | PVR-0018 | When a mine is visible or remembered by another player, that player can identify the mine and its site but cannot read its selected output setting. Only its owner can inspect or change that setting.                                      |
+| PVR-0019 | When another player observes the colony, current vision permits inspection of both piles and their histories. The owner’s planned release is private and pile contents have no memory outside current vision.                               |

@@ -2,17 +2,20 @@ import type { Planet, StarSystem } from "@api-types"
 import { Link } from "@tanstack/react-router"
 import { ArrowLeft } from "lucide-react"
 import type { ReactElement } from "react"
+import type { Item } from "shared/domain/world/Item.ts"
 import type { PlanetId } from "shared/domain/world/planets/PlanetId.ts"
 import { SUN_ID } from "shared/domain/world/Sol.ts"
 import { buttonVariants } from "@/components/button.tsx"
 import { planetArtwork } from "@/features/play/galaxy/star-system/planetArtwork.ts"
 import { usePlayGameContext } from "@/features/play/PlayContext.tsx"
 import { useConstruction } from "@/lib/api/useConstruction.ts"
+import { useReleaseItems } from "@/lib/api/useReleaseItems.ts"
 import { useSetMineOutput } from "@/lib/api/useSetMineOutput.ts"
 import { useShipbuild } from "@/lib/api/useShipbuild.ts"
 import { observationLabel } from "../observationLabel.ts"
 import { StationedShips } from "../ships/StationedShips.tsx"
 import { PlanetSurface } from "./PlanetSurface.tsx"
+import { ReleasePanel } from "./ReleasePanel.tsx"
 import { Stockpiles } from "./Stockpiles.tsx"
 
 export function PlanetPage({ planetId }: { planetId: PlanetId }): ReactElement {
@@ -91,12 +94,37 @@ export function PlanetPage({ planetId }: { planetId: PlanetId }): ReactElement {
             moveFor={{ gameId: gameDetails.id, playerId: playerView.player.id, claimOrders: playerView.claimOrders }}
           />
           <PlanetFacts planet={planet} ownerName={ownerName} />
+          {canBuild && piles !== undefined && (
+            <ColonyRelease key={`${playerView.gameId}-${playerView.turn}-${planet.id}`} planet={planet} dropOff={piles.dropOff} />
+          )}
           {piles !== undefined && (
             <Stockpiles systems={playerView.galaxy.systems} dropOff={piles.dropOff} pickup={piles.pickup} players={gameDetails.players} />
           )}
         </div>
       </div>
     </article>
+  )
+}
+
+function ColonyRelease({ planet, dropOff }: { planet: Planet; dropOff: readonly Item[] }): ReactElement {
+  const { playerView, canTakeAction } = usePlayGameContext()
+  const release = useReleaseItems(playerView.gameId)
+  const target = { gameId: playerView.gameId, turn: playerView.turn }
+  return (
+    <ReleasePanel
+      colony={`${planet.name} · ${planet.coordinates}`}
+      dropOff={dropOff}
+      orders={playerView.releaseOrders.filter((order) => order.planetId === planet.id)}
+      open={canTakeAction}
+      pending={release.isPending}
+      error={release.error?.message}
+      submit={(itemIds, onSuccess) => {
+        release.mutate({ ...target, action: "submit", planetId: planet.id, itemIds }, { onSuccess })
+      }}
+      cancel={(orderId) => {
+        release.mutate({ ...target, action: "cancel", orderId })
+      }}
+    />
   )
 }
 

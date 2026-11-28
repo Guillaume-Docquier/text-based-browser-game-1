@@ -2,7 +2,9 @@ import { Assert, branded, Range, type Rng } from "@guillaume-docquier/tools-ts"
 import { addCredits } from "#shared/domain/games/credits.ts"
 import type { PlayerId } from "#shared/domain/players/PlayerId.ts"
 import { type Building, BuildingType, TRADE_CENTER_INCOME } from "#shared/domain/world/buildings/Building.ts"
+import type { ItemId } from "#shared/domain/world/Item.ts"
 import type { PlanetId } from "#shared/domain/world/planets/PlanetId.ts"
+import { canReleaseItems } from "#shared/domain/world/ReleaseOrder.ts"
 import { canClaimPlanet } from "#shared/domain/world/ships/ClaimOrder.ts"
 import { SHIP_ID_PREFIX, type Ship, type ShipId } from "#shared/domain/world/ships/Ship.ts"
 import { tripPosition, traveledDistance, type BodyRef, type Trip } from "#shared/domain/world/ships/travel.ts"
@@ -11,6 +13,7 @@ import type { TurnState } from "#shared/turn-resolution/TurnState.ts"
 import { extractMetal } from "./extractMetal.ts"
 
 export type TurnResolution = {
+  readonly releasedItemIds: readonly ItemId[]
   readonly metalBatches: ReturnType<typeof extractMetal>
   readonly claimedPlanets: ReadonlyArray<{ planetId: PlanetId; playerId: PlayerId; shipId: ShipId }>
   readonly shipsToLaunch: ReadonlyArray<Pick<Ship, "id" | "ownerPlayerId" | "type" | "planetId">>
@@ -95,5 +98,19 @@ export function resolveTurn(state: TurnState, rng: Rng): TurnResolution {
   for (const { planetId } of claimedPlanets) {
     buildingsToPlace.push({ planetId, type: BuildingType.COMMAND_CENTER, site: 0 })
   }
-  return { metalBatches: extractMetal(state), claimedPlanets, shipsToLaunch, creditChanges, buildingsToPlace, shipUpdates, surveyedPlanets }
+  const releaseItems = new Map(state.releaseItems.map((item) => [item.id, item]))
+  const releasedItemIds = state.releaseOrders
+    .filter((order) => canReleaseItems(order, owners.get(order.planetId), state.turn, releaseItems, new Set()))
+    .flatMap((order) => order.itemIds)
+    .sort()
+  return {
+    releasedItemIds,
+    metalBatches: extractMetal(state),
+    claimedPlanets,
+    shipsToLaunch,
+    creditChanges,
+    buildingsToPlace,
+    shipUpdates,
+    surveyedPlanets,
+  }
 }

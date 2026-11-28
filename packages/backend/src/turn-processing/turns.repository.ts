@@ -1,5 +1,5 @@
 import { Assert, branded, type Branded, type Logger, Result, type RngState, Time, UnitOfTime } from "@guillaume-docquier/tools-ts"
-import { and, asc, eq, isNotNull, isNull, lte, sql } from "drizzle-orm"
+import { and, asc, eq, inArray, isNotNull, isNull, lte, sql } from "drizzle-orm"
 import type { GameId } from "shared/domain/games/GameId.ts"
 import { TurnStatus } from "shared/domain/turns/TurnStatus.ts"
 import { BuildingType } from "shared/domain/world/buildings/Building.ts"
@@ -11,8 +11,11 @@ import type { TurnState } from "shared/turn-resolution/TurnState.ts"
 import type { Transaction } from "#lib/db/createDb.ts"
 import { PlanetObservationsRepository } from "#lib/db/planetObservations.repository.ts"
 import { PostgresRepository } from "#lib/db/PostgresRepository.ts"
+import { ReleaseOrdersRepository } from "#lib/db/releaseOrders.repository.ts"
 import {
   itemsTable,
+  releaseOrdersTable,
+  releaseOrderItemsTable,
   shipsTable,
   claimOrdersTable,
   moveOrdersTable,
@@ -205,6 +208,13 @@ export class TurnsRepository extends PostgresRepository {
       .from(shipsTable)
       .where(and(eq(shipsTable.gameId, startTurnProcessingModel.turn.gameId), isNotNull(shipsTable.trip)))
       .orderBy(shipsTable.id)
+    const releaseOrders = await new ReleaseOrdersRepository(tx).read(startTurnProcessingModel.turn)
+    const lines = releaseOrderItemsTable
+    const releaseItems = await tx
+      .select({ id: itemsTable.id, producedTurn: itemsTable.producedTurn, pile: itemsTable.pile, planetId: itemsTable.planetId })
+      .from(lines)
+      .innerJoin(itemsTable, and(eq(lines.gameId, itemsTable.gameId), eq(lines.itemId, itemsTable.id)))
+      .where(and(eq(lines.gameId, startTurnProcessingModel.turn.gameId), eq(lines.turn, startTurnProcessingModel.turn.turn)))
     const c = claimOrdersTable
     const claims = await tx
       .select({
@@ -225,6 +235,8 @@ export class TurnsRepository extends PostgresRepository {
     ]
     return {
       ...startTurnProcessingModel.turn,
+      releaseOrders,
+      releaseItems,
       mines: buildings
         .filter((b) => b.type === BuildingType.MINE)
         .map((b) => ({ planetId: b.planetId, site: b.site, pile: b.mineOutput ?? Pile.DROP_OFF })),
@@ -369,6 +381,23 @@ export class TurnsRepository extends PostgresRepository {
               and(eq(constructionOrdersTable.gameId, processedTurnModel.gameId), eq(constructionOrdersTable.turn, processedTurnModel.turn)),
             )
         }
+        if (processedTurnModel.releasedItemIds.length > 0) {
+          const moved = await tx
+            .update(itemsTable)
+            .set({ pile: Pile.PICKUP })
+            .where(
+              and(
+                eq(itemsTable.gameId, processedTurnModel.gameId),
+                eq(itemsTable.pile, Pile.DROP_OFF),
+                inArray(itemsTable.id, processedTurnModel.releasedItemIds),
+              ),
+            )
+            .returning({ id: itemsTable.id })
+          Assert.isTrue(moved.length === processedTurnModel.releasedItemIds.length)
+        }
+        await tx
+          .delete(releaseOrdersTable)
+          .where(and(eq(releaseOrdersTable.gameId, processedTurnModel.gameId), eq(releaseOrdersTable.turn, processedTurnModel.turn)))
         for (const batch of processedTurnModel.metalBatches) {
           await tx
             .update(planetsTable)

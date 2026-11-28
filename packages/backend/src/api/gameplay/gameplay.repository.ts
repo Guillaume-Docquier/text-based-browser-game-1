@@ -7,9 +7,10 @@ import { TurnStatus } from "shared/domain/turns/TurnStatus.ts"
 import { BuildingType, type Building, type BuildingId } from "shared/domain/world/buildings/Building.ts"
 import type { ConstructionOrder } from "shared/domain/world/buildings/ConstructionOrder.ts"
 import type { ShipbuildOrder } from "shared/domain/world/buildings/ShipbuildOrder.ts"
-import { Pile, type Item } from "shared/domain/world/Item.ts"
+import { Pile, type Item, type ItemId } from "shared/domain/world/Item.ts"
 import type { Planet } from "shared/domain/world/planets/Planet.ts"
 import type { PlanetId } from "shared/domain/world/planets/PlanetId.ts"
+import type { ReleaseSelection, ReleaseItem } from "shared/domain/world/ReleaseOrder.ts"
 import type { ClaimOrder } from "shared/domain/world/ships/ClaimOrder.ts"
 import { inspectShip, type Ship, type ShipId, type ShipProfile } from "shared/domain/world/ships/Ship.ts"
 import type { BodyRef, TravelBody, TravelRoute } from "shared/domain/world/ships/travel.ts"
@@ -24,9 +25,12 @@ import type { Clock } from "#lib/Clock.ts"
 import type { Transaction } from "#lib/db/createDb.ts"
 import { planetFacts, PlanetObservationsRepository } from "#lib/db/planetObservations.repository.ts"
 import { PostgresRepository } from "#lib/db/PostgresRepository.ts"
+import { ReleaseOrdersRepository } from "#lib/db/releaseOrders.repository.ts"
 import {
   buildingsTable,
   itemsTable,
+  releaseOrdersTable,
+  releaseOrderItemsTable,
   claimOrdersTable,
   constructionOrdersTable,
   shipbuildOrdersTable,
@@ -149,6 +153,7 @@ export class GameplayRepository extends PostgresRepository {
               tx,
             ),
             mineOutputs: await this.getMineOutputs(gameId, playerId, tx),
+            releaseOrders: await new ReleaseOrdersRepository(tx).read({ gameId, playerId, turn: turn.turn }),
             claimOrders: await this.getClaimOrders({ gameId, playerId, turn: turn.turn }, tx),
             availableCredits: available,
             ships: ships
@@ -467,6 +472,49 @@ export class GameplayRepository extends PostgresRepository {
       .from(planetsTable)
       .where(and(eq(planetsTable.gameId, gameId), eq(planetsTable.id, branded<PlanetId>(ref.id))))
     return planet === undefined ? undefined : { ...planet, kind: "planet" }
+  }
+
+  public async getReleaseInputs(
+    context: OpenPlanningTurn,
+    selection: ReleaseSelection,
+    tx: Transaction,
+  ): Promise<{ owner: PlayerId | null | undefined; items: Map<ItemId, ReleaseItem>; committed: Set<ItemId> }> {
+    const [planet] = await tx
+      .select({ owner: planetsTable.ownerPlayerId })
+      .from(planetsTable)
+      .where(and(eq(planetsTable.gameId, context.gameId), eq(planetsTable.id, selection.planetId)))
+    const t = itemsTable
+    const items = await tx
+      .select({ id: t.id, producedTurn: t.producedTurn, pile: t.pile, planetId: t.planetId })
+      .from(t)
+      .where(and(eq(t.gameId, context.gameId), eq(t.planetId, selection.planetId), inArray(t.id, selection.itemIds)))
+    const l = releaseOrderItemsTable
+    const commitments = await tx
+      .select({ id: l.itemId })
+      .from(l)
+      .where(and(eq(l.gameId, context.gameId), eq(l.turn, context.turn), inArray(l.itemId, selection.itemIds)))
+    return {
+      owner: planet?.owner,
+      items: new Map(items.map((item) => [item.id, item])),
+      committed: new Set(commitments.map((item) => item.id)),
+    }
+  }
+  public async submitRelease(context: OpenPlanningTurn, selection: ReleaseSelection, tx: Transaction): Promise<void> {
+    const { itemIds, ...header } = selection
+    const [order] = await tx
+      .insert(releaseOrdersTable)
+      .values({ ...context, ...header })
+      .returning({ id: releaseOrdersTable.id })
+    Assert.isDefined(order)
+    await tx.insert(releaseOrderItemsTable).values(itemIds.map((itemId) => ({ ...context, orderId: order.id, itemId })))
+  }
+  public async cancelRelease(context: OpenPlanningTurn, playerId: PlayerId, orderId: string, tx: Transaction): Promise<boolean> {
+    const t = releaseOrdersTable
+    const removed = await tx
+      .delete(t)
+      .where(and(eq(t.gameId, context.gameId), eq(t.turn, context.turn), eq(t.playerId, playerId), eq(t.id, orderId)))
+      .returning({ id: t.id })
+    return removed.length === 1
   }
 
   private async getClaimOrders(target: { gameId: GameId; turn: number; playerId: PlayerId }, tx: Transaction): Promise<ClaimOrder[]> {

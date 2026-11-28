@@ -17,6 +17,9 @@ import type { GetTurnStateUseCase } from "./getTurnState.useCase.ts"
 import { MoveShipCommandSchema } from "./moveShip.command.ts"
 import { MoveShipErrorResponses } from "./moveShip.error.ts"
 import type { MoveShipUseCase } from "./moveShip.useCase.ts"
+import { ReleaseItemsCommandSchema } from "./releaseItems.command.ts"
+import { ReleaseItemsErrorResponses } from "./releaseItems.error.ts"
+import type { ReleaseItemsUseCase } from "./releaseItems.useCase.ts"
 import { SetMineOutputCommandSchema } from "./setMineOutput.command.ts"
 import { SetMineOutputErrorResponses } from "./setMineOutput.error.ts"
 import type { SetMineOutputUseCase } from "./setMineOutput.useCase.ts"
@@ -37,12 +40,14 @@ export function createGameplayRouter({
   moveShipUseCase,
   setMineOutputUseCase,
   claimPlanetUseCase,
+  releaseItemsUseCase,
 }: {
   trpc: Trpc
   getPlayerViewUseCase: GetPlayerViewUseCase
   getTurnStateUseCase: GetTurnStateUseCase
   setMineOutputUseCase: SetMineOutputUseCase
   claimPlanetUseCase: ClaimPlanetUseCase
+  releaseItemsUseCase: ReleaseItemsUseCase
   moveShipUseCase: MoveShipUseCase
   shipbuildUseCase: ShipbuildUseCase
   constructionUseCase: ConstructionUseCase
@@ -62,6 +67,13 @@ export function createGameplayRouter({
       .mutation(
         async ({ input, ctx: { playerId } }) =>
           await toTrpcOutput(claimPlanetUseCase.execute(input, { playerId }), ClaimPlanetErrorResponses),
+      ),
+    releaseItems: trpc.inGameProcedure
+      .input(ReleaseItemsCommandSchema)
+      .output(NO_OUTPUT)
+      .mutation(
+        async ({ input, ctx: { playerId } }) =>
+          await toTrpcOutput(releaseItemsUseCase.execute(input, { playerId }), ReleaseItemsErrorResponses),
       ),
     moveShip: trpc.inGameProcedure
       .input(MoveShipCommandSchema)

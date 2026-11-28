@@ -7,11 +7,12 @@ export const PileSchema = z.enum(Pile)
 export type Pile = z.infer<typeof PileSchema>
 export const ItemType = { METAL: "METAL" } as const
 export type ItemId = Branded<"ItemId", string>
+export const ItemIdSchema = z
+  .string()
+  .min(1)
+  .transform(branded<ItemId>)
 export const ItemSchema = z.object({
-  id: z
-    .string()
-    .min(1)
-    .transform(branded<ItemId>),
+  id: ItemIdSchema,
   type: z.literal(ItemType.METAL),
   mass: z.literal(1),
   producerPlayerId: PlayerIdSchema,

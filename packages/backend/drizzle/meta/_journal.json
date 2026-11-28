@@ -183,6 +183,13 @@
       "when": 1795857626757,
       "tag": "0025_mine_output_and_metal",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1795858646902,
+      "tag": "0026_stockpile_releases",
+      "breakpoints": true
     }
   ]
 }

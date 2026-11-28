@@ -272,6 +272,39 @@ export const itemsTable = pgTable(
   ],
 )
 
+export const releaseOrdersTable = pgTable(
+  "release_orders",
+  {
+    gameId: gameIdColumn("game_id").notNull(),
+    turn: integer("turn").notNull(),
+    id: uuid("id").defaultRandom().notNull(),
+    playerId: playerIdColumn("player_id").notNull(),
+    planetId: planetIdColumn("planet_id").notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.gameId, t.turn, t.id] }),
+    foreignKey({ columns: [t.gameId, t.turn], foreignColumns: [turnsTable.gameId, turnsTable.turn] }).onDelete("cascade"),
+    foreignKey({ columns: [t.gameId, t.playerId], foreignColumns: [playersTable.gameId, playersTable.playerId] }).onDelete("cascade"),
+    foreignKey({ columns: [t.gameId, t.planetId], foreignColumns: [planetsTable.gameId, planetsTable.id] }).onDelete("cascade"),
+  ],
+)
+export const releaseOrderItemsTable = pgTable(
+  "release_order_items",
+  {
+    gameId: gameIdColumn("game_id").notNull(),
+    turn: integer("turn").notNull(),
+    orderId: uuid("order_id").notNull(),
+    itemId: text("item_id").$type<ItemId>().notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.gameId, t.turn, t.itemId] }),
+    foreignKey({
+      columns: [t.gameId, t.turn, t.orderId],
+      foreignColumns: [releaseOrdersTable.gameId, releaseOrdersTable.turn, releaseOrdersTable.id],
+    }).onDelete("cascade"),
+    foreignKey({ columns: [t.gameId, t.itemId], foreignColumns: [itemsTable.gameId, itemsTable.id] }).onDelete("cascade"),
+  ],
+)
 export const moveOrdersTable = pgTable(
   "move_orders",
   {
