@@ -25,7 +25,7 @@ Check each increment after verifying its acceptance criteria. Record decisions, 
 - [x] [17/26 · Load selected items onto a ship](issues/17-load-selected-items-onto-a-ship.md) — `e6b5fe71`. Both roles cleared the commit. Five criteria passed, including real pickup contests, owner/visitor permissions, 4/1/0 slots, partial awards, exact cargo identities, cancellation and loaded scout/transport speed. Actual unloading follows in 18.
 - [x] [18/26 · Unload selected items from a ship](issues/18-unload-selected-items-from-a-ship.md) — `c90498d3`. Reviewer and verifier cleared five criteria. Owner and visitor unloading, restored empty speeds, unload/load/depart on turns 16/17/18 and public permanent Sun delivery passed. Delivery facts and item IDs survived retry and restart.
 - [x] [19/26 · Track hauling history](issues/19-track-hauling-history.md) — `72e62925`. Reviewer and verifier cleared all three criteria. Independent histories followed individual metals through repeated legs, handoffs, a shortened final segment and restart. Existing underway cargo accrued only its actual remaining distance. Component/own alloy histories are exercised in 20.
-- [ ] [20/26 · Refine metal into alloy](issues/20-refine-metal-into-alloy.md)
+- [x] [20/26 · Refine metal into alloy](issues/20-refine-metal-into-alloy.md) — `45f361e5`. All six criteria passed independent review and verification. Two refineries consumed eight distinct inputs. An ordinary alloy retained four component histories through delivery, with only the alloy accruing its final 7.259423 LY.
 - [ ] [21/26 · Track Dyson swarm progress](issues/21-track-dyson-swarm-progress.md)
 - [ ] [22/26 · Award production contribution points](issues/22-award-production-contribution-points.md)
 - [ ] [23/26 · Award transport contribution points](issues/23-award-transport-contribution-points.md)
@@ -35,4 +35,4 @@ Check each increment after verifying its acceptance criteria. Record decisions, 
 
 ## Active work
 
-20 is active. The implementer owns refineries, exact input reservations, alloy provenance and visibility. The reviewer owns the diff and mutation dispositions. The verifier owns actual multi-producer and multi-hauler batches, dual refineries, cancellation and both alloy history levels. Next, verify all six local criteria.
+21 is active. The implementer owns the fixed swarm target, delivery accounting and Sun display. The reviewer owns the diff and mutation dispositions. The verifier owns solo and multiplayer targets, simultaneous overshoot, upgrades, persistence and player walkthroughs. Next, compare the public totals with the independently inspectable items.
