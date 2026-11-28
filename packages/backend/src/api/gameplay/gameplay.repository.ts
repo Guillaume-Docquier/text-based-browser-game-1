@@ -10,6 +10,7 @@ import type { ConstructionOrder } from "shared/domain/world/buildings/Constructi
 import type { Refinement, RefiningItem } from "shared/domain/world/buildings/RefineOrder.ts"
 import type { ShipbuildOrder } from "shared/domain/world/buildings/ShipbuildOrder.ts"
 import { swarmProgress } from "shared/domain/world/dysonSwarm.ts"
+import { finalStandings } from "shared/domain/world/finalStandings.ts"
 import { Pile, type Item, type ItemId } from "shared/domain/world/Item.ts"
 import type { Planet } from "shared/domain/world/planets/Planet.ts"
 import type { PlanetId } from "shared/domain/world/planets/PlanetId.ts"
@@ -195,15 +196,17 @@ export class GameplayRepository extends PostgresRepository {
           const production = productionPoints(counted)
           const refining = refiningPoints(counted)
           const transport = transportPoints(counted)
+          const scores = new Map(
+            players.map(({ id }) => [
+              id,
+              { production: production.get(id) ?? 0, transport: transport.get(id) ?? ZERO_POINTS, refining: refining.get(id) ?? 0 },
+            ]),
+          )
           Assert.isTrue(turn.swarmTarget !== null)
           return {
             ending: ended ? { outcome: turn.outcome, turn: turn.finalTurn } : null,
-            scores: Object.fromEntries(
-              players.map(({ id }) => [
-                id,
-                { production: production.get(id) ?? 0, transport: transport.get(id) ?? ZERO_POINTS, refining: refining.get(id) ?? 0 },
-              ]),
-            ),
+            scores: Object.fromEntries(scores),
+            standings: ended && turn.outcome === "SUCCESS" ? finalStandings(scores) : null,
             swarm: { progress: swarmProgress(counted), target: turn.swarmTarget },
             stockpiles,
             mineOutputs: await this.getMineOutputs(gameId, playerId, tx),

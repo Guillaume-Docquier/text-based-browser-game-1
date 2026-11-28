@@ -2,7 +2,7 @@ import { composeStories } from "@storybook/react-vite"
 import { describe, it, expect } from "vitest"
 import { page } from "vitest/browser"
 import * as stories from "./PlayerScores.stories.tsx"
-const { CloseShares, Interactive } = composeStories(stories)
+const { CloseShares, Interactive, JointWinners } = composeStories(stories)
 describe("public transport points", () => {
   it("should distinguish close shares and preserve equal entitlements", async () => {
     await CloseShares.run()
@@ -18,6 +18,15 @@ describe("public transport points", () => {
         .element(table.getByRole("row", { name: new RegExp("^" + alias + " ") }).getByRole("cell", { name: label, exact: true }))
         .toBeVisible()
     }
+  })
+
+  it("should identify both winners and distinguish close final totals across different category breakdowns", async () => {
+    await JointWinners.run()
+    const rows = page.getByRole("table", { name: "Final standings" }).getByRole("row")
+    await expect.element(rows.nth(1)).toHaveAccessibleName("1st Alice Winner 10 15.50 0 25.50001")
+    await expect.element(rows.nth(2)).toHaveAccessibleName("1st Bob Winner 12 11.50001 2 25.50001")
+    await expect.element(rows.nth(3)).toHaveAccessibleName("3rd Cam (you) 11 12.50 2 25.49999")
+    await expect.element(rows.nth(4)).toHaveAccessibleName("3rd Dee 4 11.49999 10 25.49999")
   })
 
   it("should normally display fractional shares to two decimal places", async () => {

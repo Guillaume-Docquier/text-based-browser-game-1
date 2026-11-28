@@ -6,6 +6,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/alert.tsx"
 import { Button } from "@/components/button.tsx"
 import { Card, CardContent } from "@/components/card.tsx"
 import { useUpdateReadinessAction } from "@/features/play/actions/useUpdateReadinessAction.ts"
+import { PlayerScores } from "@/features/play/galaxy/PlayerScores.tsx"
 import { usePlayGameContext } from "@/features/play/PlayContext.tsx"
 import { formatPlayerColor, PLAYER_COLOR_HEX } from "@/lib/playerColorHex.ts"
 
@@ -16,25 +17,37 @@ export function PlayersPage(): ReactElement {
   return (
     <section className="min-h-0 min-w-0 flex-1 overflow-y-auto px-4 py-5 sm:px-6 lg:px-8">
       <Header />
-      <PlayersTable>
-        {gameDetails.players.map((player) => {
-          const isReady = turnState.readinessByPlayerId[player.id]
-          Assert.isDefined(isReady)
-          return (
-            <PlayerRow
-              key={player.id}
-              player={player}
-              isCurrentPlayer={player.id === playerView.player.id}
-              showReadiness={playerView.ending === null}
-              isReady={isReady}
-              disabled={!canTakeAction || updateReadiness.isPending}
-              onToggle={() => {
-                updateReadiness.submit({ isReady: !isReady })
-              }}
-            />
-          )
-        })}
-      </PlayersTable>
+      {playerView.ending?.outcome === "LOSS" && (
+        <p className="mb-4">All players share the loss. The swarm was unfinished after turn {playerView.ending.turn}.</p>
+      )}
+      {playerView.standings !== null ? (
+        <PlayerScores
+          players={gameDetails.players}
+          scores={playerView.scores}
+          standings={playerView.standings}
+          currentPlayerId={playerView.player.id}
+        />
+      ) : (
+        <PlayersTable>
+          {gameDetails.players.map((player) => {
+            const isReady = turnState.readinessByPlayerId[player.id]
+            Assert.isDefined(isReady)
+            return (
+              <PlayerRow
+                key={player.id}
+                player={player}
+                isCurrentPlayer={player.id === playerView.player.id}
+                showReadiness={playerView.ending === null}
+                isReady={isReady}
+                disabled={!canTakeAction || updateReadiness.isPending}
+                onToggle={() => {
+                  updateReadiness.submit({ isReady: !isReady })
+                }}
+              />
+            )
+          })}
+        </PlayersTable>
+      )}
       <UpdateReadinessAlert error={updateReadiness.error} />
     </section>
   )

@@ -49,6 +49,7 @@ describe("historical match endings", () => {
     expect(before).toMatchObject({ turn: 4, ending: null, swarm: { progress: 14, target: 12 } })
     expect(migrated.rowCount).toBe(1)
     expect(after).toMatchObject({ turn: 3, ending: { outcome: "SUCCESS", turn: 3 }, swarm: { progress: 13, target: 12 } })
+    expect(after.standings).toStrictEqual([{ playerId: initial.player.id, rank: 1, total: { numerator: "26", denominator: "1" } }])
     expect(after.scores[initial.player.id]).toStrictEqual({ production: 13, refining: 0, transport: { numerator: "13", denominator: "1" } })
     expect(after.stockpiles.sun.dropOff).toHaveLength(14)
     expect(after.stockpiles.sun.dropOff.find((i) => i.id === "recorded-14")?.delivery?.turn).toBe(4)
@@ -73,7 +74,7 @@ describe("historical match endings", () => {
     const view = await postgres.concurrency.waitForCompletion(participant.client.gameplay.getPlayerView.query({ gameId }))
     const state = await postgres.concurrency.waitForCompletion(readTurnState(participant.client, gameId))
     // Assert
-    expect(view).toMatchObject({ turn: null, ending: { outcome: null, turn: null }, swarm: { progress: 0, target: 12 } })
+    expect(view).toMatchObject({ standings: null, turn: null, ending: { outcome: null, turn: null }, swarm: { progress: 0, target: 12 } })
     expect(view.galaxy.systems.some((s) => s.star.id === "sun")).toBe(true)
     expect(view.ships).toHaveLength(1)
     expect(state).toMatchObject({ turn: null, turnEndsAt: null, turnStatus: "COMPLETED" })

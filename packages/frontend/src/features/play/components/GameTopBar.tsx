@@ -43,14 +43,25 @@ export function GameTopBar(): ReactElement {
                 {playerView.ending.turn !== null ? `Final turn ${playerView.ending.turn} · ` : "Final turn unavailable · "}Swarm progress{" "}
                 {playerView.swarm.progress} / {playerView.swarm.target}
               </p>
-              <Link
-                className="text-sm text-primary underline"
-                to="/games/$gameId/play/galaxy"
-                params={{ gameId: gameDetails.id }}
-                search={playerView.galaxy.systems.some((s) => s.star.id === SUN_ID) ? { starId: SUN_ID } : { swarm: true }}
-              >
-                View Dyson swarm
-              </Link>
+              <div className="flex justify-center gap-3">
+                {playerView.standings !== null && (
+                  <Link
+                    className="text-sm font-semibold text-primary underline"
+                    to="/games/$gameId/play/players"
+                    params={{ gameId: gameDetails.id }}
+                  >
+                    View final standings
+                  </Link>
+                )}
+                <Link
+                  className="text-sm text-primary underline"
+                  to="/games/$gameId/play/galaxy"
+                  params={{ gameId: gameDetails.id }}
+                  search={playerView.galaxy.systems.some((s) => s.star.id === SUN_ID) ? { starId: SUN_ID } : { swarm: true }}
+                >
+                  View Dyson swarm
+                </Link>
+              </div>
             </section>
           )}
         </div>

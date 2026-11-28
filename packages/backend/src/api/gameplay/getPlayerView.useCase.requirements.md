@@ -1,6 +1,6 @@
 # `getPlayerView` requirements
 
-Next ID number: 0028
+Next ID number: 0029
 
 ## Prefixes
 
@@ -39,3 +39,4 @@ Next ID number: 0028
 | PVR-0025 | When several alloys reach the Sun, update the public score once per alloy, including finishing-turn overshoot, and preserve each alloy’s inspectable refinery attribution.                                                                                                                   |
 | PVR-0026 | When a match ends, show the same settled outcome, progress and target to every participant, including a solo player. Keep the final game readable and reject further orders, cancellations, readiness changes and turn advancement.                                                          |
 | PVR-0027 | When a participant opens an already-ended historical game with saved match data and no turn row, show a read-only terminal view with its known facts and mark its turn and original outcome unavailable.                                                                                     |
+| PVR-0028 | When the swarm is completed, show each participant’s production, transport and refining points and total from all valid deliveries through the finishing turn.                                                                                                                               |

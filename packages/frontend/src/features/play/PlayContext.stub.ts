@@ -31,6 +31,7 @@ export function createPlayGameContextStub({ galaxy = { systems: [] } }: { galaxy
       availableCredits: String(STARTING_CREDITS),
       ships: [],
       scores: { [player.id]: { production: 0, refining: 0, transport: { numerator: "0", denominator: "1" } } },
+      standings: null,
       ending: null,
       swarm: { progress: 0, target: 12 },
       stockpiles: { colonies: [], sun: { dropOff: [] } },

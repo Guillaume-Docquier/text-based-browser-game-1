@@ -12,6 +12,10 @@ import { createTurnProcessorStub } from "#turn-processing/TurnProcessor.stub.ts"
 describe("Dyson swarm", () => {
   it.each([
     {
+      name: "PVR-0028 When the swarm is completed, show each participant’s production, transport and refining points and total from all valid deliveries through the finishing turn.",
+      order: ["owner", "guest"] as const,
+    },
+    {
       name: "SAVE-0001 When a turn resolves, apply every valid Sun unloading order and all production, transport and refining awards before deciding the shared outcome. Item processing order and submission time cannot change which deliveries count.",
       order: ["guest", "owner"] as const,
     },
@@ -119,6 +123,10 @@ describe("Dyson swarm", () => {
       // Assert
       for (const player of players) {
         const view = await player.client.gameplay.getPlayerView.query({ gameId })
+        expect(view.standings).toStrictEqual([
+          { playerId: local.ownerPlayerId, rank: 1, total: { numerator: "44", denominator: "1" } },
+          { playerId: guest.ownerPlayerId, rank: 2, total: { numerator: "6", denominator: "1" } },
+        ])
         expect(view.ending).toStrictEqual({ outcome: "SUCCESS", turn })
         expect(view.turn).toBe(turn)
         expect(view.swarm).toStrictEqual({ progress: 25, target: 24 })
@@ -162,8 +170,8 @@ describe("Dyson swarm", () => {
     await advanceTestTurn(gameId, 100, [solo], worker)
     const final = await solo.client.gameplay.getPlayerView.query({ gameId })
     // Assert
-    expect(open).toMatchObject({ turn: 100, ending: null })
-    expect(final).toMatchObject({ turn: 100, ending: { outcome: "LOSS", turn: 100 }, swarm: { progress: 0, target: 12 } })
+    expect(open).toMatchObject({ turn: 100, ending: null, standings: null })
+    expect(final).toMatchObject({ standings: null, turn: 100, ending: { outcome: "LOSS", turn: 100 }, swarm: { progress: 0, target: 12 } })
     expect(await solo.client.games.getDetails.query({ gameId })).toMatchObject({ canOpen: true, status: "ENDED" })
     for (const turn of [100, 101]) {
       await expect(solo.client.gameplay.updateReadiness.mutate({ gameId, turn, isReady: true })).rejects.toMatchObject({

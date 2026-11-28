@@ -18,6 +18,8 @@ describe("PlayGameLayout", () => {
     const nextWorld = Promise.withResolvers<number>()
     let worldRequests = 0
     let liveTurn = 2
+    let scores = playerView.scores
+    let standings = playerView.standings
     let ending = playerView.ending
     let swarm = playerView.swarm
     let turnStatus = turnState.turnStatus
@@ -36,6 +38,8 @@ describe("PlayGameLayout", () => {
           ...playerView,
           turn: await world,
           ending,
+          scores,
+          standings,
           swarm,
         }
       },
@@ -124,11 +128,17 @@ describe("PlayGameLayout", () => {
     })
     await page.mark("Receive the final world while the turn number stays the same", async () => {
       ending = { outcome: "SUCCESS", turn: 8 }
+      const id = playerView.player.id
+      scores = { [id]: { production: 13, transport: { numerator: "13", denominator: "1" }, refining: 0 } }
+      standings = [{ playerId: id, rank: 1, total: { numerator: "26", denominator: "1" } }]
       swarm = { progress: 13, target: 12 }
       turnStatus = "COMPLETED"
       sendSnapshot()
       await expect.element(page.getByRole("heading", { name: "Shared success" })).toBeVisible()
       await expect.element(page.getByText("Final turn 8 · Swarm progress 13 / 12")).toBeVisible()
+      await expect
+        .element(page.getByRole("link", { name: "View final standings" }))
+        .toHaveAttribute("href", `/games/${gameDetails.id}/play/players`)
       expect(worldRequests).toBe(4)
     })
   })

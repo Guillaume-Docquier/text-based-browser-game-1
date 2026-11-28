@@ -32,3 +32,21 @@ export const CloseShares: Story = {
     },
   },
 }
+export const JointWinners: Story = {
+  args: {
+    players: [dee, cam, bob, alice],
+    scores: {
+      [alice.id]: { production: 10, refining: 0, transport: { numerator: "1550001", denominator: "100000" } },
+      [bob.id]: { production: 12, refining: 2, transport: { numerator: "1150001", denominator: "100000" } },
+      [cam.id]: { production: 11, refining: 2, transport: { numerator: "1249999", denominator: "100000" } },
+      [dee.id]: { production: 4, refining: 10, transport: { numerator: "1149999", denominator: "100000" } },
+    },
+    standings: [
+      { playerId: alice.id, rank: 1, total: { numerator: "2550001", denominator: "100000" } },
+      { playerId: bob.id, rank: 1, total: { numerator: "2550001", denominator: "100000" } },
+      { playerId: cam.id, rank: 3, total: { numerator: "2549999", denominator: "100000" } },
+      { playerId: dee.id, rank: 3, total: { numerator: "2549999", denominator: "100000" } },
+    ],
+    currentPlayerId: cam.id,
+  },
+}

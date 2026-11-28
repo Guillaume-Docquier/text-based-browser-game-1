@@ -60,6 +60,7 @@ export const PlayerViewSchema = z.object({
     PlayerIdSchema,
     z.object({ production: z.int().nonnegative(), transport: PointFractionSchema, refining: z.int().nonnegative() }),
   ),
+  standings: z.array(z.object({ playerId: PlayerIdSchema, rank: z.int().positive(), total: PointFractionSchema })).nullable(),
   ending: z.object({ outcome: z.enum(["SUCCESS", "LOSS"]).nullable(), turn: z.int().positive().nullable() }).nullable(),
   swarm: z.object({ progress: z.int().nonnegative(), target: z.int().positive() }),
   stockpiles: StockpilesSchema,
