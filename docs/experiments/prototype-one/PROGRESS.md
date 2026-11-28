@@ -17,7 +17,7 @@ Check each increment after verifying its acceptance criteria. Record decisions, 
 - [x] [10/26 · Apply fog of war at current positions](issues/10-apply-fog-of-war-at-current-positions.md) — `d3f3184d`. Reviewer and verifier cleared the commit. Across 60,205 projections, public coordinates, current coverage, memory and unknowns matched the independent check. Two-player UI, account switch, restart and the Sun exception passed. Actual inventory visibility is revisited in 15–20.
 - [x] [11/26 · Survey planets along a ship’s route](issues/11-survey-planets-along-a-ships-route.md) — `74976b50`. Reviewed and verified on the same commit. A natural sixth-leg flyby recorded a newly completed foreign trade center, with both endpoints out of range. Exact boundaries, atomic retry, memory across restart and no lingering ship sighting passed.
 - [x] [12/26 · Build ships at shipyards](issues/12-build-ships-at-shipyards.md) — `ce4a0b68`. Reviewed and verified at this commit. Two yards and a command center could work together, cancellations released only their own reservations, and the worker charged and launched once. Saved full or reserved homes retained their existing sites and plans. All 62 resolver mutants were killed.
-- [ ] [12a · Add scout ships](issues/12a-add-scout-ships.md)
+- [x] [12a · Add scout ships](issues/12a-add-scout-ships.md) — `b87857e2`. Reviewed and verified at this commit. A real 15-credit scout build, cancellation, two movement paths, longer flyby, same radius, template slowdown and restored speed passed. Ordinary loading and unloading repeat the comparison in 17 and 18.
 - [ ] [13/26 · Add colony ships](issues/13-add-colony-ships.md)
 - [ ] [14/26 · Claim a planet](issues/14-claim-a-planet.md)
 - [ ] [15/26 · Extract metal with mines](issues/15-extract-metal-with-mines.md)
@@ -35,4 +35,4 @@ Check each increment after verifying its acceptance criteria. Record decisions, 
 
 ## Active work
 
-12a is active. The implementer owns the scout build option and template integration. The reviewer owns the final diff. The verifier owns real shipbuilding, both travel controls, scan and survey distance, speed comparisons and the player walkthrough. Next, verify the five local criteria on the final commit.
+13 is active. The implementer owns the colony ship build option, zero cargo and travel integration. The reviewer owns the diff and mutation dispositions. The verifier owns building, cancellation and travel to an unowned planet in the running UI. Next, verify all four local criteria on the final commit.

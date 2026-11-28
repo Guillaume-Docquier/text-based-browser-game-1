@@ -879,3 +879,38 @@ Verified `ce4a0b68770601ef425b85a144edec30004100fd` with PostgreSQL 18.4, the re
 ## 12 · Acceptance
 
 Accepted ce4a0b68. All five criteria passed. Nineteen new homes retained their existing areas and had three separate starting buildings. The verifier compared eight real settlements with and without hidden rival production and confirmed unchanged own ship identities. The rare populated-home extension and reservation cases passed the actual upgrade and subsequent paid construction.
+
+## 12a · Independent scout review
+
+The two move controls keep the selected ship and destination and submit the same authoritative price and speed. I replayed 600 empty, mass-one and unloaded scout and transport departures against independently computed speed, duration, point radius and actual swept segment. All 86,400 point and segment comparisons passed, including the inclusive lateral edge and the adjacent representable coordinate. Both loaded ships travel at approximately 3.578 LY per turn, compared with 8 and 4 empty. The shared inspection and departure paths both restore the empty values after removal.
+
+The populated PostgreSQL upgrade preserved prior ship IDs and pending transport quotes. Its worker settled the existing orders, then launched a distinct scout. In separate real matches the faster empty scout remembered a planet 1.5 LY from the middle of its first leg. The transport and mass-one scout did not reach that planet, and neither lateral nor endcap near misses produced an observation. An opponent received no private plan.
+
+## 12a · Final independent clearance
+
+Reviewed `b87857e2c8ddcee200a69ce7d88d08a0c7b75fd2`. The five exact specification rows match their retained tests. My focused reruns passed all eight resolution checks, four travel and inspection checks, seven yard and movement API checks and the new start check. The maintained and independent browser runs passed 11/11 and the fresh-service run passed 4/4, including private orders, both move controls, distinct scout labels and a real flyby. Both mutation reports contain only kills, 62 for turn resolution and seven for scout inspection and departure. No open findings.
+
+## 13 · Arrival before claiming
+
+Add this arrival requirement: “When a colony ship arrives at an unowned planet, it remains individually selectable at that planet and the planet remains unowned. Arrival does not issue a claim.” The owner must be able to distinguish the ship’s station from ownership of the planet. Increment 14 adds the separate claim action.
+
+## 12a · Implementation and mutation evidence
+
+- Committed `b87857e2`. A yard can reserve 15 credits for a scout or 25 for a transport. Stationed ships, the owner’s fleet, visible foreign sightings, and both movement entry points identify each by type and permanent ship ID. The additive enum migration enables saved scout orders and ships. New matches continue to grant only transports.
+- A scout has thrust 16, empty mass 0.25 and one cargo slot. Empty speed is 8 LY per turn. A mass-one load reduces it to 3.577708764 LY per turn, a 55.28% reduction. A transport carrying the same mass drops from 4 to 3.577708764 LY per turn, a 10.56% reduction. Removing the item restores both empty speeds. The inspector’s profile and route quote use the same mass-based rule. The maintained interactive story displays a supplied one-slot load and its speed. Ordinary loading and unloading remain scheduled for 17 and 18.
+- The authenticated browser scenario builds and inspects a real scout, cancels its coordinate-based order, compares the destination’s Move here quote, and sends it to the Sun. The first resolved 8-LY segment records planet 247692 at `45:82:50` as last observed on turn 3. The established 1.5 LY survey and current-position rules apply to both types. Mixed scout and transport launch replay checks owner-local identity and order independence.
+- Shared 67/67, backend integration 99/99, PostgreSQL concurrency 22/22, frontend stories and component checks 87/87. All package type checks, scoped typed lint, production frontend build and staged checks passed. The [official turn-resolution report](../../../packages/shared/src/turn-resolution/.stryker/reports/12a-turn-resolution.json) killed all 62 mutants. The [focused inspection and departure report](../../../packages/shared/src/turn-resolution/.stryker/reports/12a-scout-profile.json) killed all seven. Both campaigns had zero surviving, uncovered, timed-out or erroneous mutants.
+
+## 12a · Independent scout acceptance
+
+Verified `b87857e2c8ddcee200a69ce7d88d08a0c7b75fd2` with two authenticated Chromium players and PostgreSQL 18.4. The maintained scout, shipyard, ships, movement and flyby scenarios and independent departure walkthrough passed 11/11. The fresh-backend return flight and foreign-planet inspection run passed 4/4, including authentication.
+
+- **Shipyard.** The player could distinguish Scout at 15 credits from Transport at 25. Reserving a scout lowered available credits from 100 to 85. Canceling while ready restored 100 and reset the selector. Resubmission produced one empty scout at the yard and a balance of 95 after income. Two eligible yards could also complete both types together for 40 credits, with distinct IDs.
+- **Inspector.** The stationed scout showed its owner, location, thrust 16, empty mass 0.25, one slot, empty cargo and 8 LY/turn. A second player inspecting it at their own home saw its resolved type and position. Their UI offered no controls for the foreign scout and its next submitted move remained absent from their player data.
+- **Cargo effect.** Shared inspection and travel quotes, plus four real worker departures, agreed. A mass-one departure snapshot reduced scout speed from 8 to 3.577708764 LY/turn (55.28%) and transport speed from 4 to 3.577708764 (10.56%). Removing that mass restored the respective empty speeds. These were controlled load snapshots. Player loading and unloading remain assigned to 17 and 18.
+- **Travel and survey.** Both movement controls quoted the same scout trip. On the unmodified map the scout and transport left `43:75:15` together for `45:90:40`. The scout’s first 8-LY leg passed `44:91:25` by 1.359 LY and remembered it at turn three. The endpoints were 1.893 LY away for the scout and 3.006 for the transport. Restart preserved their identities and in-flight positions. The scout arrived, flew back using Move here and visited the rival home. In separate identical worker fixtures the empty scout alone surveyed a planet exactly 1.5 LY from its longer segment. A lateral target one floating-point step outside the boundary and a target just beyond the endcap remained unknown.
+- **Starting fleets and upgrades.** All 25 checked starting participants across solo, multiplayer and full 16-player games had one transport at their own home. The populated 12 upgrade preserved five existing transports, an active trip, a movement order and both pending transport builds. The worker completed both at their original price and subsequently produced a scout. Repeated startup preserved all ship IDs and types.
+
+## 12a · Acceptance
+
+Accepted b87857e2. New matches continued to grant transports. Independently built scouts traveled 8 LY empty compared with 4 LY for transports, while the same mass-one item caused the predicted 55.28% and 10.56% losses. Both movement entry points, final observations and restarted state passed.
