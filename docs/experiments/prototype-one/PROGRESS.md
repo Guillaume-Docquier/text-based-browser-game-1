@@ -27,7 +27,7 @@ Check each increment after verifying its acceptance criteria. Record decisions, 
 - [x] [19/26 · Track hauling history](issues/19-track-hauling-history.md) — `72e62925`. Reviewer and verifier cleared all three criteria. Independent histories followed individual metals through repeated legs, handoffs, a shortened final segment and restart. Existing underway cargo accrued only its actual remaining distance. Component/own alloy histories are exercised in 20.
 - [x] [20/26 · Refine metal into alloy](issues/20-refine-metal-into-alloy.md) — `45f361e5`. All six criteria passed independent review and verification. Two refineries consumed eight distinct inputs. An ordinary alloy retained four component histories through delivery, with only the alloy accruing its final 7.259423 LY.
 - [x] [21/26 · Track Dyson swarm progress](issues/21-track-dyson-swarm-progress.md) — `f6d02e8e`. All three criteria passed review and independent verification. Targets matched 1–16 actual starters, metal plus alloy added seven exactly once, and simultaneous deliveries took 22/24 to 30/24. Public totals and items survived restart.
-- [ ] [22/26 · Award production contribution points](issues/22-award-production-contribution-points.md)
+- [x] [22/26 · Award production contribution points](issues/22-award-production-contribution-points.md) — `bc55f5de`. Review and verification passed all three criteria. A raw metal and a two-producer alloy gave the original producers 3 and 2, with zero for their carrier. Both simultaneous shipments scored through overshoot and retry.
 - [ ] [23/26 · Award transport contribution points](issues/23-award-transport-contribution-points.md)
 - [ ] [24/26 · Award refining contribution points](issues/24-award-refining-contribution-points.md)
 - [ ] [25/26 · End the match on completion or timeout](issues/25-end-the-match-on-completion-or-timeout.md)
@@ -35,4 +35,4 @@ Check each increment after verifying its acceptance criteria. Record decisions, 
 
 ## Active work
 
-22 is active. The implementer owns producer attribution and the public score display. The reviewer owns the diff, property coverage and mutation dispositions. The verifier owns multi-producer scoring, delivery timing, overshoot and both players' views. Next, reconcile the public production awards with each source metal.
+23 is active. The implementer owns per-item transport weights, full fractional entitlements and public display. The reviewer owns exact arithmetic, properties, mutation dispositions and final diff. The verifier owns the 4:8 calibration, repeated and overlapping legs, zero-distance fallback, simultaneous deliveries and public views. Next, reconcile independently calculated transport shares with the delivered items.
