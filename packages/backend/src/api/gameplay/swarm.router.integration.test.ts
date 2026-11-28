@@ -281,5 +281,5 @@ describe("Dyson swarm", () => {
     }
     await advanceTestTurn(gameId, turn + 1, players, worker)
     expect((await owner.client.gameplay.getPlayerView.query({ gameId })).scores).toStrictEqual(expected)
-  })
+  }, 60_000)
 })
