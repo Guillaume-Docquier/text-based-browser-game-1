@@ -50,7 +50,7 @@ export function ShipsPage({
     <section className="min-w-0 flex-1 overflow-y-auto p-4 sm:p-6">
       <div className="max-w-2xl space-y-4">
         <h1 className="font-heading text-3xl font-semibold">Ships</h1>
-        {destination !== undefined && <p className="font-medium">Move here · {bodyLabel(destination)}</p>}
+        {playerView.ending === null && destination !== undefined && <p className="font-medium">Move here · {bodyLabel(destination)}</p>}
         <label className="flex flex-wrap items-center gap-3 text-sm">
           Ship
           <select
@@ -106,7 +106,7 @@ function ShipMovement({
 }): ReactElement {
   const { playerView, canTakeAction, gameDetails } = usePlayGameContext()
   const mutation = useMoveShip(playerView.gameId)
-  const target = { gameId: playerView.gameId, turn: playerView.turn }
+  const target = playerView.turn === null ? null : { gameId: playerView.gameId, turn: playerView.turn }
   const [address, setAddress] = useState(initialDestination?.coordinates ?? "")
   const matches = address.trim() === "" ? [] : bodies.filter((body) => body.coordinates === address.trim())
   const destination = initialDestination?.coordinates === address ? initialDestination : matches.length === 1 ? matches[0] : undefined
@@ -134,8 +134,8 @@ function ShipMovement({
         <span className="text-sm tabular-nums">{formatCredits(playerView.availableCredits)} credits available</span>
       </header>
       <CargoManifest cargo={ship.cargo} players={gameDetails.players} />
-      {origin !== undefined && ship.cargo.length > 0 && <ShipUnload shipId={ship.id} body={origin} />}
-      {ship.planetId !== null && <ShipLoad shipId={ship.id} planetId={ship.planetId} />}
+      {playerView.ending === null && origin !== undefined && ship.cargo.length > 0 && <ShipUnload shipId={ship.id} body={origin} />}
+      {playerView.ending === null && ship.planetId !== null && <ShipLoad shipId={ship.id} planetId={ship.planetId} />}
       {ship.trip !== null ? (
         <UnderwayDetails trip={ship.trip} />
       ) : (
@@ -145,75 +145,84 @@ function ShipMovement({
               <span className="text-muted-foreground">Current station</span> · {bodyLabel(origin)}
             </p>
           )}
-          {ship.type === "COLONY_SHIP" && ship.planetId !== null && <ShipClaim shipId={ship.id} planetId={ship.planetId} />}
-          {!loading && claim === undefined && ship.order === null && (
-            <label className="block text-sm">
-              Destination coordinates
-              <input
-                className="mt-1 block w-full rounded border border-border bg-background px-3 py-2"
-                value={address}
-                onChange={(event) => {
-                  setAddress(event.target.value)
-                }}
-                disabled={disabled}
-                placeholder="Enter a star or planet address"
-              />
-            </label>
-          )}
-          {!loading && claim === undefined && ship.order === null && address !== "" && draft === undefined && (
-            <p className="text-sm text-muted-foreground">
-              {same
-                ? "Choose a different body."
-                : matches.length > 1
-                  ? "Use Move here on the intended body to distinguish this address."
-                  : "Enter a complete known address."}
-            </p>
-          )}
-          {route !== undefined && (
-            <section aria-label={ship.order === null ? "Move preview" : "Planned move"}>
-              <h3 className="font-heading text-lg font-semibold">{ship.order === null ? "Move preview" : "Planned move"}</h3>
-              <RouteFacts route={route} />
-              {ship.order === null ? (
-                <div className="mt-3 flex items-center gap-3">
-                  <Button
-                    disabled={disabled || !canAfford(playerView.availableCredits, route.cost)}
-                    onClick={() => {
-                      mutation.mutate({
-                        ...target,
-                        action: "submit",
-                        shipId: ship.id,
-                        destination: { kind: route.destination.kind, id: route.destination.id },
-                      })
+          {playerView.ending === null && (
+            <>
+              {ship.type === "COLONY_SHIP" && ship.planetId !== null && <ShipClaim shipId={ship.id} planetId={ship.planetId} />}
+              {!loading && claim === undefined && ship.order === null && (
+                <label className="block text-sm">
+                  Destination coordinates
+                  <input
+                    className="mt-1 block w-full rounded border border-border bg-background px-3 py-2"
+                    value={address}
+                    onChange={(event) => {
+                      setAddress(event.target.value)
                     }}
-                  >
-                    Submit move
-                  </Button>
-                  {!canAfford(playerView.availableCredits, route.cost) && <span className="text-sm">Insufficient available credits.</span>}
-                </div>
-              ) : (
-                <Button
-                  className="mt-3"
-                  variant="outline"
-                  disabled={disabled}
-                  onClick={() => {
-                    if (ship.order !== null) {
-                      mutation.mutate(
-                        { ...target, action: "cancel", orderId: ship.order.id },
-                        {
-                          onSuccess: () => {
-                            setAddress("")
-                          },
-                        },
-                      )
-                    }
-                  }}
-                >
-                  Cancel move
-                </Button>
+                    disabled={disabled}
+                    placeholder="Enter a star or planet address"
+                  />
+                </label>
               )}
-            </section>
+              {!loading && claim === undefined && ship.order === null && address !== "" && draft === undefined && (
+                <p className="text-sm text-muted-foreground">
+                  {same
+                    ? "Choose a different body."
+                    : matches.length > 1
+                      ? "Use Move here on the intended body to distinguish this address."
+                      : "Enter a complete known address."}
+                </p>
+              )}
+              {route !== undefined && (
+                <section aria-label={ship.order === null ? "Move preview" : "Planned move"}>
+                  <h3 className="font-heading text-lg font-semibold">{ship.order === null ? "Move preview" : "Planned move"}</h3>
+                  <RouteFacts route={route} />
+                  {ship.order === null ? (
+                    <div className="mt-3 flex items-center gap-3">
+                      <Button
+                        disabled={disabled || !canAfford(playerView.availableCredits, route.cost)}
+                        onClick={() => {
+                          if (target === null) {
+                            return
+                          }
+                          mutation.mutate({
+                            ...target,
+                            action: "submit",
+                            shipId: ship.id,
+                            destination: { kind: route.destination.kind, id: route.destination.id },
+                          })
+                        }}
+                      >
+                        Submit move
+                      </Button>
+                      {!canAfford(playerView.availableCredits, route.cost) && (
+                        <span className="text-sm">Insufficient available credits.</span>
+                      )}
+                    </div>
+                  ) : (
+                    <Button
+                      className="mt-3"
+                      variant="outline"
+                      disabled={disabled}
+                      onClick={() => {
+                        if (ship.order !== null && target !== null) {
+                          mutation.mutate(
+                            { ...target, action: "cancel", orderId: ship.order.id },
+                            {
+                              onSuccess: () => {
+                                setAddress("")
+                              },
+                            },
+                          )
+                        }
+                      }}
+                    >
+                      Cancel move
+                    </Button>
+                  )}
+                </section>
+              )}
+              {!canTakeAction && <p>Planning closed</p>}
+            </>
           )}
-          {!canTakeAction && <p>Planning closed</p>}
         </>
       )}
       {mutation.error !== null && <p role="alert">{mutation.error.message}</p>}

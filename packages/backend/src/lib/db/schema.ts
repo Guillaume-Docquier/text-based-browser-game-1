@@ -32,6 +32,7 @@ import { ShipType, type ShipId } from "shared/domain/world/ships/Ship.ts"
 import type { Trip, TravelRoute } from "shared/domain/world/ships/travel.ts"
 import { SUN_ID } from "shared/domain/world/Sol.ts"
 import type { PlanetFacts } from "shared/domain/world/vision.ts"
+import type { MatchOutcome } from "shared/turn-resolution/endingAfterTurn.ts"
 import { accountIdColumn } from "#lib/db/accounts/AccountId.ts"
 import { gameIdColumn } from "#lib/db/games/GameId.ts"
 import { planetIdColumn } from "#lib/db/planets/PlanetId.ts"
@@ -74,6 +75,8 @@ export const gamesTable = pgTable("games", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
   startedAt: timestamp("started_at"),
   swarmTarget: integer("swarm_target"),
+  finalTurn: integer("final_turn"),
+  outcome: text("outcome").$type<MatchOutcome>(),
   endedAt: timestamp("ended_at"),
   status: gameStatusEnum("status").notNull().default(GameStatus.WAITING_FOR_PLAYERS),
 

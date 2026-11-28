@@ -18,18 +18,26 @@ describe("PlayGameLayout", () => {
     const nextWorld = Promise.withResolvers<number>()
     let worldRequests = 0
     let liveTurn = 2
+    let ending = playerView.ending
+    let swarm = playerView.swarm
+    let turnStatus = turnState.turnStatus
     let isReady = false
     let readinessRequest: unknown
     let sendSnapshot: () => void
     let disconnect: () => void
     let connections = 0
-    const worlds = [Promise.resolve(1), nextWorld.promise, Promise.resolve(8)]
+    const worlds = [Promise.resolve(1), nextWorld.promise, Promise.resolve(8), Promise.resolve(8)]
     const queries: Record<string, () => unknown> = {
       "games.getDetails": () => gameDetails,
       "gameplay.getPlayerView": async () => {
         const world = worlds[worldRequests++]
         Assert.isDefined(world)
-        return { ...playerView, turn: await world }
+        return {
+          ...playerView,
+          turn: await world,
+          ending,
+          swarm,
+        }
       },
     }
     worker.use(
@@ -40,7 +48,13 @@ describe("PlayGameLayout", () => {
         }
         sendSnapshot = (): void => {
           client.send({
-            data: JSON.stringify({ ...turnState, turn: liveTurn, turnEndsAt, readinessByPlayerId: { [playerView.player.id]: isReady } }),
+            data: JSON.stringify({
+              ...turnState,
+              turn: liveTurn,
+              turnStatus,
+              turnEndsAt,
+              readinessByPlayerId: { [playerView.player.id]: isReady },
+            }),
           })
         }
         client.send({ retry: 20 })
@@ -107,6 +121,15 @@ describe("PlayGameLayout", () => {
       await expect.element(page.getByText("Turn 8", { exact: true })).toBeVisible()
       await expect.element(lockIn).toBeEnabled()
       expect(worldRequests).toBe(3)
+    })
+    await page.mark("Receive the final world while the turn number stays the same", async () => {
+      ending = { outcome: "SUCCESS", turn: 8 }
+      swarm = { progress: 13, target: 12 }
+      turnStatus = "COMPLETED"
+      sendSnapshot()
+      await expect.element(page.getByRole("heading", { name: "Shared success" })).toBeVisible()
+      await expect.element(page.getByText("Final turn 8 · Swarm progress 13 / 12")).toBeVisible()
+      expect(worldRequests).toBe(4)
     })
   })
 })

@@ -1,4 +1,5 @@
 import { EventEmitter, once } from "node:events"
+import { Assert } from "@guillaume-docquier/tools-ts"
 import { sql } from "drizzle-orm"
 import type { Pool, PoolClient } from "pg"
 import { createGameConfigurationStub } from "shared/domain/games/GameConfiguration.stub.ts"
@@ -152,6 +153,7 @@ describe("Turn State notifications", () => {
     await player.client.games.startGame.mutate({ gameId })
     using stream = subscribeToTurnState(player.client, gameId)
     const initial = await stream.next()
+    Assert.isTrue(initial.turnEndsAt !== null)
     const newDeadline = new Date(Date.parse(initial.turnEndsAt) + 3_600_000).toISOString()
     using observer = await connect(postgres.db.$client)
     await observer.query("LISTEN turn_state_changed")

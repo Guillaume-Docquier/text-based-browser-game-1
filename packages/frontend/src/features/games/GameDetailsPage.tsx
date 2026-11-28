@@ -2,6 +2,8 @@ import type { GameConfigurationDetails, GameDetails, Player } from "@api-types"
 import { Navigate, useNavigate } from "@tanstack/react-router"
 import type { ReactElement, ReactNode } from "react"
 import type { GameId } from "shared/domain/games/GameId.ts"
+import { swarmTarget } from "shared/domain/world/dysonSwarm.ts"
+import { LAST_PLAYABLE_TURN } from "shared/turn-resolution/endingAfterTurn.ts"
 import { Button } from "@/components/button.tsx"
 import { Card, CardContent } from "@/components/card.tsx"
 import { Separator } from "@/components/separator.tsx"
@@ -122,6 +124,10 @@ function GameDetailsActions({ gameDetails }: { gameDetails: GameDetails }): Reac
 function GameConfigurationDetails({ gameConfigurationDetails }: { gameConfigurationDetails: GameConfigurationDetails }): ReactElement {
   return (
     <div className="grid gap-4 md:grid-cols-3">
+      <DetailBlock
+        label="Match objective"
+        value={`Reach ${swarmTarget(1)} swarm progress per starting player to win together. The match ends early if the swarm reaches its target. Turn ${LAST_PLAYABLE_TURN} is the last playable turn.`}
+      />
       <DetailBlock label="Number of seats" value={`${gameConfigurationDetails.nbSeats} players`} />
       <DetailBlock label="Time per turn" value={formatTurnInterval(gameConfigurationDetails.turnIntervalSeconds)} />
     </div>

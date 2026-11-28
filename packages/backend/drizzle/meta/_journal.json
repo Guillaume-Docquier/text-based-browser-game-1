@@ -232,6 +232,20 @@
       "when": 1795864138793,
       "tag": "0032_backfill-swarm-target",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1795867401477,
+      "tag": "0033_match_ending",
+      "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1795867441915,
+      "tag": "0034_backfill-match-ending",
+      "breakpoints": true
     }
   ]
 }

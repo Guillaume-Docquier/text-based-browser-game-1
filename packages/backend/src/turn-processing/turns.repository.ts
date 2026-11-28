@@ -1,11 +1,15 @@
 import { Assert, branded, type Branded, type Logger, Result, type RngState, Time, UnitOfTime } from "@guillaume-docquier/tools-ts"
-import { and, asc, eq, inArray, isNotNull, isNull, lte, sql } from "drizzle-orm"
+import { type SQLWrapper, and, asc, eq, inArray, isNotNull, isNull, lte, sql } from "drizzle-orm"
 import type { GameId } from "shared/domain/games/GameId.ts"
+import { GameStatus } from "shared/domain/games/GameStatus.ts"
 import { TurnStatus } from "shared/domain/turns/TurnStatus.ts"
 import { BuildingType } from "shared/domain/world/buildings/Building.ts"
+import { swarmProgress } from "shared/domain/world/dysonSwarm.ts"
 import { Pile } from "shared/domain/world/Item.ts"
 import type { PlanetId } from "shared/domain/world/planets/PlanetId.ts"
+import { SUN_ID } from "shared/domain/world/Sol.ts"
 import type { StarId } from "shared/domain/world/stars/StarId.ts"
+import { endingAfterTurn } from "shared/turn-resolution/endingAfterTurn.ts"
 import type { TurnResolution } from "shared/turn-resolution/resolveTurn.ts"
 import type { TurnState } from "shared/turn-resolution/TurnState.ts"
 import { CargoRepository } from "#lib/db/cargo.repository.ts"
@@ -72,11 +76,21 @@ export class TurnsRepository extends PostgresRepository {
     this.logger = logger.child({ scope: "turns-repository" })
   }
 
+  private activeGames(db: Pick<Transaction, "select">): SQLWrapper {
+    return db.select({ id: gamesTable.id }).from(gamesTable).where(eq(gamesTable.status, GameStatus.IN_PROGRESS))
+  }
+
   public async moveDueTurnsToAwaitingProcessing({ since }: { since: Date }, db: PostgresRepository["db"] = this.db): Promise<void> {
     await db
       .update(turnsTable)
       .set({ status: TurnStatus.AWAITING_PROCESSING, closedAt: turnsTable.endsAt })
-      .where(and(eq(turnsTable.status, TurnStatus.COLLECTING_ACTIONS), lte(turnsTable.endsAt, since)))
+      .where(
+        and(
+          eq(turnsTable.status, TurnStatus.COLLECTING_ACTIONS),
+          lte(turnsTable.endsAt, since),
+          inArray(turnsTable.gameId, this.activeGames(db)),
+        ),
+      )
   }
 
   public async getNextTurnForProcessing({ since }: { since: Date }, tx: Transaction): Promise<TurnForProcessing | undefined> {
@@ -86,7 +100,13 @@ export class TurnsRepository extends PostgresRepository {
         turn: turnsProcessingTable.turn,
       })
       .from(turnsProcessingTable)
-      .where(and(lte(turnsProcessingTable.scheduledFor, since), isNull(turnsProcessingTable.processingStartedAt)))
+      .where(
+        and(
+          lte(turnsProcessingTable.scheduledFor, since),
+          isNull(turnsProcessingTable.processingStartedAt),
+          inArray(turnsProcessingTable.gameId, this.activeGames(tx)),
+        ),
+      )
       .orderBy(asc(turnsProcessingTable.scheduledFor))
       .limit(1)
       .for("no key update", { skipLocked: true })
@@ -108,6 +128,7 @@ export class TurnsRepository extends PostgresRepository {
           eq(turnsTable.gameId, startTurnProcessingModel.turn.gameId),
           eq(turnsTable.turn, startTurnProcessingModel.turn.turn),
           eq(turnsTable.status, TurnStatus.AWAITING_PROCESSING),
+          inArray(turnsTable.gameId, this.activeGames(tx)),
         ),
       )
       .returning({
@@ -309,7 +330,14 @@ export class TurnsRepository extends PostgresRepository {
         const turns = await tx
           .update(turnsTable)
           .set({ status: TurnStatus.AWAITING_PROCESSING })
-          .where(and(eq(turnsTable.gameId, turn.gameId), eq(turnsTable.turn, turn.turn), eq(turnsTable.status, TurnStatus.PROCESSING)))
+          .where(
+            and(
+              eq(turnsTable.gameId, turn.gameId),
+              eq(turnsTable.turn, turn.turn),
+              eq(turnsTable.status, TurnStatus.PROCESSING),
+              inArray(turnsTable.gameId, this.activeGames(tx)),
+            ),
+          )
           .returning()
         Assert.isTrue(turns.length === 1)
       }),
@@ -336,6 +364,7 @@ export class TurnsRepository extends PostgresRepository {
               eq(turnsTable.gameId, processedTurnModel.gameId),
               eq(turnsTable.turn, processedTurnModel.turn),
               eq(turnsTable.status, TurnStatus.PROCESSING),
+              inArray(turnsTable.gameId, this.activeGames(tx)),
             ),
           )
           .returning()
@@ -543,12 +572,46 @@ export class TurnsRepository extends PostgresRepository {
             .where(and(eq(playersTable.gameId, processedTurnModel.gameId), eq(playersTable.playerId, playerId)))
         }
 
+        const { gameId, turn } = processedTurnModel
+        const [game] = await tx.select({ target: gamesTable.swarmTarget }).from(gamesTable).where(eq(gamesTable.id, gameId))
+        Assert.isDefined(game)
+        Assert.isTrue(game.target !== null)
+        const delivered = await tx
+          .select({
+            type: itemsTable.type,
+            turn: itemsTable.deliveredTurn,
+            playerId: itemsTable.deliveringPlayerId,
+          })
+          .from(itemsTable)
+          .where(
+            and(
+              eq(itemsTable.gameId, gameId),
+              eq(itemsTable.starId, SUN_ID),
+              isNotNull(itemsTable.deliveredTurn),
+              lte(itemsTable.deliveredTurn, turn),
+            ),
+          )
+        const progress = swarmProgress(
+          delivered.map(({ type, turn, playerId }) => {
+            Assert.isTrue(turn !== null && playerId !== null)
+            return { type, delivery: { turn, playerId } }
+          }),
+        )
+        const outcome = endingAfterTurn(turn, progress, game.target)
         await new PlanetObservationsRepository(tx).saveObservations(
-          processedTurnModel.gameId,
-          processedTurnModel.nextTurn,
+          gameId,
+          outcome === null ? processedTurnModel.nextTurn : turn,
           processedTurnModel.surveyedPlanets,
         )
         await tx.update(playersTable).set({ isReady: false }).where(eq(playersTable.gameId, processedTurnModel.gameId))
+
+        if (outcome !== null) {
+          await tx
+            .update(gamesTable)
+            .set({ status: GameStatus.ENDED, outcome, finalTurn: turn, endedAt: processedTurnModel.processedAt })
+            .where(eq(gamesTable.id, gameId))
+          return
+        }
 
         const insertedTurns = await tx
           .insert(turnsTable)

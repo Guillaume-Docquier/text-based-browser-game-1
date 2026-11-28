@@ -29,6 +29,7 @@ export async function flyTo({
   destination: BodyRef
 }): Promise<number> {
   const view = await owner.client.gameplay.getPlayerView.query({ gameId })
+  Assert.isTrue(view.turn !== null)
   const ship = view.ships.find((s) => s.ownerPlayerId === view.player.id)
   Assert.isDefined(ship)
   await owner.client.gameplay.moveShip.mutate({ gameId, turn: view.turn, action: "submit", shipId: ship.id, destination })

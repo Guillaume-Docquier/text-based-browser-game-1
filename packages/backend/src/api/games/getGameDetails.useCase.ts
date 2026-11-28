@@ -50,7 +50,8 @@ function toGameDetails({ gameModel, playerId }: { gameModel: GameDetailsWithoutO
     (status === GameStatus.WAITING_FOR_PLAYERS || status === GameStatus.READY_TO_START) &&
     gameModel.creator.id === playerId
 
-  const canOpen = status === GameStatus.IN_PROGRESS && gameModel.players.some((player) => player.id === playerId)
+  const canOpen =
+    (status === GameStatus.IN_PROGRESS || status === GameStatus.ENDED) && gameModel.players.some((player) => player.id === playerId)
 
   return {
     ...gameModel,

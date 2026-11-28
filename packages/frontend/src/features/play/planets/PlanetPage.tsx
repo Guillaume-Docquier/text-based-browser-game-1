@@ -1,4 +1,5 @@
 import type { Planet, StarSystem } from "@api-types"
+import { Assert } from "@guillaume-docquier/tools-ts"
 import { Link } from "@tanstack/react-router"
 import { ArrowLeft } from "lucide-react"
 import type { ReactElement } from "react"
@@ -44,7 +45,7 @@ export function PlanetPage({ planetId }: { planetId: PlanetId }): ReactElement {
   const systemName = system.star.id === SUN_ID ? "Sol" : system.star.name
 
   const piles = playerView.stockpiles.colonies.find((colony) => colony.planetId === planetId)
-  const canBuild = planet.observation === "current" && planet.ownerPlayerId === playerView.player.id
+  const canBuild = playerView.ending === null && planet.observation === "current" && planet.ownerPlayerId === playerView.player.id
   const artwork = planetArtwork(planet, system.star.id)
   return (
     <article aria-labelledby="planet-name" className="flex min-w-0 flex-1 flex-col gap-5 overflow-y-auto p-4 sm:p-6">
@@ -53,14 +54,16 @@ export function PlanetPage({ planetId }: { planetId: PlanetId }): ReactElement {
           {planet.name}
         </h1>
         <div className="flex flex-wrap gap-2">
-          <Link
-            to="/games/$gameId/play/ships"
-            params={{ gameId: gameDetails.id }}
-            search={{ bodyKind: "planet", bodyId: planet.id }}
-            className={buttonVariants({ variant: "outline", size: "sm" })}
-          >
-            Move here
-          </Link>
+          {playerView.ending === null && (
+            <Link
+              to="/games/$gameId/play/ships"
+              params={{ gameId: gameDetails.id }}
+              search={{ bodyKind: "planet", bodyId: planet.id }}
+              className={buttonVariants({ variant: "outline", size: "sm" })}
+            >
+              Move here
+            </Link>
+          )}
           <Link
             to="/games/$gameId/play/galaxy"
             params={{ gameId: gameDetails.id }}
@@ -92,13 +95,17 @@ export function PlanetPage({ planetId }: { planetId: PlanetId }): ReactElement {
             body={{ kind: "planet", ...planet }}
             ships={playerView.ships}
             players={gameDetails.players}
-            moveFor={{
-              gameId: gameDetails.id,
-              playerId: playerView.player.id,
-              claimOrders: playerView.claimOrders,
-              loadOrders: playerView.loadOrders,
-              unloadOrders: playerView.unloadOrders,
-            }}
+            moveFor={
+              playerView.ending !== null
+                ? undefined
+                : {
+                    gameId: gameDetails.id,
+                    playerId: playerView.player.id,
+                    claimOrders: playerView.claimOrders,
+                    loadOrders: playerView.loadOrders,
+                    unloadOrders: playerView.unloadOrders,
+                  }
+            }
           />
           <PlanetFacts planet={planet} ownerName={ownerName} />
           {canBuild && piles !== undefined && (
@@ -116,6 +123,7 @@ export function PlanetPage({ planetId }: { planetId: PlanetId }): ReactElement {
 function ColonyRelease({ planet, dropOff }: { planet: Planet; dropOff: readonly Item[] }): ReactElement {
   const { playerView, canTakeAction } = usePlayGameContext()
   const release = useReleaseItems(playerView.gameId)
+  Assert.isTrue(playerView.turn !== null)
   const target = { gameId: playerView.gameId, turn: playerView.turn }
   return (
     <ReleasePanel
@@ -151,6 +159,7 @@ function ColonySurface({ planet, artwork }: { planet: Exclude<Planet, { observat
   const shipbuild = useShipbuild(playerView.gameId)
   const mine = useSetMineOutput(playerView.gameId)
   const construction = useConstruction(playerView.gameId)
+  Assert.isTrue(playerView.turn !== null)
   const target = { gameId: playerView.gameId, turn: playerView.turn }
   return (
     <PlanetSurface

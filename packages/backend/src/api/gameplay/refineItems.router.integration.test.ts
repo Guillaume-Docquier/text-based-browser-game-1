@@ -36,6 +36,7 @@ async function prepare(server: ApiServer, worker: TurnProcessor) {
   Assert.isDefined(ship)
   const ids = colony.dropOff.map((i) => i.id)
   expect(ids.length).toBeGreaterThanOrEqual(8)
+  Assert.isTrue(view.turn !== null)
   const common = { action: "submit" as const, gameId, turn: view.turn, planetId: target.id }
   const first = { ...common, refineryId: a.id, itemIds: ids.slice(0, 4) },
     second = { ...common, refineryId: b.id, itemIds: ids.slice(4, 8) }

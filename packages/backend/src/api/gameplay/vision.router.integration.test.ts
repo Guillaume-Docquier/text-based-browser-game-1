@@ -87,6 +87,7 @@ describe("player observations", () => {
     await flyTo({ ...args, destination: { kind: "planet", id: aliceHome.id } })
     const away = await alice.client.gameplay.getPlayerView.query({ gameId })
     // Assert
+    Assert.isTrue(inRange.turn !== null)
     expect(planet(inRange, bobHome.id)).toMatchObject({ ...bobHome, observedTurn: inRange.turn, observation: "current" })
     expect(planet(away, bobHome.id)).toMatchObject({ ...bobHome, observation: "remembered", observedTurn: inRange.turn + 1 })
     expect(inRange.buildings.filter((b) => b.planetId === bobHome.id).map((b) => [b.site, b.type])).toStrictEqual([

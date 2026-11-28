@@ -72,10 +72,10 @@ function createStoryRouter(): AnyRouter {
   const map = createRoute({
     getParentRoute: () => root,
     path: "/games/$gameId/play/galaxy",
-    validateSearch: z.object({ starId: StarIdSchema.exactOptional() }),
+    validateSearch: z.object({ starId: StarIdSchema.exactOptional(), swarm: z.boolean().exactOptional() }),
     component: function Map() {
-      const { starId } = map.useSearch()
-      return <GalaxyPage starId={starId} />
+      const { starId, swarm } = map.useSearch()
+      return <GalaxyPage starId={starId} showLegacySwarm={swarm === true} />
     },
   })
   const planet = createRoute({

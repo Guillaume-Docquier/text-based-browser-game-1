@@ -1,5 +1,7 @@
+import { Link } from "@tanstack/react-router"
 import { RefreshCw } from "lucide-react"
 import { type ReactElement, useEffect, useState } from "react"
+import { SUN_ID } from "shared/domain/world/Sol.ts"
 import { Alert, AlertDescription, AlertTitle } from "@/components/alert.tsx"
 import { Button } from "@/components/button.tsx"
 import { useUpdateReadinessAction } from "@/features/play/actions/useUpdateReadinessAction.ts"
@@ -25,7 +27,32 @@ export function GameTopBar(): ReactElement {
           </div>
         </div>
         <div className="col-span-2 row-start-2 min-w-0 justify-self-center self-stretch sm:col-span-1 sm:col-start-2 sm:row-start-1">
-          <TurnControl />
+          {playerView.ending === null ? (
+            turnState.turn !== null &&
+            turnState.turnEndsAt !== null && <TurnControl turn={turnState.turn} deadline={turnState.turnEndsAt} />
+          ) : (
+            <section aria-label="Match outcome" className="flex h-full flex-col justify-center gap-0.5 py-2 text-center">
+              <h2 className="font-heading text-lg font-semibold">
+                {playerView.ending.outcome === "SUCCESS"
+                  ? "Shared success"
+                  : playerView.ending.outcome === "LOSS"
+                    ? "Shared loss"
+                    : "Match ended · outcome unavailable"}
+              </h2>
+              <p className="text-sm">
+                {playerView.ending.turn !== null ? `Final turn ${playerView.ending.turn} · ` : "Final turn unavailable · "}Swarm progress{" "}
+                {playerView.swarm.progress} / {playerView.swarm.target}
+              </p>
+              <Link
+                className="text-sm text-primary underline"
+                to="/games/$gameId/play/galaxy"
+                params={{ gameId: gameDetails.id }}
+                search={playerView.galaxy.systems.some((s) => s.star.id === SUN_ID) ? { starId: SUN_ID } : { swarm: true }}
+              >
+                View Dyson swarm
+              </Link>
+            </section>
+          )}
         </div>
         <dl className="col-start-2 row-start-1 justify-self-end text-right sm:col-start-3">
           <dt id="game-credits" className="text-xs font-medium text-muted-foreground">
@@ -40,14 +67,14 @@ export function GameTopBar(): ReactElement {
   )
 }
 
-function TurnControl(): ReactElement {
-  const { turnState, canTakeAction, isCurrentPlayerReady } = usePlayGameContext()
+function TurnControl({ turn, deadline }: { turn: number; deadline: string }): ReactElement {
+  const { canTakeAction, isCurrentPlayerReady } = usePlayGameContext()
   const logger = useLogger()
   const updateReadiness = useUpdateReadinessAction()
   const refreshClientData = useRefreshClientData()
   const [isRefreshing, setIsRefreshing] = useState(false)
   const [currentTime, setCurrentTime] = useState(() => new Date())
-  const turnEndsAt = new Date(turnState.turnEndsAt)
+  const turnEndsAt = new Date(deadline)
   const timeLeft = calculateTimeLeft({ past: currentTime, future: turnEndsAt })
   const turnEndsAtLabel = new Intl.DateTimeFormat(undefined, {
     month: "short",
@@ -93,7 +120,7 @@ function TurnControl(): ReactElement {
   return (
     <div className="relative h-full">
       <TurnButton
-        turn={turnState.turn}
+        turn={turn}
         countdown={timeLeft.duration}
         deadline={turnEndsAtLabel}
         isLockedIn={isCurrentPlayerReady}

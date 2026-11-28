@@ -15,7 +15,9 @@ test("the game creation page redirects signed-out visitors to sign in", async ({
   })
 })
 
-test("the game creation page can create a game and opens the galaxy view when starting the game", async ({ alice }) => {
+test("LOB-0001 When a player views a match before it starts, show the last playable turn, 100, and explain that reaching 12 swarm progress per starting player can end it earlier.", async ({
+  alice,
+}) => {
   const createGamePage = await CreateGamePage.goto(alice.page)
   const gameName = `Playwright game ${Date.now()}`
 
@@ -27,6 +29,9 @@ test("the game creation page can create a game and opens the galaxy view when st
   })
 
   await test.step("Verify the game configuration", async () => {
+    await expect(gameDetailsPage.configurationValue("Match objective")).toHaveText(
+      "Reach 12 swarm progress per starting player to win together. The match ends early if the swarm reaches its target. Turn 100 is the last playable turn.",
+    )
     await expect(gameDetailsPage.gameNameHeading).toHaveText(gameName)
     await expect(gameDetailsPage.configurationValue("Number of seats")).toHaveText("3 players")
     await expect(gameDetailsPage.configurationValue("Time per turn")).toHaveText("2 hr")

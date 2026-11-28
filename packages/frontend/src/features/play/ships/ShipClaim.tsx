@@ -13,6 +13,7 @@ export function ShipClaim({ shipId, planetId }: { shipId: ShipId; planetId: Plan
   const ship = playerView.ships.find((s) => s.id === shipId)
   const planet = playerView.galaxy.systems.flatMap((s) => s.planets).find((p) => p.id === planetId)
   if (
+    playerView.turn === null ||
     ship === undefined ||
     planet === undefined ||
     planet.observation !== "current" ||

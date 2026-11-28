@@ -25,7 +25,7 @@ export const PlayerViewPlayerSchema = z.object({
 
 const publicPlanet = PlanetSchema.pick({ id: true, name: true, coordinates: true, x: true, y: true })
 const VisiblePlanetSchema = z.discriminatedUnion("observation", [
-  PlanetSchema.extend({ observation: z.enum(["current", "remembered"]), observedTurn: z.int() }),
+  PlanetSchema.extend({ observation: z.enum(["current", "remembered"]), observedTurn: z.int().nullable() }),
   publicPlanet.extend({
     observation: z.literal("unknown"),
     observedTurn: z.null(),
@@ -60,6 +60,7 @@ export const PlayerViewSchema = z.object({
     PlayerIdSchema,
     z.object({ production: z.int().nonnegative(), transport: PointFractionSchema, refining: z.int().nonnegative() }),
   ),
+  ending: z.object({ outcome: z.enum(["SUCCESS", "LOSS"]).nullable(), turn: z.int().positive().nullable() }).nullable(),
   swarm: z.object({ progress: z.int().nonnegative(), target: z.int().positive() }),
   stockpiles: StockpilesSchema,
   mineOutputs: z.array(z.object({ mineId: BuildingIdSchema, pile: PileSchema })),
@@ -71,5 +72,5 @@ export const PlayerViewSchema = z.object({
   shipbuildOrders: z.array(ShipbuildOrderSchema),
   constructionOrders: z.array(ConstructionOrderSchema),
   buildings: z.array(BuildingSchema),
-  turn: z.number(),
+  turn: z.number().nullable(),
 })

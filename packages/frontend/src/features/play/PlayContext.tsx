@@ -30,6 +30,7 @@ export const usePlayGameContext = (): PlayGameContextValue => {
 export function PlayGameContextProvider({ gameDetails, turnState, playerView, children }: PropsWithChildren<PlayGameData>): ReactElement {
   const beforeDeadline = useBeforeDeadline(turnState.turnEndsAt)
   const canTakeAction =
+    playerView.ending === null &&
     gameDetails.status === GameStatus.IN_PROGRESS &&
     turnState.turnStatus === TurnStatus.COLLECTING_ACTIONS &&
     playerView.turn === turnState.turn &&
@@ -41,14 +42,17 @@ export function PlayGameContextProvider({ gameDetails, turnState, playerView, ch
   return <PlayContext.Provider value={value}>{children}</PlayContext.Provider>
 }
 
-function useBeforeDeadline(deadline: string): boolean {
-  const readDeadline = (): { deadline: string; isOpen: boolean } => ({ deadline, isOpen: Date.now() < Date.parse(deadline) })
+function useBeforeDeadline(deadline: string | null): boolean {
+  const readDeadline = (): { deadline: string | null; isOpen: boolean } => ({
+    deadline,
+    isOpen: deadline !== null && Date.now() < Date.parse(deadline),
+  })
   const [state, setState] = useState(readDeadline)
   if (state.deadline !== deadline) {
     setState(readDeadline)
   }
   useEffect(() => {
-    if (!state.isOpen) {
+    if (!state.isOpen || deadline === null) {
       return
     }
     const remainingMs = Date.parse(deadline) - Date.now()

@@ -1,7 +1,8 @@
 import { type Branded, Assert, branded, type Logger, Result } from "@guillaume-docquier/tools-ts"
-import { and, desc, eq, sql, inArray, or } from "drizzle-orm"
+import { isNull, and, desc, eq, sql, inArray, or } from "drizzle-orm"
 import { availableCredits } from "shared/domain/games/credits.ts"
 import type { GameId } from "shared/domain/games/GameId.ts"
+import { GameStatus } from "shared/domain/games/GameStatus.ts"
 import type { PlayerId } from "shared/domain/players/PlayerId.ts"
 import { TurnStatus } from "shared/domain/turns/TurnStatus.ts"
 import { BuildingType, type Building, type BuildingId } from "shared/domain/world/buildings/Building.ts"
@@ -102,20 +103,28 @@ export class GameplayRepository extends PostgresRepository {
           const turns = await tx
             .select({
               turn: turnsTable.turn,
+              gameStatus: gamesTable.status,
+              finalTurn: gamesTable.finalTurn,
+              outcome: gamesTable.outcome,
               swarmTarget: gamesTable.swarmTarget,
             })
-            .from(turnsTable)
-            .innerJoin(gamesTable, eq(turnsTable.gameId, gamesTable.id))
-            .where(eq(turnsTable.gameId, gameId))
+            .from(gamesTable)
+            .leftJoin(
+              turnsTable,
+              and(eq(turnsTable.gameId, gamesTable.id), or(isNull(gamesTable.finalTurn), eq(turnsTable.turn, gamesTable.finalTurn))),
+            )
+            .where(eq(gamesTable.id, gameId))
             .orderBy(desc(turnsTable.turn))
             .limit(1)
           Assert.isTrue(turns.length <= 1)
 
           const turn = turns[0]
-          if (turn === undefined) {
+          if (turn === undefined || (turn.turn === null && turn.gameStatus !== GameStatus.ENDED)) {
             throw new GetPlayerViewRollbackError(GetPlayerViewError.TURN_NOT_FOUND)
           }
 
+          const ended = turn.gameStatus === GameStatus.ENDED
+          const planningTurn = ended ? null : turn.turn
           const players = await tx
             .select({
               id: playersTable.playerId,
@@ -165,7 +174,7 @@ export class GameplayRepository extends PostgresRepository {
             moves,
             available,
             balance,
-          } = await this.getOrderBudget({ gameId, turn: turn.turn, playerId }, tx)
+          } = await this.getOrderBudget({ gameId, turn: planningTurn, playerId }, tx)
           const visibleShips = ships.filter((ship) => canSeeShip(ship, sources))
           const cargoRepo = new CargoRepository(tx)
           const cargo = await cargoRepo.cargo(
@@ -178,25 +187,32 @@ export class GameplayRepository extends PostgresRepository {
             visiblePlanets.filter((p) => p.observation === "current" && p.ownerPlayerId !== null).map((p) => p.id),
             tx,
           )
-          const production = productionPoints(stockpiles.sun.dropOff)
-          const refining = refiningPoints(stockpiles.sun.dropOff)
-          const transport = transportPoints(stockpiles.sun.dropOff)
+          const finalTurn = turn.finalTurn
+          const counted =
+            finalTurn === null
+              ? stockpiles.sun.dropOff
+              : stockpiles.sun.dropOff.filter((item) => item.delivery !== undefined && item.delivery.turn <= finalTurn)
+          const production = productionPoints(counted)
+          const refining = refiningPoints(counted)
+          const transport = transportPoints(counted)
           Assert.isTrue(turn.swarmTarget !== null)
           return {
+            ending: ended ? { outcome: turn.outcome, turn: turn.finalTurn } : null,
             scores: Object.fromEntries(
               players.map(({ id }) => [
                 id,
                 { production: production.get(id) ?? 0, transport: transport.get(id) ?? ZERO_POINTS, refining: refining.get(id) ?? 0 },
               ]),
             ),
-            swarm: { progress: swarmProgress(stockpiles.sun.dropOff), target: turn.swarmTarget },
+            swarm: { progress: swarmProgress(counted), target: turn.swarmTarget },
             stockpiles,
             mineOutputs: await this.getMineOutputs(gameId, playerId, tx),
-            unloadOrders: await cargoRepo.unloads(gameId, turn.turn, playerId),
-            loadOrders: await cargoRepo.orders(gameId, turn.turn, playerId),
-            refineOrders: await new RefineOrdersRepository(tx).read(gameId, turn.turn, playerId),
-            releaseOrders: await new ReleaseOrdersRepository(tx).read({ gameId, playerId, turn: turn.turn }),
-            claimOrders: await this.getClaimOrders({ gameId, playerId, turn: turn.turn }, tx),
+            unloadOrders: planningTurn === null ? [] : await cargoRepo.unloads(gameId, planningTurn, playerId),
+            loadOrders: planningTurn === null ? [] : await cargoRepo.orders(gameId, planningTurn, playerId),
+            refineOrders: planningTurn === null ? [] : await new RefineOrdersRepository(tx).read(gameId, planningTurn, playerId),
+            releaseOrders:
+              planningTurn === null ? [] : await new ReleaseOrdersRepository(tx).read({ gameId, playerId, turn: planningTurn }),
+            claimOrders: planningTurn === null ? [] : await this.getClaimOrders({ gameId, playerId, turn: planningTurn }, tx),
             availableCredits: available,
             ships: visibleShips.map((ship): PlayerView["ships"][number] => ({
               ...shipWithCargo(ship, cargo.get(ship.id) ?? []),
@@ -290,9 +306,19 @@ export class GameplayRepository extends PostgresRepository {
 
   public async getTurnState({ gameId }: { gameId: GameId }): Promise<Result<TurnState, GetTurnStateError>> {
     const latestTurn = this.db
-      .select({ gameId: turnsTable.gameId, turn: turnsTable.turn, turnStatus: turnsTable.status, turnEndsAt: turnsTable.endsAt })
-      .from(turnsTable)
-      .where(eq(turnsTable.gameId, gameId))
+      .select({
+        gameId: gamesTable.id,
+        turn: turnsTable.turn,
+        gameStatus: sql<GameStatus>`${gamesTable.status}`.as("game_status"),
+        turnStatus: turnsTable.status,
+        turnEndsAt: turnsTable.endsAt,
+      })
+      .from(gamesTable)
+      .leftJoin(
+        turnsTable,
+        and(eq(turnsTable.gameId, gamesTable.id), or(isNull(gamesTable.finalTurn), eq(turnsTable.turn, gamesTable.finalTurn))),
+      )
+      .where(eq(gamesTable.id, gameId))
       .orderBy(desc(turnsTable.turn))
       .limit(1)
       .as("latest_turn")
@@ -301,6 +327,7 @@ export class GameplayRepository extends PostgresRepository {
         .select({
           turn: latestTurn.turn,
           turnStatus: latestTurn.turnStatus,
+          gameStatus: latestTurn.gameStatus,
           turnEndsAt: latestTurn.turnEndsAt,
           playerId: playersTable.playerId,
           isReady: playersTable.isReady,
@@ -314,15 +341,19 @@ export class GameplayRepository extends PostgresRepository {
     }
 
     const current = rows.value[0]
-    if (current === undefined) {
+    if (current === undefined || (current.turnStatus === null && current.gameStatus !== GameStatus.ENDED)) {
       return Result.Failure(GetTurnStateError.TURN_NOT_FOUND)
     }
 
+    const status = current.gameStatus === GameStatus.ENDED ? TurnStatus.COMPLETED : current.turnStatus
+    Assert.isTrue(status !== null)
     return Result.Success({
       turn: current.turn,
-      turnStatus: current.turnStatus,
+      turnStatus: status,
       turnEndsAt: current.turnEndsAt,
-      readinessByPlayerId: Object.fromEntries(rows.value.map(({ playerId, isReady }) => [playerId, isReady])),
+      readinessByPlayerId: Object.fromEntries(
+        rows.value.map(({ playerId, isReady }) => [playerId, current.gameStatus !== GameStatus.ENDED && isReady]),
+      ),
     })
   }
 
@@ -347,7 +378,17 @@ export class GameplayRepository extends PostgresRepository {
     const [locked] = await tx
       .select({ endsAt: turnsTable.endsAt })
       .from(turnsTable)
-      .where(and(eq(turnsTable.gameId, gameId), eq(turnsTable.turn, turn), eq(turnsTable.status, TurnStatus.COLLECTING_ACTIONS)))
+      .where(
+        and(
+          eq(turnsTable.gameId, gameId),
+          eq(turnsTable.turn, turn),
+          eq(turnsTable.status, TurnStatus.COLLECTING_ACTIONS),
+          inArray(
+            turnsTable.gameId,
+            tx.select({ id: gamesTable.id }).from(gamesTable).where(eq(gamesTable.status, GameStatus.IN_PROGRESS)),
+          ),
+        ),
+      )
       .for("no key update")
     return locked !== undefined && this.clock.now() < locked.endsAt ? branded({ gameId, turn }) : undefined
   }
@@ -451,7 +492,7 @@ export class GameplayRepository extends PostgresRepository {
   }
 
   private async getOrderBudget(
-    target: { gameId: GameId; turn: number; playerId: PlayerId },
+    target: { gameId: GameId; turn: number | null; playerId: PlayerId },
     tx: Transaction,
   ): Promise<{
     orders: ConstructionOrder[]
@@ -466,9 +507,13 @@ export class GameplayRepository extends PostgresRepository {
       .where(and(eq(playersTable.gameId, target.gameId), eq(playersTable.playerId, target.playerId)))
     Assert.isDefined(player)
     Assert.isTrue(player.balance !== null)
-    const orders = await this.getConstructionOrders(target, tx)
-    const moves = await this.getMoveOrders(target, tx)
-    const shipbuilds = await this.getShipbuildOrders(target, tx)
+    if (target.turn === null) {
+      return { orders: [], shipbuilds: [], moves: [], balance: player.balance, available: player.balance }
+    }
+    const planning = { ...target, turn: target.turn }
+    const orders = await this.getConstructionOrders(planning, tx)
+    const moves = await this.getMoveOrders(planning, tx)
+    const shipbuilds = await this.getShipbuildOrders(planning, tx)
     return {
       orders,
       balance: player.balance,

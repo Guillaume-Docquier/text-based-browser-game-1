@@ -18,7 +18,7 @@ export function ShipUnload({
   const { playerView, canTakeAction, gameDetails } = usePlayGameContext(),
     mutation = useUnloadItems(playerView.gameId)
   const ship = playerView.ships.find((s) => s.id === shipId && s.ownerPlayerId === playerView.player.id)
-  if (ship === undefined || ship.cargo.length === 0) {
+  if (playerView.turn === null || ship === undefined || ship.cargo.length === 0) {
     return null
   }
   const colonyOwner =

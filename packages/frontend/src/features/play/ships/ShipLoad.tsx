@@ -12,7 +12,7 @@ export function ShipLoad({ shipId, planetId }: { shipId: ShipId; planetId: Plane
     mutation = useLoadItems(playerView.gameId)
   const ship = playerView.ships.find((s) => s.id === shipId && s.ownerPlayerId === playerView.player.id && s.planetId === planetId)
   const colony = playerView.stockpiles.colonies.find((c) => c.planetId === planetId)
-  if (ship === undefined || colony === undefined || ship.cargoSize === 0) {
+  if (playerView.turn === null || ship === undefined || colony === undefined || ship.cargoSize === 0) {
     return null
   }
   const owner = playerView.galaxy.systems.flatMap((s) => s.planets).find((p) => p.id === planetId)?.ownerPlayerId === playerView.player.id

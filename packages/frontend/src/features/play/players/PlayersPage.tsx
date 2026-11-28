@@ -25,6 +25,7 @@ export function PlayersPage(): ReactElement {
               key={player.id}
               player={player}
               isCurrentPlayer={player.id === playerView.player.id}
+              showReadiness={playerView.ending === null}
               isReady={isReady}
               disabled={!canTakeAction || updateReadiness.isPending}
               onToggle={() => {
@@ -60,8 +61,10 @@ function PlayerRow({
   isCurrentPlayer,
   isReady,
   disabled,
+  showReadiness,
   onToggle,
 }: {
+  showReadiness: boolean
   player: Player
   isCurrentPlayer: boolean
   isReady: boolean
@@ -71,7 +74,7 @@ function PlayerRow({
   const colorLabel = formatPlayerColor(player.color)
   return (
     <div className="flex items-center gap-3 rounded-3xl border border-border/60 bg-muted/20 px-4 py-3">
-      <PlayerReadiness isCurrentPlayer={isCurrentPlayer} isReady={isReady} disabled={disabled} onToggle={onToggle} />
+      {showReadiness && <PlayerReadiness isCurrentPlayer={isCurrentPlayer} isReady={isReady} disabled={disabled} onToggle={onToggle} />}
       <span
         aria-label={`${colorLabel} player color`}
         className="size-4 shrink-0 rounded-full border border-foreground/20"

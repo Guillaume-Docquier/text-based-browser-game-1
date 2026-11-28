@@ -1,3 +1,4 @@
+import { Assert } from "@guillaume-docquier/tools-ts"
 import { describe, expect, it, vi } from "vitest"
 import { page } from "vitest/browser"
 import { renderApplicationPage } from "@/testing/renderApplicationPage.tsx"
@@ -19,6 +20,7 @@ describe("PlayersPage", () => {
     )
     const ready = page.getByRole("button", { name: "Ready", exact: true })
     await expect.element(ready).toBeEnabled()
+    Assert.isTrue(data.turnState.turnEndsAt !== null)
     await vi.advanceTimersByTimeAsync(Date.parse(data.turnState.turnEndsAt) - Date.now())
     await expect.element(ready).toBeDisabled()
   })

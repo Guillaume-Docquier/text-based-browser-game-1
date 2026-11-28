@@ -13,10 +13,9 @@ import { StationedShips } from "../ships/StationedShips.tsx"
 import { DysonSwarm } from "./DysonSwarm.tsx"
 import { PlayerScores } from "./PlayerScores.tsx"
 
-export function GalaxyPage({ starId }: { starId: StarId | undefined }): ReactElement {
+export function GalaxyPage({ starId, showLegacySwarm = false }: { starId: StarId | undefined; showLegacySwarm?: boolean }): ReactElement {
   const { gameDetails, playerView } = usePlayGameContext()
   const navigate = useNavigate()
-  const [showLegacySwarm, setShowLegacySwarm] = useState(false)
   const hasSun = playerView.galaxy.systems.some((system) => system.star.id === SUN_ID)
   const [exitingStarId, setExitingStarId] = useState<StarId>()
   const [galaxyResetSignal, setGalaxyResetSignal] = useState(0)
@@ -115,14 +114,18 @@ export function GalaxyPage({ starId }: { starId: StarId | undefined }): ReactEle
                 if (hasSun) {
                   selectSystem(SUN_ID)
                 } else {
-                  setShowLegacySwarm(!showLegacySwarm)
+                  void navigate({
+                    to: "/games/$gameId/play/galaxy",
+                    params: { gameId: gameDetails.id },
+                    search: showLegacySwarm ? {} : { swarm: true },
+                  })
                 }
               }}
             >
               Dyson swarm
             </Button>
           )}
-          {selectedSystem !== undefined && (
+          {selectedSystem !== undefined && playerView.ending === null && (
             <Link
               to="/games/$gameId/play/ships"
               params={{ gameId: gameDetails.id }}
@@ -146,7 +149,7 @@ export function GalaxyPage({ starId }: { starId: StarId | undefined }): ReactEle
 
         {selectedSystem === undefined && !hasSun && showLegacySwarm && (
           <div className="absolute bottom-12 right-4 max-h-[70%] max-w-[min(20rem,90%)] space-y-2 overflow-y-auto">
-            <DysonSwarm swarm={playerView.swarm} hasSun={false} />
+            <DysonSwarm ended={playerView.ending !== null} swarm={playerView.swarm} hasSun={false} />
             <PlayerScores players={gameDetails.players} scores={playerView.scores} />
           </div>
         )}
@@ -154,9 +157,14 @@ export function GalaxyPage({ starId }: { starId: StarId | undefined }): ReactEle
           <div className="absolute bottom-12 right-4 max-h-[48%] max-w-[min(20rem,90%)] space-y-2 overflow-y-auto">
             {selectedSystem.star.id === SUN_ID && (
               <>
-                <DysonSwarm swarm={playerView.swarm} />
+                <DysonSwarm ended={playerView.ending !== null} swarm={playerView.swarm} />
                 <PlayerScores players={gameDetails.players} scores={playerView.scores} />
-                <Stockpiles systems={playerView.galaxy.systems} dropOff={playerView.stockpiles.sun.dropOff} players={gameDetails.players} />
+                <Stockpiles
+                  finalTurn={playerView.ending?.turn}
+                  systems={playerView.galaxy.systems}
+                  dropOff={playerView.stockpiles.sun.dropOff}
+                  players={gameDetails.players}
+                />
               </>
             )}
             <StationedShips
@@ -164,7 +172,11 @@ export function GalaxyPage({ starId }: { starId: StarId | undefined }): ReactEle
               body={{ kind: "star", ...selectedSystem.star }}
               ships={playerView.ships}
               players={gameDetails.players}
-              moveFor={{ gameId: gameDetails.id, playerId: playerView.player.id, unloadOrders: playerView.unloadOrders }}
+              moveFor={
+                playerView.ending !== null
+                  ? undefined
+                  : { gameId: gameDetails.id, playerId: playerView.player.id, unloadOrders: playerView.unloadOrders }
+              }
             />
           </div>
         )}

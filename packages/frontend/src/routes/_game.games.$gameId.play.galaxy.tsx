@@ -7,7 +7,11 @@ import { GalaxyPage } from "@/features/play/galaxy/GalaxyPage.tsx"
 
 export const Route = createFileRoute("/_game/games/$gameId/play/galaxy")({
   component: GalaxyRoute,
-  validateSearch: z.object({ starId: StarIdSchema.exactOptional(), planetId: PlanetIdSchema.exactOptional() }),
+  validateSearch: z.object({
+    swarm: z.boolean().exactOptional(),
+    starId: StarIdSchema.exactOptional(),
+    planetId: PlanetIdSchema.exactOptional(),
+  }),
   beforeLoad: ({ params, search }) => {
     if (search.planetId !== undefined) {
       return redirect({ to: "/games/$gameId/play/planet/$planetId", params: { ...params, planetId: search.planetId }, replace: true })
@@ -16,6 +20,6 @@ export const Route = createFileRoute("/_game/games/$gameId/play/galaxy")({
 })
 
 function GalaxyRoute(): ReactElement {
-  const { starId } = Route.useSearch()
-  return <GalaxyPage starId={starId} />
+  const { starId, swarm } = Route.useSearch()
+  return <GalaxyPage starId={starId} showLegacySwarm={swarm === true} />
 }

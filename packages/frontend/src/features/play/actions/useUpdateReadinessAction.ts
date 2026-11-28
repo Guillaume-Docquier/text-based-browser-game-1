@@ -11,6 +11,9 @@ export function useUpdateReadinessAction(): {
 
   return {
     submit: ({ isReady }) => {
+      if (target === null) {
+        return
+      }
       mutate({ ...target, isReady })
     },
     isPending,
