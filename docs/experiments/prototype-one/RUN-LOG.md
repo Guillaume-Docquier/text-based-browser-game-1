@@ -1553,3 +1553,41 @@ All four criteria passed. The only package change since the integrated candidate
 Both independent agents cleared `ec63acf7878d3e79711e419f52d640924d18c904` against all four colony-ship criteria. The scoped change increased only the elapsed-time allowance for one browser case. The maintained case passed in 14.382 seconds and the independent two-player task in 24.403 seconds. The separate integrated verifier compared the complete package change with the integrated candidate and confirmed the same runtime delivered the solo and multiplayer results above.
 
 The final checklist contains 28 accepted entries and 34 increment-specific commits. It includes the original 33 implementation commits and the separately reviewed colony walkthrough adjustment. The hosted browser suite is repeated on the republished draft. CodeScene’s maintainability findings, the prototype tuning, historical compatibility and development reload diagnostic remain the points for human review. The PR check panel records the hosted results for the current draft head.
+
+## 23 · Hosted multi-hauler coverage duration
+
+Hosted Chromium passed all 47 cases at 87e736e6, including the original colony-ship failure. Backend coverage hit the default 15-second test duration in the real-turn multi-hauler scenario PVR-0024; 34 other files passed. Preserve the real multi-actor settlement and exact public shares. Diagnose the timing before changing the scenario or its bound. The existing CodeScene disposition still applies.
+
+## 23 · Coverage test duration decision
+
+On the preceding hosted run the unchanged multi-hauler test passed in 9.085 seconds. On this run it took 15.128 seconds before Vitest enforced its 15-second limit. Other multi-turn integration cases took 22–23 seconds. No query or score assertion failed. Set only the PVR-0024 scenario’s overall test allowance to 60 seconds. Keep the real turns, actors, exact entitlement checks, post-turn reread and all individual waits. Confirm the test independently, rerun the complete hosted coverage workflow and preserve the underlying game requirements.
+
+## 23 · Independent review of hosted transport scoring timeout
+
+Reviewed `e64efbd00c8bcecb702fb7178f44667a9cdae27b`. The hosted evidence records the same authenticated multi-hauler scenario passing in 9.085 seconds in the preceding run and hitting Vitest’s 15-second cumulative limit at 15.128 seconds in the failing run. Neighboring successful multi-turn cases also ran longer in that job. The log reports the overall timeout and does not identify a failed operation or score assertion.
+
+The commit sets a 60-second budget for PVR-0024 alone. Its setup, two participants, ordinary mining and cargo handoff, actual worker turns, exact public score assertions for both players and repeat read on the next turn are identical to the accepted test. The two stored transport fractions sum to exactly two points for the two delivered metals. The shared tests still cover the independent one-point metal and six-point alloy pools, component hauling plus four times the alloy’s own legs, zero-distance fallback and ranking precision.
+
+On the repair revision I independently ran PVR-0024, the adjacent real 25/24 finishing-turn case PVR-0028, and the eight transport-scoring and final-standings tests. All ten passed. The original independent multiplayer supply-chain, exact tie and overshoot evidence still applies. No open review findings. The republished hosted coverage result is a separate check.
+
+## 23 · Independent recheck after the hosted coverage timeout
+
+Verified `e64efbd00c8bcecb702fb7178f44667a9cdae27b`. The repair changes only the real-turn scenario’s total allowance to 60 seconds. The only other package change since the integrated acceptance candidate is the colony ship scenario’s earlier allowance. Both retain all original actions and assertions. The focused PVR-0024 scenario passed under V8 coverage in 5.643 seconds. It moved and handed off actual cargo, checked both authenticated participants’ exact fractional awards and found those awards unchanged on the next turn.
+
+- **Individual award pools.** In saved game 289, the public 16-leg metal showed Alice hauling 28.12203755069497 LY and Bob hauling 12.421049704438872 LY. Opening the item showed their shares of 0.69 and 0.31. An independent rational calculation from the delivered histories matched the exact fractions returned by the API. Six shared scoring checks also passed, including stamped zero-distance deliveries, unproven inventory and equal decimal weights recorded in different leg orders.
+- **Alloy weighting.** A new three-player PostgreSQL game replayed 25 turns through the authenticated APIs and the production worker. Alice carried each of the four metals 1 LY, Charlie refined them and Bob carried the alloy 2 LY. The first delivery awarded Alice 2, Bob 4 and Charlie 0 transport points. Two fresh Chromium sessions opened the delivered alloy from saved game 377 and reconciled the source IDs, distances and both haulers’ awards. Game 322 independently retained a positive transport share below 10⁻¹⁹⁰.
+- **Public settlement and overshoot.** The new replay forced the simultaneous turn-100 deliveries to roll back while three participants could still read 24/36. Retry settled two alloys and two raw metals once, yielding 38/36. Terminal transport totals were 18, 20 and 0, with overall ranks first, first and third. Both browser sessions independently matched those totals to all eight saved Sun items in game 377. There was no turn 101 or further scoring.
+
+All three local criteria and four assigned rules passed. The fresh campaign used controlled geography and a turn-76 starting calendar. Players mined, refined, transported and delivered the inventory through normal orders. Chromium passed six checks including authentication in 17.8 seconds. Local coverage, the replay and Chromium exited successfully. The hosted coverage outcome is tracked separately.
+
+## 23 · Hosted score scenario recheck
+
+Hosted backend coverage on `87e736e6` passed 179 of 180 cases. PVR-0024 reached its 15-second overall limit after 15.128 seconds. The same scenario had passed on the preceding hosted run in 9.085 seconds. The timeout report contained no failed score assertion or query error.
+
+Commit `e64efbd00c8bcecb702fb7178f44667a9cdae27b` sets a 60-second overall limit for this single authenticated multi-hauler scenario. Its ordinary worker turns, both participant reads, exact rational amounts and subsequent-turn reread remain intact. The full backend coverage run with two workers passed 180 of 180 tests across 35 files. Coverage measured 89.11% of lines and 86.84% of branches. The verifier's instrumented run passed in 5.643 seconds. Independent Chromium and PostgreSQL checks confirmed the saved score shares, all finishing deliveries, settlement retry and tied first-place standings. Review and verification cleared this commit.
+
+## Final audit after the transport coverage follow-up
+
+Independent review and verification cleared `e64efbd00c8bcecb702fb7178f44667a9cdae27b`. The complete backend coverage run passed 180/180. The verifier repeated the exact scoring calculation, authenticated browser inspection, finishing-turn rollback and retry with all three players. All three transport criteria passed. Compared with the integrated candidate, the two package changes give the colony-ship browser scenario and multi-hauler coverage scenario their own time allowances. Their assertions and the game runtime are identical.
+
+The final checklist covers 28 increments and 35 distinct increment-specific commits, consisting of 33 original implementation commits and two test-only follow-ups. The previous hosted run passed all 47 Chromium cases. Hosted runs for the final head are visible on the draft. The outstanding human review concerns are CodeScene’s cross-increment maintainability findings, balance across other galaxies and player strategies, and the compatibility decisions for incomplete historical records. The mutation dispositions and development reload diagnostic are documented above.
