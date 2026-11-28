@@ -17,11 +17,9 @@ export function GalaxyPage({ starId, showLegacySwarm = false }: { starId: StarId
   const { gameDetails, playerView } = usePlayGameContext()
   const navigate = useNavigate()
   const hasSun = playerView.galaxy.systems.some((system) => system.star.id === SUN_ID)
-  const [exitingStarId, setExitingStarId] = useState<StarId>()
   const [galaxyResetSignal, setGalaxyResetSignal] = useState(0)
   const [starSystemResetSignal, setStarSystemResetSignal] = useState(0)
   const selectedSystem = playerView.galaxy.systems.find(({ star }) => star.id === starId)
-  const isExitingStarSystem = starId !== undefined && exitingStarId === starId
 
   function resetView(): void {
     if (selectedSystem === undefined) {
@@ -40,16 +38,9 @@ export function GalaxyPage({ starId, showLegacySwarm = false }: { starId: StarId
     void navigate({ to: "/games/$gameId/play/planet/$planetId", params: { gameId: gameDetails.id, planetId: planet.id } })
   }
 
-  function showGalaxy(): void {
-    setExitingStarId(starId)
-  }
-
-  function finishShowingGalaxy(event: AnimationEvent<HTMLDivElement>): void {
-    if (event.currentTarget === event.target && event.animationName === "exit" && isExitingStarSystem) {
-      setExitingStarId(undefined)
-      selectSystem(undefined)
-    }
-  }
+  const exit = useSystemExit(starId, () => {
+    selectSystem(undefined)
+  })
 
   return (
     <section className="flex min-h-[34rem] min-w-0 flex-1 flex-col">
@@ -68,10 +59,10 @@ export function GalaxyPage({ starId, showLegacySwarm = false }: { starId: StarId
           {selectedSystem !== undefined && (
             <SystemLayer
               system={selectedSystem}
-              exiting={isExitingStarSystem}
+              exiting={exit.inProgress}
               resetSignal={starSystemResetSignal}
-              finishExit={finishShowingGalaxy}
-              showGalaxy={showGalaxy}
+              finishExit={exit.onAnimationEnd}
+              showGalaxy={exit.start}
               selectPlanet={selectPlanet}
             />
           )}
@@ -83,7 +74,7 @@ export function GalaxyPage({ starId, showLegacySwarm = false }: { starId: StarId
           showLegacySwarm={showLegacySwarm}
           hasSun={hasSun}
           selectSystem={selectSystem}
-          showGalaxy={showGalaxy}
+          showGalaxy={exit.start}
           resetView={resetView}
         />
         <SystemInventory selectedSystem={selectedSystem} showLegacySwarm={showLegacySwarm && !hasSun} />
@@ -95,6 +86,28 @@ export function GalaxyPage({ starId, showLegacySwarm = false }: { starId: StarId
       </div>
     </section>
   )
+}
+
+type SystemExit = {
+  inProgress: boolean
+  start: () => void
+  onAnimationEnd: (event: AnimationEvent<HTMLDivElement>) => void
+}
+function useSystemExit(starId: StarId | undefined, onExit: () => void): SystemExit {
+  const [exitingStarId, setExitingStarId] = useState<StarId>()
+  const inProgress = starId !== undefined && exitingStarId === starId
+  function start(): void {
+    setExitingStarId(starId)
+  }
+
+  function onAnimationEnd(event: AnimationEvent<HTMLDivElement>): void {
+    if (event.currentTarget === event.target && event.animationName === "exit" && inProgress) {
+      setExitingStarId(undefined)
+      onExit()
+    }
+  }
+
+  return { inProgress, start, onAnimationEnd }
 }
 
 function MapSummary({ selectedSystem }: { selectedSystem: StarSystem | undefined }): ReactElement {
