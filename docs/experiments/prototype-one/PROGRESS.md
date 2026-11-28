@@ -35,4 +35,4 @@ Check each increment after verifying its acceptance criteria. Record decisions, 
 
 ## Active work
 
-All 28 increments are accepted. The implementer owns the unpublished message correction and SHA mapping. The reviewer owns integrated solo supply and the shared loss. The verifier owns multiplayer handoffs, scoring and the successful finishing turn. The coordinator owns the final history audit, limitations and draft push. Next, verify the integrated game and audit the published commit IDs.
+All 28 increments and integrated verification are complete. The audit matched all 33 implementation commits, including 03a and 12a. Solo success, multiplayer handoffs and scoring, turn-100 success and shared loss passed at `2c048235`. The full maintained browser suite passed 47/47. The existing draft is ready for the human merge decision. See the [run log](RUN-LOG.md) for evidence, tuning and remaining limitations.
