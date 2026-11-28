@@ -1440,3 +1440,29 @@ The browser fixtures controlled prior deliveries and movement histories for the 
 ## 26 · Acceptance
 
 Accepted `4d819f64802f6098c5a74ec55e4e9e0fa4a035f2` with independent review and three criteria cleared. Game 371 reached 42/36, with two players scoring 41 and both winning, followed by third on 2. Separate shipments yielded exact rational ties and genuinely distinct close totals. Solo 374 won with 24 total. A shared loss awarded no winning rank. All 36 ranking mutants were killed. Proceed to integrated verification and the final branch audit.
+
+## Audit · Verified commit identities
+
+The local recovery ref `refs/codex/recovery/prototype-one-pre-subject-audit` preserves the original checkpoint `a6bd3eb8e14a35eaabfe60092ad69f8d2d90beed`. The replacement checkpoint is `c7cc25e81ecbee13f79fbc3ba6d94cd386d1eceb`. Comparison of each of the 34 rewritten commits confirmed identical Git trees, author and committer identities, timestamps, message bodies and ordering. Only the two designated subjects changed. The new parent IDs link the replacement commits. The common parent is `d9d5b0fb0da3627d5ce89ca15bdad95fa69ab849`. The remote-tracking tip `d3f3184d8906b263fea4f6b0a39432357f4d6fe1` remains an ancestor.
+
+The original verification entries retain the IDs used when their tests ran. These replacement IDs identify the same implementation trees on the experiment branch. The checklist uses the replacement IDs.
+
+| Increment | Original implementation                    | Replacement implementation                 |
+| --------- | ------------------------------------------ | ------------------------------------------ |
+| 11        | `74976b50b9aab8a6647623f7fb68a98c8f42bddc` | `b8075f4f92285be5a0329a0369c7fd7bb58cfe9d` |
+| 12        | `ce4a0b68770601ef425b85a144edec30004100fd` | `2fd88a28d3e5d9bc5bc0ff4f3b66fbb32af11c75` |
+| 12a       | `b87857e2c8ddcee200a69ce7d88d08a0c7b75fd2` | `6c5cc5f3561b7aef6f4ffb4d2eb4bbc39763ef19` |
+| 13        | `eb5eb68676ec64528a45888c495d320797697945` | `d6a799e19a8f98e18977836fc8e340b164822d73` |
+| 14        | `8354e9c6e6419746b7c6c5ef30b5712d36284d78` | `d8ace157a275f71315688536d58037135df4ac39` |
+| 15        | `cd26064b854dcb382f1abb449e3c9fb9a956d764` | `91cc850008826e7cba34863cfbe3ad21065b19c7` |
+| 16        | `3d2283e1df1ac444e8904b257337ab442192e1d7` | `d04821af568373637e156043778cf3fadb73b4a1` |
+| 17        | `e6b5fe71307aa1151f9e02ab7983929916f7ab35` | `8f086fb527a60ff0b58aeec58c896c5956e5330e` |
+| 18        | `c90498d3f4eb530977e52145294a434a547aace1` | `e2d30da8435eb34afa6005ba114f0b178dbbdc4d` |
+| 19        | `72e62925ad7009161b294db45117600ec430600e` | `8e1d2a24f55595c5c665ce358704b085e39c5145` |
+| 20        | `45f361e51f66315c064a62a367a35bf4832276a2` | `568b7d538c60ca1490591b8501850dc1455a487c` |
+| 21        | `f6d02e8e2adcdacd02c3bb5cdd07a85e30a66214` | `6476ea0d41537114a634106e80fd0d9cc429d4de` |
+| 22        | `bc55f5de02cb8687b2a8fb28771e6eb89613d822` | `10e93713fc18a8b5693a8ab2b47f8c0d42bb23e6` |
+| 23        | `d26b9df9291059588f251ee8f1f9ec0bb0e7b9df` | `43cec4ba324c4fd5f1708288bd63bc357b312f79` |
+| 24        | `49ba805d28c1a35f66f253d2e980fc332e5ea948` | `4096d6086fb1d995597ed1f162f39a0fb9432860` |
+| 25        | `992b8b3fcb8ccbfe27b0b32f5c506ab8aef01eca` | `8f11f5f1f5177632101416d043176c670b2faf72` |
+| 26        | `4d819f64802f6098c5a74ec55e4e9e0fa4a035f2` | `c0b5dac6fe90317e3a3df88186f23d75c390e881` |
