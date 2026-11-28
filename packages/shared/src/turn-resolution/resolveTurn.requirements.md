@@ -1,6 +1,6 @@
 # `resolveTurn` requirements
 
-Next ID number: 0015
+Next ID number: 0017
 
 ## Prefixes
 
@@ -26,3 +26,5 @@ Next ID number: 0015
 | TR-0012 | When metal is extracted, each unit becomes one identifiable mass-one metal item in that mine’s selected pile with its producer recorded. Its first eligible turn for another order is the following turn.                                           |
 | TR-0013 | When a deposit is exhausted, it remains at zero and its mine retains its hex. A mine in any starting home system or in Sol produces no metal.                                                                                                       |
 | TR-0014 | When a release resolves, move only the selected items, preserving identities and contributors. Items entering pickup on N are first eligible to load on N+1.                                                                                        |
+| TR-0015 | When different players request the same pickup item, choose one eligible requesting ship at random for that item independently of submission time. Load uncontested items that still fit even if another selected item was lost.                    |
+| TR-0016 | When a load resolves, move only the awarded items from their source piles to the ship, preserving identity and history. Increase departure mass only by those items’ mass, so the next trip uses the new speed.                                     |

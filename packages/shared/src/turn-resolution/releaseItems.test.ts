@@ -26,6 +26,9 @@ describe("release settlement", () => {
         const chosen = items.filter((_, i) => i % 3 !== 1)
         const orders = chosen.map((item) => ({ playerId: owner, planetId: planet.id, itemIds: [item.id] }))
         const state: TurnState = {
+          loadShips: [],
+          loadItems: [],
+          loadOrders: [],
           gameId: GameIdSchema.parse(1),
           turn,
           players: [{ id: owner }],

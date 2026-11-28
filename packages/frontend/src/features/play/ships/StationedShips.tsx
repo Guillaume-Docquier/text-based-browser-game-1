@@ -5,7 +5,9 @@ import { useState, type ReactElement } from "react"
 import { SHIP_NAMES, type ShipId } from "shared/domain/world/ships/Ship.ts"
 import type { TravelBody } from "shared/domain/world/ships/travel.ts"
 import { Button, buttonVariants } from "@/components/button.tsx"
+import { CargoManifest } from "./CargoManifest.tsx"
 import { ShipClaim } from "./ShipClaim.tsx"
+import { ShipLoad } from "./ShipLoad.tsx"
 
 export function StationedShips({
   body,
@@ -17,10 +19,25 @@ export function StationedShips({
   ships: ReadonlyArray<
     Pick<
       PlayerView["ships"][number],
-      "id" | "type" | "planetId" | "starId" | "ownerPlayerId" | "currentSpeed" | "thrust" | "emptyMass" | "cargoSize" | "occupiedSlots"
+      | "id"
+      | "type"
+      | "planetId"
+      | "starId"
+      | "ownerPlayerId"
+      | "currentSpeed"
+      | "thrust"
+      | "emptyMass"
+      | "cargoSize"
+      | "occupiedSlots"
+      | "cargo"
     >
   >
-  moveFor?: { gameId: GameDetails["id"]; playerId: PlayerView["player"]["id"]; claimOrders?: PlayerView["claimOrders"] }
+  moveFor?: {
+    gameId: GameDetails["id"]
+    playerId: PlayerView["player"]["id"]
+    claimOrders?: PlayerView["claimOrders"]
+    loadOrders?: PlayerView["loadOrders"]
+  }
   players: GameDetails["players"]
 }): ReactElement | null {
   const [selectedId, setSelectedId] = useState<ShipId>()
@@ -77,13 +94,18 @@ export function StationedShips({
               </div>
             ))}
           </dl>
+          <CargoManifest cargo={selected.cargo} players={players} />
+          {moveFor !== undefined && selected.ownerPlayerId === moveFor.playerId && selected.planetId !== null && (
+            <ShipLoad shipId={selected.id} planetId={selected.planetId} />
+          )}
           {moveFor !== undefined &&
             selected.ownerPlayerId === moveFor.playerId &&
             selected.type === "COLONY_SHIP" &&
             selected.planetId !== null && <ShipClaim shipId={selected.id} planetId={selected.planetId} />}
           {moveFor !== undefined &&
             selected.ownerPlayerId === moveFor.playerId &&
-            moveFor.claimOrders?.some((order) => order.shipId === selected.id) !== true && (
+            moveFor.claimOrders?.some((order) => order.shipId === selected.id) !== true &&
+            moveFor.loadOrders?.some((o) => o.shipId === selected.id) !== true && (
               <Link
                 to="/games/$gameId/play/ships"
                 params={{ gameId: moveFor.gameId }}

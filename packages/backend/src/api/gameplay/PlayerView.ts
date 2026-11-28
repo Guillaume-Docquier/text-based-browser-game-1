@@ -4,10 +4,11 @@ import { PlayerIdSchema } from "shared/domain/players/PlayerId.ts"
 import { BuildingIdSchema, BuildingSchema } from "shared/domain/world/buildings/Building.ts"
 import { ConstructionOrderSchema } from "shared/domain/world/buildings/ConstructionOrder.ts"
 import { ShipbuildOrderSchema } from "shared/domain/world/buildings/ShipbuildOrder.ts"
-import { StockpilesSchema, PileSchema } from "shared/domain/world/Item.ts"
+import { StockpilesSchema, PileSchema, ItemSchema } from "shared/domain/world/Item.ts"
 import { PlanetSchema } from "shared/domain/world/planets/Planet.ts"
 import { ReleaseOrderSchema } from "shared/domain/world/ReleaseOrder.ts"
 import { ClaimOrderSchema } from "shared/domain/world/ships/ClaimOrder.ts"
+import { LoadOrderSchema } from "shared/domain/world/ships/LoadOrder.ts"
 import { ShipSchema } from "shared/domain/world/ships/Ship.ts"
 import { MoveOrderSchema } from "shared/domain/world/ships/travel.ts"
 import { StarSchema } from "shared/domain/world/stars/Star.ts"
@@ -47,13 +48,14 @@ export const PlayerViewSchema = z.object({
       currentSpeed: z.number().positive(),
       occupiedSlots: z.int().nonnegative(),
       cargoSize: z.int().nonnegative(),
-      cargo: z.tuple([]),
+      cargo: z.array(ItemSchema),
       order: MoveOrderSchema.nullable(),
       position: z.object({ x: z.number(), y: z.number() }).nullable(),
     }),
   ),
   stockpiles: StockpilesSchema,
   mineOutputs: z.array(z.object({ mineId: BuildingIdSchema, pile: PileSchema })),
+  loadOrders: z.array(LoadOrderSchema),
   releaseOrders: z.array(ReleaseOrderSchema),
   claimOrders: z.array(ClaimOrderSchema),
   shipbuildOrders: z.array(ShipbuildOrderSchema),

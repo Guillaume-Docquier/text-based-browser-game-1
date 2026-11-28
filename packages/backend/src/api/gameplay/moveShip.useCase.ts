@@ -45,7 +45,12 @@ export class MoveShipUseCase {
       if (destination === undefined || (destination.kind === origin.kind && destination.id === origin.id)) {
         throw new MoveShipRollbackError("DESTINATION_UNAVAILABLE")
       }
-      const route = quoteTravel(origin, destination, ship, ship.cargo)
+      const route = quoteTravel(
+        origin,
+        destination,
+        ship,
+        ship.cargo.map((item) => item.mass),
+      )
       if (!canAfford(availableCredits, route.cost)) {
         throw new MoveShipRollbackError("INSUFFICIENT_CREDITS")
       }

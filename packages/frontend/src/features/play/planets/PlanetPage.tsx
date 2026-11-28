@@ -91,7 +91,12 @@ export function PlanetPage({ planetId }: { planetId: PlanetId }): ReactElement {
             body={{ kind: "planet", ...planet }}
             ships={playerView.ships}
             players={gameDetails.players}
-            moveFor={{ gameId: gameDetails.id, playerId: playerView.player.id, claimOrders: playerView.claimOrders }}
+            moveFor={{
+              gameId: gameDetails.id,
+              playerId: playerView.player.id,
+              claimOrders: playerView.claimOrders,
+              loadOrders: playerView.loadOrders,
+            }}
           />
           <PlanetFacts planet={planet} ownerName={ownerName} />
           {canBuild && piles !== undefined && (
@@ -113,7 +118,7 @@ function ColonyRelease({ planet, dropOff }: { planet: Planet; dropOff: readonly 
   return (
     <ReleasePanel
       colony={`${planet.name} · ${planet.coordinates}`}
-      dropOff={dropOff}
+      dropOff={dropOff.filter((item) => !playerView.loadOrders.some((order) => order.items.some((i) => i.id === item.id)))}
       orders={playerView.releaseOrders.filter((order) => order.planetId === planet.id)}
       open={canTakeAction}
       pending={release.isPending}

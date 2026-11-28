@@ -12,6 +12,7 @@ import type { Planet } from "shared/domain/world/planets/Planet.ts"
 import type { PlanetId } from "shared/domain/world/planets/PlanetId.ts"
 import type { ReleaseSelection, ReleaseItem } from "shared/domain/world/ReleaseOrder.ts"
 import type { ClaimOrder } from "shared/domain/world/ships/ClaimOrder.ts"
+import type { LoadShip, LoadOrder } from "shared/domain/world/ships/LoadOrder.ts"
 import { inspectShip, type Ship, type ShipId, type ShipProfile } from "shared/domain/world/ships/Ship.ts"
 import type { BodyRef, TravelBody, TravelRoute } from "shared/domain/world/ships/travel.ts"
 import { SUN_ID } from "shared/domain/world/Sol.ts"
@@ -22,6 +23,7 @@ import { GetPlayerViewError, GetPlayerViewRollbackError } from "#api/gameplay/ge
 import type { PlayerView } from "#api/gameplay/PlayerView.ts"
 import { UpdateReadinessError, UpdateReadinessRollbackError } from "#api/gameplay/updateReadiness.error.ts"
 import type { Clock } from "#lib/Clock.ts"
+import { CargoRepository, projectItem } from "#lib/db/cargo.repository.ts"
 import type { Transaction } from "#lib/db/createDb.ts"
 import { planetFacts, PlanetObservationsRepository } from "#lib/db/planetObservations.repository.ts"
 import { PostgresRepository } from "#lib/db/PostgresRepository.ts"
@@ -29,6 +31,7 @@ import { ReleaseOrdersRepository } from "#lib/db/releaseOrders.repository.ts"
 import {
   buildingsTable,
   itemsTable,
+  loadOrdersTable,
   releaseOrdersTable,
   releaseOrderItemsTable,
   claimOrdersTable,
@@ -46,9 +49,15 @@ import {
 import { GetTurnStateError } from "./getTurnState.error.ts"
 import type { TurnState } from "./TurnState.ts"
 
-function shipWithCargo<T extends Pick<Ship, "type">>(ship: T): T & ShipProfile & { cargo: [] } {
-  const cargo: [] = []
-  return { ...ship, ...inspectShip(ship.type, cargo), cargo }
+function shipWithCargo<T extends Pick<Ship, "type">>(ship: T, cargo: Item[]): T & ShipProfile & { cargo: Item[] } {
+  return {
+    ...ship,
+    ...inspectShip(
+      ship.type,
+      cargo.map((item) => item.mass),
+    ),
+    cargo,
+  }
 }
 
 export type OpenPlanningTurn = Branded<"OpenPlanningTurn", Readonly<{ gameId: GameId; turn: number }>>
@@ -145,6 +154,12 @@ export class GameplayRepository extends PostgresRepository {
             available,
             balance,
           } = await this.getOrderBudget({ gameId, turn: turn.turn, playerId }, tx)
+          const visibleShips = ships.filter((ship) => canSeeShip(ship, sources))
+          const cargoRepo = new CargoRepository(tx)
+          const cargo = await cargoRepo.cargo(
+            gameId,
+            visibleShips.map((ship) => ship.id),
+          )
           const byShip = new Map(moves.map((move) => [move.shipId, { id: move.id, route: move.route }]))
           return {
             stockpiles: await this.getStockpiles(
@@ -153,17 +168,16 @@ export class GameplayRepository extends PostgresRepository {
               tx,
             ),
             mineOutputs: await this.getMineOutputs(gameId, playerId, tx),
+            loadOrders: await cargoRepo.orders(gameId, turn.turn, playerId),
             releaseOrders: await new ReleaseOrdersRepository(tx).read({ gameId, playerId, turn: turn.turn }),
             claimOrders: await this.getClaimOrders({ gameId, playerId, turn: turn.turn }, tx),
             availableCredits: available,
-            ships: ships
-              .filter((ship) => canSeeShip(ship, sources))
-              .map((ship): PlayerView["ships"][number] => ({
-                ...shipWithCargo(ship),
-                trip: ship.ownerPlayerId === playerId ? ship.trip : null,
-                position: ship.trip === null ? null : ship.position,
-                order: byShip.get(ship.id) ?? null,
-              })),
+            ships: visibleShips.map((ship): PlayerView["ships"][number] => ({
+              ...shipWithCargo(ship, cargo.get(ship.id) ?? []),
+              trip: ship.ownerPlayerId === playerId ? ship.trip : null,
+              position: ship.trip === null ? null : ship.position,
+              order: byShip.get(ship.id) ?? null,
+            })),
             constructionOrders,
             shipbuildOrders,
             buildings,
@@ -200,15 +214,7 @@ export class GameplayRepository extends PostgresRepository {
       .where(and(eq(t.gameId, gameId), or(eq(t.starId, SUN_ID), inArray(t.planetId, visibleColonies))))
       .orderBy(t.id)
     for (const row of rows) {
-      const item: Item = {
-        id: row.id,
-        type: row.type,
-        mass: 1,
-        originPlanetId: row.originPlanetId,
-        originSite: row.originSite,
-        producedTurn: row.producedTurn,
-        producerPlayerId: row.producerPlayerId,
-      }
+      const item = projectItem(row)
       if (row.planetId === null) {
         sun.dropOff.push(item)
       } else {
@@ -489,6 +495,7 @@ export class GameplayRepository extends PostgresRepository {
       .from(t)
       .where(and(eq(t.gameId, context.gameId), eq(t.planetId, selection.planetId), inArray(t.id, selection.itemIds)))
     const l = releaseOrderItemsTable
+    const loads = await new CargoRepository(tx).orders(context.gameId, context.turn, selection.playerId)
     const commitments = await tx
       .select({ id: l.itemId })
       .from(l)
@@ -496,8 +503,47 @@ export class GameplayRepository extends PostgresRepository {
     return {
       owner: planet?.owner,
       items: new Map(items.map((item) => [item.id, item])),
-      committed: new Set(commitments.map((item) => item.id)),
+      committed: new Set([...commitments.map((item) => item.id), ...loads.flatMap((load) => load.items.map((i) => i.id))]),
     }
+  }
+  public async getLoadInputs(
+    context: OpenPlanningTurn,
+    selection: ReleaseSelection,
+    shipId: ShipId,
+    tx: Transaction,
+  ): Promise<{
+    owner: PlayerId | null | undefined
+    items: Map<ItemId, ReleaseItem>
+    committed: Set<ItemId>
+    ship: LoadShip | undefined
+    reserved: boolean
+  }> {
+    const { gameId, turn } = context
+    const cargo = new CargoRepository(tx)
+    const inputs = await this.getReleaseInputs(context, selection, tx)
+    const [ship] = await cargo.ships(gameId, [shipId])
+    const target = { gameId, turn, playerId: selection.playerId }
+    const actions = [
+      ...(await this.getMoveOrders(target, tx)),
+      ...(await this.getClaimOrders(target, tx)),
+      ...(await cargo.orders(gameId, turn, selection.playerId)),
+    ]
+    return { ...inputs, ship, reserved: actions.some((action) => action.shipId === shipId) }
+  }
+  public async submitLoad(
+    context: OpenPlanningTurn,
+    order: Omit<LoadOrder, "id"> & { playerId: PlayerId },
+    tx: Transaction,
+  ): Promise<void> {
+    await tx.insert(loadOrdersTable).values({ ...context, ...order })
+  }
+  public async cancelLoad(context: OpenPlanningTurn, playerId: PlayerId, orderId: string, tx: Transaction): Promise<boolean> {
+    const t = loadOrdersTable
+    const removed = await tx
+      .delete(t)
+      .where(and(eq(t.gameId, context.gameId), eq(t.turn, context.turn), eq(t.playerId, playerId), eq(t.id, orderId)))
+      .returning({ id: t.id })
+    return removed.length === 1
   }
   public async submitRelease(context: OpenPlanningTurn, selection: ReleaseSelection, tx: Transaction): Promise<void> {
     const { itemIds, ...header } = selection
@@ -545,12 +591,16 @@ export class GameplayRepository extends PostgresRepository {
       .select({ id: planetsTable.id, ownerPlayerId: planetsTable.ownerPlayerId })
       .from(planetsTable)
       .where(and(eq(planetsTable.gameId, context.gameId), eq(planetsTable.id, planetId)))
+    const loads = await new CargoRepository(tx).orders(context.gameId, context.turn, playerId)
     const claims = await this.getClaimOrders({ ...context, playerId }, tx)
     const moves = await this.getMoveOrders({ ...context, playerId }, tx)
     return {
       ship,
       planet,
-      reserved: claims.some((c) => c.planetId === planetId || c.shipId === shipId) || moves.some((m) => m.shipId === shipId),
+      reserved:
+        loads.some((l) => l.shipId === shipId) ||
+        claims.some((c) => c.planetId === planetId || c.shipId === shipId) ||
+        moves.some((m) => m.shipId === shipId),
     }
   }
 
@@ -579,7 +629,7 @@ export class GameplayRepository extends PostgresRepository {
     shipId: ShipId,
     tx: Transaction,
   ): Promise<{
-    ship: (typeof shipsTable.$inferSelect & ShipProfile & { cargo: [] }) | undefined
+    ship: (typeof shipsTable.$inferSelect & ShipProfile & { cargo: Item[] }) | undefined
     origin: TravelBody | undefined
     availableCredits: string
     reserved: boolean
@@ -589,6 +639,7 @@ export class GameplayRepository extends PostgresRepository {
       .from(shipsTable)
       .where(and(eq(shipsTable.gameId, context.gameId), eq(shipsTable.ownerPlayerId, playerId), eq(shipsTable.id, shipId)))
     const { available, moves } = await this.getOrderBudget({ ...context, playerId }, tx)
+    const loads = await new CargoRepository(tx).orders(context.gameId, context.turn, playerId)
     const claims = await this.getClaimOrders({ ...context, playerId }, tx)
     let origin: TravelBody | undefined
     if (ship !== undefined && ship.trip === null) {
@@ -599,10 +650,14 @@ export class GameplayRepository extends PostgresRepository {
       }
     }
     return {
-      ship: ship === undefined ? undefined : shipWithCargo(ship),
+      ship:
+        ship === undefined
+          ? undefined
+          : shipWithCargo(ship, (await new CargoRepository(tx).cargo(context.gameId, [shipId])).get(shipId) ?? []),
       origin,
       availableCredits: available,
-      reserved: moves.some((move) => move.shipId === shipId) || claims.some((c) => c.shipId === shipId),
+      reserved:
+        loads.some((l) => l.shipId === shipId) || moves.some((move) => move.shipId === shipId) || claims.some((c) => c.shipId === shipId),
     }
   }
 

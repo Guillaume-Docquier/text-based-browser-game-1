@@ -27,6 +27,7 @@ import type { ConstructionOrder, ConstructionOrderId } from "shared/domain/world
 import { Pile, ItemType, type ItemId } from "shared/domain/world/Item.ts"
 import { PlanetBiome } from "shared/domain/world/planets/PlanetBiome.ts"
 import { PlanetSize } from "shared/domain/world/planets/PlanetSize.ts"
+import type { LoadOrder } from "shared/domain/world/ships/LoadOrder.ts"
 import { ShipType, type ShipId } from "shared/domain/world/ships/Ship.ts"
 import type { Trip, TravelRoute } from "shared/domain/world/ships/travel.ts"
 import { SUN_ID } from "shared/domain/world/Sol.ts"
@@ -255,14 +256,16 @@ export const itemsTable = pgTable(
     originSite: integer("origin_site").notNull(),
     planetId: planetIdColumn("planet_id"),
     starId: starIdColumn("star_id"),
-    pile: pileEnum("pile").notNull(),
+    shipId: text("ship_id").$type<ShipId>(),
+    pile: pileEnum("pile"),
   },
   (t) => [
     primaryKey({ columns: [t.gameId, t.id] }),
     check(
-      "items_one_stockpile_location",
-      sql`num_nonnulls(${t.planetId},${t.starId})=1 AND (${t.starId} IS NULL OR (${t.starId}=${SUN_ID} AND ${t.pile}=${Pile.DROP_OFF}))`.inlineParams(),
+      "items_one_location",
+      sql`num_nonnulls(${t.planetId},${t.starId},${t.shipId})=1 AND ((${t.shipId} IS NULL)=(${t.pile} IS NOT NULL)) AND (${t.starId} IS NULL OR (${t.starId}=${SUN_ID} AND ${t.pile}=${Pile.DROP_OFF}))`.inlineParams(),
     ),
+    foreignKey({ columns: [t.gameId, t.shipId], foreignColumns: [shipsTable.gameId, shipsTable.id] }).onDelete("cascade"),
     foreignKey({ columns: [t.gameId, t.producerPlayerId], foreignColumns: [playersTable.gameId, playersTable.playerId] }).onDelete(
       "cascade",
     ),
@@ -272,6 +275,26 @@ export const itemsTable = pgTable(
   ],
 )
 
+export const loadOrdersTable = pgTable(
+  "load_orders",
+  {
+    gameId: gameIdColumn("game_id").notNull(),
+    turn: integer("turn").notNull(),
+    id: uuid("id").defaultRandom().notNull(),
+    shipId: text("ship_id").$type<ShipId>().notNull(),
+    playerId: playerIdColumn("player_id").notNull(),
+    planetId: planetIdColumn("planet_id").notNull(),
+    items: jsonb("items").$type<LoadOrder["items"]>().notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.gameId, t.turn, t.id] }),
+    unique("one_load_per_ship_turn").on(t.gameId, t.turn, t.shipId),
+    foreignKey({ columns: [t.gameId, t.turn], foreignColumns: [turnsTable.gameId, turnsTable.turn] }).onDelete("cascade"),
+    foreignKey({ columns: [t.gameId, t.shipId], foreignColumns: [shipsTable.gameId, shipsTable.id] }).onDelete("cascade"),
+    foreignKey({ columns: [t.gameId, t.playerId], foreignColumns: [playersTable.gameId, playersTable.playerId] }).onDelete("cascade"),
+    foreignKey({ columns: [t.gameId, t.planetId], foreignColumns: [planetsTable.gameId, planetsTable.id] }).onDelete("cascade"),
+  ],
+)
 export const releaseOrdersTable = pgTable(
   "release_orders",
   {

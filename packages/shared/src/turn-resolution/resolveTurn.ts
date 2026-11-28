@@ -11,8 +11,10 @@ import { tripPosition, traveledDistance, type BodyRef, type Trip } from "#shared
 import { inSurveyRange } from "#shared/domain/world/vision.ts"
 import type { TurnState } from "#shared/turn-resolution/TurnState.ts"
 import { extractMetal } from "./extractMetal.ts"
+import { resolveLoads } from "./resolveLoads.ts"
 
 export type TurnResolution = {
+  readonly loadedItems: ReturnType<typeof resolveLoads>
   readonly releasedItemIds: readonly ItemId[]
   readonly metalBatches: ReturnType<typeof extractMetal>
   readonly claimedPlanets: ReadonlyArray<{ planetId: PlanetId; playerId: PlayerId; shipId: ShipId }>
@@ -104,6 +106,7 @@ export function resolveTurn(state: TurnState, rng: Rng): TurnResolution {
     .flatMap((order) => order.itemIds)
     .sort()
   return {
+    loadedItems: resolveLoads(state, rng),
     releasedItemIds,
     metalBatches: extractMetal(state),
     claimedPlanets,

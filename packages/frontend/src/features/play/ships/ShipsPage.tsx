@@ -7,7 +7,9 @@ import { Button } from "@/components/button.tsx"
 import { usePlayGameContext } from "@/features/play/PlayContext.tsx"
 import { useMoveShip } from "@/lib/api/useMoveShip.ts"
 import { formatCredits } from "@/lib/formatCredits.ts"
+import { CargoManifest } from "./CargoManifest.tsx"
 import { ShipClaim } from "./ShipClaim.tsx"
+import { ShipLoad } from "./ShipLoad.tsx"
 import { bodyLabel, RouteFacts, travelNumber, UnderwayDetails } from "./TravelDetails.tsx"
 
 type VisibleShip = PlayerView["ships"][number]
@@ -22,7 +24,7 @@ export function ShipsPage({
   bodyKind: BodyRef["kind"] | undefined
   bodyId: string | undefined
 }): ReactElement {
-  const { playerView } = usePlayGameContext()
+  const { playerView, gameDetails } = usePlayGameContext()
   const mine = playerView.ships.filter((ship) => ship.ownerPlayerId === playerView.player.id)
   const selected = mine.find((ship) => ship.id === initialShipId) ?? mine[0]
   const selectedId = selected?.id ?? ""
@@ -75,6 +77,7 @@ export function ShipsPage({
                     {SHIP_NAMES[ship.type]} {ship.id}
                   </span>
                   <span>{sightingLocation(ship, bodies)}</span>
+                  <CargoManifest cargo={ship.cargo} players={gameDetails.players} />
                 </li>
               ))}
             </ul>
@@ -100,7 +103,7 @@ function ShipMovement({
   bodies: TravelBody[]
   initialDestination: TravelBody | undefined
 }): ReactElement {
-  const { playerView, canTakeAction } = usePlayGameContext()
+  const { playerView, canTakeAction, gameDetails } = usePlayGameContext()
   const mutation = useMoveShip(playerView.gameId)
   const target = { gameId: playerView.gameId, turn: playerView.turn }
   const [address, setAddress] = useState(initialDestination?.coordinates ?? "")
@@ -108,9 +111,18 @@ function ShipMovement({
   const destination = initialDestination?.coordinates === address ? initialDestination : matches.length === 1 ? matches[0] : undefined
   const origin = bodies.find((body) => (body.kind === "star" ? body.id === ship.starId : body.id === ship.planetId))
   const same = origin !== undefined && destination?.kind === origin.kind && origin.id === destination.id
-  const draft = origin !== undefined && destination !== undefined && !same ? quoteTravel(origin, destination, ship, ship.cargo) : undefined
+  const draft =
+    origin !== undefined && destination !== undefined && !same
+      ? quoteTravel(
+          origin,
+          destination,
+          ship,
+          ship.cargo.map((item) => item.mass),
+        )
+      : undefined
   const claim = playerView.claimOrders.find((c) => c.shipId === ship.id)
-  const route = claim === undefined ? (ship.order?.route ?? draft) : undefined
+  const loading = playerView.loadOrders.some((o) => o.shipId === ship.id)
+  const route = !loading && claim === undefined ? (ship.order?.route ?? draft) : undefined
   const disabled = mutation.isPending || !canTakeAction
   return (
     <article aria-label={`${SHIP_NAMES[ship.type]} ${ship.id}`} className="space-y-4 rounded-xl border border-border/70 bg-card p-5">
@@ -120,6 +132,8 @@ function ShipMovement({
         </h2>
         <span className="text-sm tabular-nums">{formatCredits(playerView.availableCredits)} credits available</span>
       </header>
+      <CargoManifest cargo={ship.cargo} players={gameDetails.players} />
+      {ship.planetId !== null && <ShipLoad shipId={ship.id} planetId={ship.planetId} />}
       {ship.trip !== null ? (
         <UnderwayDetails trip={ship.trip} />
       ) : (
@@ -130,7 +144,7 @@ function ShipMovement({
             </p>
           )}
           {ship.type === "COLONY_SHIP" && ship.planetId !== null && <ShipClaim shipId={ship.id} planetId={ship.planetId} />}
-          {claim === undefined && ship.order === null && (
+          {!loading && claim === undefined && ship.order === null && (
             <label className="block text-sm">
               Destination coordinates
               <input
@@ -144,7 +158,7 @@ function ShipMovement({
               />
             </label>
           )}
-          {claim === undefined && ship.order === null && address !== "" && draft === undefined && (
+          {!loading && claim === undefined && ship.order === null && address !== "" && draft === undefined && (
             <p className="text-sm text-muted-foreground">
               {same
                 ? "Choose a different body."

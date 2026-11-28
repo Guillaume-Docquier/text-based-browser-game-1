@@ -7,6 +7,7 @@ import type { Pile } from "#shared/domain/world/Item.ts"
 import type { Planet } from "#shared/domain/world/planets/Planet.ts"
 import type { ReleaseItem, ReleaseSelection } from "#shared/domain/world/ReleaseOrder.ts"
 import type { ClaimOrder } from "#shared/domain/world/ships/ClaimOrder.ts"
+import type { LoadOrder, LoadShip } from "#shared/domain/world/ships/LoadOrder.ts"
 import type { Ship, ShipId } from "#shared/domain/world/ships/Ship.ts"
 import type { TravelRoute } from "#shared/domain/world/ships/travel.ts"
 
@@ -20,6 +21,9 @@ export type TurnState = Readonly<{
   >
   shipMoves: ReadonlyArray<{ shipId: ShipId; playerId: PlayerId; route: TravelRoute; completedTurns: number }>
   constructionOrders: ReadonlyArray<Pick<ConstructionOrder, "planetId" | "site" | "type" | "cost"> & { playerId: PlayerId }>
+  loadOrders: ReadonlyArray<LoadOrder & { playerId: PlayerId }>
+  loadShips: readonly LoadShip[]
+  loadItems: readonly ReleaseItem[]
   releaseOrders: readonly ReleaseSelection[]
   releaseItems: readonly ReleaseItem[]
   mines: ReadonlyArray<Pick<Building, "planetId" | "site"> & { pile: Pile }>

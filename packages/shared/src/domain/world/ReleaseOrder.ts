@@ -6,7 +6,7 @@ import { PlanetIdSchema, type PlanetId } from "./planets/PlanetId.ts"
 export const ReleaseOrderSchema = z.object({ id: z.uuid(), planetId: PlanetIdSchema, itemIds: z.array(ItemIdSchema).min(1) })
 export type ReleaseOrder = z.infer<typeof ReleaseOrderSchema>
 export type ReleaseSelection = Pick<ReleaseOrder, "planetId" | "itemIds"> & { playerId: PlayerId }
-export type ReleaseItem = Pick<Item, "id" | "producedTurn"> & { planetId: PlanetId | null; pile: Pile }
+export type ReleaseItem = Pick<Item, "id" | "producedTurn"> & { planetId: PlanetId | null; pile: Pile | null }
 export function canReleaseItems(
   order: ReleaseSelection,
   owner: PlayerId | null | undefined,

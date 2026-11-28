@@ -15,6 +15,9 @@ function alternatePile(index: number): Pile {
 const alice = PlayerIdSchema.parse("00000000-0000-4000-8000-000000000001")
 const bob = PlayerIdSchema.parse("00000000-0000-4000-8000-000000000002")
 const base: TurnState = {
+  loadShips: [],
+  loadItems: [],
+  loadOrders: [],
   releaseOrders: [],
   releaseItems: [],
   gameId: GameIdSchema.parse(1),

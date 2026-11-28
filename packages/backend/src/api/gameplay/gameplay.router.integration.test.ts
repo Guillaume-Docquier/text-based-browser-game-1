@@ -216,6 +216,7 @@ describe("gameplay.router", () => {
         ships: [expect.objectContaining({ type: "TRANSPORT", ownerPlayerId: getPlayerViewResult.player.id })],
         stockpiles: { colonies: [{ planetId: expect.any(String), dropOff: [], pickup: [] }], sun: { dropOff: [] } },
         mineOutputs: [],
+        loadOrders: [],
         releaseOrders: [],
         claimOrders: [],
         shipbuildOrders: [],

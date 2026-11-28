@@ -8,6 +8,7 @@ import type { PlanetId } from "shared/domain/world/planets/PlanetId.ts"
 import type { StarId } from "shared/domain/world/stars/StarId.ts"
 import type { TurnResolution } from "shared/turn-resolution/resolveTurn.ts"
 import type { TurnState } from "shared/turn-resolution/TurnState.ts"
+import { CargoRepository } from "#lib/db/cargo.repository.ts"
 import type { Transaction } from "#lib/db/createDb.ts"
 import { PlanetObservationsRepository } from "#lib/db/planetObservations.repository.ts"
 import { PostgresRepository } from "#lib/db/PostgresRepository.ts"
@@ -15,6 +16,7 @@ import { ReleaseOrdersRepository } from "#lib/db/releaseOrders.repository.ts"
 import {
   itemsTable,
   releaseOrdersTable,
+  loadOrdersTable,
   releaseOrderItemsTable,
   shipsTable,
   claimOrdersTable,
@@ -208,6 +210,16 @@ export class TurnsRepository extends PostgresRepository {
       .from(shipsTable)
       .where(and(eq(shipsTable.gameId, startTurnProcessingModel.turn.gameId), isNotNull(shipsTable.trip)))
       .orderBy(shipsTable.id)
+    const cargo = new CargoRepository(tx)
+    const loadOrders = await cargo.orders(startTurnProcessingModel.turn.gameId, startTurnProcessingModel.turn.turn)
+    const loadShips = await cargo.ships(
+      startTurnProcessingModel.turn.gameId,
+      loadOrders.map((o) => o.shipId),
+    )
+    const loadItems = await cargo.items(
+      startTurnProcessingModel.turn.gameId,
+      loadOrders.flatMap((o) => o.items.map((i) => i.id)),
+    )
     const releaseOrders = await new ReleaseOrdersRepository(tx).read(startTurnProcessingModel.turn)
     const lines = releaseOrderItemsTable
     const releaseItems = await tx
@@ -235,6 +247,9 @@ export class TurnsRepository extends PostgresRepository {
     ]
     return {
       ...startTurnProcessingModel.turn,
+      loadOrders,
+      loadShips,
+      loadItems,
       releaseOrders,
       releaseItems,
       mines: buildings
@@ -381,6 +396,26 @@ export class TurnsRepository extends PostgresRepository {
               and(eq(constructionOrdersTable.gameId, processedTurnModel.gameId), eq(constructionOrdersTable.turn, processedTurnModel.turn)),
             )
         }
+        for (const [shipId, awards] of Map.groupBy(processedTurnModel.loadedItems, (award) => award.shipId)) {
+          const moved = await tx
+            .update(itemsTable)
+            .set({ shipId, planetId: null, pile: null })
+            .where(
+              and(
+                eq(itemsTable.gameId, processedTurnModel.gameId),
+                inArray(
+                  itemsTable.id,
+                  awards.map((award) => award.itemId),
+                ),
+                isNotNull(itemsTable.planetId),
+              ),
+            )
+            .returning({ id: itemsTable.id })
+          Assert.isTrue(moved.length === awards.length)
+        }
+        await tx
+          .delete(loadOrdersTable)
+          .where(and(eq(loadOrdersTable.gameId, processedTurnModel.gameId), eq(loadOrdersTable.turn, processedTurnModel.turn)))
         if (processedTurnModel.releasedItemIds.length > 0) {
           const moved = await tx
             .update(itemsTable)

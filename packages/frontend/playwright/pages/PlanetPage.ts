@@ -77,6 +77,21 @@ export class PlanetPage extends GamePage {
   public async inspectShip(name: string): Promise<void> {
     await this.ships.getByRole("button", { name, exact: true }).click()
   }
+  public get plannedLoad(): Locator {
+    return this.ships.getByRole("region", { name: "Planned load" })
+  }
+  public async chooseCargo(id: string): Promise<void> {
+    await this.ships.getByRole("checkbox", { name: "Load Metal " + id }).check()
+  }
+  public async submitLoad(): Promise<void> {
+    await this.ships.getByRole("button", { name: "Submit load" }).click()
+  }
+  public async cancelLoad(): Promise<void> {
+    await this.plannedLoad.getByRole("button", { name: "Cancel load" }).click()
+  }
+  public async openCargo(): Promise<void> {
+    await this.ships.getByText(/^Cargo manifest ·/).click()
+  }
   public get construction(): Locator {
     return this.details.getByRole("region", { name: "Command center construction" })
   }
