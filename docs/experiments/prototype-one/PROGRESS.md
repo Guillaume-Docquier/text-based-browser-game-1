@@ -35,4 +35,4 @@ Check each increment after verifying its acceptance criteria. Record decisions, 
 
 ## Active work
 
-All 28 increments and integrated campaigns are accepted. The checklist accounts for 33 implementation commits and two test-only follow-ups. The follow-ups leave the independently verified game runtime unchanged. The human owns the draft review and merge decision. The [run log](RUN-LOG.md) records the hosted CodeScene findings, tuning and remaining limitations.
+All 28 gameplay increments remain accepted. Independent agents reviewed the first CodeScene remediation pass, and local package and browser verification passed. The coordinator owns the hosted rerun, any further assignments and the final PR line-count audit. Package owners retain responsibility for any remaining annotations.

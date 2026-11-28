@@ -1591,3 +1591,25 @@ Commit `e64efbd00c8bcecb702fb7178f44667a9cdae27b` sets a 60-second overall limit
 Independent review and verification cleared `e64efbd00c8bcecb702fb7178f44667a9cdae27b`. The complete backend coverage run passed 180/180. The verifier repeated the exact scoring calculation, authenticated browser inspection, finishing-turn rollback and retry with all three players. All three transport criteria passed. Compared with the integrated candidate, the two package changes give the colony-ship browser scenario and multi-hauler coverage scenario their own time allowances. Their assertions and the game runtime are identical.
 
 The final checklist covers 28 increments and 35 distinct increment-specific commits, consisting of 33 original implementation commits and two test-only follow-ups. The previous hosted run passed all 47 Chromium cases. Hosted runs for the final head are visible on the draft. The outstanding human review concerns are CodeScene’s cross-increment maintainability findings, balance across other galaxies and player strategies, and the compatibility decisions for incomplete historical records. The mutation dispositions and development reload diagnostic are documented above.
+
+## CodeScene remediation and PR handoff
+
+The user authorized the cross-increment maintainability work identified during the handoff and requested a green draft. At the starting head 0a3956c2, the CodeScene check reported 65 annotations. The agents traced 27 to 14 backend files, 22 to 15 frontend files and 16 to 12 shared files. Preserve the accepted behavior, tests and existing thresholds while addressing the reported complexity, nesting and duplication. Use the hosted analysis as the measurement of record. Each package will be reviewed by an agent who did not implement its changes. Rerun relevant behavioral, mutation, browser and hosted checks.
+
+Once the checks pass, summarize the completed prototype and maintenance work in the draft description. Count additions and deletions from the PR merge base through its verified head. Show production code, test code, non-SQL migration material, SQL migrations and documentation across frontend, backend and the individual shared modules. Identify generated and repository-support material explicitly so the breakdown can be reconciled with Git. The human retains the merge decision.
+
+## PR line-count clarification
+
+The user clarified that SQL is the only migration-code category requested. Count the changed SQL files under SQL migrations. Report Drizzle’s generated JSON snapshots and journal as metadata so the line totals reconcile with the PR while keeping generated metadata separate from production, test and SQL code. Keep the frontend, backend and shared-module breakdown.
+
+## PR line-count grouping for Drizzle
+
+The user requested a single SQL migration category that includes the full Drizzle migration tree and the separate handrolled migrations. Count the SQL, generated snapshots, journal and packaged migration copies together in the backend SQL migration total. Explain the generated share underneath the table. Ordinary runtime query code remains associated with its application module.
+
+## First CodeScene remediation pass
+
+The backend team separated authenticated planning and cancellation, turn snapshot reads, lobby projection and integration-test setup into commits `bc113545`, `40975e1d`, `8dea5054` and `66f7fbc1`. Shared commit `a449b11c` addressed all 16 original shared annotations. The 95 shared tests passed. All six additional turn-resolution mutants were detected and the remaining survivor counts matched the previously reviewed results. Frontend commit `1c2709fc` separated galaxy drawing and selection work and simplified ship, colony and browser scenarios. Local component, Storybook, type and lint checks passed. Cross-package reviewers own the independent checks, and the hosted analysis will measure this candidate against the existing thresholds.
+
+## First remediation pass · Independent clearance
+
+The backend snapshot and planning refactors passed independent inspection, authenticated integration and PostgreSQL contention checks. The independent shared verifier compared 512 turn results and 24 complete seeded galaxies with the accepted runtime. Frontend review passed the component and production Storybook checks. At `1c2709fc`, native Chromium passed all 47 maintained cases and a separate three-player campaign. Game 424 used normal controls through a 38/36 finish, with standings of 32, 32 and 12. Publish this candidate for measurement by the unchanged hosted CodeScene rules.
