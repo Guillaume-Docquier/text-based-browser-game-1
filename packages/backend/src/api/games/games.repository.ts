@@ -261,7 +261,7 @@ export class GamesRepository extends PostgresRepository {
     await tx
       .insert(buildingsTable)
       .values(startGameModel.buildings.map((building) => ({ ...building, gameId: startGameModel.context.gameId })))
-    await new PlanetObservationsRepository(tx).saveCurrentObservations(gameTurn.gameId, gameTurn.turn)
+    await new PlanetObservationsRepository(tx).saveObservations(gameTurn.gameId, gameTurn.turn)
   }
 
   public async getGameListings(

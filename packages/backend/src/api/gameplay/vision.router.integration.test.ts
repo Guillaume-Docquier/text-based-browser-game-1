@@ -10,6 +10,57 @@ import { createTurnProcessorStub } from "#turn-processing/TurnProcessor.stub.ts"
 import type { PlayerView } from "./PlayerView.ts"
 
 describe("player observations", () => {
+  it("should meet PVR-0013 When a surveyed planet is outside the player’s current vision at the end of that turn, save its final resolved ownership, biome, size, area, metal production, remaining deposit and buildings as that player’s latest observation.", async () => {
+    // Arrange
+    await using db = await createIntegrationTestDb()
+    using server = new ApiServer(await createApiStub({ db }))
+    const { traveler, resident, residentHome, gameId, worker } = await approachColony(server, db)
+    const before = await traveler.client.gameplay.getPlayerView.query({ gameId })
+    expect(planet(before, residentHome.id)?.observation).toBe("unknown")
+    await resident.client.gameplay.construction.mutate({
+      gameId,
+      turn: 6,
+      action: "submit",
+      planetId: residentHome.id,
+      type: "TRADE_CENTER",
+      site: 2,
+    })
+    // Act
+    await advanceTestTurn(gameId, 6, [traveler, resident], worker)
+    const after = await traveler.client.gameplay.getPlayerView.query({ gameId })
+    const current = await resident.client.gameplay.getPlayerView.query({ gameId })
+    // Assert
+    expect(planet(after, residentHome.id)).toStrictEqual({
+      ...planet(current, residentHome.id),
+      observation: "remembered",
+      observedTurn: 7,
+    })
+    const built = current.buildings.filter((b) => b.planetId === residentHome.id)
+    expect(built).toHaveLength(3)
+    expect(after.buildings.filter((b) => b.planetId === residentHome.id)).toStrictEqual(built)
+    expect(await worker.processNextDueTurn()).toBe("idle")
+    expect(await traveler.client.gameplay.getPlayerView.query({ gameId })).toStrictEqual(after)
+  })
+
+  it("should meet PVR-0014 When a ship passes within range of ships, cargo or stockpiles and leaves them outside final current vision, the flyby stores no record of those ships, items or contents. The Sun retains its public visibility.", async () => {
+    // Arrange
+    await using db = await createIntegrationTestDb()
+    using server = new ApiServer(await createApiStub({ db }))
+    const { traveler, resident, residentHome, gameId, worker } = await approachColony(server, db)
+    const residentView = await resident.client.gameplay.getPlayerView.query({ gameId })
+    expect(residentView.ships.find((s) => s.ownerPlayerId === residentView.player.id)).toMatchObject({
+      planetId: residentHome.id,
+      cargo: [],
+    })
+    // Act
+    await advanceTestTurn(gameId, 6, [traveler, resident], worker)
+    const observed = await traveler.client.gameplay.getPlayerView.query({ gameId })
+    // Assert
+    expect(planet(observed, residentHome.id)?.observation).toBe("remembered")
+    expect(observed.ships.filter((s) => s.ownerPlayerId === residentView.player.id)).toStrictEqual([])
+    expect(observed.galaxy.systems.find((s) => s.star.id === SUN_ID)?.star.name).toBe("Sun")
+  })
+
   it("should meet PVR-0008 When a participant views a match, every star and planet remains identifiable by its public name, coordinates and location, regardless of scan coverage.", async () => {
     // Arrange
     await using db = await createIntegrationTestDb()
@@ -37,7 +88,7 @@ describe("player observations", () => {
     const away = await alice.client.gameplay.getPlayerView.query({ gameId })
     // Assert
     expect(planet(inRange, bobHome.id)).toMatchObject({ ...bobHome, observedTurn: inRange.turn, observation: "current" })
-    expect(planet(away, bobHome.id)).toMatchObject({ ...bobHome, observation: "remembered", observedTurn: inRange.turn })
+    expect(planet(away, bobHome.id)).toMatchObject({ ...bobHome, observation: "remembered", observedTurn: inRange.turn + 1 })
     expect(inRange.buildings.filter((b) => b.planetId === bobHome.id).map((b) => [b.site, b.type])).toStrictEqual([
       [0, "COMMAND_CENTER"],
       [1, "TRADE_CENTER"],
@@ -130,6 +181,31 @@ describe("player observations", () => {
     expect(sol?.planets.map((p) => p.observation)).toStrictEqual(Array(8).fill("unknown"))
   })
 })
+// oxlint-disable-next-line typescript/explicit-function-return-type -- Retain the branded client and colony identifiers from the match setup.
+async function approachColony(server: ApiServer, db: Awaited<ReturnType<typeof createIntegrationTestDb>>) {
+  const { alice, bob, gameId, aliceHome, bobHome } = await startPair(server)
+  const departedFromAlice = aliceHome.coordinates === "43:75:15"
+  const traveler = departedFromAlice ? alice : bob
+  const resident = departedFromAlice ? bob : alice
+  const residentHome = departedFromAlice ? bobHome : aliceHome
+  const view = await traveler.client.gameplay.getPlayerView.query({ gameId })
+  const ship = view.ships.find((s) => s.ownerPlayerId === view.player.id)
+  const target = view.galaxy.systems.find((s) => s.star.coordinates === "46:57")
+  Assert.isDefined(ship)
+  Assert.isDefined(target)
+  await traveler.client.gameplay.moveShip.mutate({
+    gameId,
+    turn: 1,
+    shipId: ship.id,
+    action: "submit",
+    destination: { kind: "star", id: target.star.id },
+  })
+  const { turnProcessor: worker } = await createTurnProcessorStub({ db })
+  for (let turn = 1; turn <= 5; turn++) {
+    await advanceTestTurn(gameId, turn, [traveler, resident], worker)
+  }
+  return { traveler, resident, residentHome, worker, gameId }
+}
 function publicBodies(view: PlayerView): Array<{ id: string; name: string; coordinates: string; x: number; y: number }> {
   return view.galaxy.systems.flatMap(({ star, planets }) =>
     [star, ...planets].map(({ id, name, coordinates, x, y }) => ({ id, name, coordinates, x, y })),

@@ -44,8 +44,60 @@ export function scanSources(
     ...ships.filter((s) => s.ownerPlayerId === playerId).map((s) => ({ ...s.position, radius: SHIP_SCAN_RADIUS })),
   ]
 }
+// CONSTRAINT: Every finite binary64 coordinate is an integer multiple of 2^-1074.
+function binaryUnits(value: number): bigint {
+  const bits = new DataView(new ArrayBuffer(8))
+  bits.setFloat64(0, Math.abs(value))
+  const magnitude = bits.getBigUint64(0)
+  const hiddenBit = 1n << 52n
+  const exponent = magnitude >> 52n
+  const fraction = magnitude & (hiddenBit - 1n)
+  const units = exponent === 0n ? fraction : (hiddenBit + fraction) << (exponent - 1n)
+  return value < 0 ? -units : units
+}
+function squaredDistanceWithin(dx: bigint, dy: bigint, squaredRadius: bigint): boolean {
+  return dx * dx + dy * dy <= squaredRadius
+}
 export function inCurrentVision(point: Point, sources: readonly Source[]): boolean {
-  return sources.some((source) => Math.hypot(source.x - point.x, source.y - point.y) <= source.radius)
+  return sources.some((source) => {
+    if (Math.abs(source.x - point.x) > source.radius || Math.abs(source.y - point.y) > source.radius) {
+      return false
+    }
+    return squaredDistanceWithin(
+      binaryUnits(source.x) - binaryUnits(point.x),
+      binaryUnits(source.y) - binaryUnits(point.y),
+      binaryUnits(source.radius) ** 2n,
+    )
+  })
+}
+const squaredSurveyRadius = binaryUnits(SHIP_SCAN_RADIUS) ** 2n
+export function inSurveyRange(point: Point, start: Point, end: Point): boolean {
+  if (
+    point.x < Math.min(start.x, end.x) - SHIP_SCAN_RADIUS ||
+    point.x > Math.max(start.x, end.x) + SHIP_SCAN_RADIUS ||
+    point.y < Math.min(start.y, end.y) - SHIP_SCAN_RADIUS ||
+    point.y > Math.max(start.y, end.y) + SHIP_SCAN_RADIUS
+  ) {
+    return false
+  }
+
+  // CONSTRAINT: At the inclusive edge a rounded distance can admit an outside point or reject a point on the boundary.
+  const sx = binaryUnits(start.x),
+    sy = binaryUnits(start.y)
+  const dx = binaryUnits(end.x) - sx,
+    dy = binaryUnits(end.y) - sy
+  const px = binaryUnits(point.x) - sx,
+    py = binaryUnits(point.y) - sy
+  const projection = px * dx + py * dy
+  if (projection <= 0n) {
+    return squaredDistanceWithin(px, py, squaredSurveyRadius)
+  }
+  const lengthSquared = dx * dx + dy * dy
+  if (projection >= lengthSquared) {
+    return squaredDistanceWithin(px - dx, py - dy, squaredSurveyRadius)
+  }
+  const cross = px * dy - py * dx
+  return cross * cross <= squaredSurveyRadius * lengthSquared
 }
 export function canSeeShip(ship: LocatedShip, sources: readonly Source[]): boolean {
   return ship.starId === SUN_ID || inCurrentVision(ship.position, sources)

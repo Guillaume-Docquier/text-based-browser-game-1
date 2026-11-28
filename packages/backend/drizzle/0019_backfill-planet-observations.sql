@@ -1,3 +1,14 @@
+-- Every finite stored float8 is an integer multiple of 2^-1074. Compare squared distances in those units.
+CREATE OR REPLACE FUNCTION pg_temp.observation_binary_units(value double precision) RETURNS numeric
+LANGUAGE sql IMMUTABLE STRICT AS $$
+  WITH bits AS (SELECT ('x' || encode(float8send(value), 'hex'))::bit(64) AS v),
+  parts AS (SELECT get_bit(v, 0) AS sign, substring(v FROM 2 FOR 11)::integer AS exponent,
+                  substring(v FROM 13 FOR 52)::bigint AS fraction FROM bits)
+  SELECT (CASE sign WHEN 1 THEN -1 ELSE 1 END) *
+    (CASE exponent WHEN 0 THEN fraction::numeric
+      ELSE (4503599627370496::numeric + fraction) * power(2::numeric, exponent - 1) END) FROM parts
+$$;
+--> statement-breakpoint
 WITH ship_positions AS (
   SELECT s.game_id, s.owner_player_id,
          COALESCE(p.x, st.x, (r.route->'origin'->>'x')::double precision +
@@ -18,7 +29,11 @@ WITH ship_positions AS (
 ), covered AS (
   SELECT DISTINCT s.game_id, s.player_id, p.id AS planet_id
   FROM sources s JOIN planets p ON p.game_id=s.game_id
-  WHERE point(s.x,s.y) <-> point(p.x,p.y) <= s.radius
+  CROSS JOIN LATERAL (SELECT pg_temp.observation_binary_units(s.x)-pg_temp.observation_binary_units(p.x) AS dx,
+                             pg_temp.observation_binary_units(s.y)-pg_temp.observation_binary_units(p.y) AS dy,
+                             pg_temp.observation_binary_units(s.radius::double precision) AS radius) v
+  WHERE abs(s.x-p.x) <= s.radius::double precision AND abs(s.y-p.y) <= s.radius::double precision
+    AND v.dx*v.dx + v.dy*v.dy <= v.radius*v.radius
 ), current_turn AS (
   SELECT game_id,max(turn) AS turn FROM turns GROUP BY game_id
 )

@@ -302,7 +302,11 @@ export class TurnsRepository extends PostgresRepository {
             .where(and(eq(playersTable.gameId, processedTurnModel.gameId), eq(playersTable.playerId, playerId)))
         }
 
-        await new PlanetObservationsRepository(tx).saveCurrentObservations(processedTurnModel.gameId, processedTurnModel.nextTurn)
+        await new PlanetObservationsRepository(tx).saveObservations(
+          processedTurnModel.gameId,
+          processedTurnModel.nextTurn,
+          processedTurnModel.surveyedPlanets,
+        )
         await tx.update(playersTable).set({ isReady: false }).where(eq(playersTable.gameId, processedTurnModel.gameId))
 
         const insertedTurns = await tx

@@ -7,7 +7,7 @@ import { ShipIdSchema, SHIP_TEMPLATES } from "./ships/Ship.ts"
 import { quoteTravel } from "./ships/travel.ts"
 import { SUN_ID } from "./Sol.ts"
 import { createStarStub } from "./stars/Star.stub.ts"
-import { canSeeShip, inCurrentVision, locateShips, scanSources } from "./vision.ts"
+import { inSurveyRange, canSeeShip, inCurrentVision, locateShips, scanSources } from "./vision.ts"
 
 describe("position scanning", () => {
   it("should meet VIS-0001 When a body or ship is at most 3 LY from an owned planet or at most 1.5 LY from the current position of an owned ship, it is in that player’s current vision. Use the union of all the player’s sources, and keep every ship’s scan radius independent of its type and cargo.", () => {
@@ -36,6 +36,13 @@ describe("position scanning", () => {
         }
       }),
     )
+    for (const radius of [1.5, 3]) {
+      const sources = [{ x: 0, y: 0, radius }]
+      expect(inCurrentVision({ x: -radius, y: 1e-8 }, sources)).toBe(false)
+      expect(inCurrentVision({ x: -radius, y: 0 }, sources)).toBe(true)
+      expect(inCurrentVision({ x: -radius, y: Number.MIN_VALUE }, sources)).toBe(false)
+    }
+    expect(inCurrentVision({ x: 2.1, y: 0 }, [{ x: 0.6, y: 0, radius: 1.5 }])).toBe(false)
     const route = quoteTravel({ ...base, kind: "planet" }, { ...outpost, kind: "planet" }, SHIP_TEMPLATES.TRANSPORT, [])
     const [underway, foreign] = locateShips(
       [
@@ -63,6 +70,44 @@ describe("position scanning", () => {
     expect(canSeeShip(atSun, [])).toBe(true)
     expect(canSeeShip(foreign, sources)).toBe(false)
     expect(canSeeShip(underway, sources)).toBe(true)
+  })
+
+  it("should meet VIS-0002 When an owned ship travels during resolution, survey every planet at shortest distance at most 1.5 LY from the actual segment the ship traveled that turn, including endpoints and the exact radius boundary.", () => {
+    for (const length of [Math.sqrt(16 / 1.25), Math.SQRT2]) {
+      const start = { x: 0, y: 0 },
+        end = { x: length, y: 0 }
+      for (const [height, visible] of [
+        [1.5, true],
+        [1.5 - Number.EPSILON, true],
+        [1.5 + Number.EPSILON, false],
+      ] as const) {
+        expect(inSurveyRange({ x: length / 2, y: height }, start, end)).toBe(visible)
+        expect(inSurveyRange({ x: length / 2, y: -height }, start, end)).toBe(visible)
+        expect(inSurveyRange({ x: height, y: length / 2 }, start, { x: 0, y: length })).toBe(visible)
+      }
+      expect(inSurveyRange({ x: -1.5, y: 1e-8 }, start, end)).toBe(false)
+      expect(inSurveyRange({ x: -1.5, y: 1e-8 }, end, start)).toBe(false)
+    }
+    assert(
+      property(integer({ min: -50, max: 100 }), integer({ min: -50, max: 100 }), integer({ min: 1, max: 24 }), (x, y, n) => {
+        // Arrange
+        const start = { x, y },
+          end = { x: x + 3 * n, y: y + 4 * n }
+        const edge = { x, y: y + 2.5 }
+        const outside = { x, y: y + 2.5000001 }
+        // Act & Assert
+        expect(inSurveyRange(edge, start, end)).toBe(true)
+        expect(inSurveyRange(edge, end, start)).toBe(true)
+        expect(inSurveyRange(outside, start, end)).toBe(false)
+        expect(inSurveyRange(outside, end, start)).toBe(false)
+        expect(inSurveyRange({ x: x - 1.5, y }, start, end)).toBe(true)
+        expect(inSurveyRange({ x: x - 1.50001, y }, start, end)).toBe(false)
+        expect(inSurveyRange({ x: end.x + 1.5, y: end.y }, start, end)).toBe(true)
+        expect(inSurveyRange({ x: end.x + 1.50001, y: end.y }, start, end)).toBe(false)
+        expect(inSurveyRange({ x, y: y + 1.5 }, start, start)).toBe(true)
+        expect(inSurveyRange({ x, y: y + 1.50001 }, start, start)).toBe(false)
+      }),
+    )
   })
 
   it("should reject an invalid stored ship location", () => {

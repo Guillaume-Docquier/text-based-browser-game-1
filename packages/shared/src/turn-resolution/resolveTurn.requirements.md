@@ -1,6 +1,6 @@
 # `resolveTurn` requirements
 
-Next ID number: 0007
+Next ID number: 0008
 
 ## Prefixes
 
@@ -18,3 +18,4 @@ Next ID number: 0007
 | TR-0004 | When trade-center income is the only effect of a turn, resolution preserves the random generator state.                                                                                                                                             |
 | TR-0005 | When the turn resolves, construct each still-submitted building once at its chosen hex and charge its owner once. It first provides its capability on the next turn.                                                                                |
 | TR-0006 | When a turn resolves a submitted move, charge the full price once and travel the first segment during that turn. Each subsequent turn travels up to the departure speed on the same direct route and stops at the destination on the final segment. |
+| TR-0007 | When the ship’s departure load changes its travel distance, use the actual segment traveled with that load. Every ship type retains the same 1.5 LY survey radius and the final segment stops at the destination.                                   |

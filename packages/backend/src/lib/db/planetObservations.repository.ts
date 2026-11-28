@@ -1,6 +1,8 @@
 import { eq, sql } from "drizzle-orm"
 import type { GameId } from "shared/domain/games/GameId.ts"
+import type { PlayerId } from "shared/domain/players/PlayerId.ts"
 import type { Planet } from "shared/domain/world/planets/Planet.ts"
+import type { PlanetId } from "shared/domain/world/planets/PlanetId.ts"
 import { type PlanetFacts, inCurrentVision, locateShips, scanSources } from "shared/domain/world/vision.ts"
 import type { Transaction } from "./createDb.ts"
 import { starsTable, planetsTable, buildingsTable, shipsTable, planetObservationsTable, playersTable } from "./schema.ts"
@@ -37,14 +39,19 @@ export class PlanetObservationsRepository {
       .orderBy(shipsTable.id)
     return { stars, planets, buildingsByPlanet: Map.groupBy(buildings, (b) => b.planetId), ships: locateShips(ships, planets, stars) }
   }
-  public async saveCurrentObservations(gameId: GameId, turn: number): Promise<void> {
+  public async saveObservations(
+    gameId: GameId,
+    turn: number,
+    surveyedPlanets: ReadonlyMap<PlayerId, ReadonlySet<PlanetId>> = new Map(),
+  ): Promise<void> {
     const tx = this.tx
     const { planets, buildingsByPlanet, ships } = await this.readWorld(gameId)
     const players = await tx.select({ id: playersTable.playerId }).from(playersTable).where(eq(playersTable.gameId, gameId))
     for (const player of players) {
       const sources = scanSources(player.id, planets, ships)
+      const surveyed = surveyedPlanets.get(player.id)
       const seen = planets
-        .filter((planet) => inCurrentVision(planet, sources))
+        .filter((planet) => inCurrentVision(planet, sources) || surveyed?.has(planet.id) === true)
         .map((planet) => ({
           gameId,
           playerId: player.id,

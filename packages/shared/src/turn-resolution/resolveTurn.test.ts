@@ -6,7 +6,7 @@ import { GameIdSchema } from "#shared/domain/games/GameId.ts"
 import { PlayerIdSchema } from "#shared/domain/players/PlayerId.ts"
 import { BuildingType } from "#shared/domain/world/buildings/Building.ts"
 import { createPlanetStub } from "#shared/domain/world/planets/Planet.stub.ts"
-import { ShipIdSchema } from "#shared/domain/world/ships/Ship.ts"
+import { SHIP_TEMPLATES, ShipIdSchema } from "#shared/domain/world/ships/Ship.ts"
 import { quoteTravel, type TravelBody } from "#shared/domain/world/ships/travel.ts"
 import { createSeededRng } from "#shared/testing/createSeededRng.ts"
 import { resolveTurn } from "#shared/turn-resolution/resolveTurn.ts"
@@ -223,6 +223,75 @@ describe("resolveTurn", () => {
           expect(result.creditChanges).toStrictEqual(charges[step])
         }
         expect(traveled).toBeCloseTo(route.distance, 13)
+      }),
+    )
+  })
+
+  it("TR-0007 When the ship’s departure load changes its travel distance, use the actual segment traveled with that load. Every ship type retains the same 1.5 LY survey radius and the final segment stops at the destination.", () => {
+    assert(
+      property(integer(), integer({ min: -50, max: 50 }), integer({ min: -50, max: 50 }), (seed, x, y) => {
+        // Arrange
+        const alice = typedParse(PlayerIdSchema, "00000000-0000-4000-8000-000000000001")
+        const bob = typedParse(PlayerIdSchema, "00000000-0000-4000-8000-000000000002")
+        const origin: TravelBody = { kind: "planet", id: "home", name: "Home", coordinates: "40:20:10", x, y }
+        const destination: TravelBody = { ...origin, kind: "star", id: "target", name: "Target", coordinates: "40:30", x: x + 10 }
+        const light = quoteTravel(origin, destination, SHIP_TEMPLATES.SCOUT, [])
+        const loaded = quoteTravel(origin, destination, SHIP_TEMPLATES.SCOUT, [0.75])
+        const mid = createPlanetStub({ id: "mid", x: x + 6, y: y + 1.5 })
+        const overlap = createPlanetStub({ id: "overlap", x: x + 8, y: y + 1.5 })
+        const pointEdge = createPlanetStub({ id: "point-edge", x: x - 1.5, y })
+        const far = createPlanetStub({ id: "far", x: x + 11.5, y })
+        const past = createPlanetStub({ id: "past", x: x + 11.50001, y })
+        const early = createPlanetStub({ id: "early", x: x + 2, y: y + 1.5 })
+        const other = createPlanetStub({ id: "other", x: x + 40, y: y + 20 })
+        const routeB = quoteTravel(
+          { ...origin, x: x + 40, y: y + 20 },
+          { ...destination, x: x + 42, y: y + 20 },
+          SHIP_TEMPLATES.COLONY_SHIP,
+          [],
+        )
+        const shipId = ShipIdSchema.parse("S-01"),
+          second = ShipIdSchema.parse("C-02"),
+          third = ShipIdSchema.parse("S-03")
+        const state: TurnState = {
+          gameId: typedParse(GameIdSchema, 1),
+          turn: 2,
+          players: [{ id: alice }, { id: bob }],
+          buildings: [],
+          constructionOrders: [],
+          planets: [early, mid, overlap, far, past, other],
+          shipMoves: [
+            { playerId: alice, shipId, route: light, completedTurns: 0 },
+            { playerId: bob, shipId: second, route: routeB, completedTurns: 0 },
+            { playerId: alice, shipId: third, route: light, completedTurns: 1 },
+          ],
+        }
+        // Act
+        const result = resolveTurn(state, createSeededRng(seed))
+        const slow = resolveTurn(
+          { ...state, shipMoves: [{ shipId, playerId: alice, route: loaded, completedTurns: 0 }] },
+          createSeededRng(seed),
+        )
+        const arrival = resolveTurn(
+          { ...state, shipMoves: [{ playerId: alice, shipId, route: light, completedTurns: 1 }] },
+          createSeededRng(seed),
+        )
+        // Assert
+        expect(resolveTurn(structuredClone(state), createSeededRng(seed))).toStrictEqual(result)
+        expect(result.surveyedPlanets).toStrictEqual(
+          new Map([
+            [alice, new Set([early.id, mid.id, overlap.id, far.id])],
+            [bob, new Set([other.id])],
+          ]),
+        )
+        expect(slow.surveyedPlanets.get(alice)).toStrictEqual(new Set([early.id]))
+        expect(arrival.surveyedPlanets.get(alice)).toStrictEqual(new Set([overlap.id, far.id]))
+        const colocated = quoteTravel(origin, { ...destination, x, y }, SHIP_TEMPLATES.TRANSPORT, [])
+        const stationary = resolveTurn(
+          { ...state, planets: [pointEdge, early], shipMoves: [{ playerId: alice, shipId, route: colocated, completedTurns: 0 }] },
+          createSeededRng(seed),
+        )
+        expect(stationary.surveyedPlanets.get(alice)).toStrictEqual(new Set([pointEdge.id]))
       }),
     )
   })
