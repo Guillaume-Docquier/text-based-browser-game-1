@@ -15,6 +15,7 @@ import { PostgresRepository } from "#lib/db/PostgresRepository.ts"
 import { ReleaseOrdersRepository } from "#lib/db/releaseOrders.repository.ts"
 import {
   itemsTable,
+  itemHaulLegsTable,
   releaseOrdersTable,
   loadOrdersTable,
   unloadOrdersTable,
@@ -251,6 +252,10 @@ export class TurnsRepository extends PostgresRepository {
         return { shipId, playerId, ...trip }
       }),
     ]
+    const travelCargo = await cargo.manifests(
+      startTurnProcessingModel.turn.gameId,
+      shipMoves.map((move) => move.shipId),
+    )
     return {
       ...startTurnProcessingModel.turn,
       unloadOrders,
@@ -264,7 +269,7 @@ export class TurnsRepository extends PostgresRepository {
         .filter((b) => b.type === BuildingType.MINE)
         .map((b) => ({ planetId: b.planetId, site: b.site, pile: b.mineOutput ?? Pile.DROP_OFF })),
       claims,
-      shipMoves,
+      shipMoves: shipMoves.map((move) => ({ ...move, cargoIds: travelCargo.get(move.shipId) ?? [] })),
       shipbuildOrders,
       constructionOrders,
       buildings,
@@ -370,6 +375,15 @@ export class TurnsRepository extends PostgresRepository {
             )
             .returning({ id: shipsTable.id })
           Assert.isTrue(consumed.length === 1)
+        }
+        for (let i = 0; i < processedTurnModel.haulLegs.length; i += 1000) {
+          await tx.insert(itemHaulLegsTable).values(
+            processedTurnModel.haulLegs.slice(i, i + 1000).map((leg) => ({
+              gameId: processedTurnModel.gameId,
+              turn: processedTurnModel.turn,
+              ...leg,
+            })),
+          )
         }
         for (const { shipId, station, trip } of processedTurnModel.shipUpdates) {
           await tx

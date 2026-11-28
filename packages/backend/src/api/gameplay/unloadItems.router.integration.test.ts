@@ -55,6 +55,13 @@ describe("unload cargo", () => {
     const turn = await flyTo({ owner: visitor, gameId, players, worker, destination: sun })
     const read = owner.client.gameplay.getPlayerView.query,
       shipRead = visitor.client.gameplay.getPlayerView.query
+    const arrivedCargo = (await shipRead({ gameId })).ships.find((s) => s.id === guestShip.id)?.cargo
+    const arrivedC = arrivedCargo?.find((item) => item.id === c.id),
+      arrivedD = arrivedCargo?.find((item) => item.id === d.id)
+    Assert.isDefined(arrivedC)
+    Assert.isDefined(arrivedD)
+    expect(arrivedC.haulHistory.length).toBeGreaterThan(0)
+    expect(arrivedD.haulHistory).toStrictEqual(arrivedC.haulHistory)
     const common = { action: "submit" as const, gameId, turn, shipId: guestShip.id, destination: sun, itemIds: [c.id] },
       submit = visitor.client.gameplay.unloadItems.mutate
     // Act & Assert
@@ -69,10 +76,10 @@ describe("unload cargo", () => {
     await submit({ ...common, turn: turn + 1, pile: "DROP_OFF" })
     await advanceTestTurn(gameId, turn + 1, players, worker)
     const view = await read({ gameId }),
-      delivery = { ...c, delivery: { turn: turn + 1, playerId: guestShip.ownerPlayerId } }
+      delivery = { ...arrivedC, delivery: { turn: turn + 1, playerId: guestShip.ownerPlayerId } }
     expect(view.stockpiles.sun.dropOff).toStrictEqual([delivery])
     expect(delivery.producerPlayerId).not.toBe(guestShip.ownerPlayerId)
-    expect(view.ships.find((s) => s.id === guestShip.id)?.cargo).toStrictEqual([d])
+    expect(view.ships.find((s) => s.id === guestShip.id)?.cargo).toStrictEqual([arrivedD])
     await expect(
       visitor.client.gameplay.loadItems.mutate({
         action: "submit",

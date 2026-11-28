@@ -15,6 +15,7 @@ export const ItemSchema = z.object({
   id: ItemIdSchema,
   type: z.literal(ItemType.METAL),
   mass: z.literal(1),
+  haulHistory: z.array(z.object({ turn: z.int().positive(), playerId: PlayerIdSchema, distance: z.number().positive() })),
   delivery: z.object({ turn: z.int().positive(), playerId: PlayerIdSchema }).optional(),
   producerPlayerId: PlayerIdSchema,
   producedTurn: z.int().positive(),

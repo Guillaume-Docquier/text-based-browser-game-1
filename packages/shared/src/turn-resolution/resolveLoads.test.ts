@@ -109,6 +109,7 @@ describe("per-item load resolution", () => {
           expect(changed.loadedItems).toStrictEqual([{ itemId: w.id, shipId: b.id }])
         }
         const trip = {
+          cargoIds: [],
           shipId: a.id,
           playerId: alice,
           completedTurns: 0,
@@ -164,6 +165,7 @@ describe("per-item load resolution", () => {
           producerPlayerId: player,
           originPlanetId: colony.id,
           originSite: 1,
+          haulHistory: [],
           planetId: colony.id,
           pile: Pile.PICKUP,
         }

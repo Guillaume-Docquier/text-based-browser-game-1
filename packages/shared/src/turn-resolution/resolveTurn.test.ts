@@ -65,7 +65,7 @@ describe("resolveTurn", () => {
           players,
           planets: [last, owned, solo, first],
           claims: [...c, single, ...invalid, ...a],
-          shipMoves: [{ shipId: moving.shipId, playerId: moving.playerId, route, completedTurns: 0 }],
+          shipMoves: [{ cargoIds: [], shipId: moving.shipId, playerId: moving.playerId, route, completedTurns: 0 }],
           shipbuildOrders: [],
           constructionOrders: [],
           buildings: [],
@@ -348,7 +348,7 @@ describe("resolveTurn", () => {
             buildings: [],
             shipbuildOrders: [],
             constructionOrders: [],
-            shipMoves: [{ playerId, shipId, route, completedTurns: step }],
+            shipMoves: [{ cargoIds: [], playerId, shipId, route, completedTurns: step }],
           }
           const before = structuredClone(state)
           // Act
@@ -495,19 +495,19 @@ describe("resolveTurn", () => {
           constructionOrders: [],
           planets: [early, mid, overlap, far, past, other],
           shipMoves: [
-            { playerId: alice, shipId, route: light, completedTurns: 0 },
-            { playerId: bob, shipId: second, route: routeB, completedTurns: 0 },
-            { playerId: alice, shipId: third, route: light, completedTurns: 1 },
+            { cargoIds: [], playerId: alice, shipId, route: light, completedTurns: 0 },
+            { cargoIds: [], playerId: bob, shipId: second, route: routeB, completedTurns: 0 },
+            { cargoIds: [], playerId: alice, shipId: third, route: light, completedTurns: 1 },
           ],
         }
         // Act
         const result = resolveTurn(state, createSeededRng(seed))
         const slow = resolveTurn(
-          { ...state, shipMoves: [{ shipId, playerId: alice, route: loaded, completedTurns: 0 }] },
+          { ...state, shipMoves: [{ cargoIds: [], shipId, playerId: alice, route: loaded, completedTurns: 0 }] },
           createSeededRng(seed),
         )
         const arrival = resolveTurn(
-          { ...state, shipMoves: [{ playerId: alice, shipId, route: light, completedTurns: 1 }] },
+          { ...state, shipMoves: [{ cargoIds: [], playerId: alice, shipId, route: light, completedTurns: 1 }] },
           createSeededRng(seed),
         )
         // Assert
@@ -522,7 +522,11 @@ describe("resolveTurn", () => {
         expect(arrival.surveyedPlanets.get(alice)).toStrictEqual(new Set([overlap.id, far.id]))
         const colocated = quoteTravel(origin, { ...destination, x, y }, SHIP_TEMPLATES.TRANSPORT, [])
         const stationary = resolveTurn(
-          { ...state, planets: [pointEdge, early], shipMoves: [{ playerId: alice, shipId, route: colocated, completedTurns: 0 }] },
+          {
+            ...state,
+            planets: [pointEdge, early],
+            shipMoves: [{ cargoIds: [], playerId: alice, shipId, route: colocated, completedTurns: 0 }],
+          },
           createSeededRng(seed),
         )
         expect(stationary.surveyedPlanets.get(alice)).toStrictEqual(new Set([pointEdge.id]))

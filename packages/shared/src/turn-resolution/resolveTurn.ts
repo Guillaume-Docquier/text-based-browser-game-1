@@ -7,7 +7,7 @@ import type { PlanetId } from "#shared/domain/world/planets/PlanetId.ts"
 import { canReleaseItems } from "#shared/domain/world/ReleaseOrder.ts"
 import { canClaimPlanet } from "#shared/domain/world/ships/ClaimOrder.ts"
 import { SHIP_ID_PREFIX, type Ship, type ShipId } from "#shared/domain/world/ships/Ship.ts"
-import { tripPosition, traveledDistance, type BodyRef, type Trip } from "#shared/domain/world/ships/travel.ts"
+import { tripPosition, type BodyRef, type Trip } from "#shared/domain/world/ships/travel.ts"
 import { canUnload } from "#shared/domain/world/ships/UnloadOrder.ts"
 import { inSurveyRange } from "#shared/domain/world/vision.ts"
 import type { TurnState } from "#shared/turn-resolution/TurnState.ts"
@@ -15,6 +15,7 @@ import { extractMetal } from "./extractMetal.ts"
 import { resolveLoads } from "./resolveLoads.ts"
 
 export type TurnResolution = {
+  readonly haulLegs: ReadonlyArray<{ itemId: ItemId; playerId: PlayerId; distance: number }>
   readonly unloads: TurnState["unloadOrders"]
   readonly loadedItems: ReturnType<typeof resolveLoads>
   readonly releasedItemIds: readonly ItemId[]
@@ -75,7 +76,8 @@ export function resolveTurn(state: TurnState, rng: Rng): TurnResolution {
         }),
     )
   const surveyedPlanets = new Map<PlayerId, Set<PlanetId>>()
-  const shipUpdates = state.shipMoves.map(({ shipId, playerId, route, completedTurns }) => {
+  const haulLegs: Array<{ itemId: ItemId; playerId: PlayerId; distance: number }> = []
+  const shipUpdates = state.shipMoves.map(({ shipId, playerId, route, completedTurns, cargoIds }) => {
     if (completedTurns === 0) {
       creditChanges.set(playerId, addCredits(creditChanges.get(playerId) ?? 0, -route.cost))
     }
@@ -90,7 +92,12 @@ export function resolveTurn(state: TurnState, rng: Rng): TurnResolution {
       }
     }
     surveyedPlanets.set(playerId, surveyed)
-    const segmentDistance = traveledDistance(route, next) - traveledDistance(route, completedTurns)
+    const segmentDistance = Math.hypot(end.x - start.x, end.y - start.y)
+    if (segmentDistance > 0) {
+      for (const itemId of cargoIds) {
+        haulLegs.push({ itemId, playerId, distance: segmentDistance })
+      }
+    }
     return {
       shipId,
       station: arrived ? { kind: route.destination.kind, id: route.destination.id } : null,
@@ -114,6 +121,7 @@ export function resolveTurn(state: TurnState, rng: Rng): TurnResolution {
     return !busyShips.has(order.shipId) && canUnload(order, order.playerId, ship, owners.get(order.destination.id))
   })
   return {
+    haulLegs,
     unloads,
     loadedItems: resolveLoads(state, rng),
     releasedItemIds,

@@ -104,6 +104,7 @@ describe("mine extraction", () => {
             type: "METAL",
             producerPlayerId: alice,
             originSite: 1,
+            haulHistory: [],
             originPlanetId: p.id,
             producedTurn: turn,
             pile: "PICKUP",

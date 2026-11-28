@@ -32,6 +32,12 @@ export class ShipsPage extends GamePage {
   public get turnsRemaining(): Locator {
     return this.underway.getByText("Turns remaining", { exact: true }).locator("..").getByRole("definition")
   }
+  public async inspectCargo(): Promise<void> {
+    await this.ship.getByText(/^Cargo manifest ·/).click()
+  }
+  public get haulingHistory(): Locator {
+    return this.ship.getByRole("region", { name: "Hauling history" })
+  }
   public async enterDestination(address: string): Promise<void> {
     await this.address.fill(address)
   }

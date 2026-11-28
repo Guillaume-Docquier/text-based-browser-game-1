@@ -1,6 +1,7 @@
 import type { GameDetails } from "@api-types"
 import type { ReactElement } from "react"
 import type { Item } from "shared/domain/world/Item.ts"
+import { HaulHistory } from "../planets/HaulHistory.tsx"
 export function CargoManifest({ cargo, players }: { cargo: readonly Item[]; players: GameDetails["players"] }): ReactElement | null {
   if (cargo.length === 0) {
     return null
@@ -16,6 +17,7 @@ export function CargoManifest({ cargo, players }: { cargo: readonly Item[]; play
               Mass {item.mass} · Producer {players.find((p) => p.id === item.producerPlayerId)?.alias ?? item.producerPlayerId} · Turn{" "}
               {item.producedTurn} · {item.originPlanetId} · Hex {item.originSite + 1}
             </p>
+            <HaulHistory legs={item.haulHistory} players={players} />
           </li>
         ))}
       </ul>

@@ -12,6 +12,7 @@ const a = ItemSchema.parse({
   originPlanetId: "atlas",
   producedTurn: 5,
   originSite: 1,
+  haulHistory: [],
   type: "METAL",
   mass: 1,
 })

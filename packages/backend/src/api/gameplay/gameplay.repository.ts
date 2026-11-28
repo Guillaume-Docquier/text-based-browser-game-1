@@ -216,8 +216,12 @@ export class GameplayRepository extends PostgresRepository {
       .from(t)
       .where(and(eq(t.gameId, gameId), or(eq(t.starId, SUN_ID), inArray(t.planetId, visibleColonies))))
       .orderBy(t.id)
+    const histories = await new CargoRepository(tx).histories(
+      gameId,
+      rows.map((row) => row.id),
+    )
     for (const row of rows) {
-      const item = projectItem(row)
+      const item = projectItem(row, histories.get(row.id) ?? [])
       if (row.planetId === null) {
         sun.dropOff.push(item)
       } else {

@@ -32,6 +32,7 @@ const loadedScout = {
       producedTurn: 3,
       originPlanetId: planet.id,
       originSite: 1,
+      haulHistory: [],
       producerPlayerId: owner.id,
     }),
   ],

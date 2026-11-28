@@ -1,6 +1,7 @@
 import type { GameDetails, PlayerView } from "@api-types"
 import { useMemo, type ReactElement } from "react"
 import type { Item } from "shared/domain/world/Item.ts"
+import { HaulHistory } from "./HaulHistory.tsx"
 
 export function Stockpiles({
   dropOff,
@@ -68,6 +69,7 @@ function ItemPile({
                     Turn {item.producedTurn} · {origins.get(item.originPlanetId) ?? item.originPlanetId} · Hex {item.originSite + 1}
                   </dd>
                 </dl>
+                <HaulHistory legs={item.haulHistory} players={players} />
               </details>
             </li>
           ))}

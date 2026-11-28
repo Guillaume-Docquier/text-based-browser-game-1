@@ -284,6 +284,23 @@ export const itemsTable = pgTable(
   ],
 )
 
+export const itemHaulLegsTable = pgTable(
+  "item_haul_legs",
+  {
+    gameId: gameIdColumn("game_id").notNull(),
+    itemId: text("item_id").$type<ItemId>().notNull(),
+    turn: integer("turn").notNull(),
+    playerId: playerIdColumn("player_id").notNull(),
+    distance: doublePrecision("distance").notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.gameId, t.itemId, t.turn] }),
+    foreignKey({ columns: [t.gameId, t.itemId], foreignColumns: [itemsTable.gameId, itemsTable.id] }).onDelete("cascade"),
+    foreignKey({ columns: [t.gameId, t.turn], foreignColumns: [turnsTable.gameId, turnsTable.turn] }).onDelete("cascade"),
+    foreignKey({ columns: [t.gameId, t.playerId], foreignColumns: [playersTable.gameId, playersTable.playerId] }).onDelete("cascade"),
+  ],
+)
+
 export const unloadOrdersTable = pgTable(
   "unload_orders",
   {

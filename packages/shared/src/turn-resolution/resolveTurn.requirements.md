@@ -1,6 +1,6 @@
 # `resolveTurn` requirements
 
-Next ID number: 0018
+Next ID number: 0020
 
 ## Prefixes
 
@@ -29,3 +29,5 @@ Next ID number: 0018
 | TR-0015 | When different players request the same pickup item, choose one eligible requesting ship at random for that item independently of submission time. Load uncontested items that still fit even if another selected item was lost.                            |
 | TR-0016 | When a load resolves, move only the awarded items from their source piles to the ship, preserving identity and history. Increase departure mass only by those items’ mass, so the next trip uses the new speed.                                             |
 | TR-0017 | When an unload resolves, move only its selected items with identities and contributor history intact. Remove their mass from the ship and use the resulting mass for its next move. Incoming items at a colony can first be targeted on the following turn. |
+| TR-0018 | When a ship travels a resolved segment of X LY, append that actual distance for the ship’s owner to the history of each individual item that was aboard during that travel. Detours, repeated legs and the clamped last segment all count.                  |
+| TR-0019 | When several items share a trip, each records its own actual LY independently of shipment size, other cargo or previous history. At refinement an alloy begins its own history and its source histories are retained as they were.                          |

@@ -26,6 +26,7 @@ export function extractMetal({ mines, planets, turn }: Pick<TurnState, "mines" |
           producedTurn: turn,
           originPlanetId: planet.id,
           originSite: site,
+          haulHistory: [],
           pile,
         })
       }

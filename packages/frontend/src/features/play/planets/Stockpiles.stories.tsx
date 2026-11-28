@@ -14,12 +14,21 @@ const first = ItemSchema.parse({
   producedTurn: 5,
   originPlanetId: source.id,
   originSite: 1,
+  haulHistory: [],
 })
-const second = ItemSchema.parse({ ...first, id: "M-atlas-2-5-2" })
+const hauler = createPlayerStub({ id: "00000000-0000-4000-8000-000000000002", alias: "Orion" })
+const second = ItemSchema.parse({
+  ...first,
+  id: "M-atlas-2-5-2",
+  haulHistory: [
+    { turn: 7, playerId: producer.id, distance: 3.2 },
+    { turn: 13, playerId: hauler.id, distance: 0.000014 },
+  ],
+})
 const meta = {
   title: "Application/Stockpiles",
   component: Stockpiles,
-  args: { dropOff: [first, second], pickup: [], players: [producer], systems: [{ star: createStarStub(), planets: [source] }] },
+  args: { dropOff: [first, second], pickup: [], players: [producer, hauler], systems: [{ star: createStarStub(), planets: [source] }] },
 } satisfies Meta<typeof Stockpiles>
 export default meta
 type Story = StoryObj<typeof meta>

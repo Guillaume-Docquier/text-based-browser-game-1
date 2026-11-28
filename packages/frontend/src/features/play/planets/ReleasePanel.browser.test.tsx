@@ -16,6 +16,7 @@ describe("ReleasePanel", () => {
         producedTurn: 5,
         originPlanetId: "atlas",
         originSite: 1,
+        haulHistory: [],
       }),
       b = ItemSchema.parse({ ...a, id: "M-atlas-2-5-2" })
     const props = {

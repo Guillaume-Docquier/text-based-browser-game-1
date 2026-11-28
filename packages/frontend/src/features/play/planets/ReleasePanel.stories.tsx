@@ -13,6 +13,7 @@ const item = ItemSchema.parse({
   producedTurn: 5,
   originPlanetId: "atlas",
   originSite: 1,
+  haulHistory: [],
 })
 const second = ItemSchema.parse({ ...item, id: "M-atlas-2-5-2" })
 const meta = {
