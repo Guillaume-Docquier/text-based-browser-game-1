@@ -22,7 +22,7 @@ Check each increment after verifying its acceptance criteria. Record decisions, 
 - [x] [14/26 · Claim a planet](issues/14-claim-a-planet.md) — `8354e9c6`. Reviewed and verified on the same commit. Competing colonists, reversed submissions, atomic retry, single owner and center, loser's retained ship and N+1 construction passed. All four local criteria cleared.
 - [x] [15/26 · Extract metal with mines](issues/15-extract-metal-with-mines.md) — `cd26064b`. Reviewer and verifier cleared the commit. Claim/build/extract on turns 5/6/7, finite deposits, item IDs, two piles, per-mine settings and actual visitor visibility passed. The last eight units across four mines split 3/3/2/0 by site order.
 - [x] [16/26 · Release stockpile items for pickup](issues/16-release-stockpile-items-for-pickup.md) — `3d2283e1`. Reviewed and verified at this commit. Owner-only exact selection moved three of six mined metals once. Independent releases, ready-state cancellation, visitor inspection, identity/provenance, closure races and retry passed. Visitor pickup follows in 17.
-- [ ] [17/26 · Load selected items onto a ship](issues/17-load-selected-items-onto-a-ship.md)
+- [x] [17/26 · Load selected items onto a ship](issues/17-load-selected-items-onto-a-ship.md) — `e6b5fe71`. Both roles cleared the commit. Five criteria passed, including real pickup contests, owner/visitor permissions, 4/1/0 slots, partial awards, exact cargo identities, cancellation and loaded scout/transport speed. Actual unloading follows in 18.
 - [ ] [18/26 · Unload selected items from a ship](issues/18-unload-selected-items-from-a-ship.md)
 - [ ] [19/26 · Track hauling history](issues/19-track-hauling-history.md)
 - [ ] [20/26 · Refine metal into alloy](issues/20-refine-metal-into-alloy.md)
@@ -35,4 +35,4 @@ Check each increment after verifying its acceptance criteria. Record decisions, 
 
 ## Active work
 
-17 is active. The implementer owns exact-item cargo loading, per-item pickup contests and loaded travel integration. The reviewer owns the diff and mutation dispositions. The verifier owns real loading controls, scout/transport slowdown, contests, visibility and next-turn eligibility. Next, verify the five local criteria.
+18 is active. The implementer owns a single unload action for colonies and the Sun, private cancellation and delivery persistence. The reviewer owns the diff and mutation dispositions. The verifier owns a real return trip, owner and visitor destinations, public Sun delivery and speed restoration. Next, verify all five criteria at the final commit.
