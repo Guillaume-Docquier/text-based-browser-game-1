@@ -11,6 +11,7 @@ import { usePlayGameContext } from "@/features/play/PlayContext.tsx"
 import { Stockpiles } from "../planets/Stockpiles.tsx"
 import { StationedShips } from "../ships/StationedShips.tsx"
 import { DysonSwarm } from "./DysonSwarm.tsx"
+import { PlayerScores } from "./PlayerScores.tsx"
 
 export function GalaxyPage({ starId }: { starId: StarId | undefined }): ReactElement {
   const { gameDetails, playerView } = usePlayGameContext()
@@ -144,8 +145,9 @@ export function GalaxyPage({ starId }: { starId: StarId | undefined }): ReactEle
         </div>
 
         {selectedSystem === undefined && !hasSun && showLegacySwarm && (
-          <div className="absolute bottom-12 right-4 max-w-[min(20rem,90%)]">
+          <div className="absolute bottom-12 right-4 max-h-[70%] max-w-[min(20rem,90%)] space-y-2 overflow-y-auto">
             <DysonSwarm swarm={playerView.swarm} hasSun={false} />
+            <PlayerScores players={gameDetails.players} scores={playerView.scores} />
           </div>
         )}
         {selectedSystem !== undefined && (
@@ -153,6 +155,7 @@ export function GalaxyPage({ starId }: { starId: StarId | undefined }): ReactEle
             {selectedSystem.star.id === SUN_ID && (
               <>
                 <DysonSwarm swarm={playerView.swarm} />
+                <PlayerScores players={gameDetails.players} scores={playerView.scores} />
                 <Stockpiles systems={playerView.galaxy.systems} dropOff={playerView.stockpiles.sun.dropOff} players={gameDetails.players} />
               </>
             )}

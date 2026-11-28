@@ -33,4 +33,5 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 export const Interactive: Story = {}
+export const DeliveredMetal: Story = { args: { dropOff: [{ ...second, delivery: { playerId: hauler.id, turn: 14 } }], pickup: undefined } }
 export const EmptySun: Story = { args: { dropOff: [], pickup: undefined } }

@@ -12,6 +12,7 @@ import { swarmProgress } from "shared/domain/world/dysonSwarm.ts"
 import { Pile, type Item, type ItemId } from "shared/domain/world/Item.ts"
 import type { Planet } from "shared/domain/world/planets/Planet.ts"
 import type { PlanetId } from "shared/domain/world/planets/PlanetId.ts"
+import { productionPoints } from "shared/domain/world/productionPoints.ts"
 import type { ReleaseSelection, ReleaseItem } from "shared/domain/world/ReleaseOrder.ts"
 import type { ClaimOrder } from "shared/domain/world/ships/ClaimOrder.ts"
 import type { LoadShip, LoadOrder } from "shared/domain/world/ships/LoadOrder.ts"
@@ -175,8 +176,10 @@ export class GameplayRepository extends PostgresRepository {
             visiblePlanets.filter((p) => p.observation === "current" && p.ownerPlayerId !== null).map((p) => p.id),
             tx,
           )
+          const production = productionPoints(stockpiles.sun.dropOff)
           Assert.isTrue(turn.swarmTarget !== null)
           return {
+            scores: Object.fromEntries(players.map(({ id }) => [id, { production: production.get(id) ?? 0 }])),
             swarm: { progress: swarmProgress(stockpiles.sun.dropOff), target: turn.swarmTarget },
             stockpiles,
             mineOutputs: await this.getMineOutputs(gameId, playerId, tx),

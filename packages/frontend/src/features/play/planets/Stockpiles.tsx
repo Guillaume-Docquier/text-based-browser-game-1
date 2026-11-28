@@ -1,6 +1,7 @@
 import type { GameDetails, PlayerView } from "@api-types"
 import { useMemo, type ReactElement } from "react"
 import { itemName, makerOf, type Item } from "shared/domain/world/Item.ts"
+import { productionPoints } from "shared/domain/world/productionPoints.ts"
 import { AlloyComponents } from "./AlloyComponents.tsx"
 import { HaulHistory } from "./HaulHistory.tsx"
 
@@ -64,6 +65,16 @@ function ItemPile({
                       <dt>Delivered</dt>
                       <dd className="break-words">
                         Turn {item.delivery.turn} · {players.find((p) => p.id === item.delivery?.playerId)?.alias ?? item.delivery.playerId}
+                      </dd>
+                      <dt>Production points</dt>
+                      <dd>
+                        <ul>
+                          {Array.from(productionPoints([item]), ([producerId, points]) => (
+                            <li key={producerId}>
+                              {players.find((p) => p.id === producerId)?.alias ?? producerId} · {points}
+                            </li>
+                          ))}
+                        </ul>
                       </dd>
                     </>
                   )}

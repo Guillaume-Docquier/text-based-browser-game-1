@@ -5,6 +5,7 @@ import { createApiStub } from "#api/createApi.stub.ts"
 import { ApiServer } from "#testing/ApiServer.ts"
 import { createIntegrationTestDb } from "#testing/createIntegrationTestDb.ts"
 import { establishMine } from "#testing/establishMine.ts"
+import { loadTransports } from "#testing/loadTransports.ts"
 import { advanceTestTurn, flyTo } from "#testing/scoutPlanet.ts"
 import { createTurnProcessorStub } from "#turn-processing/TurnProcessor.stub.ts"
 describe("Dyson swarm", () => {
@@ -63,7 +64,9 @@ describe("Dyson swarm", () => {
     await visitor.client.gameplay.loadItems.mutate({ ...common, turn, planetId: target.id, shipId: guest.id, itemIds: [alloy.id] })
     await advanceTestTurn(gameId, turn++, players, worker)
     turn = await flyTo({ ...route, owner, destination: sun })
-    expect((await read({ gameId })).swarm).toStrictEqual({ progress: 0, target: 24 })
+    const staged = await read({ gameId })
+    expect(staged.swarm).toStrictEqual({ progress: 0, target: 24 })
+    expect(staged.scores).toStrictEqual({ [local.ownerPlayerId]: { production: 0 }, [guest.ownerPlayerId]: { production: 0 } })
     await owner.client.gameplay.unloadItems.mutate({
       ...common,
       turn,
@@ -93,6 +96,7 @@ describe("Dyson swarm", () => {
     for (const player of players) {
       const view = await player.client.gameplay.getPlayerView.query({ gameId })
       expect(view.swarm).toStrictEqual({ progress: 25, target: 24 })
+      expect(view.scores).toStrictEqual({ [local.ownerPlayerId]: { production: 17 }, [guest.ownerPlayerId]: { production: 0 } })
       expect(view.stockpiles.sun.dropOff.map((i) => i.id).sort()).toStrictEqual([...owned, alloy.id, metal.id].sort())
       expect(view.stockpiles.sun.dropOff.find((i) => i.id === alloy.id)).toMatchObject({
         components: alloy.components,
@@ -102,4 +106,35 @@ describe("Dyson swarm", () => {
     await advanceTestTurn(gameId, turn + 1, players, worker)
     expect((await read({ gameId })).swarm).toStrictEqual({ progress: 25, target: 24 })
   }, 75000)
+
+  it("should meet PVR-0023 When Sun deliveries resolve, update every participant’s public score for all delivered sources on that turn, including deliveries above target. Creation, refining and transfers elsewhere award no production points.", async () => {
+    // Arrange
+    await using db = await createIntegrationTestDb()
+    using server = new ApiServer(await createApiStub({ db }))
+    const { turnProcessor: worker } = await createTurnProcessorStub({ db })
+    const { gameId, owner, visitor, guestShip, homeShip, players, c, d } = await loadTransports(server, worker)
+    const destination = { kind: "star" as const, id: SUN_ID }
+    const turn = await flyTo({ owner: visitor, gameId, players, worker, destination })
+    const zero = { [homeShip.ownerPlayerId]: { production: 0 }, [guestShip.ownerPlayerId]: { production: 0 } }
+    // Act & Assert
+    await visitor.client.gameplay.unloadItems.mutate({
+      action: "submit",
+      gameId,
+      turn,
+      destination,
+      shipId: guestShip.id,
+      pile: "DROP_OFF",
+      itemIds: [c.id, d.id],
+    })
+    expect((await owner.client.gameplay.getPlayerView.query({ gameId })).scores).toStrictEqual(zero)
+    await advanceTestTurn(gameId, turn, players, worker)
+    const delivered = { [homeShip.ownerPlayerId]: { production: 2 }, [guestShip.ownerPlayerId]: { production: 0 } }
+    for (const client of players) {
+      const view = await client.client.gameplay.getPlayerView.query({ gameId })
+      expect(view.scores).toStrictEqual(delivered)
+      expect(view.stockpiles.sun.dropOff.map((item) => item.id).sort()).toStrictEqual([c.id, d.id].sort())
+    }
+    await advanceTestTurn(gameId, turn + 1, players, worker)
+    expect((await owner.client.gameplay.getPlayerView.query({ gameId })).scores).toStrictEqual(delivered)
+  })
 })
