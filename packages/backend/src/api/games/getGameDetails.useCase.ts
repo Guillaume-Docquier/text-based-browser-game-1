@@ -34,30 +34,17 @@ export class GetGameDetailsUseCase {
 }
 
 function toGameDetails({ gameModel, playerId }: { gameModel: GameDetailsWithoutOps; playerId: PlayerId | undefined }): GameDetails {
-  const status = gameModel.status
-
-  const canJoin =
-    playerId !== undefined && status === GameStatus.WAITING_FOR_PLAYERS && gameModel.players.every((player) => player.id !== playerId)
-
-  const canLeave =
-    playerId !== undefined &&
-    (status === GameStatus.WAITING_FOR_PLAYERS || status === GameStatus.READY_TO_START) &&
-    gameModel.creator.id !== playerId &&
-    gameModel.players.some((player) => player.id === playerId)
-
-  const canStart =
-    playerId !== undefined &&
-    (status === GameStatus.WAITING_FOR_PLAYERS || status === GameStatus.READY_TO_START) &&
-    gameModel.creator.id === playerId
-
-  const canOpen =
-    (status === GameStatus.IN_PROGRESS || status === GameStatus.ENDED) && gameModel.players.some((player) => player.id === playerId)
+  const { status, players, creator } = gameModel
+  const member = players.some((player) => player.id === playerId)
+  const lobby = status === GameStatus.WAITING_FOR_PLAYERS || status === GameStatus.READY_TO_START
+  const started = status === GameStatus.IN_PROGRESS || status === GameStatus.ENDED
+  const isCreator = creator.id === playerId
 
   return {
     ...gameModel,
-    canJoin,
-    canLeave,
-    canStart,
-    canOpen,
+    canJoin: playerId !== undefined && status === GameStatus.WAITING_FOR_PLAYERS && !member,
+    canLeave: lobby && member && !isCreator,
+    canStart: lobby && isCreator,
+    canOpen: started && member,
   }
 }
