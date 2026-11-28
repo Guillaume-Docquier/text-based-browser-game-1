@@ -1332,3 +1332,39 @@ Verified `d26b9df9291059588f251ee8f1f9ec0bb0e7b9df`. Nine Chromium scenarios pas
 ## 23 · Acceptance
 
 Accepted `d26b9df9291059588f251ee8f1f9ec0bb0e7b9df` after reviewer clearance and independent verification of all three criteria. Three real clients reproduced the epic's four 1-LY components and a 2-LY alloy for a 2/4 split. Raw metal with repeated legs, overlapping alloy haulers, the recorded zero-distance fallback and read consistency under transaction retry all passed. Mathematically equal entitlements earned across different turns stayed equal, and close unequal scores remained distinguishable. Final standings will reuse these entitlements in 26.
+
+## 24 · Implementation and mutation evidence
+
+Implemented at `49ba805d28c1a35f66f253d2e980fc332e5ea948`. The public score table and each settled Sun alloy show the refining award. Two points go to its original refinery owner. Both views read the same settled inventory used for the production and transport awards. A staged alloy, an unproven legacy item and a delivered raw metal contribute zero refining points.
+
+Generated properties covered multiple refinery owners and distinct producers, refiners and carriers. Reordering and reloading the same deliveries retained their exact scores. Two ordinary refineries produced separate alloys for a visiting ship to deliver together. Both authenticated players saw the same four points, cargo attribution and subsequent score. The retained overshoot scenario held at six refining points after a canceled unload, then reached eight at 25/24 swarm progress. The inspector regression names the refiner, shows their two points and keeps the source producer and delivering carrier distinguishable.
+
+Shared tests passed 91/91, backend integration 131/131, isolated PostgreSQL contention 32/32 and frontend render/interaction 105/105. Package type checks, the production build and scoped lint passed. The focused Stryker report `packages/shared/src/turn-resolution/.stryker/reports/24-refining.json` killed all 13 scoring mutants, with no uncovered mutants or timeouts. The official `24-turn-resolution.json` records 247 kills, two detected mining-loop timeouts, seven equivalent survivors and zero uncovered. Two survivors remove redundant refinery input checks after validation, and five remove guaranteed-defined checks for load and claim records. The production worker and galaxy generator did not change.
+
+## 24 · Independent review of refining points
+
+Reviewed `49ba805d28c1a35f66f253d2e980fc332e5ea948` against RFPT-0001, RFPT-0002 and PVR-0025. A settled alloy adds two points to the refinery owner frozen at creation. Staging, transfers, cancellation, unstamped historical Sun items and raw deliveries add zero. The score table projects every participant, including zero, from the same repeatable-read snapshot as production, transport, swarm progress and item details. The corrected inspector example shows the refinery at hex three on turn nine, after its four source metals were mined, followed by the carrier's turn-15 trip and turn-16 delivery.
+
+Both shared properties, eight router integration scenarios and the delivered-alloy Chromium inspection passed independently. Two real clients read four points for the refinery owner after a visitor delivered two alloys. The separate overshoot case retained six points on cancellation and counted eight after all four delivered alloys. A second oracle checked 4,096 mixed-inventory scoreboards across 1–16 participants, verifying all three award categories, swarm progress and unchanged source records on reversed and cloned reads, using seed 3284317047. The verifier observed distinct refinery owners on simultaneous overshoot deliveries, a distant public observer, old stamped and unstamped alloys, and rollback followed by a single settled award.
+
+Focused mutation killed all 13. The canonical resolver report killed 247 with two mining-loop timeouts and seven previously checked equivalent mutations in validated refinery selections, map lookups and nonempty winner selections. Neither report had uncovered mutants. No open findings.
+
+## 24 · Independent refining contribution acceptance
+
+Verified `49ba805d28c1a35f66f253d2e980fc332e5ea948` against three isolated PostgreSQL runs and eight Chromium checks, including authentication setup, the maintained mine walkthrough, and an application restart.
+
+- **AC1.** In game 329, Alice and Bob mined two metals apiece. Alice hauled the four metals to Charlie, Charlie refined them for public pickup, and Bob loaded, carried and unloaded the alloy at the Sun. All three saw Charlie earn 2 refining points. Their production totals were 2/2/0 and their transport totals were 2/4/0. In game 328 two different refinery owners earned 2 each from crossed deliveries in the same turn as two raw metals. All four items remained available to inspect as progress rose from 22/24 to 36/24.
+- **AC2.** Five authenticated participants saw zero refining points through extraction, refinement, an ordinary visitor unload back into the refinery colony, release, reload, travel and cancellation at the Sun. A second finished alloy remained at the colony and earned zero. Delivering 34 raw metals alone also earned zero. On populated upgrade the historical stamped alloy earned 2 for its refinery owner. An unstamped alloy with a known refinery owner remained at zero, including after an older pending raw unload settled.
+- **AC3.** Galaxy → Dyson swarm opened the public Contribution points table. Expanding an alloy in Public drop-off showed its refinery owner, the two-point award, the delivering player, and the four source metals. The ordinary Unload cargo action settled the award. New sessions after a service restart recovered the same records and totals in games 325/326 and earlier games 300/323. Independent database clients also held an overshoot settlement before commit, forced rollback, retried it and read all four identical deliveries once. The three players, including the distant observer, saw final refining 2/2/0, production 4/40/0, transport 43/4/1 and swarm progress 48/36.
+
+The supply-chain browser scenario fixed the starting geography and ship positions. Participants performed mining, construction, transfers, travel and final unload through the normal controls. No outstanding 24 acceptance gaps.
+
+## 25 · Deadline disclosure and saved matches
+
+“When a player views a match before it starts, show the last playable turn, 100, and explain that reaching 12 swarm progress per starting player can end it earlier.” The accepted bounded-length decision requires both facts to be available before play.
+
+“When a previously running match is upgraded with enough recorded evidence to determine its ending, use the first settled turn through 100 that reached its target, or turn 100 if it settled below target. Include every recorded delivery through the ending turn in the final progress and scores. Keep later historical records inspectable and exclude their deliveries from that result.” Genuine delivery turn stamps and the settled turn boundary establish the result. An open turn 100 remains playable. Retain any prior final outcome already recorded by an older game, and keep previously running matches with neither condition open. When closed, any later pending plans grant no payouts or turn advancement. This avoids granting a post-deadline win or erasing history from matches that predate endings.
+
+## 24 · Acceptance
+
+Accepted `49ba805d28c1a35f66f253d2e980fc332e5ea948` with independent clearance of all three criteria. Game 329 reproduced the complete public production 2/2/0, transport 2/4/0 and refining 0/0/2 breakdown. Other games verified multiple refiners on the same overshoot turn, genuine and unstamped historical alloys, and atomic rollback/retry. The 13 scoring mutants were killed.

@@ -29,10 +29,10 @@ Check each increment after verifying its acceptance criteria. Record decisions, 
 - [x] [21/26 · Track Dyson swarm progress](issues/21-track-dyson-swarm-progress.md) — `f6d02e8e`. All three criteria passed review and independent verification. Targets matched 1–16 actual starters, metal plus alloy added seven exactly once, and simultaneous deliveries took 22/24 to 30/24. Public totals and items survived restart.
 - [x] [22/26 · Award production contribution points](issues/22-award-production-contribution-points.md) — `bc55f5de`. Review and verification passed all three criteria. A raw metal and a two-producer alloy gave the original producers 3 and 2, with zero for their carrier. Both simultaneous shipments scored through overshoot and retry.
 - [x] [23/26 · Award transport contribution points](issues/23-award-transport-contribution-points.md) — `d26b9df9`. All three criteria passed review and verification. Three players reproduced the 2/4 transport split. Repeated legs, overlapping roles, per-item fractions, zero-distance deliveries, overshoot and retry retained exact entitlements.
-- [ ] [24/26 · Award refining contribution points](issues/24-award-refining-contribution-points.md)
+- [x] [24/26 · Award refining contribution points](issues/24-award-refining-contribution-points.md) — `49ba805d`. All three criteria passed review and verification. Two cross-delivered alloys paid their distinct refinery owners through overshoot. Raw deliveries, colony handoffs and canceled shipments paid zero refining points.
 - [ ] [25/26 · End the match on completion or timeout](issues/25-end-the-match-on-completion-or-timeout.md)
 - [ ] [26/26 · Rank players at match end](issues/26-rank-players-at-match-end.md)
 
 ## Active work
 
-24 is active. The implementer owns the two-point refinery award and public display. The reviewer owns the diff, invariants and mutation dispositions. The verifier owns distinct refinery owners and carriers, zero early awards, simultaneous alloys, overshoot and restart. Next, compare the awards with the refinery owners recorded on delivered alloys.
+25 is active. The implementer owns the public deadline, final settlement, saved outcomes and terminal guards. The reviewer owns the diff, properties and official mutations. The verifier owns shared success, timeout, turn-100 precedence, all final scores and rejection of further play. Next, exercise the boundary through ordinary player and worker entry points.
