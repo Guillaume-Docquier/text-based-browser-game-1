@@ -604,3 +604,97 @@ Verified `d4cd6f47d621e90c022b79d2bd627be0addd4f18`. All seven local acceptance 
 ## 09 · Acceptance
 
 Accepted d4cd6f47 after the final reviewed and verified reports. An exact 0.30 budget funded 0.10 and 0.20 trips while genuine shortages remained rejected. The owner could find a ship en route after restart, and the observer saw only its current sighting. The 1, 4 and 4.1 LY examples arrived on turns 1, 2 and 3 under their specified speeds. All 35 resolver mutants were killed.
+
+## 12a · Assigned behavior
+
+- When the owner selects an eligible shipyard, Scout is a distinct 15-credit build option using the same private preview, reservation and cancellation as a transport. On resolution it creates one selectable empty scout at that yard.
+- When a scout is inspected, it has one cargo slot, thrust 16 and empty mass 0.25. Under the shared speed formula it travels at 8 LY per turn empty and about 3.58 LY per turn with one mass-one item.
+- When a scout moves, both movement entry points use its current departure load and the same 1.5 LY current and segment scan radius as other ships. Its faster empty trip surveys a longer actual segment per turn.
+- When a new match starts, each player still starts with a transport. A scout becomes available through a shipyard build.
+
+Exercise actual scout construction, movement and surveying here. Compare positive-load behavior through the shared mass and speed rules now. The ordinary load and unload UI provides the live cross-type comparison in 17 and 18.
+
+## 13 · Assigned behavior
+
+- When the owner selects an eligible shipyard, Colony ship is a distinct 35-credit option alongside Transport and Scout. The build uses the same private preview, reservation, cancellation and resolved empty ship placement.
+- When a colony ship is inspected, it has zero cargo slots, thrust 64 and empty mass 4. It always travels at empty mass at 4 LY per turn and uses the same 1.5 LY current and segment scan radius as other ships.
+- When a colony ship is stationed at turn start, its owner can move it through either entry point and cancel or replan before resolution on the same terms as other ships. It cannot carry any cargo.
+
+Flying the colony ship to an unowned planet leaves it stationed there; 14 introduces the separate claim action. Its zero-slot restriction must also be tested through the loading entry point in 17.
+
+## 14 · Assigned behavior
+
+- When a colony ship is already stationed at an unowned planet at turn start, its owner can spend that ship’s action on a claim. The private preview identifies the specific ship and planet; arrival during N first permits a claim on N+1.
+- When an owner cancels a pending claim before planning closes, remove the preview and that ship’s entry in the contest. It stays at the planet and can receive another order in the same turn.
+- When one or more valid claims remain for an unowned planet at resolution, choose one winning ship with a seeded fair draw independent of submission order. Consume only that ship and leave each unsuccessful ship stationed there.
+- When a claim succeeds, assign the winner as the planet’s sole owner and place one command center on its center hex. Its owner can first use the command center during the following turn.
+- When a player sees the resolved planet or ships, its new ownership, center and remaining ships follow the existing current-vision and planet-observation rules.
+
+A player can submit at most one claim for a given planet in the same planning turn. Two claims by the same owner target the same indivisible ownership change and would otherwise turn redundant submissions into an advantage in the random contest. Different owners may each submit their own private, valid claim. Claims spend the colony ship on success, with no additional credit price. Settling a colony grants its command center, not the home-only shipyard, trade center or transport.
+
+## 15 · Assigned behavior
+
+- When an owner constructs a mine for 15 credits, it occupies the chosen permanent site with dedicated mine artwork. A mine first extracts on a turn when it exists at turn start.
+- When a turn resolves, each eligible mine extracts up to its planet’s metal production from the shared remaining deposit. Total extraction cannot exceed the remaining deposit or make it negative.
+- When an owner changes a mine’s output setting during open planning, it takes no ship or building action. Private drop-off is the default; public pickup is the alternative. The saved setting applies to future batches until changed and never moves past output.
+- When metal is extracted, each unit becomes one identifiable mass-one metal item in that mine’s selected pile with its producer recorded. Its first eligible turn for another order is the following turn.
+- When a deposit is exhausted, it remains at zero and its mine retains its hex. A mine in any starting home system or in Sol produces no metal.
+- When stockpiles and items are present, both colony piles and their individual item histories are inspectable in current vision, both are hidden with no memory outside current vision, and the Sun’s stockpile remains public.
+
+When a final partial batch is shared by mines with different output settings, process eligible mines on that planet in ascending stable hex order. The first mine may exhaust part or all of the remaining deposit. This determines the output pile for every last unit without using submission time. At closure use the owner’s last saved setting for that batch. The setting concerns future output; existing inventory remains where it is. Check the intended timeline by claiming on N, building a mine on N+1, and seeing the first metal on N+2. Pile names indicate who can move items; players in scan range can inspect both piles.
+
+## 10 · Independent observation review
+
+A ship stationed at a star has a star ID and no underway position in the player view. The previous Ships list selected only foreign ships with underway positions, and the star map had no station inspector. The review identified both cases. The updated map uses the station inspector at the Sun and ordinary stars, while the Ships list includes the stationary sightings returned for that observer.
+
+The observation table keys each record to its game, observing player and planet. Start and settlement save the final visible facts and buildings in the same transaction as the world changes. The historical backfill joins sources to bodies in the same game, uses the interpolated positions of underway ships, and preserves existing observations on replay. Account changes remount the query cache, and each player-view query also identifies the game.
+
+## 23 and 26 · Fractional transport points and ties
+
+Use each delivered item’s recorded distances for that item’s proportional split. Preserve the full entitlement for scoring and ranking. Round only the public display, normally to two decimal places. If different ranked totals would look equal at that precision, show enough detail to let players distinguish them. Equal earned totals share rank even when their contributing fractions arrived in different orders. Use competition ranking at the end.
+
+Every legal shipment starts at a planet distinct from the Sun and requires positive travel before its permanent Sun unload. If a legacy or controlled delivery has zero total weighted distance, award its transport pool to the delivering ship’s owner so the full pool is allocated exactly once. The production and refining awards still use the item’s recorded contributors. Verify both the normal positive-distance path and the zero-distance disposition.
+
+## 10 · Implementation and mutation evidence
+
+Implemented d3f3184d. The authenticated projection retains all public body identities and locations. The union of owned planets and ships at their actual positions determines current coverage. The player’s memory stores planet facts and building instances in the start/settlement transaction. Outside coverage, the projection returns the saved observation or explicitly unknown facts. Visible foreign ships have no remembered record. The Sun exception applies to a ship stationed there; passing its position does not grant public visibility. Both star and planet stations use the same ship inspector. The planet list, full surface and map expose observation status, and movement still accepts an unknown planet’s public address.
+
+The four revised requirements retain their IDs, with seven new named checks. Existing tests that assumed global home or ship visibility now use each participant’s own view or send a real transport to the tested location. The seeded 4-per-mine, 19-remaining sample is asserted after arrival. A complete comparison of the API snapshot with its predecessor confirmed unchanged names, addresses, IDs and physical positions across 621 systems and 3,158 planets. Exactly 53 planets had current facts and 3,105 were unknown. The player views contain no pending opponent orders. Piles, items, histories and the Sun’s stockpile will follow the recorded stockpile rule when actual inventory exists in 15–20.
+
+Shared tests passed 62/62, backend integration 91/91, real PostgreSQL concurrency 22/22 and frontend component tests 88/88. All three typechecks, changed-file type-aware lint and the frontend production build passed. The [local Storybook review](http://127.0.0.1:62392/?path=/review/) covers known, remembered and unknown map art and co-located ships. A [dedicated vision mutation run](../../../packages/shared/src/turn-resolution/.stryker/reports/10-vision.json) killed 52 of 53, with zero uncovered or errors. The sole survivor forces the final nullable planet-station check true. Map lookup with a null key and the original false branch both return undefined, resulting in the same missing-station error. The [turn-resolution run](../../../packages/shared/src/turn-resolution/.stryker/reports/10-turn-resolution.json) killed all 35 mutants.
+
+## 10 · Final diff review
+
+Reviewed d3f3184d8906b263fea4f6b0a39432357f4d6fe1 against the three local criteria, seven new requirements and four revised requirements. Each exact text appears once in its specification and once in its named test. The verifier exercised unknown, current and remembered states, stale deposit sorting, a same-browser account switch, and foreign transports at the Sun and an ordinary star. Stored ship sightings and stockpile histories are outside this increment. Ships disappear when final point coverage is lost, apart from ships stationed at the public Sun.
+
+The accepted changes put observation access in a transaction-bound repository, label the remembered surface at its hex inspector, restore the seeded rate of 4 and deposit of 19 in the player-view regression, and distinguish remembered ownership, unknown facts and observed unclaimed planets in the list regression. Every public identity and physical position in the seeded snapshot matched the prior revision. All six protected fields matched for 53 observed planets and were null for 3,105 unknown planets across 621 systems.
+
+The independent scan check compared 1,000 generated source layouts with a squared-distance oracle and repeated the run with seed 60110. The final scan and vision API suites passed. The verifier’s PostgreSQL upgrade found all 18 expected game-player-planet records and preserved saved observations on replay. The turn suite killed 35 of 35 mutations. The vision suite killed 52 of 53 with no uncovered mutants. The remaining mutation looks up a null planet ID in a map with only non-null keys. It produces the same missing-station result as the original branch. No review findings remain.
+
+## 10 · Verification interruption
+
+A reported agent usage limit interrupted the verifier after the candidate browser and migration checks. The reviewer had already cleared d3f3184d. The checklist stayed open pending the verifier’s own final-head report. Resuming the existing assignment restored execution. The verifier reran the backend, migration and geometry checks on the committed revision and resumed the browser restart check.
+
+## 10 · Independent vision and scouting acceptance
+
+Verified `d3f3184d8906b263fea4f6b0a39432357f4d6fe1`. All three local criteria passed for the available gameplay. The committed browser runs passed 17/17 and 4/4, including galaxy, planet, ship, construction, movement and vision regressions.
+
+1. An independent distance calculation matched all 60,205 planet views for 19 participants across fresh games with 1, 2 and 16 players. The two scan radii included exactly 3 and 1.5 LY and excluded points 0.00000001 LY beyond either boundary. Multiple colonies and ships contributed coverage from their current positions, including an underway ship. Twenty shared-geometry checks gave transport, scout and colony inputs the same ship radius across empty and loaded examples. A foreign ship stationed at the Sun was inspectable outside range. A passing ship, a ship stationed at Earth and the protected facts of Sol’s planets stayed hidden there. Public names, addresses and positions remained available.
+2. Alice opened the unknown ordinary planet at 45:75:50 and saw a neutral marker, unknown facts and no invented surface. Scouting revealed Bob’s gas colony and command center. After Alice left, the map, list and direct planet page identified the turn-3 observation. A fresh backend and a new session retained the original building ID and empty site while Bob saw his completed trade center. Another planet remained listed as Bob’s with deposit 28 for Alice after Bob’s current view showed it unclaimed with deposit 91. The lists sorted these values independently. On return, Alice saw the updated owner, deposit and saved trade center. An additional in-range construction stayed private while pending and appeared with the same building ID for both players on settlement.
+3. Two authenticated players compared API responses, galaxy and system markers, map art, list membership, sort order, ship inspections and direct links. A foreign transport in flight exposed its ID and current x/y while visible. Its destination and remaining travel stayed with its owner. Once it left coverage, the other player had no ship or cargo entry in the response or UI. Bob’s pending move from the public Sun also stayed private. Switching the signed-in account in one browser profile restored the correct participant’s view. PostgreSQL 18.4 upgraded a populated pre-vision database and seeded exactly 18 current observer/planet pairs across two matches with reused IDs, including an interpolated legacy ship position. Replay preserved the earlier observation contents, building identities and row versions after the ship moved away.
+
+Ship cargo currently contains no items. Actual colony pickup/drop-off contents, item histories, absence of pile memory, populated foreign cargo and public Sun stockpile contents remain assigned to 15–20. Real scout and loaded-ship range will also be exercised when those controls exist.
+
+## 16 · Assigned behavior
+
+- When a player owns the colony at turn start, they can select specific items already in its private drop-off pile to release to public pickup. A visitor cannot transfer between piles, and direct transfer is one way only.
+- When an owner plans a release, the private preview identifies the source colony, the exact selected items and the pickup destination. Already committed items cannot be selected for a second order.
+- When a release resolves, move only the selected items, preserving identities and contributors. Items entering pickup on N are first eligible to load on N+1.
+- When an owner cancels an open release, remove only that order and its preview, release its item commitments immediately and leave those items in their source pile unless assigned to another order.
+- When another player observes the colony, current vision permits inspection of both piles and their histories. The owner’s planned release is private and pile contents have no memory outside current vision.
+
+Release is a colony inventory operation. It spends no credits and uses no ship, mine, or command-center action. The item reservations are the limiting resources. Disjoint releases can coexist, and canceling one leaves every independent commitment unchanged. Use identifiers that let players distinguish individual items with the same material and producer.
+
+## 10 · Acceptance
+
+Accepted d3f3184d. The independent verifier reopened saved observations on the committed code and confirmed the current, remembered and unknown states through both accounts. All current-position scenarios passed. The actual inventory and loaded-scout checks remain attached to their later playable increments.
