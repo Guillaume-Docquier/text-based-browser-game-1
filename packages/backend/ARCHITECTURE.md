@@ -16,7 +16,7 @@ Keep Clerk calls in the auth service and Drizzle queries in repositories. See [A
 
 ## Migrations
 
-Never write data backfills. For breaking schema changes, run `pnpm db:nuke` from the task’s isolated worktree to regenerate the migration history and reset its database. For compatible schema changes, update the Drizzle TypeScript schema and run `pnpm --filter backend db:generate --name <descriptive-migration-name>`.
+Never write data backfills. For breaking schema changes, run `pnpm db:nuke` to regenerate the migration history and reset the database. For compatible schema changes, update the Drizzle TypeScript schema and run `pnpm --filter backend db:generate --name <descriptive-migration-name>`.
 
 Reserve [handwritten SQL](./migrations/) for objects every fresh database requires and Drizzle cannot generate, such as triggers. The backend applies migrations at startup. See [ADR-036](../../docs/architecture/decisions/036-keep-handwritten-postgresql-schema-sql-outside-generated-migrations.md) and [ADR-025](../../docs/architecture/decisions/025-backend-initiated-db-migrations.md).
 
