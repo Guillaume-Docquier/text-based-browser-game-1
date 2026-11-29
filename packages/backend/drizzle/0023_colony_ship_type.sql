@@ -1,1 +1,0 @@
-ALTER TYPE "public"."ship_type" ADD VALUE 'COLONY_SHIP';

@@ -1,5 +1,5 @@
 {
-  "id": "7ad3a635-7804-4202-b0ab-b48e04d7b3f8",
+  "id": "6b875490-7a83-42a7-acf6-793488bc07d3",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -79,6 +79,381 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public.buildings": {
+      "name": "buildings",
+      "schema": "",
+      "columns": {
+        "game_id": {
+          "name": "game_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "type": {
+          "name": "type",
+          "type": "building_type",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "planet_id": {
+          "name": "planet_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "site": {
+          "name": "site",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "mine_output": {
+          "name": "mine_output",
+          "type": "pile",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "buildings_one_command_center_per_planet": {
+          "name": "buildings_one_command_center_per_planet",
+          "columns": [
+            {
+              "expression": "game_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "planet_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"buildings\".\"type\" = 'COMMAND_CENTER'",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "buildings_game_id_planet_id_planets_game_id_id_fk": {
+          "name": "buildings_game_id_planet_id_planets_game_id_id_fk",
+          "tableFrom": "buildings",
+          "tableTo": "planets",
+          "columnsFrom": [
+            "game_id",
+            "planet_id"
+          ],
+          "columnsTo": [
+            "game_id",
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "buildings_game_id_id_pk": {
+          "name": "buildings_game_id_id_pk",
+          "columns": [
+            "game_id",
+            "id"
+          ]
+        }
+      },
+      "uniqueConstraints": {
+        "buildings_one_per_site": {
+          "name": "buildings_one_per_site",
+          "nullsNotDistinct": false,
+          "columns": [
+            "game_id",
+            "planet_id",
+            "site"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.claim_orders": {
+      "name": "claim_orders",
+      "schema": "",
+      "columns": {
+        "game_id": {
+          "name": "game_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "turn": {
+          "name": "turn",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "ship_id": {
+          "name": "ship_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "player_id": {
+          "name": "player_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "planet_id": {
+          "name": "planet_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "claim_orders_game_id_planet_id_planets_game_id_id_fk": {
+          "name": "claim_orders_game_id_planet_id_planets_game_id_id_fk",
+          "tableFrom": "claim_orders",
+          "tableTo": "planets",
+          "columnsFrom": [
+            "game_id",
+            "planet_id"
+          ],
+          "columnsTo": [
+            "game_id",
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "claim_orders_game_id_ship_id_ships_game_id_id_fk": {
+          "name": "claim_orders_game_id_ship_id_ships_game_id_id_fk",
+          "tableFrom": "claim_orders",
+          "tableTo": "ships",
+          "columnsFrom": [
+            "game_id",
+            "ship_id"
+          ],
+          "columnsTo": [
+            "game_id",
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "claim_orders_game_id_turn_turns_game_id_turn_fk": {
+          "name": "claim_orders_game_id_turn_turns_game_id_turn_fk",
+          "tableFrom": "claim_orders",
+          "tableTo": "turns",
+          "columnsFrom": [
+            "game_id",
+            "turn"
+          ],
+          "columnsTo": [
+            "game_id",
+            "turn"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "claim_orders_game_id_player_id_players_game_id_player_id_fk": {
+          "name": "claim_orders_game_id_player_id_players_game_id_player_id_fk",
+          "tableFrom": "claim_orders",
+          "tableTo": "players",
+          "columnsFrom": [
+            "game_id",
+            "player_id"
+          ],
+          "columnsTo": [
+            "game_id",
+            "player_id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "claim_orders_game_id_id_pk": {
+          "name": "claim_orders_game_id_id_pk",
+          "columns": [
+            "game_id",
+            "id"
+          ]
+        }
+      },
+      "uniqueConstraints": {
+        "one_claim_per_player_planet_turn": {
+          "name": "one_claim_per_player_planet_turn",
+          "nullsNotDistinct": false,
+          "columns": [
+            "game_id",
+            "turn",
+            "player_id",
+            "planet_id"
+          ]
+        },
+        "one_claim_per_ship_per_turn": {
+          "name": "one_claim_per_ship_per_turn",
+          "nullsNotDistinct": false,
+          "columns": [
+            "game_id",
+            "turn",
+            "ship_id"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.construction_orders": {
+      "name": "construction_orders",
+      "schema": "",
+      "columns": {
+        "game_id": {
+          "name": "game_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "turn": {
+          "name": "turn",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "planet_id": {
+          "name": "planet_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "player_id": {
+          "name": "player_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "type": {
+          "name": "type",
+          "type": "building_type",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "site": {
+          "name": "site",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "cost": {
+          "name": "cost",
+          "type": "double precision",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "construction_orders_game_id_turn_turns_game_id_turn_fk": {
+          "name": "construction_orders_game_id_turn_turns_game_id_turn_fk",
+          "tableFrom": "construction_orders",
+          "tableTo": "turns",
+          "columnsFrom": [
+            "game_id",
+            "turn"
+          ],
+          "columnsTo": [
+            "game_id",
+            "turn"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "construction_orders_game_id_planet_id_planets_game_id_id_fk": {
+          "name": "construction_orders_game_id_planet_id_planets_game_id_id_fk",
+          "tableFrom": "construction_orders",
+          "tableTo": "planets",
+          "columnsFrom": [
+            "game_id",
+            "planet_id"
+          ],
+          "columnsTo": [
+            "game_id",
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "construction_orders_game_id_player_id_players_game_id_player_id_fk": {
+          "name": "construction_orders_game_id_player_id_players_game_id_player_id_fk",
+          "tableFrom": "construction_orders",
+          "tableTo": "players",
+          "columnsFrom": [
+            "game_id",
+            "player_id"
+          ],
+          "columnsTo": [
+            "game_id",
+            "player_id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "construction_orders_game_id_id_pk": {
+          "name": "construction_orders_game_id_id_pk",
+          "columns": [
+            "game_id",
+            "id"
+          ]
+        }
+      },
+      "uniqueConstraints": {
+        "construction_orders_one_per_command_center": {
+          "name": "construction_orders_one_per_command_center",
+          "nullsNotDistinct": false,
+          "columns": [
+            "game_id",
+            "turn",
+            "planet_id"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public.games": {
       "name": "games",
       "schema": "",
@@ -116,6 +491,24 @@
         "started_at": {
           "name": "started_at",
           "type": "timestamp",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "swarm_target": {
+          "name": "swarm_target",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "final_turn": {
+          "name": "final_turn",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "outcome": {
+          "name": "outcome",
+          "type": "text",
           "primaryKey": false,
           "notNull": false
         },
@@ -175,6 +568,650 @@
         }
       },
       "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.item_haul_legs": {
+      "name": "item_haul_legs",
+      "schema": "",
+      "columns": {
+        "game_id": {
+          "name": "game_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "item_id": {
+          "name": "item_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "turn": {
+          "name": "turn",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "player_id": {
+          "name": "player_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "distance": {
+          "name": "distance",
+          "type": "double precision",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "item_haul_legs_game_id_item_id_items_game_id_id_fk": {
+          "name": "item_haul_legs_game_id_item_id_items_game_id_id_fk",
+          "tableFrom": "item_haul_legs",
+          "tableTo": "items",
+          "columnsFrom": [
+            "game_id",
+            "item_id"
+          ],
+          "columnsTo": [
+            "game_id",
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "item_haul_legs_game_id_turn_turns_game_id_turn_fk": {
+          "name": "item_haul_legs_game_id_turn_turns_game_id_turn_fk",
+          "tableFrom": "item_haul_legs",
+          "tableTo": "turns",
+          "columnsFrom": [
+            "game_id",
+            "turn"
+          ],
+          "columnsTo": [
+            "game_id",
+            "turn"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "item_haul_legs_game_id_player_id_players_game_id_player_id_fk": {
+          "name": "item_haul_legs_game_id_player_id_players_game_id_player_id_fk",
+          "tableFrom": "item_haul_legs",
+          "tableTo": "players",
+          "columnsFrom": [
+            "game_id",
+            "player_id"
+          ],
+          "columnsTo": [
+            "game_id",
+            "player_id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "item_haul_legs_game_id_item_id_turn_pk": {
+          "name": "item_haul_legs_game_id_item_id_turn_pk",
+          "columns": [
+            "game_id",
+            "item_id",
+            "turn"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.items": {
+      "name": "items",
+      "schema": "",
+      "columns": {
+        "game_id": {
+          "name": "game_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "type": {
+          "name": "type",
+          "type": "item_type",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "producer_player_id": {
+          "name": "producer_player_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "produced_turn": {
+          "name": "produced_turn",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "origin_planet_id": {
+          "name": "origin_planet_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "origin_site": {
+          "name": "origin_site",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "components": {
+          "name": "components",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "planet_id": {
+          "name": "planet_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "star_id": {
+          "name": "star_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "delivered_turn": {
+          "name": "delivered_turn",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "delivering_player_id": {
+          "name": "delivering_player_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ship_id": {
+          "name": "ship_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "pile": {
+          "name": "pile",
+          "type": "pile",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "items_game_id_ship_id_ships_game_id_id_fk": {
+          "name": "items_game_id_ship_id_ships_game_id_id_fk",
+          "tableFrom": "items",
+          "tableTo": "ships",
+          "columnsFrom": [
+            "game_id",
+            "ship_id"
+          ],
+          "columnsTo": [
+            "game_id",
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "items_game_id_delivering_player_id_players_game_id_player_id_fk": {
+          "name": "items_game_id_delivering_player_id_players_game_id_player_id_fk",
+          "tableFrom": "items",
+          "tableTo": "players",
+          "columnsFrom": [
+            "game_id",
+            "delivering_player_id"
+          ],
+          "columnsTo": [
+            "game_id",
+            "player_id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "items_game_id_producer_player_id_players_game_id_player_id_fk": {
+          "name": "items_game_id_producer_player_id_players_game_id_player_id_fk",
+          "tableFrom": "items",
+          "tableTo": "players",
+          "columnsFrom": [
+            "game_id",
+            "producer_player_id"
+          ],
+          "columnsTo": [
+            "game_id",
+            "player_id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "items_game_id_origin_planet_id_planets_game_id_id_fk": {
+          "name": "items_game_id_origin_planet_id_planets_game_id_id_fk",
+          "tableFrom": "items",
+          "tableTo": "planets",
+          "columnsFrom": [
+            "game_id",
+            "origin_planet_id"
+          ],
+          "columnsTo": [
+            "game_id",
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "items_game_id_planet_id_planets_game_id_id_fk": {
+          "name": "items_game_id_planet_id_planets_game_id_id_fk",
+          "tableFrom": "items",
+          "tableTo": "planets",
+          "columnsFrom": [
+            "game_id",
+            "planet_id"
+          ],
+          "columnsTo": [
+            "game_id",
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "items_game_id_star_id_stars_game_id_id_fk": {
+          "name": "items_game_id_star_id_stars_game_id_id_fk",
+          "tableFrom": "items",
+          "tableTo": "stars",
+          "columnsFrom": [
+            "game_id",
+            "star_id"
+          ],
+          "columnsTo": [
+            "game_id",
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "items_game_id_id_pk": {
+          "name": "items_game_id_id_pk",
+          "columns": [
+            "game_id",
+            "id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "items_one_location": {
+          "name": "items_one_location",
+          "value": "num_nonnulls(\"items\".\"planet_id\",\"items\".\"star_id\",\"items\".\"ship_id\")=1 AND ((\"items\".\"ship_id\" IS NULL)=(\"items\".\"pile\" IS NOT NULL)) AND (\"items\".\"star_id\" IS NULL OR (\"items\".\"star_id\"='sun' AND \"items\".\"pile\"='DROP_OFF'))"
+        },
+        "items_sun_delivery": {
+          "name": "items_sun_delivery",
+          "value": "(\"items\".\"delivered_turn\" IS NULL AND \"items\".\"delivering_player_id\" IS NULL) OR (\"items\".\"delivered_turn\" IS NOT NULL AND \"items\".\"delivering_player_id\" IS NOT NULL AND \"items\".\"star_id\" IS NOT NULL AND \"items\".\"star_id\"='sun')"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.load_orders": {
+      "name": "load_orders",
+      "schema": "",
+      "columns": {
+        "game_id": {
+          "name": "game_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "turn": {
+          "name": "turn",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "ship_id": {
+          "name": "ship_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "player_id": {
+          "name": "player_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "planet_id": {
+          "name": "planet_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "items": {
+          "name": "items",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "load_orders_game_id_turn_turns_game_id_turn_fk": {
+          "name": "load_orders_game_id_turn_turns_game_id_turn_fk",
+          "tableFrom": "load_orders",
+          "tableTo": "turns",
+          "columnsFrom": [
+            "game_id",
+            "turn"
+          ],
+          "columnsTo": [
+            "game_id",
+            "turn"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "load_orders_game_id_ship_id_ships_game_id_id_fk": {
+          "name": "load_orders_game_id_ship_id_ships_game_id_id_fk",
+          "tableFrom": "load_orders",
+          "tableTo": "ships",
+          "columnsFrom": [
+            "game_id",
+            "ship_id"
+          ],
+          "columnsTo": [
+            "game_id",
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "load_orders_game_id_player_id_players_game_id_player_id_fk": {
+          "name": "load_orders_game_id_player_id_players_game_id_player_id_fk",
+          "tableFrom": "load_orders",
+          "tableTo": "players",
+          "columnsFrom": [
+            "game_id",
+            "player_id"
+          ],
+          "columnsTo": [
+            "game_id",
+            "player_id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "load_orders_game_id_planet_id_planets_game_id_id_fk": {
+          "name": "load_orders_game_id_planet_id_planets_game_id_id_fk",
+          "tableFrom": "load_orders",
+          "tableTo": "planets",
+          "columnsFrom": [
+            "game_id",
+            "planet_id"
+          ],
+          "columnsTo": [
+            "game_id",
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "load_orders_game_id_turn_id_pk": {
+          "name": "load_orders_game_id_turn_id_pk",
+          "columns": [
+            "game_id",
+            "turn",
+            "id"
+          ]
+        }
+      },
+      "uniqueConstraints": {
+        "one_load_per_ship_turn": {
+          "name": "one_load_per_ship_turn",
+          "nullsNotDistinct": false,
+          "columns": [
+            "game_id",
+            "turn",
+            "ship_id"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.move_orders": {
+      "name": "move_orders",
+      "schema": "",
+      "columns": {
+        "game_id": {
+          "name": "game_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "turn": {
+          "name": "turn",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "ship_id": {
+          "name": "ship_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "player_id": {
+          "name": "player_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "route": {
+          "name": "route",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "move_orders_game_id_ship_id_ships_game_id_id_fk": {
+          "name": "move_orders_game_id_ship_id_ships_game_id_id_fk",
+          "tableFrom": "move_orders",
+          "tableTo": "ships",
+          "columnsFrom": [
+            "game_id",
+            "ship_id"
+          ],
+          "columnsTo": [
+            "game_id",
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "move_orders_game_id_turn_turns_game_id_turn_fk": {
+          "name": "move_orders_game_id_turn_turns_game_id_turn_fk",
+          "tableFrom": "move_orders",
+          "tableTo": "turns",
+          "columnsFrom": [
+            "game_id",
+            "turn"
+          ],
+          "columnsTo": [
+            "game_id",
+            "turn"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "move_orders_game_id_player_id_players_game_id_player_id_fk": {
+          "name": "move_orders_game_id_player_id_players_game_id_player_id_fk",
+          "tableFrom": "move_orders",
+          "tableTo": "players",
+          "columnsFrom": [
+            "game_id",
+            "player_id"
+          ],
+          "columnsTo": [
+            "game_id",
+            "player_id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "move_orders_game_id_id_pk": {
+          "name": "move_orders_game_id_id_pk",
+          "columns": [
+            "game_id",
+            "id"
+          ]
+        }
+      },
+      "uniqueConstraints": {
+        "one_move_per_ship_per_turn": {
+          "name": "one_move_per_ship_per_turn",
+          "nullsNotDistinct": false,
+          "columns": [
+            "game_id",
+            "turn",
+            "ship_id"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.planet_observations": {
+      "name": "planet_observations",
+      "schema": "",
+      "columns": {
+        "game_id": {
+          "name": "game_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "player_id": {
+          "name": "player_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "planet_id": {
+          "name": "planet_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "observed_turn": {
+          "name": "observed_turn",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "facts": {
+          "name": "facts",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "buildings": {
+          "name": "buildings",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "planet_observations_game_id_player_id_players_game_id_player_id_fk": {
+          "name": "planet_observations_game_id_player_id_players_game_id_player_id_fk",
+          "tableFrom": "planet_observations",
+          "tableTo": "players",
+          "columnsFrom": [
+            "game_id",
+            "player_id"
+          ],
+          "columnsTo": [
+            "game_id",
+            "player_id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "planet_observations_game_id_planet_id_planets_game_id_id_fk": {
+          "name": "planet_observations_game_id_planet_id_planets_game_id_id_fk",
+          "tableFrom": "planet_observations",
+          "tableTo": "planets",
+          "columnsFrom": [
+            "game_id",
+            "planet_id"
+          ],
+          "columnsTo": [
+            "game_id",
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "planet_observations_game_id_player_id_planet_id_pk": {
+          "name": "planet_observations_game_id_player_id_planet_id_pk",
+          "columns": [
+            "game_id",
+            "player_id",
+            "planet_id"
+          ]
+        }
+      },
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
@@ -246,32 +1283,14 @@
           "primaryKey": false,
           "notNull": true
         },
-        "fertility": {
-          "name": "fertility",
+        "metal_production": {
+          "name": "metal_production",
           "type": "integer",
           "primaryKey": false,
           "notNull": true
         },
-        "metal": {
-          "name": "metal",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "fuel": {
-          "name": "fuel",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "energy": {
-          "name": "energy",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "max_population": {
-          "name": "max_population",
+        "remaining_metal_deposit": {
+          "name": "remaining_metal_deposit",
           "type": "integer",
           "primaryKey": false,
           "notNull": true
@@ -353,6 +1372,12 @@
           "primaryKey": false,
           "notNull": true
         },
+        "credit_balance": {
+          "name": "credit_balance",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false
+        },
         "is_ready": {
           "name": "is_ready",
           "type": "boolean",
@@ -418,6 +1443,563 @@
       },
       "policies": {},
       "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.refine_orders": {
+      "name": "refine_orders",
+      "schema": "",
+      "columns": {
+        "game_id": {
+          "name": "game_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "turn": {
+          "name": "turn",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "refinery_id": {
+          "name": "refinery_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "planet_id": {
+          "name": "planet_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "player_id": {
+          "name": "player_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "item_ids": {
+          "name": "item_ids",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "pile": {
+          "name": "pile",
+          "type": "pile",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "refine_orders_game_id_refinery_id_buildings_game_id_id_fk": {
+          "name": "refine_orders_game_id_refinery_id_buildings_game_id_id_fk",
+          "tableFrom": "refine_orders",
+          "tableTo": "buildings",
+          "columnsFrom": [
+            "game_id",
+            "refinery_id"
+          ],
+          "columnsTo": [
+            "game_id",
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "refine_orders_game_id_player_id_players_game_id_player_id_fk": {
+          "name": "refine_orders_game_id_player_id_players_game_id_player_id_fk",
+          "tableFrom": "refine_orders",
+          "tableTo": "players",
+          "columnsFrom": [
+            "game_id",
+            "player_id"
+          ],
+          "columnsTo": [
+            "game_id",
+            "player_id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "refine_orders_game_id_planet_id_planets_game_id_id_fk": {
+          "name": "refine_orders_game_id_planet_id_planets_game_id_id_fk",
+          "tableFrom": "refine_orders",
+          "tableTo": "planets",
+          "columnsFrom": [
+            "game_id",
+            "planet_id"
+          ],
+          "columnsTo": [
+            "game_id",
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "refine_orders_game_id_turn_turns_game_id_turn_fk": {
+          "name": "refine_orders_game_id_turn_turns_game_id_turn_fk",
+          "tableFrom": "refine_orders",
+          "tableTo": "turns",
+          "columnsFrom": [
+            "game_id",
+            "turn"
+          ],
+          "columnsTo": [
+            "game_id",
+            "turn"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "refine_orders_game_id_turn_id_pk": {
+          "name": "refine_orders_game_id_turn_id_pk",
+          "columns": [
+            "game_id",
+            "turn",
+            "id"
+          ]
+        }
+      },
+      "uniqueConstraints": {
+        "one_refinement_per_refinery_turn": {
+          "name": "one_refinement_per_refinery_turn",
+          "nullsNotDistinct": false,
+          "columns": [
+            "game_id",
+            "turn",
+            "refinery_id"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.release_order_items": {
+      "name": "release_order_items",
+      "schema": "",
+      "columns": {
+        "game_id": {
+          "name": "game_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "turn": {
+          "name": "turn",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "order_id": {
+          "name": "order_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "item_id": {
+          "name": "item_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "release_order_items_game_id_turn_order_id_release_orders_game_id_turn_id_fk": {
+          "name": "release_order_items_game_id_turn_order_id_release_orders_game_id_turn_id_fk",
+          "tableFrom": "release_order_items",
+          "tableTo": "release_orders",
+          "columnsFrom": [
+            "game_id",
+            "turn",
+            "order_id"
+          ],
+          "columnsTo": [
+            "game_id",
+            "turn",
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "release_order_items_game_id_item_id_items_game_id_id_fk": {
+          "name": "release_order_items_game_id_item_id_items_game_id_id_fk",
+          "tableFrom": "release_order_items",
+          "tableTo": "items",
+          "columnsFrom": [
+            "game_id",
+            "item_id"
+          ],
+          "columnsTo": [
+            "game_id",
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "release_order_items_game_id_turn_item_id_pk": {
+          "name": "release_order_items_game_id_turn_item_id_pk",
+          "columns": [
+            "game_id",
+            "turn",
+            "item_id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.release_orders": {
+      "name": "release_orders",
+      "schema": "",
+      "columns": {
+        "game_id": {
+          "name": "game_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "turn": {
+          "name": "turn",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "player_id": {
+          "name": "player_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "planet_id": {
+          "name": "planet_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "release_orders_game_id_turn_turns_game_id_turn_fk": {
+          "name": "release_orders_game_id_turn_turns_game_id_turn_fk",
+          "tableFrom": "release_orders",
+          "tableTo": "turns",
+          "columnsFrom": [
+            "game_id",
+            "turn"
+          ],
+          "columnsTo": [
+            "game_id",
+            "turn"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "release_orders_game_id_player_id_players_game_id_player_id_fk": {
+          "name": "release_orders_game_id_player_id_players_game_id_player_id_fk",
+          "tableFrom": "release_orders",
+          "tableTo": "players",
+          "columnsFrom": [
+            "game_id",
+            "player_id"
+          ],
+          "columnsTo": [
+            "game_id",
+            "player_id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "release_orders_game_id_planet_id_planets_game_id_id_fk": {
+          "name": "release_orders_game_id_planet_id_planets_game_id_id_fk",
+          "tableFrom": "release_orders",
+          "tableTo": "planets",
+          "columnsFrom": [
+            "game_id",
+            "planet_id"
+          ],
+          "columnsTo": [
+            "game_id",
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "release_orders_game_id_turn_id_pk": {
+          "name": "release_orders_game_id_turn_id_pk",
+          "columns": [
+            "game_id",
+            "turn",
+            "id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.shipbuild_orders": {
+      "name": "shipbuild_orders",
+      "schema": "",
+      "columns": {
+        "game_id": {
+          "name": "game_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "turn": {
+          "name": "turn",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "yard_id": {
+          "name": "yard_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "player_id": {
+          "name": "player_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "type": {
+          "name": "type",
+          "type": "ship_type",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "cost": {
+          "name": "cost",
+          "type": "double precision",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "shipbuild_orders_game_id_yard_id_buildings_game_id_id_fk": {
+          "name": "shipbuild_orders_game_id_yard_id_buildings_game_id_id_fk",
+          "tableFrom": "shipbuild_orders",
+          "tableTo": "buildings",
+          "columnsFrom": [
+            "game_id",
+            "yard_id"
+          ],
+          "columnsTo": [
+            "game_id",
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "shipbuild_orders_game_id_turn_turns_game_id_turn_fk": {
+          "name": "shipbuild_orders_game_id_turn_turns_game_id_turn_fk",
+          "tableFrom": "shipbuild_orders",
+          "tableTo": "turns",
+          "columnsFrom": [
+            "game_id",
+            "turn"
+          ],
+          "columnsTo": [
+            "game_id",
+            "turn"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "shipbuild_orders_game_id_player_id_players_game_id_player_id_fk": {
+          "name": "shipbuild_orders_game_id_player_id_players_game_id_player_id_fk",
+          "tableFrom": "shipbuild_orders",
+          "tableTo": "players",
+          "columnsFrom": [
+            "game_id",
+            "player_id"
+          ],
+          "columnsTo": [
+            "game_id",
+            "player_id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "shipbuild_orders_game_id_id_pk": {
+          "name": "shipbuild_orders_game_id_id_pk",
+          "columns": [
+            "game_id",
+            "id"
+          ]
+        }
+      },
+      "uniqueConstraints": {
+        "one_shipbuild_per_yard_per_turn": {
+          "name": "one_shipbuild_per_yard_per_turn",
+          "nullsNotDistinct": false,
+          "columns": [
+            "game_id",
+            "turn",
+            "yard_id"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.ships": {
+      "name": "ships",
+      "schema": "",
+      "columns": {
+        "game_id": {
+          "name": "game_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "type": {
+          "name": "type",
+          "type": "ship_type",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "owner_player_id": {
+          "name": "owner_player_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "planet_id": {
+          "name": "planet_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "star_id": {
+          "name": "star_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "trip": {
+          "name": "trip",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "ships_game_id_star_id_stars_game_id_id_fk": {
+          "name": "ships_game_id_star_id_stars_game_id_id_fk",
+          "tableFrom": "ships",
+          "tableTo": "stars",
+          "columnsFrom": [
+            "game_id",
+            "star_id"
+          ],
+          "columnsTo": [
+            "game_id",
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "ships_game_id_owner_player_id_players_game_id_player_id_fk": {
+          "name": "ships_game_id_owner_player_id_players_game_id_player_id_fk",
+          "tableFrom": "ships",
+          "tableTo": "players",
+          "columnsFrom": [
+            "game_id",
+            "owner_player_id"
+          ],
+          "columnsTo": [
+            "game_id",
+            "player_id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "ships_game_id_planet_id_planets_game_id_id_fk": {
+          "name": "ships_game_id_planet_id_planets_game_id_id_fk",
+          "tableFrom": "ships",
+          "tableTo": "planets",
+          "columnsFrom": [
+            "game_id",
+            "planet_id"
+          ],
+          "columnsTo": [
+            "game_id",
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "ships_game_id_id_pk": {
+          "name": "ships_game_id_id_pk",
+          "columns": [
+            "game_id",
+            "id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "ships_exactly_one_location": {
+          "name": "ships_exactly_one_location",
+          "value": "num_nonnulls(\"ships\".\"planet_id\",\"ships\".\"star_id\",\"ships\".\"trip\") = 1"
+        }
+      },
       "isRLSEnabled": false
     },
     "public.stars": {
@@ -695,9 +2277,189 @@
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false
+    },
+    "public.unload_orders": {
+      "name": "unload_orders",
+      "schema": "",
+      "columns": {
+        "game_id": {
+          "name": "game_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "turn": {
+          "name": "turn",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "ship_id": {
+          "name": "ship_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "player_id": {
+          "name": "player_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "planet_id": {
+          "name": "planet_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "star_id": {
+          "name": "star_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "pile": {
+          "name": "pile",
+          "type": "pile",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "item_ids": {
+          "name": "item_ids",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "unload_orders_game_id_turn_turns_game_id_turn_fk": {
+          "name": "unload_orders_game_id_turn_turns_game_id_turn_fk",
+          "tableFrom": "unload_orders",
+          "tableTo": "turns",
+          "columnsFrom": [
+            "game_id",
+            "turn"
+          ],
+          "columnsTo": [
+            "game_id",
+            "turn"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "unload_orders_game_id_ship_id_ships_game_id_id_fk": {
+          "name": "unload_orders_game_id_ship_id_ships_game_id_id_fk",
+          "tableFrom": "unload_orders",
+          "tableTo": "ships",
+          "columnsFrom": [
+            "game_id",
+            "ship_id"
+          ],
+          "columnsTo": [
+            "game_id",
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "unload_orders_game_id_player_id_players_game_id_player_id_fk": {
+          "name": "unload_orders_game_id_player_id_players_game_id_player_id_fk",
+          "tableFrom": "unload_orders",
+          "tableTo": "players",
+          "columnsFrom": [
+            "game_id",
+            "player_id"
+          ],
+          "columnsTo": [
+            "game_id",
+            "player_id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "unload_orders_game_id_planet_id_planets_game_id_id_fk": {
+          "name": "unload_orders_game_id_planet_id_planets_game_id_id_fk",
+          "tableFrom": "unload_orders",
+          "tableTo": "planets",
+          "columnsFrom": [
+            "game_id",
+            "planet_id"
+          ],
+          "columnsTo": [
+            "game_id",
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "unload_orders_game_id_star_id_stars_game_id_id_fk": {
+          "name": "unload_orders_game_id_star_id_stars_game_id_id_fk",
+          "tableFrom": "unload_orders",
+          "tableTo": "stars",
+          "columnsFrom": [
+            "game_id",
+            "star_id"
+          ],
+          "columnsTo": [
+            "game_id",
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "unload_orders_game_id_turn_id_pk": {
+          "name": "unload_orders_game_id_turn_id_pk",
+          "columns": [
+            "game_id",
+            "turn",
+            "id"
+          ]
+        }
+      },
+      "uniqueConstraints": {
+        "one_unload_per_ship_turn": {
+          "name": "one_unload_per_ship_turn",
+          "nullsNotDistinct": false,
+          "columns": [
+            "game_id",
+            "turn",
+            "ship_id"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "unload_one_destination": {
+          "name": "unload_one_destination",
+          "value": "num_nonnulls(\"unload_orders\".\"planet_id\",\"unload_orders\".\"star_id\")=1 AND (\"unload_orders\".\"star_id\" IS NULL OR (\"unload_orders\".\"star_id\"='sun' AND \"unload_orders\".\"pile\"='DROP_OFF'))"
+        }
+      },
+      "isRLSEnabled": false
     }
   },
   "enums": {
+    "public.building_type": {
+      "name": "building_type",
+      "schema": "public",
+      "values": [
+        "COMMAND_CENTER",
+        "TRADE_CENTER",
+        "SHIPYARD",
+        "MINE",
+        "REFINERY"
+      ]
+    },
     "public.game_status": {
       "name": "game_status",
       "schema": "public",
@@ -708,6 +2470,22 @@
         "ENDED"
       ]
     },
+    "public.item_type": {
+      "name": "item_type",
+      "schema": "public",
+      "values": [
+        "METAL",
+        "ALLOY"
+      ]
+    },
+    "public.pile": {
+      "name": "pile",
+      "schema": "public",
+      "values": [
+        "DROP_OFF",
+        "PICKUP"
+      ]
+    },
     "public.planet_biome": {
       "name": "planet_biome",
       "schema": "public",
@@ -715,7 +2493,8 @@
         "OCEANIC",
         "METALLIC",
         "FROZEN",
-        "VOLCANIC"
+        "VOLCANIC",
+        "GAS"
       ]
     },
     "public.planet_size": {
@@ -747,6 +2526,15 @@
         "LIGHT_GREEN",
         "DARK_GREY",
         "PINK"
+      ]
+    },
+    "public.ship_type": {
+      "name": "ship_type",
+      "schema": "public",
+      "values": [
+        "TRANSPORT",
+        "SCOUT",
+        "COLONY_SHIP"
       ]
     },
     "public.turn_status": {
