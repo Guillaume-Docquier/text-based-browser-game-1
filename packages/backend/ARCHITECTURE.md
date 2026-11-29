@@ -16,13 +16,9 @@ Keep Clerk calls in the auth service and Drizzle queries in repositories. See [A
 
 ## Migrations
 
-Generate migrations with `pnpm --filter backend db:generate --name <descriptive-migration-name>`. Always pass `--name`. The backend applies migrations at startup. At the current project stage, the database can be reset after schema changes without a backfill. See [ADR-025](../../docs/architecture/decisions/025-backend-initiated-db-migrations.md).
+Never write data backfills. For breaking schema changes, run `pnpm db:nuke` to regenerate the migration history and reset the database. For compatible schema changes, update the Drizzle TypeScript schema and run `pnpm --filter backend db:generate --name <descriptive-migration-name>`.
 
-Use the Drizzle TypeScript schema for the objects it can generate. Put handwritten SQL that drizzle cannot generate, such as trigger functions and triggers, in [migrations/](./migrations/). Use `NNNN_descriptive-name.sql` with the next available number and a unique name. The name identifies the migration in the Drizzle journal. The source number controls the order among handwritten files.
-
-Sync the custom migrations with `pnpm --filter backend db:sync-custom`. `pnpm db:nuke` handles the custom migrations as well.
-
-Every handwritten file must work after the current schema is generated. See [ADR-036](../../docs/architecture/decisions/036-keep-handwritten-postgresql-schema-sql-outside-generated-migrations.md).
+Reserve [handwritten SQL](./migrations/) for objects every fresh database requires and Drizzle cannot generate, such as triggers. The backend applies migrations at startup. See [ADR-036](../../docs/architecture/decisions/036-keep-handwritten-postgresql-schema-sql-outside-generated-migrations.md) and [ADR-025](../../docs/architecture/decisions/025-backend-initiated-db-migrations.md).
 
 ## Validating player actions
 
