@@ -35,4 +35,4 @@ Check each increment after verifying its acceptance criteria. Record decisions, 
 
 ## Active work
 
-All 28 increments are accepted. The CodeScene remediation and hosted verification are complete. All six CodeScene gates and all hosted checks passed at `58bf097d`. This checkpoint records those results. The draft PR carries the final line-count breakdown and remains with the human for the merge decision.
+Migration cleanup is complete. The isolated worktree database was rebuilt and seeded. The two-entry baseline passed schema comparison, notifications, fresh-game and restart checks at `aaee07b6`. The draft PR records the revised migration footprint. The human owns the merge decision.
