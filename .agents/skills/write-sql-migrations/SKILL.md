@@ -1,6 +1,6 @@
 ---
 name: write-sql-migrations
-description: Use whenever an agent plans to write or edit a SQL migration in Cosmic Empires. Decide whether to generate with Drizzle, reset the database, or add handwritten SQL.
+description: Decide whether to generate with Drizzle, reset the database, or add handwritten SQL. Use whenever you write or edit a SQL migration in Cosmic Empires.
 ---
 
 # Write SQL migrations
