@@ -33,6 +33,8 @@ Follow narrower user instructions. The full workflow includes local validation, 
 
 ## Monitor and repair CI
 
+Use the [local CodeScene commands](../../../AGENTS.md#codescene) to review code changes before pushing. When fixing a PR finding, compare against the PR base branch so the review includes the committed change. Rerun CodeScene locally as you edit, then push the fix for the final CI check.
+
 Monitor the PR's checks and workflow runs until CI is green for its **current head commit**. Read failure logs, make the required fixes, commit, push, and repeat. After every push, refresh the head SHA and check runs; a passing result for an earlier commit is insufficient.
 
 Verify that all required checks and applicable CI workflows have completed successfully. Pending, missing, cancelled, or failing checks are not green. An intentionally skipped job is acceptable only when its workflow conditions make it inapplicable to this change.
