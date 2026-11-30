@@ -49,3 +49,10 @@ If the database container is not running, call `pnpm db:up`
 Never change environment variable values yourself. Ask the user to make the required change.
 
 All code changes require a pull request before merging to main. CI enforces the quality gates there.
+
+### CodeScene
+
+Run CodeScene from the workspace root to get new findings as JSON.
+
+- To review uncommitted changes, run `pnpm codescene --output-format json`.
+- To include changes already committed on your branch, run `pnpm codescene --output-format json origin/main`. Replace `origin/main` with the Git reference you want to compare against.
