@@ -1,52 +1,20 @@
-import { execFileSync } from "node:child_process"
-import { existsSync, readFileSync, writeFileSync } from "node:fs"
+import { readFileSync, writeFileSync } from "node:fs"
 import { Result } from "@guillaume-docquier/tools-ts"
-
-function sortSection(lines: string[], section: "Requirements" | "Prefixes"): Result<void, SyntaxError> {
-  const heading = lines.findIndex((line) => line.trimEnd() === `## ${section}`)
-  if (heading === -1 && section === "Prefixes") {
-    return Result.Success(undefined)
-  }
-
-  const column = section === "Requirements" ? "Requirement" : "Stands for"
-  const tableHeader = new RegExp(`^\\s*\\|?\\s*ID\\s*\\|\\s*${column}\\s*\\|?\\s*$`)
-  let header = heading + 1
-  while (lines[header]?.trim() === "") {
-    header++
-  }
-  if (heading === -1 || !tableHeader.test(lines[header]) || !/^\s*\|?\s*:?-+:?\s*\|\s*:?-+:?\s*\|?\s*$/.test(lines[header + 1])) {
-    return Result.Failure(new SyntaxError(`Missing the ID and ${column} table under ## ${section}.`))
-  }
-
-  sortRowsById(lines, header + 2)
-  return Result.Success(undefined)
-}
+import { listRepositoryRequirementFiles, readTableRows } from "./requirement-files.ts"
 
 export function formatRequirementsFile(source: string): Result<string, SyntaxError> {
   const lines = source.split("\n")
   for (const section of ["Requirements", "Prefixes"] as const) {
-    const result = sortSection(lines, section)
-    if (Result.isFailure(result)) {
-      return result
+    const rows = readTableRows(lines, section)
+    if (Result.isFailure(rows)) {
+      return rows
+    }
+    const sorted = rows.value.toSorted((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)).map((row) => lines[row.index].replace(/\r$/, ""))
+    for (const [offset, row] of rows.value.entries()) {
+      lines[row.index] = sorted[offset] + (lines[row.index].endsWith("\r") ? "\r" : "")
     }
   }
   return Result.Success(lines.join("\n"))
-}
-
-function sortRowsById(lines: string[], firstRow: number): void {
-  const rows = []
-  for (const line of lines.slice(firstRow)) {
-    const cell = /^\s*\|?\s*([^|\s][^|]*)\|/.exec(line)
-    if (cell === null) {
-      break
-    }
-    rows.push({ id: cell[1].trimEnd(), text: line.replace(/\r$/, "") })
-  }
-  rows.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
-  for (const [index, row] of rows.entries()) {
-    const position = firstRow + index
-    lines[position] = row.text + (lines[position].endsWith("\r") ? "\r" : "")
-  }
 }
 
 function formatFile(file: string, mode: "--check" | "--write"): Result<void, Error> {
@@ -66,16 +34,6 @@ function formatFile(file: string, mode: "--check" | "--write"): Result<void, Err
   }
   return Result.tryCatch(() => {
     writeFileSync(file, formatted.value)
-  })
-}
-
-function listRepositoryRequirementFiles(): Result<string[], Error> {
-  return Result.tryCatch(() => {
-    const files = execFileSync("git", ["ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", ":(top)*.requirements.md"], {
-      encoding: "utf8",
-      stdio: ["ignore", "pipe", "pipe"],
-    })
-    return files.split("\0").filter((file) => existsSync(file))
   })
 }
 

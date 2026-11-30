@@ -47,6 +47,9 @@ jobs:
       - name: Tooling tests
         run: pnpm test
 
+      - name: Check requirement ID uniqueness
+        run: pnpm check:requirements
+
   frontend:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -193,7 +196,13 @@ jobs:
         run: pnpm --filter shared typecheck
 
       - name: Tests with coverage
+        id: shared-tests
         run: pnpm --filter shared test:coverage
+
+      - name: Check behavioral requirement coverage
+        if: ${{ !cancelled() && steps.shared-tests.outcome != 'skipped' }}
+        shell: bash
+        run: pnpm --silent check:requirements packages/shared packages/shared/coverage/test-results.json | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Galaxy creation mutation tests
         run: pnpm --filter shared mutation:galaxy-creation

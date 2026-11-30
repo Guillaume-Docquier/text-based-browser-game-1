@@ -15,7 +15,7 @@
   "scripts": {
     "mutation:galaxy-creation": "cd src/galaxy-creation && stryker run .stryker/stryker.config.json",
     "test": "vitest run",
-    "test:coverage": "pnpm test --coverage",
+    "test:coverage": "pnpm test --coverage --reporter=default --reporter=json --outputFile.json=coverage/test-results.json",
     "typecheck": "tsc -b"
   },
   "dependencies": {

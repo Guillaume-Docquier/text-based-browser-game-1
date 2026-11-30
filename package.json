@@ -7,6 +7,7 @@
     "bta": "pnpm --filter backend test",
     "btc": "pnpm --filter backend test --project concurrency",
     "bti": "pnpm --filter backend test --project integration",
+    "check:requirements": "node scripts/check-requirements.ts",
     "codescene": "cs delta",
     "containers:prune": "docker container prune -f --filter label=dev.cleanup=true --filter until=168h",
     "db:clean": "pnpm db:remove && pnpm db:up && pnpm --filter backend db:migrate && pnpm --filter backend db:seed",
@@ -48,7 +49,8 @@
     "railway": "^3.16.0",
     "typescript": "catalog:",
     "vitest": "catalog:",
-    "vscode-languageserver-protocol": "^3.18.6"
+    "vscode-languageserver-protocol": "^3.18.6",
+    "zod": "catalog:"
   },
   "devEngines": {
     "packageManager": {
