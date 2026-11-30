@@ -39,3 +39,9 @@ On Windows (you probably need to be admin):
 ```powershell
 choco install mkcert
 ```
+
+## Local CodeScene review
+
+Install the `cs` executable on your `PATH` and run `cs auth login` once. For an unattended agent, provide `CS_ACCESS_TOKEN` in its shell environment. See the [CodeScene CLI setup guide](https://codescene.io/docs/cli/index.html).
+
+From the workspace root, run `pnpm codescene` to review uncommitted changes. Run `pnpm codescene origin/main` to include changes already committed on your branch. Agents can run `cs delta --output-format json` from the same directory to read new findings as JSON.
