@@ -39,3 +39,7 @@ On Windows (you probably need to be admin):
 ```powershell
 choco install mkcert
 ```
+
+### CodeScene
+
+Install the CodeScene CLI for local code health reviews. Follow the [official installation instructions](https://codescene.io/docs/cli/index.html#installation).

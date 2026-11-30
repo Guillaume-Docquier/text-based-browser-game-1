@@ -37,6 +37,8 @@ Monitor the PR's checks and workflow runs until CI is green for its **current he
 
 Verify that all required checks and applicable CI workflows have completed successfully. Pending, missing, cancelled, or failing checks are not green. An intentionally skipped job is acceptable only when its workflow conditions make it inapplicable to this change.
 
+When addressing CodeScene issues, use the [local CodeScene commands](../../../AGENTS.md#codescene) to iterate quickly. When fixing a PR finding, compare against the PR base branch so the review includes the committed change. Rerun CodeScene locally as you edit, then push the fix for the final CI check.
+
 For a suspected flaky test:
 
 - Inspect the failure and available history to establish whether it is intermittent and whether it is directly related to this change. Do not call a failure flaky merely because it is inconvenient.
