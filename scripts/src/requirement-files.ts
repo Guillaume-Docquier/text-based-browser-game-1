@@ -1,5 +1,6 @@
 import { execFileSync } from "node:child_process"
-import { existsSync } from "node:fs"
+import { existsSync, readFileSync, statSync } from "node:fs"
+import path from "node:path"
 import { Result } from "@guillaume-docquier/tools-ts"
 
 export function listRepositoryRequirementFiles(): Result<string[], Error> {
@@ -45,4 +46,44 @@ export function readTableRows(lines: string[], section: "Requirements" | "Prefix
     rows.push({ id: cells[1].trimEnd(), description: cells[2].trim().replaceAll("\\|", "|"), index })
   }
   return Result.Success(rows)
+}
+
+export interface Requirement {
+  id: string
+  description: string
+  file: string
+  line: number
+}
+
+function readRequirementFile(file: string): Requirement[] {
+  const rows = readTableRows(readFileSync(file, "utf8").split("\n"), "Requirements")
+  if (Result.isFailure(rows)) {
+    throw new Error(`${file}: ${rows.error.message}`)
+  }
+  return rows.value.map((row) => ({ id: row.id, description: row.description, file, line: row.index + 1 }))
+}
+
+export function readRequirements(scope: string): Result<Requirement[], Error> {
+  const files = listRepositoryRequirementFiles()
+  if (Result.isFailure(files)) {
+    return files
+  }
+  return Result.tryCatch(() => {
+    if (!statSync(scope).isDirectory()) {
+      throw new Error(`Expected a requirements directory: ${scope}`)
+    }
+    const directory = path.resolve(scope) + path.sep
+    return files.value.filter((file) => path.resolve(file).startsWith(directory)).flatMap(readRequirementFile)
+  })
+}
+
+export function duplicateRequirementIds(requirements: Requirement[]): string[] {
+  const groups = Map.groupBy(requirements, (requirement) => requirement.id)
+  const errors: string[] = []
+  for (const [id, rows] of groups) {
+    if (rows.length > 1) {
+      errors.push(`Duplicate ${id}: ${rows.map((row) => `${row.file}:${row.line}`).join(", ")}`)
+    }
+  }
+  return errors
 }

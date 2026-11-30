@@ -1,28 +1,11 @@
 import path from "node:path"
 import { z } from "zod"
-
-export interface Requirement {
-  id: string
-  description: string
-  file: string
-  line: number
-}
+import type { Requirement } from "./requirement-files.ts"
 
 const testCaseSchema = z.object({ title: z.string(), status: z.string() })
 export const testReportSchema = z.object({
   testResults: z.array(z.object({ name: z.string(), assertionResults: z.array(testCaseSchema) })),
 })
-
-export function duplicateRequirementIds(requirements: Requirement[]): string[] {
-  const groups = Map.groupBy(requirements, (requirement) => requirement.id)
-  const errors: string[] = []
-  for (const [id, rows] of groups) {
-    if (rows.length > 1) {
-      errors.push(`Duplicate ${id}: ${rows.map((row) => `${row.file}:${row.line}`).join(", ")}`)
-    }
-  }
-  return errors
-}
 
 function matchesTitle(title: string, expected: string): boolean {
   return title === expected || (title.startsWith(expected) && /^ \[.+\]$/u.test(title.slice(expected.length)))
