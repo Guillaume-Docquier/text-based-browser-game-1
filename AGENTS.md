@@ -8,6 +8,11 @@ For each directory you work in, read the existing `AGENTS.md` and `ARCHITECTURE.
 
 Agents discover skills automatically. Do not name, link to, or hint at specific skills in any `AGENTS.md` file.
 
+## Subagents
+
+- When calling `wait_agent`, set `timeout_ms` to cover the expected duration of the remaining work, up to the tool's maximum. A message or completion ends the wait early. Use a shorter timeout only when you need to check progress sooner.
+- When a subagent finishes its assignment and needs another agent's result for its next assignment, have it return its findings and end its turn. The orchestrator should resume the same subagent when the result is available.
+
 ## Testing
 
 If the existing test strategies cannot cover a behavior you think needs testing, raise it with the human. Explain what failure the test would catch and why the available approaches cannot exercise it. Wait for agreement on the need and approach before building or extending a test harness or other test infrastructure for that case.
