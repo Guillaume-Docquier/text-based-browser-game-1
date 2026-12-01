@@ -1,22 +1,26 @@
+import { isDeepStrictEqual } from "node:util"
 import { Result } from "@guillaume-docquier/tools-ts"
 import { Lexer, type Token, type Tokens } from "marked"
 
-function isTable(token: Token | undefined): token is Tokens.Table {
-  return token?.type === "table"
+function isTable(token: Token): token is Tokens.Table {
+  return token.type === "table"
 }
 
 export type RequestedChange =
   | { operation: "Add"; description: string }
   | { operation: "Modify" | "Remove"; id: string; description: string }
 
-function parseRow(row: string, cells: Tokens.TableCell[]): Result<RequestedChange, string> {
-  const [operation, id, description] = cells.map((cell) => cell.text)
-  const columns = row
+function columnCount(row: string): number {
+  return row
     .trim()
     .replace(/^\|/, "")
     .replace(/(?<!\\)\|$/, "")
-    .split(/(?<!\\)\|/)
-  if (columns.length !== 3 || description === "") {
+    .split(/(?<!\\)\|/).length
+}
+
+function parseRow(row: string, cells: Tokens.TableCell[]): Result<RequestedChange, string> {
+  const [operation, id, description] = cells.map((cell) => cell.text)
+  if (columnCount(row) !== 3 || description === "") {
     return Result.Failure("Expected three columns and a nonempty Requirement.")
   }
   if (operation === "Add" && id === "") {
@@ -29,6 +33,14 @@ function parseRow(row: string, cells: Tokens.TableCell[]): Result<RequestedChang
 }
 
 function readRequestedRows(table: Tokens.Table): Result<RequestedChange[], string> {
+  if (
+    !isDeepStrictEqual(
+      table.header.map((cell) => cell.text),
+      ["Change", "ID", "Requirement"],
+    )
+  ) {
+    return Result.Failure("Expected a table with Change, ID and Requirement columns under ## Behavioral requirements.")
+  }
   const lines = table.raw.trimEnd().split("\n")
   const requests: RequestedChange[] = []
   for (const [index, cells] of table.rows.entries()) {
@@ -57,8 +69,8 @@ export function readTicketRequirements(body: string): Result<RequestedChange[], 
     return Result.Failure("Found more than one Behavioral requirements section.")
   }
   const tables = tablesUnderHeading(tokens, headings[0])
-  if (tables.length !== 1 || tables[0].header.map((cell) => cell.text).join("|") !== "Change|ID|Requirement") {
-    return Result.Failure("Expected a table with Change, ID and Requirement columns under ## Behavioral requirements.")
+  if (tables.length !== 1) {
+    return Result.Failure("Expected a table under ## Behavioral requirements. Include exactly one table.")
   }
   return readRequestedRows(tables[0])
 }

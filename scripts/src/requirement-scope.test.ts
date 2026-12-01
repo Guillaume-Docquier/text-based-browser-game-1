@@ -80,4 +80,19 @@ describe("behavioral requirement scope", () => {
     expect(report.body).toContain("Requested changes present\n\nNone")
     expect(report.body).toContain("No new ID")
   })
+
+  it("should identify the third addition when the diff supplies only the first two", () => {
+    const requests = readTicketRequirements(header + "\n| Add | | First |\n| Add | | Second |\n| Add | | Third |")
+    const after = new Map([
+      ["R1", "Second"],
+      ["R2", "First"],
+    ])
+    const report = requirementScopeReport([{ path: "example/game/issues/1", requests }], new Map(), after)
+    expect(report.passed).toBe(false)
+    const [present, missing] = report.body.split("### Requested changes missing or incomplete")
+    expect(present).toContain("Added R2: First")
+    expect(present).toContain("Added R1: Second")
+    expect(missing).toContain("❌")
+    expect(missing).toContain("Add Third")
+  })
 })
