@@ -3,14 +3,16 @@ import { existsSync, readFileSync, statSync } from "node:fs"
 import path from "node:path"
 import { Result } from "@guillaume-docquier/tools-ts"
 
-export function listRepositoryRequirementFiles(): Result<string[], Error> {
-  return Result.tryCatch(() => {
-    const files = execFileSync("git", ["ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", ":(top)*.requirements.md"], {
-      encoding: "utf8",
-      stdio: ["ignore", "pipe", "pipe"],
-    })
-    return files.split("\0").filter((file) => existsSync(file))
+function listRequirementPaths(options: string[]): string[] {
+  const files = execFileSync("git", ["ls-files", "-z", "--cached", ...options, "--", ":(top)*.requirements.md"], {
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "pipe"],
   })
+  return files.split("\0").filter((file) => file.length > 0)
+}
+
+export function listRepositoryRequirementFiles(): Result<string[], Error> {
+  return Result.tryCatch(() => listRequirementPaths(["--others", "--exclude-standard"]).filter((file) => existsSync(file)))
 }
 
 export interface TableRow {
@@ -55,12 +57,18 @@ export interface Requirement {
   line: number
 }
 
-function readRequirementFile(file: string): Requirement[] {
-  const rows = readTableRows(readFileSync(file, "utf8").split("\n"), "Requirements")
+function parseRequirementFile(file: string, source: string): Requirement[] {
+  const rows = readTableRows(source.split("\n"), "Requirements")
   if (Result.isFailure(rows)) {
     throw new Error(`${file}: ${rows.error.message}`)
   }
   return rows.value.map((row) => ({ id: row.id, description: row.description, file, line: row.index + 1 }))
+}
+
+export function readStagedRequirements(): Result<Requirement[], Error> {
+  return Result.tryCatch(() =>
+    listRequirementPaths([]).flatMap((file) => parseRequirementFile(file, execFileSync("git", ["show", `:${file}`], { encoding: "utf8" }))),
+  )
 }
 
 export function readRequirements(scope: string): Result<Requirement[], Error> {
@@ -73,7 +81,9 @@ export function readRequirements(scope: string): Result<Requirement[], Error> {
       throw new Error(`Expected a requirements directory: ${scope}`)
     }
     const directory = path.resolve(scope) + path.sep
-    return files.value.filter((file) => path.resolve(file).startsWith(directory)).flatMap(readRequirementFile)
+    return files.value
+      .filter((file) => path.resolve(file).startsWith(directory))
+      .flatMap((file) => parseRequirementFile(file, readFileSync(file, "utf8")))
   })
 }
 
