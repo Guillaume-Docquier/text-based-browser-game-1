@@ -1,38 +1,22 @@
 import { readFileSync } from "node:fs"
-import { Result } from "@guillaume-docquier/tools-ts"
-import { checkCoverage, testReportSchema, type CoverageSummary } from "./src/requirement-coverage.ts"
+import { checkCoverage, testReportSchema } from "./src/requirement-coverage.ts"
 import { readRequirements } from "./src/requirement-files.ts"
 
-function main(args: string[]): Result<CoverageSummary, Error> {
-  if (args.length !== 2) {
-    return Result.Failure(new Error("Usage: pnpm requirements:coverage <package-directory> <vitest-json-report>"))
-  }
-  const [scope, reportPath] = args
-  const requirements = readRequirements(scope)
-  if (Result.isFailure(requirements)) {
-    return requirements
-  }
-  return Result.tryCatch(() => {
-    const report = testReportSchema.parse(JSON.parse(readFileSync(reportPath, "utf8")))
-    return checkCoverage(requirements.value, report)
-  })
+const args = process.argv.slice(2)
+if (args.length !== 2) {
+  console.error("Usage: pnpm requirements:coverage <package-directory> <vitest-json-report>")
+  process.exit(1)
 }
 
-const check = main(process.argv.slice(2))
-if (Result.isFailure(check)) {
-  console.error(check.error.message)
+const [scope, reportPath] = args
+const requirements = readRequirements(scope)
+const report = testReportSchema.parse(JSON.parse(readFileSync(reportPath, "utf8")))
+const { results, errors } = checkCoverage(requirements, report)
+
+console.log("## Behavioral requirements\n")
+for (const message of [...results, ...errors]) {
+  console.log(`    ${message.replaceAll(/\r?\n/g, "\n    ")}`)
+}
+if (errors.length > 0) {
   process.exitCode = 1
-} else {
-  console.log("## Behavioral requirements\n")
-  for (const message of [...check.value.results, ...check.value.errors]) {
-    console.log(
-      message
-        .split(/\r?\n/)
-        .map((line) => `    ${line}`)
-        .join("\n"),
-    )
-  }
-  if (check.value.errors.length > 0) {
-    process.exitCode = 1
-  }
 }

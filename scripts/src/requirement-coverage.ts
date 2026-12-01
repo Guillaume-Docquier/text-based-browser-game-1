@@ -12,7 +12,7 @@ function matchesTitle(title: string, expected: string): boolean {
 }
 
 export type TestReport = z.infer<typeof testReportSchema>
-export interface CoverageSummary {
+interface CoverageSummary {
   results: string[]
   errors: string[]
 }

@@ -1,19 +1,21 @@
 import { execFileSync } from "node:child_process"
-import { existsSync, readFileSync, statSync } from "node:fs"
+import { existsSync, readFileSync } from "node:fs"
 import path from "node:path"
 import { Result } from "@guillaume-docquier/tools-ts"
 
-export function listRepositoryRequirementFiles(): Result<string[], Error> {
-  return Result.tryCatch(() => {
-    const files = execFileSync("git", ["ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", ":(top)*.requirements.md"], {
-      encoding: "utf8",
-      stdio: ["ignore", "pipe", "pipe"],
-    })
-    return files.split("\0").filter((file) => existsSync(file))
+export function listRepositoryRequirementFiles(scope: string): string[] {
+  const output = execFileSync("git", ["ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", "*.requirements.md"], {
+    cwd: scope,
+    encoding: "utf8",
   })
+  return output
+    .split("\0")
+    .filter(Boolean)
+    .map((file) => path.join(scope, file))
+    .filter((file) => existsSync(file))
 }
 
-export interface TableRow {
+interface TableRow {
   id: string
   description: string
   index: number
@@ -63,18 +65,8 @@ function readRequirementFile(file: string): Requirement[] {
   return rows.value.map((row) => ({ id: row.id, description: row.description, file, line: row.index + 1 }))
 }
 
-export function readRequirements(scope: string): Result<Requirement[], Error> {
-  const files = listRepositoryRequirementFiles()
-  if (Result.isFailure(files)) {
-    return files
-  }
-  return Result.tryCatch(() => {
-    if (!statSync(scope).isDirectory()) {
-      throw new Error(`Expected a requirements directory: ${scope}`)
-    }
-    const directory = path.resolve(scope) + path.sep
-    return files.value.filter((file) => path.resolve(file).startsWith(directory)).flatMap(readRequirementFile)
-  })
+export function readRequirements(scope: string): Requirement[] {
+  return listRepositoryRequirementFiles(scope).flatMap(readRequirementFile)
 }
 
 export function duplicateRequirementIds(requirements: Requirement[]): string[] {
