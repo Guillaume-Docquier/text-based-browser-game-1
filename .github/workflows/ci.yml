@@ -198,10 +198,6 @@ jobs:
       - name: Tests with coverage
         run: pnpm --filter shared test:coverage
 
-      - name: Check requirement coverage
-        shell: bash
-        run: pnpm --silent requirements:coverage packages/shared packages/shared/coverage/test-results.json | tee -a "$GITHUB_STEP_SUMMARY"
-
       - name: Galaxy creation mutation tests
         run: pnpm --filter shared mutation:galaxy-creation
 

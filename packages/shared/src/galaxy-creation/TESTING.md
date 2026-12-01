@@ -10,7 +10,7 @@ When an intentional generator change alters a snapshot, run `pnpm map-gen:previe
 
 Behavioral requirements are tested in `createGalaxy.test.ts`. Property based testing using fast-check and mutation testing using stryker-js are leveraged to provide adequate coverage and verify it.
 
-Follow the [behavioral requirement test convention](../../../../docs/architecture/decisions/038-link-behavioral-requirements-to-test-results.md).
+Follow the [behavioral requirement test convention](../../../../docs/architecture/decisions/038-link-behavioral-requirements-to-test-declarations.md).
 
 The mutation testing part is still under iteration. There are no thresholds configured and the CI step is informational until we have a good enough workflow and coverage.
 

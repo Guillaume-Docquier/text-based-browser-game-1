@@ -26,7 +26,6 @@
     "map-gen": "node packages/shared/src/galaxy-creation/scripts/program.ts",
     "map-gen:previews": "pnpm map-gen galaxy cluster --grid --seed 1234 --output packages/shared/src/galaxy-creation/previews/cluster-galaxy.svg && pnpm map-gen galaxy spiral --grid --seed 1234 --output packages/shared/src/galaxy-creation/previews/spiral-galaxy.svg && pnpm map-gen spiral --seed 1234 --output packages/shared/src/galaxy-creation/previews/spiral.svg && pnpm map-gen cluster --seed 1234 --output packages/shared/src/galaxy-creation/previews/cluster.svg",
     "prepare": "husky",
-    "requirements:coverage": "node scripts/check-requirements-coverage.ts",
     "requirements:validate": "node scripts/validate-requirements.ts",
     "storybook": "pnpm --filter frontend storybook",
     "test": "vitest run",
@@ -44,14 +43,14 @@
     "eslint-plugin-boundaries": "^7.4.4",
     "husky": "^9.1.7",
     "lint-staged": "^17.6.2",
+    "oxc-parser": "0.140.0",
     "oxfmt": ">=0.79.0",
     "oxlint": "^1.94.0",
     "oxlint-tsgolint": "^7.0.2008",
     "railway": "^3.16.0",
     "typescript": "catalog:",
     "vitest": "catalog:",
-    "vscode-languageserver-protocol": "^3.18.6",
-    "zod": "catalog:"
+    "vscode-languageserver-protocol": "^3.18.6"
   },
   "devEngines": {
     "packageManager": {
