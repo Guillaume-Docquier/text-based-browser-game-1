@@ -6,9 +6,11 @@ function isTable(token: Token): token is Tokens.Table {
   return token.type === "table"
 }
 
-export type RequestedChange =
-  | { operation: "Add"; description: string }
-  | { operation: "Modify" | "Remove"; id: string; description: string }
+export interface RequestedChange {
+  operation: "Add" | "Modify" | "Remove"
+  id: string
+  description: string
+}
 
 function columnCount(row: string): number {
   return row
@@ -23,13 +25,15 @@ function parseRow(row: string, cells: Tokens.TableCell[]): Result<RequestedChang
   if (columnCount(row) !== 3 || description === "") {
     return Result.Failure("Expected three columns and a nonempty Requirement.")
   }
-  if (operation === "Add" && id === "") {
-    return Result.Success({ operation, description })
+  if (operation === "Add") {
+    return /^[A-Z]{2,4}(?:-[A-Z]{2,4})?$/.test(id)
+      ? Result.Success({ operation, id, description })
+      : Result.Failure("Add requires an ID prefix such as GC or GC-STAR. Omit the number.")
   }
   if ((operation === "Modify" || operation === "Remove") && id !== "") {
     return Result.Success({ operation, id, description })
   }
-  return Result.Failure("Use Add with an empty ID, or Modify or Remove with an existing ID.")
+  return Result.Failure("Use Add with an ID prefix, or Modify or Remove with an existing ID.")
 }
 
 function readRequestedRows(table: Tokens.Table): Result<RequestedChange[], string> {

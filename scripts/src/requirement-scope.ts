@@ -20,6 +20,16 @@ function describeChange(id: string, before: Requirements, after: Requirements): 
   return previous === undefined ? `Added ${id}: ${current}` : `Modified ${id}: ${previous} → ${current}`
 }
 
+function takeAddedId(request: RequestedChange, additions: Map<string, string>): string | undefined {
+  for (const [id, text] of additions) {
+    if (text === request.description && id.match(/^(.+)-\d{4}$/)?.[1] === request.id) {
+      additions.delete(id)
+      return id
+    }
+  }
+  return undefined
+}
+
 function matchRequest(
   request: RequestedChange,
   before: Requirements,
@@ -27,12 +37,11 @@ function matchRequest(
   additions: Map<string, string>,
 ): { present: boolean; actual: string } {
   if (request.operation === "Add") {
-    const match = additions.entries().find(([, text]) => text === request.description)
-    if (match === undefined) {
-      return { present: false, actual: "No new ID with this exact requirement." }
+    const id = takeAddedId(request, additions)
+    if (id === undefined) {
+      return { present: false, actual: `No new ${request.id}-NNNN ID with this exact requirement.` }
     }
-    additions.delete(match[0])
-    return { present: true, actual: describeChange(match[0], before, after) }
+    return { present: true, actual: describeChange(id, before, after) }
   }
   const previous = before.get(request.id)
   const current = after.get(request.id)
@@ -75,7 +84,7 @@ export function requirementScopeReport(
     const additions = new Map(added)
     for (const request of requests) {
       const match = matchRequest(request, before, after, additions)
-      const wording = `${request.operation} ${"id" in request ? request.id + " " : ""}${request.description}`
+      const wording = `${request.operation} ${request.id} ${request.description}`
       const lines = match.present ? present : missing
       lines.push(`- ${match.present ? "✅" : "❌"} ${link} · ${literal(wording)} — ${literal(match.actual)}`)
     }

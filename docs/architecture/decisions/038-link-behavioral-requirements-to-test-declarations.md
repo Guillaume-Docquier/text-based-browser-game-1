@@ -7,6 +7,7 @@ Accepted
 ### Amendment history
 
 - 2026-11-30. Added a ticket table for exact changes so a reviewer can check each linked ticket against the PR diff.
+- 2026-12-01. Ticket authors choose the prefix for an addition so the PR can assign the next number when it implements the requirement.
 
 ## Context
 
@@ -24,14 +25,14 @@ Check ID uniqueness across all specifications. For each requirement, look for th
 
 ### Request changes in a GitHub ticket
 
-Use a second-level `## Behavioral requirements` heading followed by one Markdown table. Each row requests one change. Preserve the exact requirement text, including punctuation. Use an empty ID for an addition so the PR can assign the next ID. For a modification, give the existing ID and the final text. For a removal, copy the ID and text from the base specification.
+Use a second-level `## Behavioral requirements` heading followed by one Markdown table. Each row requests one change. Preserve the exact requirement text, including punctuation. For an addition, enter the module prefix and any facet in the ID column. For example, use `GC` for a module-wide Galaxy Creation rule or `GC-STAR` for a star rule. The PR appends the next four-digit number, such as `GC-STAR-0005`. The scope check requires that exact prefix and requirement text. For a modification, give the existing ID and the final text. For a removal, copy the ID and text from the base specification.
 
 ```markdown
 ## Behavioral requirements
 
 | Change | ID      | Requirement                                             |
 | ------ | ------- | ------------------------------------------------------- |
-| Add    |         | A player can inspect their home planet.                 |
+| Add    | GC-STAR | Each star has a name.                                   |
 | Modify | GC-0001 | When the player list is empty, every planet is unowned. |
 | Remove | GC-0002 | Each player starts with two planets.                    |
 ```
