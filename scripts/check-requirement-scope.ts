@@ -1,5 +1,4 @@
 import { execFileSync } from "node:child_process"
-import { createHash } from "node:crypto"
 import { readFileSync, writeFileSync } from "node:fs"
 import { Result } from "@guillaume-docquier/tools-ts"
 import { duplicateRequirementIds, parseRequirementFile } from "./src/requirement-files.ts"
@@ -36,7 +35,6 @@ const tickets = linkedTickets(body, repository).map(scanTicket)
 const ancestor = git("merge-base", base, head).trim()
 const report = requirementScopeReport(tickets, readRevision(ancestor), readRevision(head))
 writeFileSync(reportFile, report.body)
-writeFileSync(`${reportFile}.sha256`, createHash("sha256").update(body).digest("hex"))
 console.log(report.body)
 if (!report.passed) {
   process.exitCode = 1
