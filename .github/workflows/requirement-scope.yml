@@ -3,6 +3,7 @@ name: Behavioral requirement scope
 on:
   pull_request:
     types:
+      - opened
       - synchronize
       - edited
 
@@ -14,7 +15,7 @@ permissions:
 
 jobs:
   scope:
-    if: github.event.action == 'synchronize' || github.event.changes.body != null
+    if: github.event.action != 'edited' || github.event.changes.body != null
     concurrency:
       group: requirement-scope-${{ github.event.pull_request.number }}
       cancel-in-progress: true
