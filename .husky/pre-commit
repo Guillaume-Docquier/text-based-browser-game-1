@@ -2,7 +2,7 @@
 pnpm lint-staged --relative --max-arg-length 6143
 
 if ! git diff --cached --quiet --no-renames -- '*.requirements.md'; then
-  pnpm requirements:validate --staged
+  pnpm requirements:validate
 fi
 
 galaxy_dir=packages/shared/src/galaxy-creation

@@ -1,12 +1,11 @@
 import { Result } from "@guillaume-docquier/tools-ts"
-import { duplicateRequirementIds, readRequirements, readStagedRequirements } from "./src/requirement-files.ts"
+import { duplicateRequirementIds, readRequirements } from "./src/requirement-files.ts"
 
 function main(args: string[]): Result<string[], Error> {
-  const staged = args.length === 1 && args[0] === "--staged"
-  if (args.length !== 0 && !staged) {
-    return Result.Failure(new Error("Usage: pnpm requirements:validate [--staged]"))
+  if (args.length !== 0) {
+    return Result.Failure(new Error("Usage: pnpm requirements:validate"))
   }
-  const requirements = staged ? readStagedRequirements() : readRequirements(".")
+  const requirements = readRequirements(".")
   if (Result.isFailure(requirements)) {
     return requirements
   }
