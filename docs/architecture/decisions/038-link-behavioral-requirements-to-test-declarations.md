@@ -4,10 +4,6 @@
 
 Accepted
 
-### Amendment history
-
-- 2026-11-30. Validate the association from test declarations so contributors can find missing tests before running a suite. The test runner reports execution outcomes.
-
 ## Context
 
 We introduced behavioral requirements, a way to trace requirements over time and bind tests to the requirements they are protecting. Contributors need to see which requirements still need a test. Each package runs its own tests.
