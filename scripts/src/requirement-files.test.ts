@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { duplicateRequirementIds } from "./src/requirement-files.ts"
+import { duplicateRequirementIds } from "./requirement-files.ts"
 
 const requirement = { id: "GC-0001", description: "Each planet is unowned.", file: "src/createGalaxy.requirements.md", line: 12 }
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { checkCoverage, type TestReport } from "./src/requirement-coverage.ts"
+import { checkCoverage, type TestReport } from "./requirement-coverage.ts"
 
 const requirement = { id: "GC-0001", description: "Each planet is unowned.", file: "src/createGalaxy.requirements.md", line: 12 }
 const title = "GC-0001 Each planet is unowned."

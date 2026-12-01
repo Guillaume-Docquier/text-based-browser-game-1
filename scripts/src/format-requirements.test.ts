@@ -1,6 +1,6 @@
 import { Result } from "@guillaume-docquier/tools-ts"
 import { describe, expect, it } from "vitest"
-import { formatRequirementsFile } from "./src/format-requirements.ts"
+import { formatRequirementsFile } from "./format-requirements.ts"
 
 describe("formatRequirementsFile", () => {
   it("should sort the prefixes and requirements tables by their respective IDs", () => {
