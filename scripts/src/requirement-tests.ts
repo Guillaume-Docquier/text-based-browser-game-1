@@ -1,4 +1,5 @@
 import { existsSync, readFileSync } from "node:fs"
+import { Result } from "@guillaume-docquier/tools-ts"
 import { parseSync, Visitor, type CallExpression } from "oxc-parser"
 import type { Requirement } from "./requirement-files.ts"
 
@@ -37,13 +38,13 @@ function testDeclarationTitle({ callee, arguments: args }: CallExpression): Test
   return title !== undefined && args.length >= 2 ? { title, each } : undefined
 }
 
-function declaredTestTitles(file: string): TestTitle[] {
+function declaredTestTitles(file: string): Result<TestTitle[], SyntaxError> {
   if (!existsSync(file)) {
-    return []
+    return Result.Success([])
   }
   const { program, errors } = parseSync(file, readFileSync(file, "utf8"))
   if (errors.length > 0) {
-    throw new SyntaxError(`${file}: ${errors[0].message}`)
+    return Result.Failure(new SyntaxError(`${file}: ${errors[0].message}`))
   }
   const titles: TestTitle[] = []
   new Visitor({
@@ -54,24 +55,30 @@ function declaredTestTitles(file: string): TestTitle[] {
       }
     },
   }).visit(program)
-  return titles
+  return Result.Success(titles)
 }
 
 function matchesRequirement({ title, each }: TestTitle, expected: string): boolean {
   return title === expected || (each && title.startsWith(expected) && /^ \[.+\]$/u.test(title.slice(expected.length)))
 }
 
-export function missingRequirementTests(requirements: Requirement[]): string[] {
-  const missing: string[] = []
-  for (const [file, rows] of Map.groupBy(requirements, (row) => row.file)) {
-    const testFile = file.replace(/\.requirements\.md$/, ".test.ts")
-    const titles = declaredTestTitles(testFile)
-    for (const row of rows) {
-      const expected = `${row.id} ${row.description}`
-      if (!titles.some((test) => matchesRequirement(test, expected))) {
-        missing.push(`${file}:${row.line}: Missing test for "${expected}" in ${testFile}`)
-      }
+function testFileErrors(file: string, rows: Requirement[]): string[] {
+  const testFile = file.replace(/\.requirements\.md$/, ".test.ts")
+  const titles = declaredTestTitles(testFile)
+  if (Result.isFailure(titles)) {
+    return [titles.error.message]
+  }
+  const errors: string[] = []
+  for (const row of rows) {
+    const expected = `${row.id} ${row.description}`
+    if (!titles.value.some((test) => matchesRequirement(test, expected))) {
+      errors.push(`${file}:${row.line}: Missing test for "${expected}" in ${testFile}`)
     }
   }
-  return missing
+  return errors
+}
+
+export function requirementTestErrors(requirements: Requirement[]): string[] {
+  const byFile = Map.groupBy(requirements, (row) => row.file)
+  return Array.from(byFile, ([file, rows]) => testFileErrors(file, rows)).flat()
 }

@@ -1,5 +1,5 @@
 import { duplicateRequirementIds, readRequirements } from "./src/requirement-files.ts"
-import { missingRequirementTests } from "./src/requirement-tests.ts"
+import { requirementTestErrors } from "./src/requirement-tests.ts"
 
 if (process.argv.length > 2) {
   console.error("Usage: pnpm requirements:validate")
@@ -7,7 +7,7 @@ if (process.argv.length > 2) {
 }
 
 const requirements = readRequirements(".")
-const errors = [...duplicateRequirementIds(requirements), ...missingRequirementTests(requirements)]
+const errors = [...duplicateRequirementIds(requirements), ...requirementTestErrors(requirements)]
 if (errors.length > 0) {
   console.error(errors.join("\n"))
   process.exitCode = 1

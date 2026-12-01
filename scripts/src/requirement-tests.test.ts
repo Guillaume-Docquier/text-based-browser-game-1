@@ -2,9 +2,27 @@ import { mkdtempDisposableSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import path from "node:path"
 import { describe, expect, it } from "vitest"
-import { missingRequirementTests } from "./requirement-tests.ts"
+import { requirementTestErrors } from "./requirement-tests.ts"
 
-describe("missingRequirementTests", () => {
+describe("requirementTestErrors", () => {
+  it("should report a syntax error and continue checking the next file", () => {
+    using directory = mkdtempDisposableSync(path.join(tmpdir(), "requirement-tests-"))
+    const galaxy = path.join(directory.path, "galaxy.requirements.md")
+    const turn = path.join(directory.path, "turn.requirements.md")
+    const galaxyTest = path.join(directory.path, "galaxy.test.ts")
+    const turnTest = path.join(directory.path, "turn.test.ts")
+    writeFileSync(galaxyTest, "const =")
+    const rows = [
+      { id: "GC-0001", description: "A planet exists.", file: galaxy, line: 4 },
+      { id: "TR-0001", description: "A turn starts.", file: turn, line: 4 },
+    ]
+
+    expect(requirementTestErrors(rows)).toStrictEqual([
+      `${galaxyTest}: Unexpected token`,
+      `${turn}:4: Missing test for "TR-0001 A turn starts." in ${turnTest}`,
+    ])
+  })
+
   it("should match literal it and it.each titles in the associated file without executing tests", () => {
     using directory = mkdtempDisposableSync(path.join(tmpdir(), "requirement-tests-"))
     const file = path.join(directory.path, "galaxy.requirements.md")
@@ -25,7 +43,7 @@ describe("missingRequirementTests", () => {
       { id: "GC-0003", description: "Every name is unique.", file, line: 6 },
     ]
 
-    expect(missingRequirementTests(rows)).toStrictEqual([])
+    expect(requirementTestErrors(rows)).toStrictEqual([])
   })
 
   it("should report only declarations missing an exact test title in their own file", () => {
@@ -54,7 +72,7 @@ describe("missingRequirementTests", () => {
       { id: "GC-0002", description: "Each name is unique.", file, line: 5 },
     ]
 
-    expect(missingRequirementTests(rows)).toStrictEqual([`${file}:4: Missing test for "${expected}" in ${testFile}`])
+    expect(requirementTestErrors(rows)).toStrictEqual([`${file}:4: Missing test for "${expected}" in ${testFile}`])
   })
 
   it("should identify each requirement when the associated test file is missing", () => {
@@ -66,7 +84,7 @@ describe("missingRequirementTests", () => {
       { id: "TR-0002", description: "A turn ends.", file, line: 5 },
     ]
 
-    expect(missingRequirementTests(rows)).toStrictEqual([
+    expect(requirementTestErrors(rows)).toStrictEqual([
       `${file}:4: Missing test for "TR-0001 A turn starts." in ${testFile}`,
       `${file}:5: Missing test for "TR-0002 A turn ends." in ${testFile}`,
     ])
