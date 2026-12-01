@@ -6,8 +6,7 @@ Accepted
 
 ### Amendment history
 
-- 2026-11-30. Added a ticket table for exact changes so a reviewer can check each linked ticket against the PR diff.
-- 2026-12-01. Ticket authors choose the prefix for an addition so the PR can assign the next number when it implements the requirement.
+- 2026-11-30. Added a ticket table so reviewers can check each requested change against the PR diff. For additions, the ticket sets the ID prefix and the PR assigns the next number.
 
 ## Context
 
