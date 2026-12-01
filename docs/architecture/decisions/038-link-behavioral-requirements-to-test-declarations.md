@@ -4,6 +4,10 @@
 
 Accepted
 
+### Amendment history
+
+- 2026-11-30. Added a ticket table for exact changes so a reviewer can check each linked ticket against the PR diff.
+
 ## Context
 
 We introduced behavioral requirements, a way to trace requirements over time and bind tests to the requirements they are protecting. Contributors need to see which requirements still need a test. Each package runs its own tests.
@@ -17,6 +21,31 @@ Exercise the entry point in the associated `<entryPoint>.test.ts`. Write one tes
 Use the exact ID, a space, and the exact requirement description as the test title. A parameterized title may append a space and a case label in square brackets. The title makes the link visible in ordinary test output. A change to the description requires a corresponding test edit so reviewers can check whether the assertions cover the revised wording.
 
 Check ID uniqueness across all specifications. For each requirement, look for the matching literal title on an `it` or `it.each` declaration in its associated test file. Report each requirement that lacks a match. An empty specification needs no test file.
+
+### Request changes in a GitHub ticket
+
+Use a second-level `## Behavioral requirements` heading followed by one Markdown table. Each row requests one change. Preserve the exact requirement text, including punctuation. Use an empty ID for an addition so the PR can assign the next ID. For a modification, give the existing ID and the final text. For a removal, copy the ID and text from the base specification.
+
+```markdown
+## Behavioral requirements
+
+| Change | ID      | Requirement                                             |
+| ------ | ------- | ------------------------------------------------------- |
+| Add    |         | A player can inspect their home planet.                 |
+| Modify | GC-0001 | When the player list is empty, every planet is unowned. |
+| Remove | GC-0002 | Each player starts with two planets.                    |
+```
+
+Omit the section or use an empty table when the ticket requests zero changes. For example, a fix can restore behavior already in the specification.
+
+```markdown
+## Behavioral requirements
+
+| Change | ID  | Requirement |
+| ------ | --- | ----------- |
+```
+
+The PR must deliver every row from every ticket linked with `fixes` or `part of`. The scope check compares the requirements tables at the merge base and PR head. An unreadable table or a missing change fails the check. For work that spans PRs, split the requests into implementation sub-issues and link each PR to its own sub-issue. Linking the parent brings its entire table into scope.
 
 ## Consequences
 

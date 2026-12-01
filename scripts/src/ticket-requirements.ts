@@ -1,0 +1,87 @@
+import { Result } from "@guillaume-docquier/tools-ts"
+import { Lexer, type Token, type Tokens } from "marked"
+
+function isTable(token: Token | undefined): token is Tokens.Table {
+  return token?.type === "table"
+}
+
+export type RequestedChange =
+  | { operation: "Add"; description: string }
+  | { operation: "Modify" | "Remove"; id: string; description: string }
+
+function parseRow(row: string, cells: Tokens.TableCell[]): Result<RequestedChange, string> {
+  const [operation, id, description] = cells.map((cell) => cell.text)
+  const columns = row
+    .trim()
+    .replace(/^\|/, "")
+    .replace(/(?<!\\)\|$/, "")
+    .split(/(?<!\\)\|/)
+  if (columns.length !== 3 || description === "") {
+    return Result.Failure("Expected three columns and a nonempty Requirement.")
+  }
+  if (operation === "Add" && id === "") {
+    return Result.Success({ operation, description })
+  }
+  if ((operation === "Modify" || operation === "Remove") && id !== "") {
+    return Result.Success({ operation, id, description })
+  }
+  return Result.Failure("Use Add with an empty ID, or Modify or Remove with an existing ID.")
+}
+
+function readRequestedRows(table: Tokens.Table): Result<RequestedChange[], string> {
+  const lines = table.raw.trimEnd().split("\n")
+  const requests: RequestedChange[] = []
+  for (const [index, cells] of table.rows.entries()) {
+    const result = parseRow(lines[index + 2], cells)
+    if (Result.isFailure(result)) {
+      return Result.Failure(`Data row ${index + 1}: ${result.error}`)
+    }
+    requests.push(result.value)
+  }
+  return Result.Success(requests)
+}
+
+function tablesUnderHeading(tokens: Token[], heading: Token): Tokens.Table[] {
+  const section = tokens.slice(tokens.indexOf(heading) + 1)
+  const end = section.findIndex((token) => token.type === "heading" && token.depth <= 2)
+  return section.slice(0, end === -1 ? undefined : end).filter(isTable)
+}
+
+export function readTicketRequirements(body: string): Result<RequestedChange[], string> {
+  const tokens = Lexer.lex(body)
+  const headings = tokens.filter((token) => token.type === "heading" && token.depth === 2 && token.text === "Behavioral requirements")
+  if (headings.length === 0) {
+    return Result.Success([])
+  }
+  if (headings.length > 1) {
+    return Result.Failure("Found more than one Behavioral requirements section.")
+  }
+  const tables = tablesUnderHeading(tokens, headings[0])
+  if (tables.length !== 1 || tables[0].header.map((cell) => cell.text).join("|") !== "Change|ID|Requirement") {
+    return Result.Failure("Expected a table with Change, ID and Requirement columns under ## Behavioral requirements.")
+  }
+  return readRequestedRows(tables[0])
+}
+
+function prose(token: Token): string {
+  switch (token.type) {
+    case "list":
+      return token.items.map((item: Tokens.ListItem) => item.tokens.map(prose).join("")).join("\n")
+    case "paragraph":
+    case "text":
+    case "strong":
+    case "em":
+      return token.tokens?.map(prose).join("") ?? token.raw
+    case "link":
+      return token.href
+    default:
+      return "\n"
+  }
+}
+
+export function linkedTickets(prBody: string, repository: string): string[] {
+  const text = Lexer.lex(prBody).map(prose).join("\n")
+  const pattern = /\b(?:fixes|part of)[ \t]+(?:https:\/\/github\.com\/([\w-]+\/[\w.-]+)\/issues\/|#)([1-9]\d*)\b/gi
+  const paths = Array.from(text.matchAll(pattern), ([, repo, number]) => `${(repo ?? repository).toLowerCase()}/issues/${number}`)
+  return [...new Set(paths)]
+}

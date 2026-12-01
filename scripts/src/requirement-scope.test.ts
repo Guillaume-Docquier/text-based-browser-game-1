@@ -1,0 +1,83 @@
+import { Result } from "@guillaume-docquier/tools-ts"
+import { describe, expect, it } from "vitest"
+import { requirementScopeReport } from "./requirement-scope.ts"
+import { linkedTickets, readTicketRequirements } from "./ticket-requirements.ts"
+
+const header = "## Behavioral requirements\n\n| Change | ID | Requirement |\n| --- | --- | --- |"
+const repository = "example/game"
+
+describe("behavioral requirement scope", () => {
+  it("should read every fixes and part of link once and ignores commented template examples", () => {
+    const body =
+      "<!-- - fixes https://github.com/example/game/issues/42 -->\n\n- fixes #1\n- part of https://github.com/example/game/issues/2\n- fixes #2"
+    expect(linkedTickets(body, repository)).toStrictEqual(["example/game/issues/1", "example/game/issues/2"])
+  })
+
+  it.each(["", header, "~~~md\n" + header + "\n~~~"])("should accept an absent section or an empty table", (body) => {
+    expect(readTicketRequirements(body)).toStrictEqual(Result.Success([]))
+  })
+
+  it.each([
+    ["## Behavioral requirements", "Expected a table"],
+    [header.replace("Change", "Changes"), "Expected a table"],
+    [header + "\n| Add | GC-0001 | New |", "Data row 1"],
+    [header + "\n| Modify | | New |", "Data row 1"],
+    [header + "\n| Remove | GC-0001 | Old | extra |", "Data row 1"],
+    [header + "\n\n" + header, "more than one"],
+  ])("should report malformed declarations", (body, reason) => {
+    expect(readTicketRequirements(body)).toStrictEqual(Result.Failure(expect.stringContaining(reason)))
+  })
+
+  it("should check each operation against both revisions and retains diagnostics from every ticket", () => {
+    const before = new Map([
+      ["R1", "Old"],
+      ["R2", "Retired"],
+      ["R3", "Unchanged"],
+    ])
+    const after = new Map([
+      ["R1", "Updated"],
+      ["R3", "Unchanged"],
+      ["R4", "New | rule"],
+    ])
+    const tickets = [
+      {
+        path: "example/game/issues/1",
+        requests: readTicketRequirements(header + "\n| Add | | New \\| rule |\n| Modify | R1 | Updated |\n| Remove | R2 | Retired |"),
+      },
+      { path: "example/game/issues/2", requests: readTicketRequirements("") },
+    ]
+    const complete = requirementScopeReport(tickets, before, after)
+    expect(complete.passed).toBe(true)
+    expect(complete.body.match(/✅/g)).toHaveLength(3)
+    expect(complete.body).toContain("Added R4")
+    expect(complete.body).toContain("No behavioral requirements requested.")
+    expect(complete.body).toContain("Requested changes missing or incomplete\n\nNone")
+
+    const partial = requirementScopeReport(
+      [
+        ...tickets,
+        {
+          path: "example/game/issues/3",
+          requests: readTicketRequirements(
+            header + "\n| Add | | Missing |\n| Modify | R3 | Unchanged |\n| Modify | R1 | Other |\n| Remove | R2 | Wrong |",
+          ),
+        },
+        { path: "example/game/issues/4", requests: readTicketRequirements("## Behavioral requirements") },
+      ],
+      before,
+      after,
+    )
+    expect(partial.passed).toBe(false)
+    expect(partial.body.match(/❌/g)).toHaveLength(5)
+    expect(partial.body).toContain("Old → Updated")
+    expect(partial.body).toContain("Expected a table")
+  })
+
+  it("should fail a requested change against an empty diff and reports empty headings", () => {
+    const request = { path: "example/game/issues/1", requests: readTicketRequirements(header + "\n| Add | | New |") }
+    const report = requirementScopeReport([request], new Map(), new Map())
+    expect(report.passed).toBe(false)
+    expect(report.body).toContain("Requested changes present\n\nNone")
+    expect(report.body).toContain("No new ID")
+  })
+})
