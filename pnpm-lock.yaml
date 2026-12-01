@@ -245,6 +245,9 @@ importers:
       node:
         specifier: runtime:26.13.1
         version: runtime:26.13.1
+      oxc-parser:
+        specifier: 0.140.0
+        version: 0.140.0
       oxfmt:
         specifier: '>=0.79.0'
         version: 0.79.0

@@ -47,6 +47,9 @@ jobs:
       - name: Tooling tests
         run: pnpm test
 
+      - name: Validate requirements
+        run: pnpm requirements:validate
+
   frontend:
     runs-on: ubuntu-latest
     timeout-minutes: 10
