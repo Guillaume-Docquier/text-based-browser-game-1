@@ -28,6 +28,15 @@ interface TestTitle {
   each: boolean
 }
 
+function testDeclarationTitle({ callee, arguments: args }: CallExpression): TestTitle | undefined {
+  const each = isEachDeclaration(callee)
+  if (!each && !(callee.type === "Identifier" && callee.name === "it")) {
+    return undefined
+  }
+  const title = literalTitle(args[0])
+  return title !== undefined && args.length >= 2 ? { title, each } : undefined
+}
+
 function declaredTestTitles(file: string): TestTitle[] {
   if (!existsSync(file)) {
     return []
@@ -38,14 +47,10 @@ function declaredTestTitles(file: string): TestTitle[] {
   }
   const titles: TestTitle[] = []
   new Visitor({
-    CallExpression({ callee, arguments: args }): void {
-      const each = isEachDeclaration(callee)
-      if (!each && !(callee.type === "Identifier" && callee.name === "it")) {
-        return
-      }
-      const title = literalTitle(args[0])
-      if (title !== undefined && args.length >= 2) {
-        titles.push({ title, each })
+    CallExpression(call): void {
+      const declaration = testDeclarationTitle(call)
+      if (declaration !== undefined) {
+        titles.push(declaration)
       }
     },
   }).visit(program)
