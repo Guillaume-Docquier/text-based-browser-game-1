@@ -34,6 +34,4 @@ For persistence behavior, prefer PGLite/local DB-backed tests over hand-rolled i
 
 ## Package test files
 
-For behavioral requirements, follow [ADR-038](docs/architecture/decisions/038-link-behavioral-requirements-to-test-declarations.md). From the repository root, run `pnpm requirements:validate` to find duplicate IDs and requirements missing a matching test declaration.
-
 Keep package tests beside the code they exercise. Put reusable test-only helpers and suite setup in the package's `src/testing/` directory, and keep tests for a helper beside it. Name helpers for what they provide, such as `mapGeometry.ts` or `createIntegrationTestDb.ts`. A helper used by one test file can stay in that file.
