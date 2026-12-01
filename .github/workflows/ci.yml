@@ -47,8 +47,8 @@ jobs:
       - name: Tooling tests
         run: pnpm test
 
-      - name: Check requirement ID uniqueness
-        run: pnpm requirements:check
+      - name: Validate requirements
+        run: pnpm requirements:validate
 
   frontend:
     runs-on: ubuntu-latest

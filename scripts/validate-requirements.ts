@@ -3,7 +3,7 @@ import { duplicateRequirementIds, readRequirements } from "./src/requirement-fil
 
 function main(args: string[]): Result<string[], Error> {
   if (args.length !== 0) {
-    return Result.Failure(new Error("Usage: pnpm requirements:check"))
+    return Result.Failure(new Error("Usage: pnpm requirements:validate"))
   }
   const requirements = readRequirements(".")
   if (Result.isFailure(requirements)) {
