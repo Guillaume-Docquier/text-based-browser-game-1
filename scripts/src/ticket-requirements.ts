@@ -63,11 +63,9 @@ function tablesUnderHeading(tokens: Token[], heading: Token): Tokens.Table[] {
   return section.slice(0, end === -1 ? undefined : end).filter(isTable)
 }
 
-const behavioralRequirementsHeadings: ReadonlySet<unknown> = new Set(["Behavioral Requirements", "Behavioral requirements"])
-
 export function readTicketRequirements(body: string): Result<RequestedChange[], string> {
   const tokens = Lexer.lex(body)
-  const headings = tokens.filter((token) => token.type === "heading" && token.depth === 2 && behavioralRequirementsHeadings.has(token.text))
+  const headings = tokens.filter((token) => token.type === "heading" && token.depth === 2 && token.text === "Behavioral Requirements")
   if (headings.length === 0) {
     return Result.Success([])
   }

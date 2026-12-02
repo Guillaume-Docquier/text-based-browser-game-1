@@ -3,9 +3,7 @@ import { describe, expect, it } from "vitest"
 import { requirementScopeReport } from "./requirement-scope.ts"
 import { linkedTickets, readTicketRequirements } from "./ticket-requirements.ts"
 
-const table = "| Change | ID | Requirement |\n| --- | --- | --- |"
-const header = `## Behavioral requirements\n\n${table}`
-const titleCaseHeader = `## Behavioral Requirements\n\n${table}`
+const header = "## Behavioral Requirements\n\n| Change | ID | Requirement |\n| --- | --- | --- |"
 const repository = "example/game"
 
 describe("behavioral requirement scope", () => {
@@ -15,19 +13,21 @@ describe("behavioral requirement scope", () => {
     expect(linkedTickets(body, repository)).toStrictEqual(["example/game/issues/1", "example/game/issues/2"])
   })
 
-  it.each(["", header, titleCaseHeader, "~~~md\n" + header + "\n~~~"])("should accept an absent section or an empty table", (body) => {
-    expect(readTicketRequirements(body)).toStrictEqual(Result.Success([]))
-  })
+  it.each(["", "## Behavioral requirements", header, "~~~md\n" + header + "\n~~~"])(
+    "should accept an absent section or an empty table",
+    (body) => {
+      expect(readTicketRequirements(body)).toStrictEqual(Result.Success([]))
+    },
+  )
 
   it.each([
-    ["## Behavioral requirements", "Expected a table"],
+    ["## Behavioral Requirements", "Expected a table"],
     [header.replace("Change", "Changes"), "Expected a table"],
     [header + "\n| Add | GC-0001 | New |", "Add requires an ID prefix"],
     [header + "\n| Add | | New |", "Add requires an ID prefix"],
     [header + "\n| Modify | | New |", "Data row 1"],
     [header + "\n| Remove | GC-0001 | Old | extra |", "Data row 1"],
     [header + "\n\n" + header, "more than one"],
-    [header + "\n\n" + titleCaseHeader, "more than one"],
   ])("should report malformed declarations", (body, reason) => {
     expect(readTicketRequirements(body)).toStrictEqual(Result.Failure(expect.stringContaining(reason)))
   })
@@ -47,7 +47,7 @@ describe("behavioral requirement scope", () => {
       {
         path: "example/game/issues/1",
         requests: readTicketRequirements(
-          titleCaseHeader + "\n| Add | GC-STAR | New \\| rule |\n| Modify | R1 | Updated |\n| Remove | R2 | Retired |",
+          header + "\n| Add | GC-STAR | New \\| rule |\n| Modify | R1 | Updated |\n| Remove | R2 | Retired |",
         ),
       },
       { path: "example/game/issues/2", requests: readTicketRequirements("") },
@@ -77,7 +77,7 @@ describe("behavioral requirement scope", () => {
             header + "\n| Add | GC-STAR | Missing |\n| Modify | R3 | Unchanged |\n| Modify | R1 | Other |\n| Remove | R2 | Wrong |",
           ),
         },
-        { path: "example/game/issues/4", requests: readTicketRequirements("## Behavioral requirements") },
+        { path: "example/game/issues/4", requests: readTicketRequirements("## Behavioral Requirements") },
       ],
       before,
       after,
@@ -106,7 +106,7 @@ describe("behavioral requirement scope", () => {
   })
 
   it("should mark the heading as failed for a ticket with an unreadable table even when no rows were parsed", () => {
-    const tickets = [{ path: "example/game/issues/1", requests: readTicketRequirements("## Behavioral requirements") }]
+    const tickets = [{ path: "example/game/issues/1", requests: readTicketRequirements("## Behavioral Requirements") }]
     const report = requirementScopeReport(tickets, new Map(), new Map())
     expect(report.passed).toBe(false)
     expect(report.body).toContain("## ❌ Behavioral Requirements ❌\n\n- https://github.com/example/game/issues/1\n\n❌ Failed to parse")
