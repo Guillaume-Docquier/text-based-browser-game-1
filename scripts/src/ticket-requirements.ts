@@ -21,7 +21,8 @@ function columnCount(row: string): number {
 }
 
 function parseRow(row: string, cells: Tokens.TableCell[]): Result<RequestedChange, string> {
-  const [operation, id, description] = cells.map((cell) => cell.text)
+  const [operation, rawId, description] = cells.map((cell) => cell.text)
+  const id = rawId.replace(/^`([^`]+)`$/, "$1")
   if (columnCount(row) !== 3 || description === "") {
     return Result.Failure("Expected three columns and a nonempty Requirement.")
   }
