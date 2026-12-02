@@ -30,3 +30,16 @@ After that first high level pass, now dig into the test's implementation to actu
 ### Does The Test Handle The Right Inputs?
 
 Most requirements will need `it.each` or property-based testing via `fast-check` to run the same test on different inputs. Does the test under review need `it.each`/property-based testing, does each case test a significant variation, and are there missing cases that should be considered?
+
+### Final Report Example
+
+```
+All four createGalaxy requirements have a matching test, and all four assertions correctly check the stated behavior. One input gap remains at the public entry point. GC-PLNT-0003 never exercises a galaxy with exactly enough planets for the supplied players. All 11 tests in the requirement, topology, and home-planet suites passed.
+
+| Requirement | Correct at first glance? | Actually correct? | Right inputs? |
+|---|---|---|---|
+| GC-0001 · Empty player list | Yes. The test passes `[]` and checks every planet. | Yes. It checks `ownerPlayerId === null`, the domain’s unowned value. A missing owner field also fails. | Yes. All eight seeds produce populated galaxies, so the assertion exercises real planets. |
+| GC-SYS-0002 · Distinct grid cells | Yes. The test converts each star position to a cell and checks uniqueness. | Yes. Flooring both axes identifies the one-light-year cell. Two returned systems in the same cell fail the assertion. | Yes. Each sampled spiral produced 334–390 duplicate cell placements before filtering. A topology test also exercises two points in one cell beside a point in the next cell. |
+| GC-PLNT-0003 · One planet per player | Yes. The test compares all assigned owners with the supplied players. | Yes. It removes only `null` and compares sorted arrays with duplicates preserved. A missing player, a second planet for one player, or an unknown owner all fail. | **Partial.** The eight runs supplied 1–8 players for 2,842–3,281 planets. A home-planet test covers three players for three planets. The entry-point test would still pass if `createGalaxy` incorrectly required a spare planet. |
+| GC-SYS-0004 · Coordinate bounds | Yes. The test checks the minimum and maximum across both axes. | Yes. The assertion allows zero and rejects the diameter itself. | Yes for the current API. The settings type fixes the diameter at `100`. Seven of eight seeds produced out-of-bounds candidates. A topology test supplies exact boundary values on both axes. |
+```
