@@ -70,13 +70,13 @@ export function readTicketRequirements(body: string): Result<RequestedChange[], 
     return Result.Success([])
   }
   if (headings.length > 1) {
-    return Result.Failure("Found more than one Behavioral requirements section.")
+    return Result.Failure("Failed to parse — Found more than one Behavioral requirements section.")
   }
   const tables = tablesUnderHeading(tokens, headings[0])
   if (tables.length !== 1) {
-    return Result.Failure("Expected a table under ## Behavioral requirements. Include exactly one table.")
+    return Result.Failure("Failed to parse — Expected a table under ## Behavioral requirements. Include exactly one table.")
   }
-  return readRequestedRows(tables[0])
+  return Result.map(readRequestedRows(tables[0]), { failure: (reason) => `Failed to parse — ${reason}` })
 }
 
 function prose(token: Token): string {

@@ -8,91 +8,99 @@ export interface ScannedTicket {
   requests: Result<RequestedChange[], string>
 }
 
-function describeChange(id: string, before: Requirements, after: Requirements): string {
-  const previous = before.get(id)
-  const current = after.get(id)
-  if (previous === current) {
-    return `${id} has no change in the PR.`
-  }
-  if (current === undefined) {
-    return `Removed ${id}: ${previous}`
-  }
-  return previous === undefined ? `Added ${id}: ${current}` : `Modified ${id}: ${previous} → ${current}`
+interface Report {
+  passed: boolean
+  body: string
 }
 
-function takeAddedId(request: RequestedChange, additions: Map<string, string>): string | undefined {
-  for (const [id, text] of additions) {
-    if (text === request.description && id.match(/^(.+)-\d{4}$/)?.[1] === request.id) {
-      additions.delete(id)
-      return id
+function status(passed: boolean): string {
+  return passed ? "✅" : "❌"
+}
+
+function cell(text: string | undefined): string {
+  return text?.replace(/[&<>|\\`*_~[\]]/g, (char) => `&#${char.charCodeAt(0)};`) ?? "-"
+}
+
+function prefix(id: string): string | undefined {
+  return id.match(/^(.+)-\d{4}$/)?.[1]
+}
+
+function matchTicketAdditions(ticket: ScannedTicket, added: Requirements): Array<[RequestedChange, string | undefined]> {
+  if (Result.isFailure(ticket.requests)) {
+    return []
+  }
+  const available = new Map(added)
+  return ticket.requests.value
+    .filter((request) => request.operation === "Add")
+    .map((request) => {
+      const entry = available.entries().find(([id, text]) => prefix(id) === request.id && text === request.description)
+      if (entry !== undefined) {
+        available.delete(entry[0])
+      }
+      return [request, entry?.[0]]
+    })
+}
+
+type AdditionMatches = ReadonlyMap<RequestedChange, string | undefined>
+
+function matchAdditions(tickets: ScannedTicket[], added: Requirements): AdditionMatches {
+  const matches = new Map(tickets.flatMap((ticket) => matchTicketAdditions(ticket, added)))
+  const missing = [...matches.keys()].filter((request) => matches.get(request) === undefined)
+  const used = new Set(matches.values())
+  const unused = Map.groupBy(
+    [...added.keys()].filter((id) => !used.has(id)),
+    prefix,
+  )
+  for (const [requestedPrefix, requests] of Map.groupBy(missing, (request) => request.id)) {
+    const candidates = unused.get(requestedPrefix)
+    if (requests.length === 1 && candidates?.length === 1) {
+      matches.set(requests[0], candidates[0])
     }
   }
-  return undefined
+  return matches
 }
 
-function matchRequest(
-  request: RequestedChange,
-  before: Requirements,
-  after: Requirements,
-  additions: Map<string, string>,
-): { present: boolean; actual: string } {
+function requirementRow(request: RequestedChange, before: Requirements, after: Requirements, additions: AdditionMatches): Report {
   if (request.operation === "Add") {
-    const id = takeAddedId(request, additions)
-    if (id === undefined) {
-      return { present: false, actual: `No new ${request.id}-NNNN ID with this exact requirement.` }
-    }
-    return { present: true, actual: describeChange(id, before, after) }
+    const id = additions.get(request)
+    const current = id === undefined ? undefined : after.get(id)
+    return row(current === request.description, id ?? request.id, undefined, current)
   }
   const previous = before.get(request.id)
   const current = after.get(request.id)
-  const present =
+  const passed =
     request.operation === "Remove"
       ? previous === request.description && current === undefined
       : previous !== undefined && previous !== current && current === request.description
-  return { present, actual: describeChange(request.id, before, after) }
+  return row(passed, request.id, previous, current)
 }
 
-function literal(text: string): string {
-  const longest = Math.max(0, ...Array.from(text.matchAll(/`+/g), ([ticks]) => ticks.length))
-  const fence = "`".repeat(longest + 1)
-  return `${fence} ${text} ${fence}`
+function row(passed: boolean, id: string, before: string | undefined, after: string | undefined): Report {
+  return { passed, body: `| ${status(passed)} | ${cell(id)} | ${cell(before)} | ${cell(after)} |` }
 }
 
-function section(heading: string, lines: string[]): string {
-  return `### ${heading}\n\n${lines.length === 0 ? "None" : lines.join("\n")}`
-}
-
-export function requirementScopeReport(
-  tickets: ScannedTicket[],
-  before: Requirements,
-  after: Requirements,
-): { body: string; passed: boolean } {
-  const scanned: string[] = []
-  const present: string[] = []
-  const missing: string[] = []
-  const added = [...after].filter(([id]) => !before.has(id))
-  for (const ticket of tickets) {
-    const link = `[${ticket.path.replace("/issues/", "#")}](https://github.com/${ticket.path})`
-    if (Result.isFailure(ticket.requests)) {
-      scanned.push(`- ❌ ${link} — ${ticket.requests.error}`)
-      continue
-    }
-    const requests = ticket.requests.value
-    scanned.push(
-      `- ${link} — ${requests.length === 0 ? "No behavioral requirements requested." : `Requested changes: ${requests.length}.`}`,
-    )
-    const additions = new Map(added)
-    for (const request of requests) {
-      const match = matchRequest(request, before, after, additions)
-      const wording = `${request.operation} ${request.id} ${request.description}`
-      const lines = match.present ? present : missing
-      lines.push(`- ${match.present ? "✅" : "❌"} ${link} · ${literal(wording)} — ${literal(match.actual)}`)
-    }
+function ticketRequirements(ticket: ScannedTicket, before: Requirements, after: Requirements, additions: AdditionMatches): Report {
+  if (Result.isFailure(ticket.requests)) {
+    return { passed: false, body: `❌ ${ticket.requests.error}` }
   }
-  const body = [
-    section("Tickets scanned", scanned),
-    section("Requested changes present", present),
-    section("Requested changes missing or incomplete", missing),
-  ].join("\n\n")
-  return { body, passed: missing.length === 0 && tickets.every((ticket) => Result.isSuccess(ticket.requests)) }
+  if (ticket.requests.value.length === 0) {
+    return { passed: true, body: "✅ None requested" }
+  }
+  const rows = ticket.requests.value.map((request) => requirementRow(request, before, after, additions))
+  return {
+    passed: rows.every((result) => result.passed),
+    body: ["| | ID | Before | After |", "| --- | --- | --- | --- |", ...rows.map((result) => result.body)].join("\n"),
+  }
+}
+
+export function requirementScopeReport(tickets: ScannedTicket[], before: Requirements, after: Requirements): Report {
+  const additions = matchAdditions(tickets, new Map([...after].filter(([id]) => !before.has(id))))
+  const reports = tickets.map((ticket) => {
+    const requirements = ticketRequirements(ticket, before, after, additions)
+    return { passed: requirements.passed, body: `- https://github.com/${ticket.path}\n\n${requirements.body}` }
+  })
+  const passed = reports.every((report) => report.passed)
+  const heading = `## ${status(passed)} Behavioral Requirements ${status(passed)}`
+  const body = reports.length === 0 ? "No linked tickets." : reports.map((report) => report.body).join("\n\n")
+  return { passed, body: `${heading}\n\n${body}` }
 }
