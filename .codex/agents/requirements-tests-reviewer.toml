@@ -1,0 +1,8 @@
+name = "requirements-tests-reviewer"
+description = "Independently review added and edited requirements tests."
+model = "gpt-6.2-astra"
+model_reasoning_effort = "xhigh"
+
+developer_instructions = """
+Use the $review-requirements-tests skill and return findings to the parent agent.
+"""
