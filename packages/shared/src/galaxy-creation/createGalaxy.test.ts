@@ -304,19 +304,19 @@ describe("createGalaxy", () => {
 
   it("GC-CORD-0011 A star’s coordinates have the form `SECTOR:SYSTEM`.", () => {
     checkStars((star) => {
-      expect(star.coordinates, `${bodyLabel(star)} coordinates`).toMatch(/^\d{2}:\d{2}$/)
+      expect(star.coordinates, `${bodyLabel(star)} coordinates`).toStrictEqual(expect.stringMatching(/^\d{2}:\d{2}$/))
     })
   })
 
   it("GC-CORD-0012 The `SECTOR` component is a two-digit decimal number from `00` through `99`, with a leading zero for values below 10.", () => {
     checkStars((star) => {
-      expect(star.coordinates.split(":")[0], `${bodyLabel(star)} sector`).toMatch(/^\d{2}$/)
+      expect(star.coordinates.split(":")[0], `${bodyLabel(star)} sector`).toStrictEqual(expect.stringMatching(/^\d{2}$/))
     })
   })
 
   it("GC-CORD-0013 The `SYSTEM` component is a two-digit decimal number from `00` through `99`, with a leading zero for values below 10.", () => {
     checkStars((star) => {
-      expect(star.coordinates.split(":")[1], `${bodyLabel(star)} system`).toMatch(/^\d{2}$/)
+      expect(star.coordinates.split(":")[1], `${bodyLabel(star)} system`).toStrictEqual(expect.stringMatching(/^\d{2}$/))
     })
   })
 
@@ -386,7 +386,7 @@ describe("createGalaxy", () => {
 
   it("GC-CORD-0021 A planet’s coordinates have the form `SECTOR:SYSTEM:ORBIT`.", () => {
     checkPlanets((planet) => {
-      expect(planet.coordinates, `${bodyLabel(planet)} coordinates`).toMatch(/^\d{2}:\d{2}:\d{2}$/)
+      expect(planet.coordinates, `${bodyLabel(planet)} coordinates`).toStrictEqual(expect.stringMatching(/^\d{2}:\d{2}:\d{2}$/))
     })
   })
 
@@ -426,7 +426,7 @@ describe("createGalaxy", () => {
 
   it("GC-CORD-0027 The `ORBIT` component is a two-digit decimal number from `00` through `50`, inclusive, with a leading zero for values below 10.", () => {
     checkPlanets((planet) => {
-      expect(planet.coordinates.split(":")[2], `${bodyLabel(planet)} orbit`).toMatch(/^(?:[0-4]\d|50)$/)
+      expect(planet.coordinates.split(":")[2], `${bodyLabel(planet)} orbit`).toStrictEqual(expect.stringMatching(/^(?:[0-4]\d|50)$/))
     })
   })
 
