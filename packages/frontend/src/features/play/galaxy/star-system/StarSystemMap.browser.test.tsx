@@ -93,10 +93,10 @@ function pauseTransformTransition(map: Element): { readonly animation: CSSTransi
   })
   observer.observe(map, { attributes: true, subtree: true, attributeFilter: ["transform"] })
   return {
-    get animation() {
+    get animation(): CSSTransition | undefined {
       return transition
     },
-    disconnect() {
+    disconnect(): void {
       observer.disconnect()
     },
   }

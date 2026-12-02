@@ -52,7 +52,7 @@ export async function createConcurrencyTestDb(): Promise<
     db,
     databaseUrl,
     concurrency: new PostgresConcurrency(db.$client),
-    [Symbol.asyncDispose]: async () => {
+    [Symbol.asyncDispose]: async (): Promise<void> => {
       await notificationListener[Symbol.asyncDispose]()
       await cleanupDbPool()
       await cleanupSqlDb()
