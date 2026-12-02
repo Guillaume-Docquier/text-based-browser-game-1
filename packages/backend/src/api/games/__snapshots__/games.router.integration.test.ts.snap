@@ -33993,7 +33993,7 @@ exports[`games.router > startGame > should generate a deterministic galaxy from 
           "ownerPlayerId": null,
           "size": "LARGE",
           "x": 45.355455303244995,
-          "y": 50.00038060402497,
+          "y": 50.00111429909143,
         },
         {
           "area": 2,
@@ -34009,7 +34009,7 @@ exports[`games.router > startGame > should generate a deterministic galaxy from 
           "ownerPlayerId": null,
           "size": "SMALL",
           "x": 45.355635867148045,
-          "y": 50.0001973329465,
+          "y": 50.00093102801296,
         },
         {
           "area": 7,
@@ -34025,7 +34025,7 @@ exports[`games.router > startGame > should generate a deterministic galaxy from 
           "ownerPlayerId": null,
           "size": "MEDIUM",
           "x": 45.35611340669431,
-          "y": 50.000213158631496,
+          "y": 50.000946853697954,
         },
         {
           "area": 10,
@@ -34041,7 +34041,7 @@ exports[`games.router > startGame > should generate a deterministic galaxy from 
           "ownerPlayerId": null,
           "size": "LARGE",
           "x": 45.35615950440222,
-          "y": 50.00009268489436,
+          "y": 50.00082637996082,
         },
         {
           "area": 11,
@@ -34057,7 +34057,7 @@ exports[`games.router > startGame > should generate a deterministic galaxy from 
           "ownerPlayerId": null,
           "size": "LARGE",
           "x": 45.35662894283313,
-          "y": 50.000178349658285,
+          "y": 50.00091204472474,
         },
         {
           "area": 4,
@@ -34073,7 +34073,7 @@ exports[`games.router > startGame > should generate a deterministic galaxy from 
           "ownerPlayerId": null,
           "size": "MEDIUM",
           "x": 45.35628145321898,
-          "y": 49.99971163413148,
+          "y": 50.00044532919794,
         },
       ],
       "star": {
@@ -34081,7 +34081,7 @@ exports[`games.router > startGame > should generate a deterministic galaxy from 
         "id": "91d4bab9-b23a-5e3b-9578-7a4b6752552f",
         "name": "star 463535",
         "x": 45.35608898848888,
-        "y": 50.000056930304034,
+        "y": 50.00079062537049,
       },
     },
     {
@@ -46710,7 +46710,7 @@ exports[`games.router > startGame > should generate a deterministic galaxy from 
           "ownerPlayerId": null,
           "size": "SMALL",
           "x": 10.709610526144303,
-          "y": 33.00129689760074,
+          "y": 33.001501726897324,
         },
         {
           "area": 7,
@@ -46726,7 +46726,7 @@ exports[`games.router > startGame > should generate a deterministic galaxy from 
           "ownerPlayerId": null,
           "size": "MEDIUM",
           "x": 10.709825458514212,
-          "y": 33.000899495953874,
+          "y": 33.00110432525046,
         },
         {
           "area": 6,
@@ -46742,7 +46742,7 @@ exports[`games.router > startGame > should generate a deterministic galaxy from 
           "ownerPlayerId": null,
           "size": "MEDIUM",
           "x": 10.709222880230627,
-          "y": 32.99988292745016,
+          "y": 33.000087756746744,
         },
         {
           "area": 2,
@@ -46758,7 +46758,7 @@ exports[`games.router > startGame > should generate a deterministic galaxy from 
           "ownerPlayerId": null,
           "size": "SMALL",
           "x": 10.70954508869983,
-          "y": 33.001058497107685,
+          "y": 33.00126332640427,
         },
         {
           "area": 5,
@@ -46774,7 +46774,7 @@ exports[`games.router > startGame > should generate a deterministic galaxy from 
           "ownerPlayerId": null,
           "size": "MEDIUM",
           "x": 10.7097762176143,
-          "y": 33.00033397307284,
+          "y": 33.00053880236943,
         },
         {
           "area": 10,
@@ -46790,7 +46790,7 @@ exports[`games.router > startGame > should generate a deterministic galaxy from 
           "ownerPlayerId": null,
           "size": "LARGE",
           "x": 10.709428377446425,
-          "y": 33.00056339751875,
+          "y": 33.00076822681533,
         },
         {
           "area": 6,
@@ -46806,7 +46806,7 @@ exports[`games.router > startGame > should generate a deterministic galaxy from 
           "ownerPlayerId": null,
           "size": "MEDIUM",
           "x": 10.709924164437291,
-          "y": 33.000051977978664,
+          "y": 33.00025680727525,
         },
       ],
       "star": {
@@ -46814,7 +46814,7 @@ exports[`games.router > startGame > should generate a deterministic galaxy from 
         "id": "c5d2737a-7c84-55d1-94fe-61ca50f7b1fc",
         "name": "star 907335",
         "x": 10.709584908094495,
-        "y": 33.000585796073906,
+        "y": 33.00079062537049,
       },
     },
     {
