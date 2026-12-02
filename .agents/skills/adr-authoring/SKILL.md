@@ -9,7 +9,7 @@ Read the [architecture decisions index](../../../docs/architecture/decisions/REA
 
 ## Decide what changed
 
-State the architectural rule before and after the change. Compare the rule, its scope and exceptions, and the reasons that materially justify it.
+Compare the proposed result with the ADR on the PR's base branch. If the PR introduces the ADR, edit it directly throughout review and omit amendment history, even if its status is already `Accepted`. For an existing ADR, compare the rule, its scope and exceptions, and the reasons that materially justify it.
 
 | Change                                                                                                                           | Action                                                                                     |
 | -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |

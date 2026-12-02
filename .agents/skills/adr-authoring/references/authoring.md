@@ -20,7 +20,9 @@ Review the draft with [review-checklist.md](review-checklist.md). Fix editorial 
 
 ## Amend or change the status of a record
 
-Edit proposed records directly. For a material refinement to an accepted decision or a change to its status, add an `### Amendment history` subsection directly after the status if needed. Append a chronological entry dated `YYYY-MM-DD` that explains what changed and why. Update the affected sections so readers can find the current rule in the record body.
+Edit proposed records directly. When a PR materially refines a decision already accepted on its base branch or changes that decision's status, add one entry for the amendment under `### Amendment history` directly after the status. Keep entries in chronological order and date each one `YYYY-MM-DD`.
+
+As review changes the same amendment, revise its entry in place so it explains the final change from the accepted decision and why it was made. Consolidate any entries added for intermediate drafts of that amendment. Preserve entries from earlier amendments and update the affected sections to state the current decision.
 
 When a new decision replaces or reverses an accepted one, write a new ADR, mark the old one `Superseded`, and link the records in both directions. Explain the reason and any replacement when deprecating a decision.
 
