@@ -10,4 +10,8 @@ Read back the project item and verify `In Progress` before proceeding. An issue 
 
 For a fresh ticket branch, use `codex/<issueNumber>-<short-title-summary>`. Use the numeric issue number without `#` and a short lowercase, hyphen-separated summary of the issue title. For example, issue 123 titled "Fix lobby turn display" becomes `codex/123-fix-lobby-turn-display`.
 
-Read the `## Behavioral Requirements` table in the ticket, if there is one. Those requirements are mandatory to implement and will be verified as per [behavioral requirement test convention](../../../../docs/architecture/decisions/038-link-behavioral-requirements-to-test-declarations.md). Before requesting review, compare every row with the PR diff. For additions, append the next four-digit number to the ticket’s ID prefix and use the exact requested wording. For modifications, check the final wording under the existing ID. For removals, check the deleted row.
+## Behavioral Requirements
+
+Read the `## Behavioral Requirements` table in the ticket, if there is one. Those requirements are mandatory to implement and will be verified as per [behavioral requirement test convention](../../../../docs/architecture/decisions/038-link-behavioral-requirements-to-test-declarations.md). Make sure each of them are tested.
+
+Once all the requirements are tested, and you are satisfied with them, spawn a requirements tests reviewer agent to review them. Iterate with the reviewer until they are satisfied.
