@@ -10,7 +10,7 @@ export function useUpdateReadinessAction(): {
   const { mutate, isPending, error } = useUpdateReadiness()
 
   return {
-    submit: ({ isReady }) => {
+    submit: ({ isReady }): void => {
       mutate({ ...target, isReady })
     },
     isPending,

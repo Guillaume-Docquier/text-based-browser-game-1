@@ -8,7 +8,7 @@ export function useMyGamesFilter(): Filter<GameListing> {
   const [showOnlyMyGames, setShowOnlyMyGames] = useState(false)
 
   return {
-    predicate: showOnlyMyGames ? (gameListing) => gameListing.hasJoined : undefined,
+    predicate: showOnlyMyGames ? (gameListing): boolean => gameListing.hasJoined : undefined,
     element: (
       <Button
         key="my-games"

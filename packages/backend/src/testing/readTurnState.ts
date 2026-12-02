@@ -27,12 +27,12 @@ export function subscribeToTurnState(client: TRPCClient<TrpcRouter>, gameId: Gam
   })
   const reader = snapshots.getReader()
   return {
-    next: async () => {
+    next: async (): Promise<TurnState> => {
       const snapshot = await reader.read()
       Assert.isDefined(snapshot.value)
       return snapshot.value
     },
-    [Symbol.dispose]() {
+    [Symbol.dispose](): void {
       subscription.unsubscribe()
     },
   }

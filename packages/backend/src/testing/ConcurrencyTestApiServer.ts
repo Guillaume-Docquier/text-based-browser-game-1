@@ -88,7 +88,7 @@ async function forkApiServer({ databaseUrl }: { databaseUrl: string }): Promise<
 
   return {
     port,
-    stop: async () => {
+    stop: async (): Promise<void> => {
       if (!died) {
         const closePromise = once(apiProcess, "close")
         apiProcess.kill("SIGTERM")
