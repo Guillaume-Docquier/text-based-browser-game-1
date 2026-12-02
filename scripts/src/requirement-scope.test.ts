@@ -55,11 +55,11 @@ describe("behavioral requirement scope", () => {
 
 - https://github.com/example/game/issues/1
 
-| | ID | Before | After |
-| --- | --- | --- | --- |
-| ✅ | GC-STAR-0004 | - | New &#124; rule |
-| ✅ | R1 | Old | Updated |
-| ✅ | R2 | Retired | - |
+| | ID | Before | After | Reason |
+| --- | --- | --- | --- | --- |
+| ✅ | GC-STAR-0004 | - | New &#124; rule |  |
+| ✅ | R1 | Old | Updated |  |
+| ✅ | R2 | Retired | - |  |
 
 - https://github.com/example/game/issues/2
 
@@ -83,12 +83,12 @@ describe("behavioral requirement scope", () => {
     expect(partial.body).toContain("## ❌ Behavioral Requirements ❌")
     expect(partial.body).toContain(`- https://github.com/example/game/issues/3
 
-| | ID | Before | After |
-| --- | --- | --- | --- |
-| ❌ | GC-STAR | - | - |
-| ❌ | R3 | Unchanged | Unchanged |
-| ❌ | R1 | Old | Updated |
-| ❌ | R2 | Retired | - |
+| | ID | Before | After | Reason |
+| --- | --- | --- | --- | --- |
+| ❌ | GC-STAR | - | - | missing change |
+| ❌ | R3 | Unchanged | Unchanged | missing change |
+| ❌ | R1 | Old | Updated | wrong change |
+| ❌ | R2 | Retired | - | wrong change |
 
 - https://github.com/example/game/issues/4
 
@@ -99,7 +99,7 @@ describe("behavioral requirement scope", () => {
     const request = { path: "example/game/issues/1", requests: readTicketRequirements(header + "\n| Add | GC-STAR | New |") }
     const report = requirementScopeReport([request], new Map(), new Map())
     expect(report.passed).toBe(false)
-    expect(report.body).toContain("| ❌ | GC-STAR | - | - |")
+    expect(report.body).toContain("| ❌ | GC-STAR | - | - | missing change |")
   })
 
   it("should mark the heading as failed for a ticket with an unreadable table even when no rows were parsed", () => {
@@ -119,7 +119,7 @@ describe("behavioral requirement scope", () => {
         new Map([[id, "Each star has a name."]]),
       )
       expect(report.passed).toBe(false)
-      expect(report.body).toContain("| ❌ | GC-STAR | - | - |")
+      expect(report.body).toContain("| ❌ | GC-STAR | - | - | missing change |")
     },
   )
 
@@ -131,7 +131,7 @@ describe("behavioral requirement scope", () => {
     ])
     const report = requirementScopeReport([{ path: "example/game/issues/1", requests }], new Map(), after)
     expect(report.passed).toBe(false)
-    expect(report.body).toContain("| ✅ | GC-0002 | - | First |\n| ✅ | GC-0001 | - | Second |\n| ❌ | GC | - | - |")
+    expect(report.body).toContain("| ✅ | GC-0002 | - | First |  |\n| ✅ | GC-0001 | - | Second |  |\n| ❌ | GC | - | - | missing change |")
   })
 
   it("should show actual wording for an incorrect addition after matching exact requests from other tickets", () => {
@@ -145,7 +145,7 @@ describe("behavioral requirement scope", () => {
     ])
     const report = requirementScopeReport(tickets, new Map(), after)
     expect(report.passed).toBe(false)
-    expect(report.body).toContain("| ❌ | GC-0002 | - | Different |")
-    expect(report.body).toContain("| ✅ | GC-0001 | - | Second |")
+    expect(report.body).toContain("| ❌ | GC-0002 | - | Different | wrong change |")
+    expect(report.body).toContain("| ✅ | GC-0001 | - | Second |  |")
   })
 })

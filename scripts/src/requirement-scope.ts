@@ -76,7 +76,8 @@ function requirementRow(request: RequestedChange, before: Requirements, after: R
 }
 
 function row(passed: boolean, id: string, before: string | undefined, after: string | undefined): Report {
-  return { passed, body: `| ${status(passed)} | ${cell(id)} | ${cell(before)} | ${cell(after)} |` }
+  const reason = passed ? "" : before === after ? "missing change" : "wrong change"
+  return { passed, body: `| ${status(passed)} | ${cell(id)} | ${cell(before)} | ${cell(after)} | ${reason} |` }
 }
 
 function ticketRequirements(ticket: ScannedTicket, before: Requirements, after: Requirements, additions: AdditionMatches): Report {
@@ -89,7 +90,7 @@ function ticketRequirements(ticket: ScannedTicket, before: Requirements, after: 
   const rows = ticket.requests.value.map((request) => requirementRow(request, before, after, additions))
   return {
     passed: rows.every((result) => result.passed),
-    body: ["| | ID | Before | After |", "| --- | --- | --- | --- |", ...rows.map((result) => result.body)].join("\n"),
+    body: ["| | ID | Before | After | Reason |", "| --- | --- | --- | --- | --- |", ...rows.map((result) => result.body)].join("\n"),
   }
 }
 
