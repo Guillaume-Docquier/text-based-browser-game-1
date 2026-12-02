@@ -110,7 +110,7 @@ function starSchemaFailure(result: ReturnType<typeof StarSchema.safeParse>, actu
   return { expected: "one star matching StarSchema", actual, issues: result.error.issues }
 }
 
-function* galaxyParts({ systems, ...galaxy }: Galaxy): Generator<readonly [string, unknown]> {
+function* galaxyParts({ systems, ...galaxy }: Galaxy): Generator<readonly [string, Record<string, unknown> | number]> {
   yield ["galaxy", galaxy]
   yield ["system count", systems.length]
   for (const [index, { star, planets, ...system }] of systems.entries()) {
@@ -128,7 +128,21 @@ function* correspondingParts(reference: Galaxy, actual: Galaxy): Generator<{ loc
   const generated = galaxyParts(actual)
   for (const [location, expected] of galaxyParts(reference)) {
     const next = generated.next()
-    yield { location, expected, actual: next.done === true ? undefined : next.value[1] }
+    const received = next.done === true ? undefined : next.value[1]
+    if (typeof expected !== "object" || typeof received !== "object") {
+      yield { location, expected, actual: received }
+      continue
+    }
+
+    const keys = Object.keys(expected)
+    if (keys.length !== Object.keys(received).length || keys.some((key) => !Object.hasOwn(received, key))) {
+      yield { location: `${location} fields`, expected: keys.toSorted(), actual: Object.keys(received).toSorted() }
+    }
+    for (const key of keys) {
+      if (!Object.is(expected[key], received[key])) {
+        yield { location: `${location}.${key}`, expected: expected[key], actual: received[key] }
+      }
+    }
   }
 }
 
@@ -146,6 +160,14 @@ function missingEdgeWitness(planets: Planet[], axis: "x" | "y", boundary: number
   }
   const expected = side === "lower" ? boundary : `within 1e-12 below ${boundary}`
   return { axis, expected, closestPlanet: closest?.id, actual: closest?.[axis], planetCount: planets.length }
+}
+
+function nameLengthViolation(id: string, name: string): object | undefined {
+  const length = Array.from(name).length
+  if (length >= 1 && length <= 36) {
+    return undefined
+  }
+  return { id, name, expected: "1 through 36 characters", actual: length }
 }
 
 function attributeValues(
@@ -184,18 +206,15 @@ function withoutOwners(galaxy: Galaxy): Galaxy {
 
 describe("createGalaxy", () => {
   it("GC-0001 When the player list is empty, every planet in the returned galaxy is unowned.", () => {
-    checkPlanets((planet) => {
-      expect(planet.ownerPlayerId, bodyLabel(planet)).toBeNull()
+    checkPlanets(({ id, ownerPlayerId }) => {
+      expect({ id, ownerPlayerId }).toStrictEqual({ id, ownerPlayerId: null })
     })
   })
 
   it("GC-SYS-0002 Each system in the returned galaxy occupies a distinct one-light-year grid cell.", () => {
     checkGalaxy(({ systems }) => {
       const occupied = systems.map(({ star }) => ({ starId: star.id, cell: `${Math.floor(star.x)},${Math.floor(star.y)}` }))
-      expect(
-        firstCollision(occupied, (entry) => entry.cell),
-        "Each grid cell may contain only one star",
-      ).toBeUndefined()
+      expect(firstCollision(occupied, (entry) => entry.cell)).toBeUndefined()
     })
   })
 
@@ -222,7 +241,7 @@ describe("createGalaxy", () => {
 
   it("GC-SYS-0004 Each system has x and y coordinates greater than or equal to zero and less than the configured galaxy diameter.", () => {
     checkStars((star) => {
-      expect(boundsViolation(star, 0, 0, diameter), "Star must be inside the galaxy").toBeUndefined()
+      expect(boundsViolation(star, 0, 0, diameter)).toBeUndefined()
     })
   })
 
@@ -237,12 +256,9 @@ describe("createGalaxy", () => {
           planets.filter((planet) => planet.ownerPlayerId !== null).map(({ id, ownerPlayerId }) => ({ planetId: id, ownerPlayerId })),
         )
         for (const planet of owned) {
-          expect(ids, `planet ${planet.planetId} has unknown owner ${planet.ownerPlayerId}`).toContain(planet.ownerPlayerId)
+          expect(planet).toStrictEqual({ planetId: planet.planetId, ownerPlayerId: expect.toBeOneOf(ids) })
         }
-        expect(
-          firstCollision(owned, (planet) => planet.ownerPlayerId),
-          "Each supplied player may own only one Home Planet",
-        ).toBeUndefined()
+        expect(firstCollision(owned, (planet) => planet.ownerPlayerId)).toBeUndefined()
       }),
       cases,
     )
@@ -262,12 +278,9 @@ describe("createGalaxy", () => {
         ...planets.map((planet, i) => ({ id: planet.id, location: `system[${index}].planets[${i}] ${planet.coordinates}` })),
       ])
       for (const body of bodies) {
-        expect(body.id, body.location).toBeTypeOf("string")
+        expect(body).toStrictEqual({ location: body.location, id: expect.any(String) })
       }
-      expect(
-        firstCollision(bodies, (body) => body.id),
-        "Each body must have a unique ID",
-      ).toBeUndefined()
+      expect(firstCollision(bodies, (body) => body.id)).toBeUndefined()
     })
   })
 
@@ -276,7 +289,7 @@ describe("createGalaxy", () => {
       for (const [index, system] of systems.entries()) {
         const result = StarSchema.safeParse(system.star)
         const failure = starSchemaFailure(result, system.star)
-        expect(failure, `system[${index}].star must be a valid star`).toBeUndefined()
+        expect({ systemIndex: index, invalidStar: failure }).toStrictEqual({ systemIndex: index, invalidStar: undefined })
       }
     })
   })
@@ -284,8 +297,8 @@ describe("createGalaxy", () => {
   it("GC-SYS-0009 Each system contains 3 through 7 planets, inclusive.", () => {
     checkGalaxy(({ systems }) => {
       for (const { star, planets } of systems) {
-        expect(planets.length, bodyLabel(star)).toBeGreaterThanOrEqual(3)
-        expect(planets.length, bodyLabel(star)).toBeLessThanOrEqual(7)
+        const starId = star.id
+        expect({ starId, planetCount: planets.length }).toStrictEqual({ starId, planetCount: expect.toBeOneOf([3, 4, 5, 6, 7]) })
       }
     })
   })
@@ -293,66 +306,81 @@ describe("createGalaxy", () => {
   it("GC-SYS-0010 No two planets in the same system occupy the same orbit.", () => {
     checkGalaxy(({ systems }) => {
       for (const { star, planets } of systems) {
-        const orbits = planets.map((planet) => ({ planetId: planet.id, orbit: Number(planet.coordinates.slice(6)) }))
-        expect(
-          firstCollision(orbits, (entry) => entry.orbit),
-          `Each orbit around ${bodyLabel(star)} may contain only one planet`,
-        ).toBeUndefined()
+        const orbits = planets.map((planet) => ({ starId: star.id, planetId: planet.id, orbit: Number(planet.coordinates.slice(6)) }))
+        expect(firstCollision(orbits, (entry) => entry.orbit)).toBeUndefined()
       }
     })
   })
 
   it("GC-CORD-0011 A star’s coordinates have the form `SECTOR:SYSTEM`.", () => {
-    checkStars((star) => {
-      expect(star.coordinates, `${bodyLabel(star)} coordinates`).toStrictEqual(expect.stringMatching(/^\d{2}:\d{2}$/))
+    checkStars(({ id, coordinates }) => {
+      expect({ id, coordinates }).toStrictEqual({ id, coordinates: expect.stringMatching(/^\d{2}:\d{2}$/) })
     })
   })
 
   it("GC-CORD-0012 The `SECTOR` component is a two-digit decimal number from `00` through `99`, with a leading zero for values below 10.", () => {
-    checkStars((star) => {
-      expect(star.coordinates.split(":")[0], `${bodyLabel(star)} sector`).toStrictEqual(expect.stringMatching(/^\d{2}$/))
+    checkStars(({ id, coordinates }) => {
+      expect({ id, coordinates, sector: coordinates.split(":")[0] }).toStrictEqual({
+        id,
+        coordinates,
+        sector: expect.stringMatching(/^\d{2}$/),
+      })
     })
   })
 
   it("GC-CORD-0013 The `SYSTEM` component is a two-digit decimal number from `00` through `99`, with a leading zero for values below 10.", () => {
-    checkStars((star) => {
-      expect(star.coordinates.split(":")[1], `${bodyLabel(star)} system`).toStrictEqual(expect.stringMatching(/^\d{2}$/))
+    checkStars(({ id, coordinates }) => {
+      expect({ id, coordinates, system: coordinates.split(":")[1] }).toStrictEqual({
+        id,
+        coordinates,
+        system: expect.stringMatching(/^\d{2}$/),
+      })
     })
   })
 
   it("GC-CORD-0014 The galaxy map is divided into 10 equal rows and 10 equal columns of sectors.", () => {
     checkStars((star) => {
-      expect(sectorViolation(star), "star must be inside its sector").toBeUndefined()
+      expect(sectorViolation(star)).toBeUndefined()
     })
   })
 
   it("GC-CORD-0015 The first `SECTOR` digit is the row containing the star’s `y` position. Rows are numbered from 0 in order of increasing `y`.", () => {
-    checkStars((star) => {
-      expect(star.coordinates[0], `${bodyLabel(star)} sector row at y=${star.y}`).toBe(String(Math.floor(star.y / 10)))
+    checkStars(({ id, coordinates, y }) => {
+      expect({ id, coordinates, y, sectorRow: coordinates[0] }).toStrictEqual({ id, coordinates, y, sectorRow: String(Math.floor(y / 10)) })
     })
   })
 
   it("GC-CORD-0016 The second `SECTOR` digit is the column containing the star’s `x` position. Columns are numbered from 0 in order of increasing `x`.", () => {
-    checkStars((star) => {
-      expect(star.coordinates[1], `${bodyLabel(star)} sector column at x=${star.x}`).toBe(String(Math.floor(star.x / 10)))
+    checkStars(({ id, coordinates, x }) => {
+      expect({ id, coordinates, x, sectorColumn: coordinates[1] }).toStrictEqual({
+        id,
+        coordinates,
+        x,
+        sectorColumn: String(Math.floor(x / 10)),
+      })
     })
   })
 
   it("GC-CORD-0017 Each sector is divided into 10 rows and 10 columns of one-light-year cells.", () => {
     checkStars((star) => {
-      expect(cellViolation(star), "star must be inside its cell").toBeUndefined()
+      expect(cellViolation(star)).toBeUndefined()
     })
   })
 
   it("GC-CORD-0018 The first `SYSTEM` digit is the row containing the star’s `y` position within its sector. Rows are numbered from 0 in order of increasing `y` within each sector.", () => {
-    checkStars((star) => {
-      expect(star.coordinates[3], `${bodyLabel(star)} cell row at y=${star.y}`).toBe(String(Math.floor(star.y % 10)))
+    checkStars(({ id, coordinates, y }) => {
+      expect({ id, coordinates, y, cellRow: coordinates[3] }).toStrictEqual({ id, coordinates, y, cellRow: String(Math.floor(y % 10)) })
     })
   })
 
   it("GC-CORD-0019 The second `SYSTEM` digit is the column containing the star’s `x` position within its sector. Columns are numbered from 0 in order of increasing `x` within each sector.", () => {
-    checkStars((star) => {
-      expect(star.coordinates[4], `${bodyLabel(star)} cell column at x=${star.x}`).toBe(String(Math.floor(star.x % 10)))
+    checkStars(({ id, coordinates, x }) => {
+      expect({ id, coordinates, x, cellColumn: coordinates[4] }).toStrictEqual({
+        id,
+        coordinates,
+        x,
+        cellColumn: String(Math.floor(x % 10)),
+      })
     })
   })
 
@@ -374,59 +402,64 @@ describe("createGalaxy", () => {
       // Assert
       const edge = `seed ${seed}, ${side} ${axis} boundary ${boundary}`
       const planets = galaxy.systems.flatMap((system) => system.planets)
-      expect(missingEdgeWitness(planets, axis, boundary, side), edge).toBeUndefined()
+      expect({ edge, missingWitness: missingEdgeWitness(planets, axis, boundary, side) }).toStrictEqual({ edge, missingWitness: undefined })
       for (const { star, planets: orbiting } of galaxy.systems) {
         for (const body of [star, ...orbiting]) {
-          expect(sectorViolation(body), `${edge}, sector`).toBeUndefined()
-          expect(cellViolation(body), `${edge}, cell`).toBeUndefined()
+          expect({ edge, sector: sectorViolation(body), cell: cellViolation(body) }).toStrictEqual({
+            edge,
+            sector: undefined,
+            cell: undefined,
+          })
         }
       }
     }
   })
 
   it("GC-CORD-0021 A planet’s coordinates have the form `SECTOR:SYSTEM:ORBIT`.", () => {
-    checkPlanets((planet) => {
-      expect(planet.coordinates, `${bodyLabel(planet)} coordinates`).toStrictEqual(expect.stringMatching(/^\d{2}:\d{2}:\d{2}$/))
+    checkPlanets(({ id, coordinates }) => {
+      expect({ id, coordinates }).toStrictEqual({ id, coordinates: expect.stringMatching(/^\d{2}:\d{2}:\d{2}$/) })
     })
   })
 
   it("GC-CORD-0022 Each planet’s `SECTOR` component equals its star’s `SECTOR` component.", () => {
     checkPlanets((planet, star) => {
-      expect(planet.coordinates.split(":")[0], `${bodyLabel(planet)} sector must match ${bodyLabel(star)}`).toBe(
-        star.coordinates.split(":")[0],
-      )
+      const bodies = { planet: bodyLabel(planet), star: bodyLabel(star) }
+      expect({ ...bodies, sector: planet.coordinates.split(":")[0] }).toStrictEqual({ ...bodies, sector: star.coordinates.split(":")[0] })
     })
   })
 
   it("GC-CORD-0023 Each planet’s `SYSTEM` component equals its star’s `SYSTEM` component.", () => {
     checkPlanets((planet, star) => {
-      expect(planet.coordinates.split(":")[1], `${bodyLabel(planet)} system must match ${bodyLabel(star)}`).toBe(
-        star.coordinates.split(":")[1],
-      )
+      const bodies = { planet: bodyLabel(planet), star: bodyLabel(star) }
+      expect({ ...bodies, system: planet.coordinates.split(":")[1] }).toStrictEqual({ ...bodies, system: star.coordinates.split(":")[1] })
     })
   })
 
   it("GC-CORD-0024 Each planet’s position `(x, y)` lies within the sector identified by its `SECTOR` component.", () => {
     checkPlanets((planet) => {
-      expect(sectorViolation(planet), "planet must be inside its sector").toBeUndefined()
+      expect(sectorViolation(planet)).toBeUndefined()
     })
   })
 
   it("GC-CORD-0025 Each planet’s position `(x, y)` lies within the one-light-year cell identified by its `SECTOR` and `SYSTEM` components.", () => {
     checkPlanets((planet) => {
-      expect(cellViolation(planet), "planet must be inside its cell").toBeUndefined()
+      expect(cellViolation(planet)).toBeUndefined()
     })
   })
 
   it("GC-PLNT-0026 Each planet’s `x` and `y` positions are greater than or equal to zero and less than the configured galaxy diameter.", () => {
     checkPlanets((planet) => {
-      expect(boundsViolation(planet, 0, 0, diameter), "planet must be inside its galaxy").toBeUndefined()
+      expect(boundsViolation(planet, 0, 0, diameter)).toBeUndefined()
     })
   })
 
   it("GC-CORD-0027 The `ORBIT` component is a two-digit decimal number from `00` through `50`, inclusive, with a leading zero for values below 10.", () => {
-    checkPlanets((planet) => {
-      expect(planet.coordinates.split(":")[2], `${bodyLabel(planet)} orbit`).toStrictEqual(expect.stringMatching(/^(?:[0-4]\d|50)$/))
+    checkPlanets(({ id, coordinates }) => {
+      expect({ id, coordinates, orbit: coordinates.split(":")[2] }).toStrictEqual({
+        id,
+        coordinates,
+        orbit: expect.stringMatching(/^(?:[0-4]\d|50)$/),
+      })
     })
   })
 
@@ -434,60 +467,53 @@ describe("createGalaxy", () => {
     checkPlanets((planet, star) => {
       const distance = Distance.create(Math.hypot(planet.x - star.x, planet.y - star.y), UnitOfDistance.LIGHT_YEARS)
       const roundedAU = Math.round(Distance.in(distance, UnitOfDistance.ASTRONOMICAL_UNITS))
-      expect(Number(planet.coordinates.slice(6)), `${bodyLabel(planet)} orbit in AU around ${bodyLabel(star)}`).toBe(roundedAU)
+      const bodies = { planet: bodyLabel(planet), star: bodyLabel(star) }
+      expect({ ...bodies, orbitAU: Number(planet.coordinates.slice(6)) }).toStrictEqual({ ...bodies, orbitAU: roundedAU })
     })
   })
 
   it("GC-PLNT-0029 A generated planet name contains 1 through 36 characters, inclusive.", () => {
-    checkPlanets((planet) => {
-      const label = `${bodyLabel(planet)} name ${JSON.stringify(planet.name)}`
-      const length = Array.from(planet.name).length
-      expect(length, label).toBeGreaterThanOrEqual(1)
-      expect(length, label).toBeLessThanOrEqual(36)
+    checkPlanets(({ id, name }) => {
+      expect(nameLengthViolation(id, name)).toBeUndefined()
     })
   })
 
   it("GC-PLNT-0030 A generated planet name has no leading or trailing whitespace.", () => {
-    checkPlanets((planet) => {
-      const label = `${bodyLabel(planet)} name ${JSON.stringify(planet.name)}`
-      expect(planet.name, label).toBe(planet.name.trim())
+    checkPlanets(({ id, name }) => {
+      expect({ id, name }).toStrictEqual({ id, name: name.trim() })
     })
   })
 
   it("GC-PLNT-0031 A generated planet name contains no null character.", () => {
-    checkPlanets((planet) => {
-      const label = `${bodyLabel(planet)} name ${JSON.stringify(planet.name)}`
-      expect(planet.name.indexOf("\0"), `${label} first null character index`).toBe(-1)
+    checkPlanets(({ id, name }) => {
+      const escapedName = JSON.stringify(name)
+      expect({ id, escapedName, nullIndex: name.indexOf("\0") }).toStrictEqual({ id, escapedName, nullIndex: -1 })
     })
   })
 
   it("GC-STAR-0032 A generated star name contains 1 through 36 characters, inclusive.", () => {
-    checkStars((star) => {
-      const label = `${bodyLabel(star)} name ${JSON.stringify(star.name)}`
-      const length = Array.from(star.name).length
-      expect(length, label).toBeGreaterThanOrEqual(1)
-      expect(length, label).toBeLessThanOrEqual(36)
+    checkStars(({ id, name }) => {
+      expect(nameLengthViolation(id, name)).toBeUndefined()
     })
   })
 
   it("GC-STAR-0033 A generated star name has no leading or trailing whitespace.", () => {
-    checkStars((star) => {
-      const label = `${bodyLabel(star)} name ${JSON.stringify(star.name)}`
-      expect(star.name, label).toBe(star.name.trim())
+    checkStars(({ id, name }) => {
+      expect({ id, name }).toStrictEqual({ id, name: name.trim() })
     })
   })
 
   it("GC-STAR-0034 A generated star name contains no null character.", () => {
-    checkStars((star) => {
-      const label = `${bodyLabel(star)} name ${JSON.stringify(star.name)}`
-      expect(star.name.indexOf("\0"), `${label} first null character index`).toBe(-1)
+    checkStars(({ id, name }) => {
+      const escapedName = JSON.stringify(name)
+      expect({ id, escapedName, nullIndex: name.indexOf("\0") }).toStrictEqual({ id, escapedName, nullIndex: -1 })
     })
   })
 
   it("GC-PLNT-0035 Each planet has one of four biomes. The possible biomes are Oceanic, Metallic, Frozen, and Volcanic.", () => {
     const allowed = [PlanetBiome.OCEANIC, PlanetBiome.METALLIC, PlanetBiome.FROZEN, PlanetBiome.VOLCANIC]
-    checkPlanets((planet) => {
-      expect(allowed, `${bodyLabel(planet)} biome ${planet.biome}`).toContain(planet.biome)
+    checkPlanets(({ id, biome }) => {
+      expect({ id, biome }).toStrictEqual({ id, biome: expect.toBeOneOf(allowed) })
     })
   })
 
@@ -557,8 +583,8 @@ describe("createGalaxy", () => {
 
   it("GC-PLNT-0052 Each planet has one of three sizes. The possible sizes are Small, Medium, and Large.", () => {
     const allowed = [PlanetSize.SMALL, PlanetSize.MEDIUM, PlanetSize.LARGE]
-    checkPlanets((planet) => {
-      expect(allowed, `${bodyLabel(planet)} size ${planet.size}`).toContain(planet.size)
+    checkPlanets(({ id, size }) => {
+      expect({ id, size }).toStrictEqual({ id, size: expect.toBeOneOf(allowed) })
     })
   })
 
@@ -599,7 +625,7 @@ describe("createGalaxy", () => {
 
         // Assert
         for (const part of correspondingParts(original, other)) {
-          expect(part.actual, part.location).toStrictEqual(part.expected)
+          expect({ [part.location]: part.actual }).toStrictEqual({ [part.location]: part.expected })
         }
       }),
       cases,
@@ -639,7 +665,8 @@ describe("createGalaxy", () => {
           ["removed all players", empty],
         ] as const) {
           for (const part of correspondingParts(reference, withoutOwners(changed))) {
-            expect(part.actual, `${label}, ${part.location}`).toStrictEqual(part.expected)
+            const location = `${label}, ${part.location}`
+            expect({ [location]: part.actual }).toStrictEqual({ [location]: part.expected })
           }
         }
       }),
