@@ -3,7 +3,9 @@ import { describe, expect, it } from "vitest"
 import { requirementScopeReport } from "./requirement-scope.ts"
 import { linkedTickets, readTicketRequirements } from "./ticket-requirements.ts"
 
-const header = "## Behavioral requirements\n\n| Change | ID | Requirement |\n| --- | --- | --- |"
+const table = "| Change | ID | Requirement |\n| --- | --- | --- |"
+const header = `## Behavioral requirements\n\n${table}`
+const titleCaseHeader = `## Behavioral Requirements\n\n${table}`
 const repository = "example/game"
 
 describe("behavioral requirement scope", () => {
@@ -13,7 +15,7 @@ describe("behavioral requirement scope", () => {
     expect(linkedTickets(body, repository)).toStrictEqual(["example/game/issues/1", "example/game/issues/2"])
   })
 
-  it.each(["", header, "~~~md\n" + header + "\n~~~"])("should accept an absent section or an empty table", (body) => {
+  it.each(["", header, titleCaseHeader, "~~~md\n" + header + "\n~~~"])("should accept an absent section or an empty table", (body) => {
     expect(readTicketRequirements(body)).toStrictEqual(Result.Success([]))
   })
 
@@ -25,6 +27,7 @@ describe("behavioral requirement scope", () => {
     [header + "\n| Modify | | New |", "Data row 1"],
     [header + "\n| Remove | GC-0001 | Old | extra |", "Data row 1"],
     [header + "\n\n" + header, "more than one"],
+    [header + "\n\n" + titleCaseHeader, "more than one"],
   ])("should report malformed declarations", (body, reason) => {
     expect(readTicketRequirements(body)).toStrictEqual(Result.Failure(expect.stringContaining(reason)))
   })
@@ -44,7 +47,7 @@ describe("behavioral requirement scope", () => {
       {
         path: "example/game/issues/1",
         requests: readTicketRequirements(
-          header + "\n| Add | GC-STAR | New \\| rule |\n| Modify | R1 | Updated |\n| Remove | R2 | Retired |",
+          titleCaseHeader + "\n| Add | GC-STAR | New \\| rule |\n| Modify | R1 | Updated |\n| Remove | R2 | Retired |",
         ),
       },
       { path: "example/game/issues/2", requests: readTicketRequirements("") },

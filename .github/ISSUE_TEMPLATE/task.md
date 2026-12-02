@@ -11,7 +11,7 @@ about: Describe a change to Cosmic Empires and how to verify it.
 
 <!-- What should change once this ticket is complete, and for whom? -->
 
-## Behavioral requirements
+## Behavioral Requirements
 
 <!-- Use one row per change. Leave the table empty if no requirements change. -->
 <!-- Add: use the ID prefix (e.g. GC-STAR) and the exact new text. Modify: use the existing ID and exact revised text. Remove: copy the existing ID and text. -->
