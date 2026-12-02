@@ -124,24 +124,27 @@ function* galaxyParts({ systems, ...galaxy }: Galaxy): Generator<readonly [strin
   }
 }
 
-function* correspondingParts(reference: Galaxy, actual: Galaxy): Generator<{ location: string; expected: unknown; actual: unknown }> {
+type GalaxyComparison = { location: string; expected: unknown; actual: unknown }
+
+function* compareFields(location: string, expected: Record<string, unknown>, actual: Record<string, unknown>): Generator<GalaxyComparison> {
+  const keys = Object.keys(expected)
+  yield { location: `${location} fields`, expected: keys.toSorted(), actual: Object.keys(actual).toSorted() }
+  for (const key of keys) {
+    if (!Object.is(expected[key], actual[key])) {
+      yield { location: `${location}.${key}`, expected: expected[key], actual: actual[key] }
+    }
+  }
+}
+
+function* correspondingParts(reference: Galaxy, actual: Galaxy): Generator<GalaxyComparison> {
   const generated = galaxyParts(actual)
   for (const [location, expected] of galaxyParts(reference)) {
     const next = generated.next()
     const received = next.done === true ? undefined : next.value[1]
-    if (typeof expected !== "object" || typeof received !== "object") {
+    if (typeof expected === "object" && typeof received === "object") {
+      yield* compareFields(location, expected, received)
+    } else {
       yield { location, expected, actual: received }
-      continue
-    }
-
-    const keys = Object.keys(expected)
-    if (keys.length !== Object.keys(received).length || keys.some((key) => !Object.hasOwn(received, key))) {
-      yield { location: `${location} fields`, expected: keys.toSorted(), actual: Object.keys(received).toSorted() }
-    }
-    for (const key of keys) {
-      if (!Object.is(expected[key], received[key])) {
-        yield { location: `${location}.${key}`, expected: expected[key], actual: received[key] }
-      }
     }
   }
 }
