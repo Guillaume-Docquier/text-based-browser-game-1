@@ -1,0 +1,3 @@
+interface:
+  display_name: "Discover Requirements"
+  short_description: "Review a github ticket to refine behavioral requirements."
