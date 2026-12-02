@@ -20,7 +20,6 @@ const PLANETS_RANGE = Range.integer({ min: 3, max: 7 })
 function fitOrbitInCell(position: number): number {
   const lower = Math.floor(position)
   const upper = lower + 1
-  // CONSTRAINT: The upper boundary belongs to the next cell, even when adding the orbit radius rounds up to it.
   const exclusiveMargin = Number.EPSILON * upper
   return Scalar.clamp(position, lower + MAX_ORBIT_LIGHT_YEARS, upper - MAX_ORBIT_LIGHT_YEARS - exclusiveMargin)
 }
