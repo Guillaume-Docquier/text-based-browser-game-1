@@ -278,7 +278,7 @@ describe("createGalaxy", () => {
         ...planets.map((planet, i) => ({ id: planet.id, location: `system[${index}].planets[${i}] ${planet.coordinates}` })),
       ])
       for (const body of bodies) {
-        expect(body).toStrictEqual({ location: body.location, id: expect.any(String) })
+        expect({ ...body, idType: typeof body.id }).toStrictEqual({ ...body, idType: "string" })
       }
       expect(firstCollision(bodies, (body) => body.id)).toBeUndefined()
     })
