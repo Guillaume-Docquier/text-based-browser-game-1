@@ -1,0 +1,49 @@
+name: Behavioral requirement scope
+
+on:
+  pull_request:
+    types:
+      - opened
+      - synchronize
+      - edited
+
+permissions:
+  contents: read
+  issues: read
+  packages: read
+  pull-requests: write
+
+jobs:
+  scope:
+    if: github.event.action != 'edited' || github.event.changes.body != null
+    runs-on: ubuntu-latest
+
+    concurrency:
+      group: requirement-scope-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
+
+    steps:
+      - name: Checkout ${{ github.head_ref || github.ref_name }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Setting up pnpm
+        uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
+
+      - name: Check requested requirement changes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          jq -j '.pull_request.body // ""' "$GITHUB_EVENT_PATH" > "$RUNNER_TEMP/pr-body"
+          pnpm exec node scripts/check-requirement-scope.ts "$BASE_SHA" "$HEAD_SHA" "$GITHUB_REPOSITORY" "$RUNNER_TEMP/pr-body" requirement-scope-report.md
+
+      - name: Update the scope comment
+        if: ${{ !cancelled() && hashFiles('requirement-scope-report.md') != '' }}
+        uses: marocchino/sticky-pull-request-comment@5770ad5eb8f42dd2c4f34da00c94c5381e49af88 # v3.0.5
+        with:
+          header: behavioral-requirement-scope
+          path: requirement-scope-report.md

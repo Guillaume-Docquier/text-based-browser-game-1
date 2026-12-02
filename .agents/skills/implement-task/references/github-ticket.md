@@ -9,3 +9,5 @@ Use GitHub CLI or the available API. Discover the project's item ID, Status fiel
 Read back the project item and verify `In Progress` before proceeding. An issue already in that status needs no redundant update. If access or a missing status option prevents this step, report the blocker rather than silently skipping it.
 
 For a fresh ticket branch, use `codex/<issueNumber>-<short-title-summary>`. Use the numeric issue number without `#` and a short lowercase, hyphen-separated summary of the issue title. For example, issue 123 titled "Fix lobby turn display" becomes `codex/123-fix-lobby-turn-display`.
+
+Read the `## Behavioral requirements` table in the ticket, if there is one. Those requirements are mandatory to implement and will be verified as per [behavioral requirement test convention](../../../../docs/architecture/decisions/038-link-behavioral-requirements-to-test-declarations.md). Before requesting review, compare every row with the PR diff. For additions, append the next four-digit number to the ticket’s ID prefix and use the exact requested wording. For modifications, check the final wording under the existing ID. For removals, check the deleted row.

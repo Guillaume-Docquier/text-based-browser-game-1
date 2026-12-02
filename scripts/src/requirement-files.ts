@@ -57,8 +57,8 @@ export interface Requirement {
   line: number
 }
 
-function readRequirementFile(file: string): Requirement[] {
-  const rows = readTableRows(readFileSync(file, "utf8").split("\n"), "Requirements")
+export function parseRequirementFile(file: string, source: string): Requirement[] {
+  const rows = readTableRows(source.split("\n"), "Requirements")
   if (Result.isFailure(rows)) {
     throw new Error(`${file}: ${rows.error.message}`)
   }
@@ -66,7 +66,7 @@ function readRequirementFile(file: string): Requirement[] {
 }
 
 export function readRequirements(scope: string): Requirement[] {
-  return listRepositoryRequirementFiles(scope).flatMap(readRequirementFile)
+  return listRepositoryRequirementFiles(scope).flatMap((file) => parseRequirementFile(file, readFileSync(file, "utf8")))
 }
 
 export function duplicateRequirementIds(requirements: Requirement[]): string[] {
