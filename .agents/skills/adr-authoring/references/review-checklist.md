@@ -4,7 +4,8 @@
 
 - [ ] For an existing ADR, compare the rule, scope, exceptions, and material reasons before and after the edit.
 - [ ] An editorial edit preserves the decision's meaning and leaves amendment history alone.
-- [ ] A material refinement or a status change to an accepted ADR has a dated amendment entry that explains the change. A replacement decision has its own ADR and reciprocal links.
+- [ ] An ADR introduced by this PR has no amendment history, including when accepted during review.
+- [ ] Each amendment to a previously accepted ADR has one dated entry explaining the final change and its reason across all review rounds. A replacement decision has its own ADR and reciprocal links.
 - [ ] Each technical detail is needed to state or justify the durable decision. Contributors can change the current implementation within the rule without needing another ADR edit.
 
 ## Structure and content
