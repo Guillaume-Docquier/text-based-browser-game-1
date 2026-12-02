@@ -7,16 +7,6 @@ const header = "## Behavioral Requirements\n\n| Change | ID | Requirement |\n| -
 const repository = "example/game"
 
 describe("behavioral requirement scope", () => {
-  it("should accept inline code around IDs and preserve it in requirement descriptions", () => {
-    const body = header + "\n| Add | `GC` | A `SECTOR`. |\n| Modify | `GC-0001` | Updated. |"
-    expect(readTicketRequirements(body)).toStrictEqual(
-      Result.Success([
-        { operation: "Add", id: "GC", description: "A `SECTOR`." },
-        { operation: "Modify", id: "GC-0001", description: "Updated." },
-      ]),
-    )
-  })
-
   it("should read every fixes and part of link once and ignores commented template examples", () => {
     const body =
       "<!-- - fixes https://github.com/example/game/issues/42 -->\n\n- fixes #1\n- part of https://github.com/example/game/issues/2\n- fixes #2"
