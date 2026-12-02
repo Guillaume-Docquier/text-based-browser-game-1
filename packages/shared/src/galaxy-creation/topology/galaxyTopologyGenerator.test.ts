@@ -1,10 +1,36 @@
-import type { Rng, XY } from "@guillaume-docquier/tools-ts"
+import { Distance, type Rng, UnitOfDistance, type XY } from "@guillaume-docquier/tools-ts"
 import { describe, expect, it } from "vitest"
 import { galaxyTopologyGenerator } from "#shared/galaxy-creation/topology/galaxyTopologyGenerator.ts"
 import { spiralGenerator } from "#shared/galaxy-creation/topology/patterns/spiralGenerator.ts"
 import { createSeededRng } from "#shared/testing/createSeededRng.ts"
 
 describe("galaxyTopologyGenerator", () => {
+  const radius = Distance.in(Distance.create(50, UnitOfDistance.ASTRONOMICAL_UNITS), UnitOfDistance.LIGHT_YEARS)
+
+  it("should leave room for a full orbit at both exclusive upper edges after pruning", () => {
+    // Arrange
+    const nearEdge = 100 - radius / 2
+
+    // Act
+    const galaxy = galaxyTopologyGenerator({
+      size: 100,
+      rng: createSeededRng(),
+      pointsGenerator: () => [
+        { x: 99.5, y: 99.5 },
+        { x: nearEdge, y: nearEdge },
+      ],
+    })
+
+    // Assert
+    expect(galaxy.systems).toHaveLength(1)
+    for (const { star } of galaxy.systems) {
+      for (const axis of [star.x, star.y]) {
+        expect(axis + radius).toBeLessThan(100)
+        expect(axis + radius).toBeCloseTo(100, 12)
+      }
+    }
+  })
+
   it("should create a square galaxy and generate systems from points", () => {
     // Act
     const galaxy = galaxyTopologyGenerator({
@@ -54,7 +80,7 @@ describe("galaxyTopologyGenerator", () => {
     // Assert
     expect(galaxy.systems).toStrictEqual<typeof galaxy.systems>([
       {
-        star: { x: 0, y: 0 },
+        star: { x: radius, y: radius },
         planets: expect.any(Array),
       },
       {
@@ -83,7 +109,7 @@ describe("galaxyTopologyGenerator", () => {
         planets: expect.any(Array),
       },
       {
-        star: { x: 2, y: 2 },
+        star: { x: 2 + radius, y: 2 + radius },
         planets: expect.any(Array),
       },
     ])
