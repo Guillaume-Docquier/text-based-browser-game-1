@@ -5,7 +5,9 @@ description: Create GitHub issues for Cosmic Empires. Use whenever an agent crea
 
 # Create GitHub issues
 
-Every issue an agent creates must satisfy all three requirements:
+Every issue an agent creates must follow the [Task issue template](../../../.github/ISSUE_TEMPLATE/task.md). Use its Markdown body, keep the section headings in order, and follow the guidance in its HTML comments. Keep the behavioral requirements table even when it has no rows.
+
+Apply these project settings to each issue.
 
 - Apply the existing `Needs Human Review` label at creation time.
 - Add the issue to the repository's GitHub project, `cosmic-empires`: [Guillaume-Docquier project 7](https://github.com/users/Guillaume-Docquier/projects/7).
@@ -15,7 +17,7 @@ These requirements apply to every issue in a batch as well as individual issues.
 
 ## Create and verify
 
-Use repository `Guillaume-Docquier/text-based-browser-game-1`. Respect any repository issue templates when drafting the title and body. Describe the concrete problem or requested outcome and include the evidence or acceptance criteria needed for human review.
+Use repository `Guillaume-Docquier/text-based-browser-game-1`. Describe the concrete problem or requested outcome and include the evidence or acceptance criteria needed for human review.
 
 Prefer GitHub CLI when available, since it can apply the label and add project membership during creation. Write the exact issue body to a temporary file and pass it with `--body-file`:
 

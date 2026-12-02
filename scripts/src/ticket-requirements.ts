@@ -43,7 +43,7 @@ function readRequestedRows(table: Tokens.Table): Result<RequestedChange[], strin
       ["Change", "ID", "Requirement"],
     )
   ) {
-    return Result.Failure("Expected a table with Change, ID and Requirement columns under ## Behavioral requirements.")
+    return Result.Failure("Expected a table with Change, ID and Requirement columns under ## Behavioral Requirements.")
   }
   const lines = table.raw.trimEnd().split("\n")
   const requests: RequestedChange[] = []
@@ -65,16 +65,16 @@ function tablesUnderHeading(tokens: Token[], heading: Token): Tokens.Table[] {
 
 export function readTicketRequirements(body: string): Result<RequestedChange[], string> {
   const tokens = Lexer.lex(body)
-  const headings = tokens.filter((token) => token.type === "heading" && token.depth === 2 && token.text === "Behavioral requirements")
+  const headings = tokens.filter((token) => token.type === "heading" && token.depth === 2 && token.text === "Behavioral Requirements")
   if (headings.length === 0) {
     return Result.Success([])
   }
   if (headings.length > 1) {
-    return Result.Failure("Failed to parse — Found more than one Behavioral requirements section.")
+    return Result.Failure("Failed to parse — Found more than one Behavioral Requirements section.")
   }
   const tables = tablesUnderHeading(tokens, headings[0])
   if (tables.length !== 1) {
-    return Result.Failure("Failed to parse — Expected a table under ## Behavioral requirements. Include exactly one table.")
+    return Result.Failure("Failed to parse — Expected a table under ## Behavioral Requirements. Include exactly one table.")
   }
   return Result.map(readRequestedRows(tables[0]), { failure: (reason) => `Failed to parse — ${reason}` })
 }
