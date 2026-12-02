@@ -94,14 +94,29 @@ function ticketRequirements(ticket: ScannedTicket, before: Requirements, after: 
   }
 }
 
+function unrequestedChanges(tickets: ScannedTicket[], before: Requirements, after: Requirements, additions: AdditionMatches): string[] {
+  const requests = tickets.flatMap((ticket) => (Result.isSuccess(ticket.requests) ? ticket.requests.value : []))
+  const requestedIds = new Set(requests.map((request) => (request.operation === "Add" ? additions.get(request) : request.id)))
+
+  const ids = new Set([...before.keys(), ...after.keys()])
+  return [...ids.difference(requestedIds)]
+    .filter((id) => before.get(id) !== after.get(id))
+    .sort()
+    .map((id) => `| ❌ | ${cell(id)} | ${cell(before.get(id))} | ${cell(after.get(id))} |`)
+}
+
 export function requirementScopeReport(tickets: ScannedTicket[], before: Requirements, after: Requirements): Report {
   const additions = matchAdditions(tickets, new Map([...after].filter(([id]) => !before.has(id))))
   const reports = tickets.map((ticket) => {
     const requirements = ticketRequirements(ticket, before, after, additions)
     return { passed: requirements.passed, body: `- https://github.com/${ticket.path}\n\n${requirements.body}` }
   })
-  const passed = reports.every((report) => report.passed)
+  const unrequested = unrequestedChanges(tickets, before, after, additions)
+  const passed = reports.every((report) => report.passed) && unrequested.length === 0
   const heading = `## ${status(passed)} Behavioral Requirements ${status(passed)}`
-  const body = reports.length === 0 ? "No linked tickets." : reports.map((report) => report.body).join("\n\n")
-  return { passed, body: `${heading}\n\n${body}` }
+  const sections = reports.length === 0 ? ["No linked tickets."] : reports.map((report) => report.body)
+  if (unrequested.length > 0) {
+    sections.push("### Unrequested changes", ["| | ID | Before | After |", "| --- | --- | --- | --- |", ...unrequested].join("\n"))
+  }
+  return { passed, body: [heading, ...sections].join("\n\n") }
 }

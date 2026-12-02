@@ -98,6 +98,60 @@ describe("behavioral requirement scope", () => {
 ❌ Failed to parse — Expected a table`)
   })
 
+  it.each([
+    { tickets: [], summary: "No linked tickets." },
+    {
+      tickets: [{ path: "example/game/issues/1", requests: readTicketRequirements("") }],
+      summary: "- https://github.com/example/game/issues/1\n\n✅ None requested",
+    },
+  ])("should fail all changes when the ticket summary is $summary", ({ tickets, summary }) => {
+    const before = new Map([
+      ["R1", "Old"],
+      ["R2", "Removed"],
+      ["R4", "Same"],
+    ])
+    const after = new Map([
+      ["R1", "New | text"],
+      ["R3", "Added"],
+      ["R4", "Same"],
+    ])
+
+    const report = requirementScopeReport(tickets, before, after)
+
+    expect(report.passed).toBe(false)
+    expect(report.body).toBe(`## ❌ Behavioral Requirements ❌
+
+${summary}
+
+### Unrequested changes
+
+| | ID | Before | After |
+| --- | --- | --- | --- |
+| ❌ | R1 | Old | New &#124; text |
+| ❌ | R2 | Removed | - |
+| ❌ | R3 | - | Added |`)
+  })
+
+  it("should list only the extra change after matching requests across tickets", () => {
+    const tickets = [
+      { path: "example/game/issues/1", requests: readTicketRequirements(header + "\n| Modify | R1 | Updated |") },
+      { path: "example/game/issues/2", requests: readTicketRequirements(header + "\n| Add | GC | New |") },
+    ]
+    const before = new Map([["R1", "Old"]])
+    const after = new Map([
+      ["R1", "Updated"],
+      ["GC-0001", "New"],
+      ["GC-0002", "Extra"],
+    ])
+
+    const report = requirementScopeReport(tickets, before, after)
+
+    expect(report.passed).toBe(false)
+    expect(report.body).toContain("| ✅ | R1 | Old | Updated |")
+    expect(report.body).toContain("| ✅ | GC-0001 | - | New |")
+    expect(report.body.split("### Unrequested changes")[1]?.trim().split("\n").slice(2)).toStrictEqual(["| ❌ | GC-0002 | - | Extra |"])
+  })
+
   it("should fail a requested change against an empty diff", () => {
     const request = { path: "example/game/issues/1", requests: readTicketRequirements(header + "\n| Add | GC-STAR | New |") }
     const report = requirementScopeReport([request], new Map(), new Map())
@@ -150,5 +204,6 @@ describe("behavioral requirement scope", () => {
     expect(report.passed).toBe(false)
     expect(report.body).toContain("| ❌ | GC-0002 | - | Different | wrong change |")
     expect(report.body).toContain("| ✅ | GC-0001 | - | Second |  |")
+    expect(report.body).not.toContain("Unrequested changes")
   })
 })
