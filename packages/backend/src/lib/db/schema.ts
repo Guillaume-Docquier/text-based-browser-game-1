@@ -1,11 +1,14 @@
-import { ne, sql } from "drizzle-orm"
+import { eq, ne, sql } from "drizzle-orm"
 import {
   bigint,
   boolean,
+  check,
   doublePrecision,
   foreignKey,
   index,
   integer,
+  jsonb,
+  numeric,
   pgEnum,
   pgTable,
   primaryKey,
@@ -13,13 +16,23 @@ import {
   timestamp,
   unique,
   uniqueIndex,
+  uuid,
 } from "drizzle-orm/pg-core"
 import type { Alias } from "shared/domain/accounts/Alias.ts"
 import { GameStatus } from "shared/domain/games/GameStatus.ts"
 import { PlayerColor } from "shared/domain/players/PlayerColor.ts"
 import { TurnStatus } from "shared/domain/turns/TurnStatus.ts"
+import { BuildingType, type Building, type BuildingId } from "shared/domain/world/buildings/Building.ts"
+import type { ConstructionOrder, ConstructionOrderId } from "shared/domain/world/buildings/ConstructionOrder.ts"
+import { Pile, ItemType, type ItemId, type Metal } from "shared/domain/world/Item.ts"
 import { PlanetBiome } from "shared/domain/world/planets/PlanetBiome.ts"
 import { PlanetSize } from "shared/domain/world/planets/PlanetSize.ts"
+import type { LoadOrder } from "shared/domain/world/ships/LoadOrder.ts"
+import { ShipType, type ShipId } from "shared/domain/world/ships/Ship.ts"
+import type { Trip, TravelRoute } from "shared/domain/world/ships/travel.ts"
+import { SUN_ID } from "shared/domain/world/Sol.ts"
+import type { PlanetFacts } from "shared/domain/world/vision.ts"
+import type { MatchOutcome } from "shared/turn-resolution/endingAfterTurn.ts"
 import { accountIdColumn } from "#lib/db/accounts/AccountId.ts"
 import { gameIdColumn } from "#lib/db/games/GameId.ts"
 import { planetIdColumn } from "#lib/db/planets/PlanetId.ts"
@@ -34,6 +47,10 @@ function pgEnumify<TEnumLike extends string>(enumLike: Record<string, TEnumLike>
 
 export const gameStatusEnum = pgEnum("game_status", pgEnumify(GameStatus))
 export const turnStatusEnum = pgEnum("turn_status", pgEnumify(TurnStatus))
+export const shipTypeEnum = pgEnum("ship_type", pgEnumify(ShipType))
+export const pileEnum = pgEnum("pile", pgEnumify(Pile))
+export const itemTypeEnum = pgEnum("item_type", pgEnumify(ItemType))
+export const buildingTypeEnum = pgEnum("building_type", pgEnumify(BuildingType))
 export const planetBiomeEnum = pgEnum("planet_biome", pgEnumify(PlanetBiome))
 export const planetSizeEnum = pgEnum("planet_size", pgEnumify(PlanetSize))
 export const playerColorEnum = pgEnum("player_color", pgEnumify(PlayerColor))
@@ -57,6 +74,9 @@ export const gamesTable = pgTable("games", {
     .references(() => accountsTable.id, { onDelete: "cascade" }),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   startedAt: timestamp("started_at"),
+  swarmTarget: integer("swarm_target"),
+  finalTurn: integer("final_turn"),
+  outcome: text("outcome").$type<MatchOutcome>(),
   endedAt: timestamp("ended_at"),
   status: gameStatusEnum("status").notNull().default(GameStatus.WAITING_FOR_PLAYERS),
 
@@ -76,6 +96,7 @@ export const playersTable = pgTable(
       .notNull()
       .references(() => accountsTable.id, { onDelete: "cascade" }),
     color: playerColorEnum("color").notNull(),
+    creditBalance: numeric("credit_balance", { mode: "number" }),
     isReady: boolean("is_ready").notNull().default(false),
     joinedAt: timestamp("joined_at").defaultNow().notNull(),
   },
@@ -164,11 +185,8 @@ export const planetsTable = pgTable(
     y: doublePrecision("y").notNull(),
     biome: planetBiomeEnum("biome").notNull(),
     size: planetSizeEnum("size").notNull(),
-    fertility: integer("fertility").notNull(),
-    metal: integer("metal").notNull(),
-    fuel: integer("fuel").notNull(),
-    energy: integer("energy").notNull(),
-    maxPopulation: integer("max_population").notNull(),
+    metalProduction: integer("metal_production").notNull(),
+    remainingMetalDeposit: integer("remaining_metal_deposit").notNull(),
     area: integer("area").notNull(),
   },
   (table) => [
@@ -185,5 +203,312 @@ export const planetsTable = pgTable(
       foreignColumns: [playersTable.gameId, playersTable.playerId],
       name: "planets_gameId_ownerPlayerId_game_players_fk",
     }),
+  ],
+)
+
+export const buildingsTable = pgTable(
+  "buildings",
+  {
+    gameId: gameIdColumn("game_id").notNull(),
+    id: uuid("id").$type<BuildingId>().defaultRandom().notNull(),
+    type: buildingTypeEnum("type").notNull(),
+    planetId: planetIdColumn("planet_id").notNull(),
+    site: integer("site").notNull(),
+    mineOutput: pileEnum("mine_output"),
+  },
+  (table) => [
+    primaryKey({ columns: [table.gameId, table.id] }),
+    foreignKey({ columns: [table.gameId, table.planetId], foreignColumns: [planetsTable.gameId, planetsTable.id] }).onDelete("cascade"),
+    unique("buildings_one_per_site").on(table.gameId, table.planetId, table.site),
+    uniqueIndex("buildings_one_command_center_per_planet")
+      .on(table.gameId, table.planetId)
+      .where(eq(table.type, BuildingType.COMMAND_CENTER).inlineParams()),
+  ],
+)
+
+export const shipsTable = pgTable(
+  "ships",
+  {
+    gameId: gameIdColumn("game_id").notNull(),
+    id: text("id").$type<ShipId>().notNull(),
+    type: shipTypeEnum("type").notNull(),
+    ownerPlayerId: playerIdColumn("owner_player_id").notNull(),
+    planetId: planetIdColumn("planet_id"),
+    starId: starIdColumn("star_id"),
+    trip: jsonb("trip").$type<Trip>(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.gameId, table.id] }),
+    check("ships_exactly_one_location", sql`num_nonnulls(${table.planetId},${table.starId},${table.trip}) = 1`),
+    foreignKey({ columns: [table.gameId, table.starId], foreignColumns: [starsTable.gameId, starsTable.id] }).onDelete("cascade"),
+    foreignKey({ columns: [table.gameId, table.ownerPlayerId], foreignColumns: [playersTable.gameId, playersTable.playerId] }).onDelete(
+      "cascade",
+    ),
+    foreignKey({ columns: [table.gameId, table.planetId], foreignColumns: [planetsTable.gameId, planetsTable.id] }).onDelete("cascade"),
+  ],
+)
+
+export const itemsTable = pgTable(
+  "items",
+  {
+    gameId: gameIdColumn("game_id").notNull(),
+    id: text("id").$type<ItemId>().notNull(),
+    type: itemTypeEnum("type").notNull(),
+    producerPlayerId: playerIdColumn("producer_player_id").notNull(),
+    producedTurn: integer("produced_turn").notNull(),
+    originPlanetId: planetIdColumn("origin_planet_id").notNull(),
+    originSite: integer("origin_site").notNull(),
+    components: jsonb("components").$type<Metal[]>(),
+    planetId: planetIdColumn("planet_id"),
+    starId: starIdColumn("star_id"),
+    deliveredTurn: integer("delivered_turn"),
+    deliveringPlayerId: playerIdColumn("delivering_player_id"),
+    shipId: text("ship_id").$type<ShipId>(),
+    pile: pileEnum("pile"),
+  },
+  (t) => [
+    primaryKey({ columns: [t.gameId, t.id] }),
+    check(
+      "items_one_location",
+      sql`num_nonnulls(${t.planetId},${t.starId},${t.shipId})=1 AND ((${t.shipId} IS NULL)=(${t.pile} IS NOT NULL)) AND (${t.starId} IS NULL OR (${t.starId}=${SUN_ID} AND ${t.pile}=${Pile.DROP_OFF}))`.inlineParams(),
+    ),
+    foreignKey({ columns: [t.gameId, t.shipId], foreignColumns: [shipsTable.gameId, shipsTable.id] }).onDelete("cascade"),
+    check(
+      "items_sun_delivery",
+      sql`(${t.deliveredTurn} IS NULL AND ${t.deliveringPlayerId} IS NULL) OR (${t.deliveredTurn} IS NOT NULL AND ${t.deliveringPlayerId} IS NOT NULL AND ${t.starId} IS NOT NULL AND ${t.starId}=${SUN_ID})`.inlineParams(),
+    ),
+    foreignKey({ columns: [t.gameId, t.deliveringPlayerId], foreignColumns: [playersTable.gameId, playersTable.playerId] }).onDelete(
+      "cascade",
+    ),
+    foreignKey({ columns: [t.gameId, t.producerPlayerId], foreignColumns: [playersTable.gameId, playersTable.playerId] }).onDelete(
+      "cascade",
+    ),
+    foreignKey({ columns: [t.gameId, t.originPlanetId], foreignColumns: [planetsTable.gameId, planetsTable.id] }).onDelete("cascade"),
+    foreignKey({ columns: [t.gameId, t.planetId], foreignColumns: [planetsTable.gameId, planetsTable.id] }).onDelete("cascade"),
+    foreignKey({ columns: [t.gameId, t.starId], foreignColumns: [starsTable.gameId, starsTable.id] }).onDelete("cascade"),
+  ],
+)
+
+export const itemHaulLegsTable = pgTable(
+  "item_haul_legs",
+  {
+    gameId: gameIdColumn("game_id").notNull(),
+    itemId: text("item_id").$type<ItemId>().notNull(),
+    turn: integer("turn").notNull(),
+    playerId: playerIdColumn("player_id").notNull(),
+    distance: doublePrecision("distance").notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.gameId, t.itemId, t.turn] }),
+    foreignKey({ columns: [t.gameId, t.itemId], foreignColumns: [itemsTable.gameId, itemsTable.id] }).onDelete("cascade"),
+    foreignKey({ columns: [t.gameId, t.turn], foreignColumns: [turnsTable.gameId, turnsTable.turn] }).onDelete("cascade"),
+    foreignKey({ columns: [t.gameId, t.playerId], foreignColumns: [playersTable.gameId, playersTable.playerId] }).onDelete("cascade"),
+  ],
+)
+
+export const refineOrdersTable = pgTable(
+  "refine_orders",
+  {
+    gameId: gameIdColumn("game_id").notNull(),
+    turn: integer("turn").notNull(),
+    id: uuid("id").defaultRandom().notNull(),
+    refineryId: uuid("refinery_id").$type<BuildingId>().notNull(),
+    planetId: planetIdColumn("planet_id").notNull(),
+    playerId: playerIdColumn("player_id").notNull(),
+    itemIds: jsonb("item_ids").$type<ItemId[]>().notNull(),
+    pile: pileEnum("pile").notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.gameId, t.turn, t.id] }),
+    unique("one_refinement_per_refinery_turn").on(t.gameId, t.turn, t.refineryId),
+    foreignKey({ columns: [t.gameId, t.refineryId], foreignColumns: [buildingsTable.gameId, buildingsTable.id] }).onDelete("cascade"),
+    foreignKey({ columns: [t.gameId, t.playerId], foreignColumns: [playersTable.gameId, playersTable.playerId] }).onDelete("cascade"),
+    foreignKey({ columns: [t.gameId, t.planetId], foreignColumns: [planetsTable.gameId, planetsTable.id] }).onDelete("cascade"),
+    foreignKey({ columns: [t.gameId, t.turn], foreignColumns: [turnsTable.gameId, turnsTable.turn] }).onDelete("cascade"),
+  ],
+)
+
+export const unloadOrdersTable = pgTable(
+  "unload_orders",
+  {
+    gameId: gameIdColumn("game_id").notNull(),
+    turn: integer("turn").notNull(),
+    id: uuid("id").defaultRandom().notNull(),
+    shipId: text("ship_id").$type<ShipId>().notNull(),
+    playerId: playerIdColumn("player_id").notNull(),
+    planetId: planetIdColumn("planet_id"),
+    starId: starIdColumn("star_id"),
+    pile: pileEnum("pile").notNull(),
+    itemIds: jsonb("item_ids").$type<ItemId[]>().notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.gameId, t.turn, t.id] }),
+    unique("one_unload_per_ship_turn").on(t.gameId, t.turn, t.shipId),
+    check(
+      "unload_one_destination",
+      sql`num_nonnulls(${t.planetId},${t.starId})=1 AND (${t.starId} IS NULL OR (${t.starId}=${SUN_ID} AND ${t.pile}=${Pile.DROP_OFF}))`.inlineParams(),
+    ),
+    foreignKey({ columns: [t.gameId, t.turn], foreignColumns: [turnsTable.gameId, turnsTable.turn] }).onDelete("cascade"),
+    foreignKey({ columns: [t.gameId, t.shipId], foreignColumns: [shipsTable.gameId, shipsTable.id] }).onDelete("cascade"),
+    foreignKey({ columns: [t.gameId, t.playerId], foreignColumns: [playersTable.gameId, playersTable.playerId] }).onDelete("cascade"),
+    foreignKey({ columns: [t.gameId, t.planetId], foreignColumns: [planetsTable.gameId, planetsTable.id] }).onDelete("cascade"),
+    foreignKey({ columns: [t.gameId, t.starId], foreignColumns: [starsTable.gameId, starsTable.id] }).onDelete("cascade"),
+  ],
+)
+export const loadOrdersTable = pgTable(
+  "load_orders",
+  {
+    gameId: gameIdColumn("game_id").notNull(),
+    turn: integer("turn").notNull(),
+    id: uuid("id").defaultRandom().notNull(),
+    shipId: text("ship_id").$type<ShipId>().notNull(),
+    playerId: playerIdColumn("player_id").notNull(),
+    planetId: planetIdColumn("planet_id").notNull(),
+    items: jsonb("items").$type<LoadOrder["items"]>().notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.gameId, t.turn, t.id] }),
+    unique("one_load_per_ship_turn").on(t.gameId, t.turn, t.shipId),
+    foreignKey({ columns: [t.gameId, t.turn], foreignColumns: [turnsTable.gameId, turnsTable.turn] }).onDelete("cascade"),
+    foreignKey({ columns: [t.gameId, t.shipId], foreignColumns: [shipsTable.gameId, shipsTable.id] }).onDelete("cascade"),
+    foreignKey({ columns: [t.gameId, t.playerId], foreignColumns: [playersTable.gameId, playersTable.playerId] }).onDelete("cascade"),
+    foreignKey({ columns: [t.gameId, t.planetId], foreignColumns: [planetsTable.gameId, planetsTable.id] }).onDelete("cascade"),
+  ],
+)
+export const releaseOrdersTable = pgTable(
+  "release_orders",
+  {
+    gameId: gameIdColumn("game_id").notNull(),
+    turn: integer("turn").notNull(),
+    id: uuid("id").defaultRandom().notNull(),
+    playerId: playerIdColumn("player_id").notNull(),
+    planetId: planetIdColumn("planet_id").notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.gameId, t.turn, t.id] }),
+    foreignKey({ columns: [t.gameId, t.turn], foreignColumns: [turnsTable.gameId, turnsTable.turn] }).onDelete("cascade"),
+    foreignKey({ columns: [t.gameId, t.playerId], foreignColumns: [playersTable.gameId, playersTable.playerId] }).onDelete("cascade"),
+    foreignKey({ columns: [t.gameId, t.planetId], foreignColumns: [planetsTable.gameId, planetsTable.id] }).onDelete("cascade"),
+  ],
+)
+export const releaseOrderItemsTable = pgTable(
+  "release_order_items",
+  {
+    gameId: gameIdColumn("game_id").notNull(),
+    turn: integer("turn").notNull(),
+    orderId: uuid("order_id").notNull(),
+    itemId: text("item_id").$type<ItemId>().notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.gameId, t.turn, t.itemId] }),
+    foreignKey({
+      columns: [t.gameId, t.turn, t.orderId],
+      foreignColumns: [releaseOrdersTable.gameId, releaseOrdersTable.turn, releaseOrdersTable.id],
+    }).onDelete("cascade"),
+    foreignKey({ columns: [t.gameId, t.itemId], foreignColumns: [itemsTable.gameId, itemsTable.id] }).onDelete("cascade"),
+  ],
+)
+export const moveOrdersTable = pgTable(
+  "move_orders",
+  {
+    gameId: gameIdColumn("game_id").notNull(),
+    turn: integer("turn").notNull(),
+    id: uuid("id").defaultRandom().notNull(),
+    shipId: text("ship_id").$type<ShipId>().notNull(),
+    playerId: playerIdColumn("player_id").notNull(),
+    route: jsonb("route").$type<TravelRoute>().notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.gameId, table.id] }),
+    unique("one_move_per_ship_per_turn").on(table.gameId, table.turn, table.shipId),
+    foreignKey({ columns: [table.gameId, table.shipId], foreignColumns: [shipsTable.gameId, shipsTable.id] }).onDelete("cascade"),
+    foreignKey({ columns: [table.gameId, table.turn], foreignColumns: [turnsTable.gameId, turnsTable.turn] }).onDelete("cascade"),
+    foreignKey({ columns: [table.gameId, table.playerId], foreignColumns: [playersTable.gameId, playersTable.playerId] }).onDelete(
+      "cascade",
+    ),
+  ],
+)
+
+export const claimOrdersTable = pgTable(
+  "claim_orders",
+  {
+    gameId: gameIdColumn("game_id").notNull(),
+    turn: integer("turn").notNull(),
+    id: uuid("id").defaultRandom().notNull(),
+    shipId: text("ship_id").$type<ShipId>().notNull(),
+    playerId: playerIdColumn("player_id").notNull(),
+    planetId: planetIdColumn("planet_id").notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.gameId, table.id] }),
+    unique("one_claim_per_player_planet_turn").on(table.gameId, table.turn, table.playerId, table.planetId),
+    foreignKey({ columns: [table.gameId, table.planetId], foreignColumns: [planetsTable.gameId, planetsTable.id] }).onDelete("cascade"),
+    unique("one_claim_per_ship_per_turn").on(table.gameId, table.turn, table.shipId),
+    foreignKey({ columns: [table.gameId, table.shipId], foreignColumns: [shipsTable.gameId, shipsTable.id] }).onDelete("cascade"),
+    foreignKey({ columns: [table.gameId, table.turn], foreignColumns: [turnsTable.gameId, turnsTable.turn] }).onDelete("cascade"),
+    foreignKey({ columns: [table.gameId, table.playerId], foreignColumns: [playersTable.gameId, playersTable.playerId] }).onDelete(
+      "cascade",
+    ),
+  ],
+)
+
+export const planetObservationsTable = pgTable(
+  "planet_observations",
+  {
+    gameId: gameIdColumn("game_id").notNull(),
+    playerId: playerIdColumn("player_id").notNull(),
+    planetId: planetIdColumn("planet_id").notNull(),
+    observedTurn: integer("observed_turn").notNull(),
+    facts: jsonb("facts").$type<PlanetFacts>().notNull(),
+    buildings: jsonb("buildings").$type<Building[]>().notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.gameId, table.playerId, table.planetId] }),
+    foreignKey({ columns: [table.gameId, table.playerId], foreignColumns: [playersTable.gameId, playersTable.playerId] }).onDelete(
+      "cascade",
+    ),
+    foreignKey({ columns: [table.gameId, table.planetId], foreignColumns: [planetsTable.gameId, planetsTable.id] }).onDelete("cascade"),
+  ],
+)
+
+export const shipbuildOrdersTable = pgTable(
+  "shipbuild_orders",
+  {
+    gameId: gameIdColumn("game_id").notNull(),
+    turn: integer("turn").notNull(),
+    id: uuid("id").defaultRandom().notNull(),
+    yardId: uuid("yard_id").$type<BuildingId>().notNull(),
+    playerId: playerIdColumn("player_id").notNull(),
+    type: shipTypeEnum("type").notNull(),
+    cost: doublePrecision("cost").notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.gameId, t.id] }),
+    unique("one_shipbuild_per_yard_per_turn").on(t.gameId, t.turn, t.yardId),
+    foreignKey({ columns: [t.gameId, t.yardId], foreignColumns: [buildingsTable.gameId, buildingsTable.id] }).onDelete("cascade"),
+    foreignKey({ columns: [t.gameId, t.turn], foreignColumns: [turnsTable.gameId, turnsTable.turn] }).onDelete("cascade"),
+    foreignKey({ columns: [t.gameId, t.playerId], foreignColumns: [playersTable.gameId, playersTable.playerId] }).onDelete("cascade"),
+  ],
+)
+export const constructionOrdersTable = pgTable(
+  "construction_orders",
+  {
+    gameId: gameIdColumn("game_id").notNull(),
+    turn: integer("turn").notNull(),
+    id: uuid("id").$type<ConstructionOrderId>().defaultRandom().notNull(),
+    planetId: planetIdColumn("planet_id").notNull(),
+    playerId: playerIdColumn("player_id").notNull(),
+    type: buildingTypeEnum("type").$type<ConstructionOrder["type"]>().notNull(),
+    site: integer("site").notNull(),
+    cost: doublePrecision("cost").notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.gameId, table.id] }),
+    unique("construction_orders_one_per_command_center").on(table.gameId, table.turn, table.planetId),
+    foreignKey({ columns: [table.gameId, table.turn], foreignColumns: [turnsTable.gameId, turnsTable.turn] }).onDelete("cascade"),
+    foreignKey({ columns: [table.gameId, table.planetId], foreignColumns: [planetsTable.gameId, planetsTable.id] }).onDelete("cascade"),
+    foreignKey({ columns: [table.gameId, table.playerId], foreignColumns: [playersTable.gameId, playersTable.playerId] }).onDelete(
+      "cascade",
+    ),
   ],
 )

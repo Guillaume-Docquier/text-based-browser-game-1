@@ -1,35 +1,25 @@
 import type { Planet, StarSystem } from "@api-types"
+import { Link, useNavigate } from "@tanstack/react-router"
 import { ArrowLeft, LocateFixed } from "lucide-react"
-import { type AnimationEvent, type MouseEvent, type ReactElement, useState } from "react"
-import type { PlanetId } from "shared/domain/world/planets/PlanetId.ts"
+import { type AnimationEvent, type ReactElement, useState } from "react"
+import { SUN_ID } from "shared/domain/world/Sol.ts"
 import type { StarId } from "shared/domain/world/stars/StarId.ts"
 import { Button } from "@/components/button.tsx"
 import { GalaxyMap } from "@/features/play/galaxy/GalaxyMap.tsx"
-import { PlanetDetailsPane } from "@/features/play/galaxy/star-system/PlanetDetailsPane.tsx"
 import { StarSystemMap } from "@/features/play/galaxy/star-system/StarSystemMap.tsx"
 import { usePlayGameContext } from "@/features/play/PlayContext.tsx"
+import { Stockpiles } from "../planets/Stockpiles.tsx"
+import { StationedShips } from "../ships/StationedShips.tsx"
+import { DysonSwarm } from "./DysonSwarm.tsx"
+import { PlayerScores } from "./PlayerScores.tsx"
 
-type GalaxyView = { type: "galaxy" } | { type: "star-system"; starId: StarId; transition: "entering" | "exiting" }
-type PlanetDetailsView = { planetId: PlanetId; transition: "open" | "closing" }
-type PlanetTarget = { readonly system: StarSystem; readonly planet: Planet }
-
-export function GalaxyPage({ initialPlanetId }: { initialPlanetId: PlanetId | undefined }): ReactElement {
+export function GalaxyPage({ starId, showLegacySwarm = false }: { starId: StarId | undefined; showLegacySwarm?: boolean }): ReactElement {
   const { gameDetails, playerView } = usePlayGameContext()
-  const initialPlanetTarget = findPlanetTarget(playerView.galaxy.systems, initialPlanetId)
-  const [view, setView] = useState<GalaxyView>(() =>
-    initialPlanetTarget === undefined
-      ? { type: "galaxy" }
-      : { type: "star-system", starId: initialPlanetTarget.system.star.id, transition: "entering" },
-  )
-  const [planetDetailsView, setPlanetDetailsView] = useState<PlanetDetailsView | undefined>(() =>
-    initialPlanetTarget === undefined ? undefined : { planetId: initialPlanetTarget.planet.id, transition: "open" },
-  )
+  const navigate = useNavigate()
+  const hasSun = playerView.galaxy.systems.some((system) => system.star.id === SUN_ID)
   const [galaxyResetSignal, setGalaxyResetSignal] = useState(0)
   const [starSystemResetSignal, setStarSystemResetSignal] = useState(0)
-  const selectedSystem = view.type === "star-system" ? playerView.galaxy.systems.find(({ star }) => star.id === view.starId) : undefined
-  const selectedPlanet = selectedSystem?.planets.find(({ id }) => id === planetDetailsView?.planetId)
-  const isExitingStarSystem = view.type === "star-system" && view.transition === "exiting"
-  const totalNbPlanets = playerView.galaxy.systems.flatMap((system) => system.planets).length
+  const selectedSystem = playerView.galaxy.systems.find(({ star }) => star.id === starId)
 
   function resetView(): void {
     if (selectedSystem === undefined) {
@@ -40,149 +30,247 @@ export function GalaxyPage({ initialPlanetId }: { initialPlanetId: PlanetId | un
     setStarSystemResetSignal((currentSignal) => currentSignal + 1)
   }
 
-  function showGalaxy(): void {
-    startHidingPlanetDetails()
-    setView((currentView) => {
-      if (currentView.type === "galaxy" || currentView.transition === "exiting") {
-        return currentView
-      }
-
-      return { ...currentView, transition: "exiting" }
-    })
+  function selectSystem(id: StarId | undefined): void {
+    void navigate({ to: "/games/$gameId/play/galaxy", params: { gameId: gameDetails.id }, search: id === undefined ? {} : { starId: id } })
   }
 
-  function finishShowingGalaxy(event: AnimationEvent<HTMLDivElement>): void {
-    if (event.currentTarget !== event.target || event.animationName !== "exit" || view.type !== "star-system") {
-      return
-    }
-
-    setPlanetDetailsView(undefined)
-    setView({ type: "galaxy" })
+  function selectPlanet(planet: Planet): void {
+    void navigate({ to: "/games/$gameId/play/planet/$planetId", params: { gameId: gameDetails.id, planetId: planet.id } })
   }
 
-  function showStarSystem(system: StarSystem): void {
-    setPlanetDetailsView(undefined)
-    setView({ type: "star-system", starId: system.star.id, transition: "entering" })
-  }
-
-  function showPlanetDetails(planet: Planet): void {
-    setPlanetDetailsView({ planetId: planet.id, transition: "open" })
-  }
-
-  function hidePlanetDetails(event: MouseEvent<HTMLDivElement>): void {
-    if (event.target instanceof Element && event.target.closest("[data-planet-details-pane]") !== null) {
-      return
-    }
-
-    startHidingPlanetDetails()
-  }
-
-  function startHidingPlanetDetails(): void {
-    setPlanetDetailsView((currentView) => {
-      if (currentView === undefined || currentView.transition === "closing") {
-        return currentView
-      }
-
-      return { ...currentView, transition: "closing" }
-    })
-  }
-
-  function finishHidingPlanetDetails(): void {
-    setPlanetDetailsView((currentView) => (currentView?.transition === "closing" ? undefined : currentView))
-  }
+  const exit = useSystemExit(starId, () => {
+    selectSystem(undefined)
+  })
 
   return (
     <section className="flex min-h-[34rem] min-w-0 flex-1 flex-col">
-      <div role="presentation" className="relative min-h-[34rem] flex-1 overflow-hidden bg-[#05080f]" onClick={hidePlanetDetails}>
+      <div role="presentation" className="relative min-h-[34rem] flex-1 overflow-hidden bg-[#05080f]">
         <div className="absolute inset-0">
           <div className="size-full" inert={selectedSystem !== undefined}>
             <GalaxyMap
               galaxy={playerView.galaxy}
               currentPlayerId={playerView.player.id}
               resetSignal={galaxyResetSignal}
-              onSelectSystem={showStarSystem}
+              onSelectSystem={(system) => {
+                selectSystem(system.star.id)
+              }}
             />
           </div>
           {selectedSystem !== undefined && (
-            <div
-              className={`absolute inset-0 bg-[#05080f] ${
-                isExitingStarSystem ? "animate-out fade-out-0 duration-300 fill-mode-forwards" : ""
-              }`}
-              onAnimationEnd={finishShowingGalaxy}
-            >
-              <div
-                className={`size-full duration-300 ${
-                  isExitingStarSystem ? "animate-out zoom-out-95 fill-mode-forwards" : "animate-in fade-in-0 zoom-in-95"
-                }`}
-              >
-                <StarSystemMap
-                  system={selectedSystem}
-                  players={gameDetails.players}
-                  resetSignal={starSystemResetSignal}
-                  onSelectGalaxy={showGalaxy}
-                  onSelectPlanet={showPlanetDetails}
-                />
-              </div>
-            </div>
+            <SystemLayer
+              system={selectedSystem}
+              exiting={exit.inProgress}
+              resetSignal={starSystemResetSignal}
+              finishExit={exit.onAnimationEnd}
+              showGalaxy={exit.start}
+              selectPlanet={selectPlanet}
+            />
           )}
         </div>
 
-        <div className="pointer-events-none absolute top-4 left-4 rounded-md border border-border/70 bg-background/85 px-3 py-2 shadow-lg backdrop-blur-sm">
-          <h1 className="font-heading text-base font-semibold text-foreground">
-            {selectedSystem === undefined ? "Galaxy" : selectedSystem.star.name}
-          </h1>
-          <p className="text-xs text-muted-foreground">
-            {selectedSystem === undefined ? "" : `Coordinates: ${selectedSystem.star.coordinates}`}
-          </p>
-          <p className="text-xs text-muted-foreground">
-            {selectedSystem === undefined
-              ? `${playerView.galaxy.systems.length.toLocaleString()} Stars | ${totalNbPlanets.toLocaleString()} Planets`
-              : `1 Star | ${selectedSystem.planets.length} ${selectedSystem.planets.length === 1 ? "planet" : "planets"}`}
-          </p>
-        </div>
-
-        <div className="absolute top-4 right-4 flex gap-2">
-          {selectedSystem !== undefined && (
-            <Button className="bg-background/85 backdrop-blur-sm" size="sm" variant="outline" onClick={showGalaxy}>
-              <ArrowLeft />
-              Galaxy
-            </Button>
-          )}
-          <Button className="bg-background/85 backdrop-blur-sm" size="sm" variant="outline" onClick={resetView}>
-            <LocateFixed />
-            Reset view
-          </Button>
-        </div>
-
+        <MapSummary selectedSystem={selectedSystem} />
+        <MapControls
+          selectedSystem={selectedSystem}
+          showLegacySwarm={showLegacySwarm}
+          hasSun={hasSun}
+          selectSystem={selectSystem}
+          showGalaxy={exit.start}
+          resetView={resetView}
+        />
+        <SystemInventory selectedSystem={selectedSystem} showLegacySwarm={showLegacySwarm && !hasSun} />
         <div className="pointer-events-none absolute bottom-4 left-4 rounded-md border border-border/70 bg-background/85 px-2.5 py-1.5 text-xs text-muted-foreground backdrop-blur-sm">
           {selectedSystem === undefined
             ? "Drag to pan · Scroll or pinch to zoom · Select a region to center or a star to inspect"
             : "Drag to pan · Scroll or pinch to zoom"}
         </div>
-
-        {selectedPlanet !== undefined && planetDetailsView !== undefined && (
-          <PlanetDetailsPane
-            planet={selectedPlanet}
-            isClosing={planetDetailsView.transition === "closing"}
-            onCloseAnimationEnd={finishHidingPlanetDetails}
-          />
-        )}
       </div>
     </section>
   )
 }
 
-function findPlanetTarget(systems: readonly StarSystem[], planetId: PlanetId | undefined): PlanetTarget | undefined {
-  if (planetId === undefined) {
-    return undefined
+type SystemExit = {
+  inProgress: boolean
+  start: () => void
+  onAnimationEnd: (event: AnimationEvent<HTMLDivElement>) => void
+}
+function useSystemExit(starId: StarId | undefined, onExit: () => void): SystemExit {
+  const [exitingStarId, setExitingStarId] = useState<StarId>()
+  const inProgress = starId !== undefined && exitingStarId === starId
+  function start(): void {
+    setExitingStarId(starId)
   }
 
-  for (const system of systems) {
-    const planet = system.planets.find(({ id }) => id === planetId)
-    if (planet !== undefined) {
-      return { system, planet }
+  function onAnimationEnd(event: AnimationEvent<HTMLDivElement>): void {
+    if (event.currentTarget === event.target && event.animationName === "exit" && inProgress) {
+      setExitingStarId(undefined)
+      onExit()
     }
   }
 
-  return undefined
+  return { inProgress, start, onAnimationEnd }
+}
+
+function MapSummary({ selectedSystem }: { selectedSystem: StarSystem | undefined }): ReactElement {
+  const { playerView } = usePlayGameContext()
+  const totalNbPlanets = playerView.galaxy.systems.flatMap((system) => system.planets).length
+
+  return (
+    <div className="pointer-events-none absolute top-4 left-4 rounded-md border border-border/70 bg-background/85 px-3 py-2 shadow-lg backdrop-blur-sm">
+      <h1 className="font-heading text-base font-semibold text-foreground">
+        {selectedSystem === undefined ? "Galaxy" : selectedSystem.star.id === SUN_ID ? "Sol" : selectedSystem.star.name}
+      </h1>
+      <p className="text-xs text-muted-foreground">
+        {selectedSystem === undefined ? "" : `Coordinates: ${selectedSystem.star.coordinates}`}
+      </p>
+      <p className="text-xs text-muted-foreground">
+        {selectedSystem === undefined
+          ? `${playerView.galaxy.systems.length.toLocaleString()} Stars | ${totalNbPlanets.toLocaleString()} Planets`
+          : `1 Star | ${selectedSystem.planets.length} ${selectedSystem.planets.length === 1 ? "planet" : "planets"}`}
+      </p>
+    </div>
+  )
+}
+function MapControls({
+  selectedSystem,
+  showLegacySwarm,
+  hasSun,
+  selectSystem,
+  showGalaxy,
+  resetView,
+}: {
+  selectedSystem: StarSystem | undefined
+  showLegacySwarm: boolean
+  hasSun: boolean
+  selectSystem: (id: StarId) => void
+  showGalaxy: () => void
+  resetView: () => void
+}): ReactElement {
+  const { gameDetails, playerView } = usePlayGameContext()
+  const navigate = useNavigate()
+  return (
+    <div className="absolute top-4 right-4 flex flex-wrap justify-end gap-2">
+      {selectedSystem === undefined && (
+        <Button
+          size="sm"
+          variant="outline"
+          className="bg-background/85"
+          onClick={() => {
+            if (hasSun) {
+              selectSystem(SUN_ID)
+            } else {
+              void navigate({
+                to: "/games/$gameId/play/galaxy",
+                params: { gameId: gameDetails.id },
+                search: showLegacySwarm ? {} : { swarm: true },
+              })
+            }
+          }}
+        >
+          Dyson swarm
+        </Button>
+      )}
+      {selectedSystem !== undefined && playerView.ending === null && (
+        <Link
+          to="/games/$gameId/play/ships"
+          params={{ gameId: gameDetails.id }}
+          search={{ bodyKind: "star", bodyId: selectedSystem.star.id }}
+          className="rounded-md border border-border bg-background/85 px-3 py-1.5 text-sm font-medium"
+        >
+          Move here
+        </Link>
+      )}
+      {selectedSystem !== undefined && (
+        <Button className="bg-background/85 backdrop-blur-sm" size="sm" variant="outline" onClick={showGalaxy}>
+          <ArrowLeft />
+          Galaxy
+        </Button>
+      )}
+      <Button className="bg-background/85 backdrop-blur-sm" size="sm" variant="outline" onClick={resetView}>
+        <LocateFixed />
+        Reset view
+      </Button>
+    </div>
+  )
+}
+function SystemInventory({
+  selectedSystem,
+  showLegacySwarm,
+}: {
+  selectedSystem: StarSystem | undefined
+  showLegacySwarm: boolean
+}): ReactElement {
+  const { gameDetails, playerView } = usePlayGameContext()
+  return (
+    <>
+      {selectedSystem === undefined && showLegacySwarm && (
+        <div className="absolute bottom-12 right-4 max-h-[70%] max-w-[min(20rem,90%)] space-y-2 overflow-y-auto">
+          <DysonSwarm ended={playerView.ending !== null} swarm={playerView.swarm} hasSun={false} />
+          <PlayerScores players={gameDetails.players} scores={playerView.scores} />
+        </div>
+      )}
+      {selectedSystem !== undefined && (
+        <div className="absolute bottom-12 right-4 max-h-[48%] max-w-[min(20rem,90%)] space-y-2 overflow-y-auto">
+          {selectedSystem.star.id === SUN_ID && (
+            <>
+              <DysonSwarm ended={playerView.ending !== null} swarm={playerView.swarm} />
+              <PlayerScores players={gameDetails.players} scores={playerView.scores} />
+              <Stockpiles
+                finalTurn={playerView.ending?.turn}
+                systems={playerView.galaxy.systems}
+                dropOff={playerView.stockpiles.sun.dropOff}
+                players={gameDetails.players}
+              />
+            </>
+          )}
+          <StationedShips
+            key={selectedSystem.star.id}
+            body={{ kind: "star", ...selectedSystem.star }}
+            ships={playerView.ships}
+            players={gameDetails.players}
+            moveFor={
+              playerView.ending !== null
+                ? undefined
+                : { gameId: gameDetails.id, playerId: playerView.player.id, unloadOrders: playerView.unloadOrders }
+            }
+          />
+        </div>
+      )}
+    </>
+  )
+}
+
+function SystemLayer({
+  system,
+  exiting,
+  resetSignal,
+  finishExit,
+  showGalaxy,
+  selectPlanet,
+}: {
+  system: StarSystem
+  exiting: boolean
+  resetSignal: number
+  finishExit: (event: AnimationEvent<HTMLDivElement>) => void
+  showGalaxy: () => void
+  selectPlanet: (planet: Planet) => void
+}): ReactElement {
+  const { gameDetails } = usePlayGameContext()
+  return (
+    <div
+      className={`absolute inset-0 bg-[#05080f] ${exiting ? "animate-out fade-out-0 duration-300 fill-mode-forwards" : ""}`}
+      onAnimationEnd={finishExit}
+    >
+      <div
+        className={`size-full duration-300 ${exiting ? "animate-out zoom-out-95 fill-mode-forwards" : "animate-in fade-in-0 zoom-in-95"}`}
+      >
+        <StarSystemMap
+          system={system}
+          players={gameDetails.players}
+          resetSignal={resetSignal}
+          onSelectGalaxy={showGalaxy}
+          onSelectPlanet={selectPlanet}
+        />
+      </div>
+    </div>
+  )
 }

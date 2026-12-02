@@ -1,0 +1,238 @@
+import type { Locator, Page } from "@playwright/test"
+import type { ItemId } from "shared/domain/world/Item.ts"
+import type { GalaxyPage } from "./GalaxyPage.ts"
+import { GamePage } from "./GamePage.ts"
+import { ShipsPage } from "./ShipsPage.ts"
+
+type StockpileName = "Private drop-off" | "Public pickup"
+type SurfaceBuilding = "Command center" | "Trade center" | "Shipyard" | "Refinery" | "Mine"
+type SurfaceSiteName = `${"Center hex" | `Hex ${number}`}, ${"Empty" | SurfaceBuilding | `Planned ${Lowercase<SurfaceBuilding>}`}`
+type ShipFact = "Owner" | "Location" | "Type" | "Thrust" | "Empty mass" | "Cargo capacity" | "Current speed" | "Cargo"
+type PlanetAttribute =
+  | "Coordinates"
+  | "Observation"
+  | "Owner"
+  | "Biome"
+  | "Size"
+  | "Area"
+  | "Metal production per mine per turn"
+  | "Remaining metal deposit"
+
+export class PlanetPage extends GamePage {
+  public static readonly urlPattern = new URLPattern({ pathname: "/games/:gameId/play/planet/:planetId" })
+  public readonly heading: Locator
+  private readonly details: Locator
+
+  public async moveHere(): Promise<ShipsPage> {
+    await this.page.getByRole("link", { name: "Move here", exact: true }).click()
+    return new ShipsPage(this.page)
+  }
+
+  public async moveSelectedShip(name = "Transport T-01"): Promise<ShipsPage> {
+    await this.inspectShip(name)
+    await this.ships.getByRole("link", { name: "Move", exact: true }).click()
+    return new ShipsPage(this.page)
+  }
+
+  public constructor(page: Page) {
+    super(page)
+    this.details = page.getByRole("main").getByRole("article")
+    this.heading = this.details.getByRole("heading", { level: 1 })
+  }
+
+  public attribute(label: PlanetAttribute): Locator {
+    return this.details
+      .getByRole("region", { name: "Planet attributes" })
+      .getByText(label, { exact: true })
+      .locator("..")
+      .getByRole("definition")
+  }
+
+  public site(name: SurfaceSiteName): Locator {
+    return this.details.getByRole("button", { name, exact: true })
+  }
+
+  public siteArtwork(name: SurfaceSiteName): Locator {
+    return this.site(name).locator("image")
+  }
+
+  public get ships(): Locator {
+    return this.details.getByRole("region", { name: "Ships at this planet" })
+  }
+
+  public shipDetail(label: ShipFact): Locator {
+    return this.details
+      .getByRole("region", { name: "Ship details" })
+      .getByText(label, { exact: true })
+      .locator("..")
+      .getByRole("definition")
+  }
+
+  public get shipyard(): Locator {
+    return this.details.getByRole("region", { name: "Shipyard production" })
+  }
+  public get shipTypeChoice(): Locator {
+    return this.shipyard.getByRole("combobox", { name: "Ship to build" })
+  }
+  public async chooseColonyShip(): Promise<void> {
+    await this.shipTypeChoice.selectOption("COLONY_SHIP")
+  }
+  public async chooseScout(): Promise<void> {
+    await this.shipTypeChoice.selectOption("SCOUT")
+  }
+  public async chooseTransport(): Promise<void> {
+    await this.shipTypeChoice.selectOption("TRANSPORT")
+  }
+  public async buildShip(): Promise<void> {
+    await this.shipyard.getByRole("button", { name: "Build ship" }).click()
+  }
+  public async cancelShipbuild(): Promise<void> {
+    await this.shipyard.getByRole("button", { name: "Cancel shipbuild" }).click()
+  }
+  public async inspectShip(name: string): Promise<void> {
+    await this.ships.getByRole("button", { name, exact: true }).click()
+  }
+  public get unloading(): Locator {
+    return this.ships.getByRole("region", { name: "Unload cargo", exact: true })
+  }
+  public get plannedUnload(): Locator {
+    return this.ships.getByRole("region", { name: "Planned unload", exact: true })
+  }
+  public get retainedCargo(): Locator {
+    return this.plannedUnload.getByRole("region", { name: "Remaining cargo" })
+  }
+  public get retainedCargoHeading(): Locator {
+    return this.retainedCargo.getByRole("heading")
+  }
+  public retainedItem(id: ItemId): Locator {
+    return this.retainedCargo.getByText("Metal " + id, { exact: true })
+  }
+  public get unloadDestination(): Locator {
+    return this.unloading.getByRole("combobox", { name: "Destination pile" })
+  }
+  public async chooseUnloadItem(id: ItemId): Promise<void> {
+    await this.unloading.getByRole("checkbox", { name: "Unload Metal " + id }).check()
+  }
+  public async unloadToPickup(): Promise<void> {
+    await this.unloadDestination.selectOption("PICKUP")
+  }
+  public async submitUnload(): Promise<void> {
+    await this.unloading.getByRole("button", { name: "Submit unload" }).click()
+  }
+  public async cancelUnload(): Promise<void> {
+    await this.plannedUnload.getByRole("button", { name: "Cancel unload" }).click()
+  }
+  public get plannedLoad(): Locator {
+    return this.ships.getByRole("region", { name: "Planned load" })
+  }
+  public async chooseCargo(id: ItemId): Promise<void> {
+    await this.ships.getByRole("checkbox", { name: "Load Metal " + id }).check()
+  }
+  public async submitLoad(): Promise<void> {
+    await this.ships.getByRole("button", { name: "Submit load" }).click()
+  }
+  public async cancelLoad(): Promise<void> {
+    await this.plannedLoad.getByRole("button", { name: "Cancel load" }).click()
+  }
+  public async openCargo(): Promise<void> {
+    await this.ships.getByText(/^Cargo manifest ·/).click()
+  }
+  public get construction(): Locator {
+    return this.details.getByRole("region", { name: "Command center construction" })
+  }
+
+  public async chooseRefinery(): Promise<void> {
+    await this.construction.getByRole("combobox", { name: "Building to construct" }).selectOption("REFINERY")
+  }
+  public get refinery(): Locator {
+    return this.details.getByRole("region", { name: "Refinery", exact: true })
+  }
+  public async refineMetal(id: ItemId): Promise<void> {
+    await this.refinery.getByRole("checkbox", { name: "Refine Metal " + id }).check()
+  }
+  public async refineToPickup(): Promise<void> {
+    await this.refinery.getByRole("combobox", { name: "Alloy output" }).selectOption("PICKUP")
+  }
+  public async submitRefinement(): Promise<void> {
+    await this.refinery.getByRole("button", { name: "Refine into alloy" }).click()
+  }
+  public get plannedRefinement(): Locator {
+    return this.refinery.getByRole("region", { name: "Planned refinement" })
+  }
+  public async cancelRefinement(): Promise<void> {
+    await this.plannedRefinement.getByRole("button", { name: "Cancel refinement" }).click()
+  }
+  public async inspectAlloy(pile: StockpileName, id: ItemId): Promise<void> {
+    await this.pile(pile)
+      .getByText("Alloy " + id, { exact: true })
+      .click()
+  }
+  public get components(): Locator {
+    return this.details.getByRole("region", { name: "Source metals" })
+  }
+  public async chooseMine(): Promise<void> {
+    await this.construction.getByRole("combobox", { name: "Building to construct" }).selectOption("MINE")
+  }
+  public get mineOutput(): Locator {
+    return this.details.getByRole("combobox", { name: "Mine output" })
+  }
+  public async directMineToDropOff(): Promise<void> {
+    await this.mineOutput.selectOption("DROP_OFF")
+  }
+  public releaseChoice(id: ItemId): Locator {
+    return this.details.getByRole("checkbox", { name: "Release Metal " + id, exact: true })
+  }
+  public plannedRelease(id: ItemId): Locator {
+    return this.details.getByRole("region", { name: "Planned release", exact: true }).filter({ hasText: id })
+  }
+  public async selectReleaseItem(id: ItemId): Promise<void> {
+    await this.releaseChoice(id).check()
+  }
+  public async submitRelease(): Promise<void> {
+    await this.details.getByRole("button", { name: "Release to public pickup" }).click()
+  }
+  public async cancelRelease(id: ItemId): Promise<void> {
+    await this.plannedRelease(id).getByRole("button", { name: "Cancel release" }).click()
+  }
+  public async directMineToPickup(): Promise<void> {
+    await this.mineOutput.selectOption("PICKUP")
+  }
+  public pile(name: StockpileName): Locator {
+    return this.details.getByRole("region", { name, exact: true })
+  }
+  public async inspectMetal(pile: StockpileName, id: ItemId): Promise<void> {
+    await this.pile(pile)
+      .getByText("Metal " + id, { exact: true })
+      .click()
+  }
+  public async chooseTradeCenter(): Promise<void> {
+    await this.construction.getByRole("combobox", { name: "Building to construct" }).selectOption("TRADE_CENTER")
+  }
+
+  public async submitConstruction(): Promise<void> {
+    await this.construction.getByRole("button", { name: "Submit construction" }).click()
+  }
+
+  public async cancelConstruction(): Promise<void> {
+    await this.construction.getByRole("button", { name: "Cancel construction" }).click()
+  }
+
+  public get selectedSite(): Locator {
+    return this.details.getByRole("status", { name: "Selected site" })
+  }
+
+  public async selectSite(name: SurfaceSiteName): Promise<void> {
+    await this.site(name).click()
+  }
+
+  public async reload(): Promise<void> {
+    await this.page.reload()
+  }
+
+  public async returnToSystem(): Promise<GalaxyPage> {
+    await this.details.getByRole("link", { name: /^Return to / }).click()
+    // oxlint-disable-next-line eslint-js/no-restricted-syntax -- Avoid a cycle between the planet and galaxy page objects.
+    const { GalaxyPage } = await import("./GalaxyPage.ts")
+    return new GalaxyPage(this.page)
+  }
+}

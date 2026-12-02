@@ -15,7 +15,7 @@ export function PlayGameLayout({ gameId }: { gameId: GameId }): ReactElement {
   const logger = useLogger()
   const gameDetailsQuery = useGameDetailsQuery(gameId)
   const turnStateSubscription = useTurnStateSubscription(gameId)
-  const playerViewQuery = usePlayerViewQuery(gameId, turnStateSubscription.data?.turn)
+  const playerViewQuery = usePlayerViewQuery(gameId, turnStateSubscription.data)
 
   if (gameDetailsQuery.isPending || playerViewQuery.isPending) {
     return <GameLayoutSkeleton />

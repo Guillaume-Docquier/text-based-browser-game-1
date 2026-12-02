@@ -5,9 +5,9 @@ import { z } from "zod"
 
 export type TurnState = z.infer<typeof TurnStateSchema>
 export const TurnStateSchema = z.object({
-  turn: z.number(),
+  turn: z.number().nullable(),
   turnStatus: TurnStatusSchema,
-  turnEndsAt: z.date(),
+  turnEndsAt: z.date().nullable(),
   readinessByPlayerId: z.record(PlayerIdSchema, z.boolean()),
 })
 

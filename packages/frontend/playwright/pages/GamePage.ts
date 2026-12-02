@@ -10,6 +10,7 @@ export abstract class GamePage extends BasePage {
   private readonly planetsLink: Locator
   private readonly playersLink: Locator
 
+  public readonly credits: Locator
   public readonly gameNameHeading: Locator
   private readonly turnButton: Locator
 
@@ -17,12 +18,23 @@ export abstract class GamePage extends BasePage {
     super(page)
 
     this.gameTopBar = page.getByRole("banner")
+    this.credits = this.gameTopBar.getByLabel("Credits", { exact: true })
     this.gameNameHeading = this.gameTopBar.getByRole("heading", { level: 1 })
     this.turnButton = this.gameTopBar.getByRole("button", { name: /^(Lock in|Cancel lock in)$/ })
     const gameNavigation = page.getByRole("navigation", { name: "Game navigation" })
     this.galaxyLink = gameNavigation.getByRole("link", { name: "Galaxy", exact: true })
     this.planetsLink = gameNavigation.getByRole("link", { name: "Planets", exact: true })
     this.playersLink = gameNavigation.getByRole("link", { name: "Players", exact: true })
+  }
+
+  public get plannedClaim(): Locator {
+    return this.page.getByRole("region", { name: "Planned claim" })
+  }
+  public async claimPlanet(): Promise<void> {
+    await this.page.getByRole("button", { name: "Claim planet", exact: true }).click()
+  }
+  public async cancelClaim(): Promise<void> {
+    await this.plannedClaim.getByRole("button", { name: "Cancel claim" }).click()
   }
 
   public async toggleLockIn(): Promise<void> {
