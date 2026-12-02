@@ -1,0 +1,30 @@
+---
+name: Task
+about: Describe a change to Cosmic Empires and how to verify it.
+---
+
+## Description
+
+<!-- What prompted this ticket? Describe the problem, the proposed fix, and how it fits into the wider project. Link related tickets. -->
+
+## Outcome
+
+<!-- What should change once this ticket is complete, and for whom? -->
+
+## Behavioral requirements
+
+<!-- Use one row per change. Leave the table empty if no requirements change. -->
+<!-- Add: use the ID prefix (e.g. GC-STAR) and the exact new text. Modify: use the existing ID and exact revised text. Remove: copy the existing ID and text. -->
+
+| Change | ID  | Requirement |
+| ------ | --- | ----------- |
+
+## Acceptance Criteria
+
+<!-- List one observable result per bullet so a reviewer can verify it. -->
+
+- [ ]
+
+## Technical Guidance
+
+<!-- Share implementation details, architecture constraints, relevant technical debt, or findings from a spike. -->
