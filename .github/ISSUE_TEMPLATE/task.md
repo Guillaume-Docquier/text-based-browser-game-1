@@ -16,11 +16,11 @@ about: Describe a change to Cosmic Empires and how to verify it.
 <!-- Use one row per change. Leave the table empty if no requirements change. -->
 <!-- Add: use the ID prefix (e.g. GC-STAR) and the exact new text. Modify: use the existing ID and exact revised text. Remove: copy the existing ID and text. -->
 <!-- Write IDs and prefixes as plain text without backticks. Example row:
-| Add | GC-STAR | Each star has a name. |
+| Change | ID      | Requirement           |
+| ------ | ------- | --------------------- |
+| Add    | GC-STAR | Each star has a name. |
 -->
-
-| Change | ID  | Requirement |
-| ------ | --- | ----------- |
+<!-- Write N/A when behavioral requirements don't apply here -->
 
 ## Acceptance Criteria
 

@@ -15,7 +15,7 @@ The turn processing pipeline doesn't know much about how turns are resolved. It 
 1. The worker calls `resolveTurn` with the game state and the restored random generator. Empty turns make no changes to either.
 1. In one transaction, the worker marks the Turn `COMPLETED`, resets Readiness, and creates the next Turn and its queue row. It carries the random-generator state forward.
 
-The diagram shows the successful resolution path. Failure-mode policy reconciliation remains tracked in [#433](https://github.com/Guillaume-Docquier/text-based-browser-game-1/issues/433).
+The diagram shows the successful resolution path.
 
 ```mermaid
 sequenceDiagram

@@ -21,6 +21,7 @@ describe("behavioral requirement scope", () => {
   )
 
   it.each([
+    ["## Behavioral Requirements\n\nN/A\n\nUnexpected text", "Expected a table"],
     ["## Behavioral Requirements", "Expected a table"],
     [header.replace("Change", "Changes"), "Expected a table"],
     [header + "\n| Add | GC-0001 | New |", "Add requires an ID prefix"],
@@ -30,6 +31,11 @@ describe("behavioral requirement scope", () => {
     [header + "\n\n" + header, "more than one"],
   ])("should report malformed declarations", (body, reason) => {
     expect(readTicketRequirements(body)).toStrictEqual(Result.Failure(expect.stringContaining(reason)))
+  })
+
+  it("should accept N/A with the issue template comments", () => {
+    const body = "## Behavioral Requirements\n\n<!-- Write N/A when requirements do not apply. -->\n\nN/A\n\n## Acceptance Criteria\n"
+    expect(readTicketRequirements(body)).toStrictEqual(Result.Success([]))
   })
 
   it("should check each operation against both revisions and retains diagnostics from every ticket", () => {
