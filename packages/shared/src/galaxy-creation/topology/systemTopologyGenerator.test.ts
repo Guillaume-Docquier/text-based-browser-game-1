@@ -6,7 +6,7 @@ import { createSeededRng } from "#shared/testing/createSeededRng.ts"
 describe("systemTopologyGenerator", () => {
   it("should generate a deterministic system at the requested origin", () => {
     // Arrange
-    const origin = { x: 10, y: -20 }
+    const origin = { x: 10.5, y: 20.5 }
 
     // Act
     const firstSystem = systemTopologyGenerator(origin, createSeededRng())
@@ -19,7 +19,7 @@ describe("systemTopologyGenerator", () => {
 
   it("should generate a system around the requested origin", () => {
     // Arrange
-    const origin = { x: 10, y: -20 }
+    const origin = { x: 10.5, y: 20.5 }
 
     // Act
     const system = systemTopologyGenerator(origin, createSeededRng(2))
@@ -40,7 +40,7 @@ describe("systemTopologyGenerator", () => {
 
   it("should generate planets on distinct valid orbits", () => {
     // Arrange
-    const origin = { x: 10, y: -20 }
+    const origin = { x: 10.5, y: 20.5 }
 
     // Act
     const system = systemTopologyGenerator(origin, createSeededRng(2))

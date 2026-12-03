@@ -24,7 +24,7 @@ Check ID uniqueness across all specifications. For each requirement, look for th
 
 ### Request changes in a GitHub ticket
 
-Use a second-level `## Behavioral Requirements` heading followed by one Markdown table. Each row requests one change. Preserve the exact requirement text, including punctuation. For an addition, enter the module prefix and any facet in the ID column. For example, use `GC` for a module-wide Galaxy Creation rule or `GC-STAR` for a star rule. The PR appends the next four-digit number, such as `GC-STAR-0005`. The scope check requires that exact prefix and requirement text. For a modification, give the existing ID and the final text. For a removal, copy the ID and text from the base specification.
+Use a second-level `## Behavioral Requirements` heading followed by one Markdown table. Each row requests one change. Write IDs and prefixes as plain text without backticks in the ID column. Preserve the exact requirement text, including punctuation. For an addition, enter the module prefix and any facet. The PR appends the next four-digit number. The scope check requires that exact prefix and requirement text. For a modification, give the existing ID and the final text. For a removal, copy the ID and text from the base specification.
 
 ```markdown
 ## Behavioral Requirements

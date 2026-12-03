@@ -5,7 +5,7 @@ description: Create GitHub issues for Cosmic Empires. Use whenever an agent crea
 
 # Create GitHub issues
 
-Every issue an agent creates must follow the [Task issue template](../../../.github/ISSUE_TEMPLATE/task.md). Use its Markdown body, keep the section headings in order, and follow the guidance in its HTML comments. Keep the behavioral requirements table even when it has no rows.
+Every issue an agent creates must follow the [Task issue template](../../../.github/ISSUE_TEMPLATE/task.md). Use its Markdown body, keep the section headings in order, and follow the guidance in its HTML comments. Write IDs and prefixes as plain text without backticks, as shown in the template. Keep the behavioral requirements table even when it has no rows.
 
 Apply these project settings to each issue.
 
