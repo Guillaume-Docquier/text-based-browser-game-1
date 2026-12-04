@@ -20,6 +20,7 @@ const NB_SYSTEM_PREVIEWS = 4
 type GalaxyOptions = {
   readonly grid?: boolean
   readonly players: number
+  readonly systems: boolean
 }
 
 export function createGalaxyCommand(): Command {
@@ -27,6 +28,7 @@ export function createGalaxyCommand(): Command {
     .description("Generate an SVG preview of galaxyTopologyGenerator output.")
     .option("--players <integer>", "number of home systems", Parser.nonNegativeInteger, 0)
     .option("--grid", "render the galaxy coordinate grid")
+    .option("--no-systems", "write only the galaxy overview")
 
   const galaxyOptions = (): GalaxyOptions => command.opts<GalaxyOptions>()
 
@@ -54,7 +56,7 @@ export function createGalaxyCommand(): Command {
 
 async function renderGalaxy(
   { output: outputPath, pointsGenerator, requestedPoints, radius, origin, seed }: ClusterRenderOptions | SpiralRenderOptions,
-  { grid = false, players }: GalaxyOptions,
+  { grid = false, players, systems }: GalaxyOptions,
   generatorName: string,
   details: readonly string[],
 ): Promise<void> {
@@ -96,6 +98,10 @@ async function renderGalaxy(
     grid: grid ? { size } : undefined,
     origin,
   })
+
+  if (!systems) {
+    return
+  }
 
   const sampledSystems = rng.draw([...galaxy.systems], Math.min(NB_SYSTEM_PREVIEWS, galaxy.systems.length)).drawn
   await SystemSvgRenderer.renderToFile({

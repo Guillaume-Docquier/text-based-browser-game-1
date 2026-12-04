@@ -1,15 +1,17 @@
 import { execFileSync } from "node:child_process"
 import path from "node:path"
 
-const seeds = [1234, 1, 2, 3, 4, 5, 6, 7, 8]
+const additionalSeeds = [1, 2, 3, 4, 5, 6, 7, 8]
+const spiralGalaxy = ["galaxy", "spiral", "--grid", "--players", "16"]
 const previews = [
   { args: ["cluster"], seed: 1234, name: "cluster" },
   { args: ["spiral"], seed: 1234, name: "spiral" },
   { args: ["galaxy", "cluster", "--grid", "--players", "16"], seed: 1234, name: "cluster-galaxy" },
-  ...seeds.map((seed) => ({
-    args: ["galaxy", "spiral", "--grid", "--players", "16"],
+  { args: spiralGalaxy, seed: 1234, name: "spiral-galaxy" },
+  ...additionalSeeds.map((seed) => ({
+    args: [...spiralGalaxy, "--no-systems"],
     seed,
-    name: seed === 1234 ? "spiral-galaxy" : `spiral-galaxy-${seed}`,
+    name: `spiral-galaxy-${seed}`,
   })),
 ]
 

@@ -5,18 +5,23 @@ import { describe, expect, it } from "vitest"
 import { createGalaxyCommand } from "./command-galaxy.ts"
 
 describe("map-gen galaxy", () => {
-  it("should write the galaxy to the requested path and the system samples beside it", async () => {
+  it.each([
+    { mode: "default", flags: [], files: ["custom-systems.svg", "custom.svg"] },
+    { mode: "overview only", flags: ["--no-systems"], files: ["custom.svg"] },
+  ])("should write the requested previews in $mode mode", async ({ flags, files }) => {
     // Arrange
     await using directory = await mkdtempDisposable(path.join(tmpdir(), "map-gen-"))
     const output = path.join(directory.path, "custom.svg")
 
     // Act
-    await createGalaxyCommand().parseAsync(["spiral", "--grid", "--players", "16", "--seed", "1234", "--output", output], { from: "user" })
+    await createGalaxyCommand().parseAsync(["spiral", ...flags, "--grid", "--players", "16", "--seed", "1234", "--output", output], {
+      from: "user",
+    })
 
     // Assert
     const svg = await readFile(output, "utf8")
     expect(svg.match(/stroke="#ff3333"/g)).toHaveLength(16)
     expect(svg).toContain("% inner density |")
-    expect((await readdir(directory.path)).sort()).toStrictEqual(["custom-systems.svg", "custom.svg"])
+    expect((await readdir(directory.path)).sort()).toStrictEqual(files)
   })
 })
