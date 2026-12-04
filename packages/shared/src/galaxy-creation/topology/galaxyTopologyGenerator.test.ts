@@ -155,6 +155,8 @@ describe("galaxyTopologyGenerator", () => {
     })
 
     // Assert
+    const occupiedSectors = new Set(galaxy.systems.map(({ star }) => `${Math.floor(star.x / 10)},${Math.floor(star.y / 10)}`))
+    expect(occupiedSectors.size).toBeGreaterThanOrEqual(70)
     expect(galaxy).toMatchSnapshot()
   })
 })

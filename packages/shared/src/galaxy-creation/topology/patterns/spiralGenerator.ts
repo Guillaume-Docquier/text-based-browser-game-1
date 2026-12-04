@@ -1,6 +1,8 @@
 import type { Rng, XY } from "@guillaume-docquier/tools-ts"
-import { compose, translate, rotate, applyToPoint } from "transformation-matrix"
+import { compose, translate, rotate, scale, applyToPoint } from "transformation-matrix"
 import { clusterGenerator } from "#shared/galaxy-creation/topology/patterns/clusterGenerator.ts"
+
+const SPIRAL_SCALE = 1.4
 
 export function spiralGenerator({
   origin,
@@ -73,6 +75,9 @@ export function spiralGenerator({
     const distanceFromOrigin = Math.hypot(point.x - origin.x, point.y - origin.y)
     const swirl = Math.max(0, 1 - distanceFromOrigin / radius) * swirlStrength
 
-    return applyToPoint(compose(translate(origin.x, origin.y), rotate(swirl), translate(-origin.x, -origin.y)), point)
+    return applyToPoint(
+      compose(translate(origin.x, origin.y), scale(SPIRAL_SCALE, SPIRAL_SCALE), rotate(swirl), translate(-origin.x, -origin.y)),
+      point,
+    )
   })
 }
