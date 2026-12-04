@@ -15,18 +15,25 @@ Your goal is to evaluate whether the tests accurately test the requirements they
 
 For every test reviewed, your final report should include an answer to each of these questions:
 
-- Does the test look correct at first glance?
+- Is the test understandable in isolation?
 - Is the test actually correct?
 - Does the test handle the right inputs?
 - Does the test produce a clear failure?
 
-### Does The Test Look Correct At First Glance?
+### Is The Test Understandable In Isolation?
 
-Your first step is to read the test without checking the underlying implementation. Just by reading the Arrange/Act/Assert sections, does the test sound like it is testing the requirement correctly. If you read the test name and the implementation doesn't match your expectations, report what you expected to see or not to see in that test and why you expected to see or not to see it.
+Your first step is to read the test body before inspecting any helper or production code. Identify:
+
+- Which inputs exercise the requirement?
+- Which public operation is being tested?
+- Which outputs are examined?
+- What values or relationships are expected?
+
+If answering any question requires opening a test helper, report a readability finding. Explain which information the helper conceals.
 
 ### Is The Test Actually Correct?
 
-After that first high level pass, now dig into the test's implementation to actually validate that it does test the associated requirement. If the test is not correct, explain why. If the test `Did Not Look Correct At First Glance`, use the test code exploration findings to provide more suggestions as to how to make it look correct.
+After that first high level pass, now dig into the test's implementation to actually validate that it does test the associated requirement. If the test is not correct, explain why. If the test `Was Not Understandable In Isolation`, use the test code exploration findings to provide more suggestions as to how to make it look correct.
 
 ### Does The Test Handle The Right Inputs?
 
@@ -36,15 +43,21 @@ Most requirements will need `it.each` or property-based testing via `fast-check`
 
 When a test fails, do we understand what should be fixed based on the test output, without having to reverse engineer the test itself? A test that fails with `expected false to be true` is an example of generally unclear test failure, because it doesn't tell you what was verified. `expected { id: 1, owner: null } to be { id: 1, owner: String }` gives a lot more information. We expected an owner and did not get one for id 1.
 
+`expect.objectContaining()` and the 2nd `expect()` argument are good tools for this.
+
 ### Final Report Example
 
 ```
-All four createGalaxy requirements have a matching test, and all four assertions correctly check the stated behavior. One input gap remains at the public entry point. GC-PLNT-0003 never exercises a galaxy with exactly enough planets for the supplied players. All 11 tests in the requirement, topology, and home-planet suites passed.
+All four requirement tests passed, along with six related topology tests. All four assertions match their requirements. I found one readability issue and one way to make failures easier to diagnose.
 
-| Requirement | Correct at first glance? | Actually correct? | Right inputs? | Clear failure? |
+| Requirement | Understandable in isolation? | Correct? | Right inputs? | Clear failure? |
 |---|---|---|---|---|
-| GC-0001 · Empty player list | Yes. The test passes `[]` and checks every planet. | Yes. It checks `ownerPlayerId === null`, the domain’s unowned value. A missing owner field also fails. | Yes. All eight seeds produce populated galaxies, so the assertion exercises real planets. | **No.** If a planet has an owner, the assertion reports only `expected false to be true`. It omits the planet ID and the unexpected owner ID. |
-| GC-SYS-0002 · Distinct grid cells | Yes. The test converts each star position to a cell and checks uniqueness. | Yes. Flooring both axes identifies the one-light-year cell. Two returned systems in the same cell fail the assertion. | Yes. Each sampled spiral produced 334–390 duplicate cell placements before filtering. A topology test also exercises two points in one cell beside a point in the next cell. | **Partial.** A failure could show 599 distinct cells for 600 systems. The counts reveal a collision, but omit the cell and the systems that share it. |
-| GC-PLNT-0003 · One planet per player | Yes. The test compares all assigned owners with the supplied players. | Yes. It removes only `null` and compares sorted arrays with duplicates preserved. A missing player, a second planet for one player, or an unknown owner all fail. | **Partial.** The eight runs supplied 1–8 players for 2,842–3,281 planets. A home-planet test covers three players for three planets. The entry-point test would still pass if `createGalaxy` incorrectly required a spare planet. | **Yes.** If one player owns two planets and another owns none, the sorted owner-ID diff shows the repeated ID and the missing ID. |
-| GC-SYS-0004 · Coordinate bounds | Yes. The test checks the minimum and maximum across both axes. | Yes. The assertion allows zero and rejects the diameter itself. | Yes for the current API. The settings type fixes the diameter at `100`. Seven of eight seeds produced out-of-bounds candidates. A topology test supplies exact boundary values on both axes. | **Partial.** A maximum of 101 against the limit of 100 explains the violation. The combined maximum leaves the star and axis unidentified. |
+| GC-0001 | Yes. Passes an empty player list and checks every planet. | Yes. Requires `ownerPlayerId` to be explicitly `null`. | Yes. The four galaxies contained 3,495–3,706 planets each. | Yes. The assertion includes the planet and its unexpected owner. |
+| GC-SYS-0002 | Yes. Groups stars by grid cell. | Yes. Floors both coordinates and rejects any cell with multiple stars. | Yes. Each seed produced 55–71 duplicate placements before filtering. | Yes. Reports the shared cell and the star IDs. |
+| GC-PLNT-0003 | Yes. Compares assigned owners with the supplied players. | Yes. Sorting preserves duplicates, so missing, repeated, and unknown owners all fail. | Yes. Two seeds each exercise every player count from 1 through 16. | **Partial.** The ID diff shows the ownership error, but the failure does not name the player count. |
+| GC-SYS-0004 | **Partial.** You must read `inSquare` to verify which endpoints it includes. | Yes. Both axes allow zero and exclude the diameter. | Yes. Every seed produced candidates beyond all four edges. A topology test also exercises the exact boundaries. | Yes. The assertion includes the star, its coordinates, and the expected interval. |
+
+I recommend adding count to the ownership assertion’s message (line 81) and making 0 <= position < diameter visible in the bounds test.
+
+I assessed failure clarity from the assertions. No files changed.
 ```
