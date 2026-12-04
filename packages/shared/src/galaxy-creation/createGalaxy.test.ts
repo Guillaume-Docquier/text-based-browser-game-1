@@ -130,6 +130,21 @@ describe("createGalaxy", () => {
     )
   })
 
+  it.each([0, 29, 157, 1234])(
+    "GC-0062 With the standard settings, at least 80% of the sectors in the returned galaxy contain at least one system. [seed %i]",
+    (seed) => {
+      // Arrange
+      const rng = createSeededRng(seed)
+
+      // Act
+      const galaxy = createGalaxy({ galaxyCreationSettings: GalaxyCreationSettings, playerIds: [], rng })
+
+      // Assert
+      const occupiedSectors = new Set(galaxy.systems.map(({ star }) => star.coordinates.split(":")[0]))
+      expect(occupiedSectors.size, "Occupied sectors out of 100").toBeGreaterThanOrEqual(80)
+    },
+  )
+
   it("GC-0006 With the standard settings, the galaxy contains 500 through 1,000 systems, inclusive.", () => {
     assert(
       property(integer(), (seed) => {

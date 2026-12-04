@@ -1,6 +1,6 @@
 # `createGalaxy` requirements
 
-Next ID number: 0062
+Next ID number: 0063
 
 ## Prefixes
 
@@ -22,6 +22,7 @@ Next ID number: 0062
 | GC-0059      | The same galaxy settings, player IDs, and initial random-generator state produce the same complete galaxy.                                                                  |
 | GC-0060      | With the same galaxy settings and initial random-generator state, reordering the player IDs preserves each player’s Home Planet assignment.                                 |
 | GC-0061      | With the same galaxy settings and initial random-generator state, changing the player list can change only planet ownership.                                                |
+| GC-0062      | With the standard settings, at least 80% of the sectors in the returned galaxy contain at least one system.                                                                 |
 | GC-CORD-0011 | A star’s coordinates have the form `SECTOR:SYSTEM`.                                                                                                                         |
 | GC-CORD-0012 | The `SECTOR` component is a two-digit decimal number from `00` through `99`, with a leading zero for values below 10.                                                       |
 | GC-CORD-0013 | The `SYSTEM` component is a two-digit decimal number from `00` through `99`, with a leading zero for values below 10.                                                       |
