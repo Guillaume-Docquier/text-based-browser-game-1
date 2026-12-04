@@ -130,6 +130,21 @@ describe("createGalaxy", () => {
     )
   })
 
+  it.each([0, 29, 157, 1234, 3173, 13411, 67754, 77861])(
+    "GC-0062 With the standard settings, at least 80% of the sectors in the returned galaxy contain at least one system. [seed %i]",
+    (seed) => {
+      // Arrange
+      const rng = createSeededRng(seed)
+
+      // Act
+      const galaxy = createGalaxy({ galaxyCreationSettings: GalaxyCreationSettings, playerIds: [], rng })
+
+      // Assert
+      const occupiedSectors = new Set(galaxy.systems.map(({ star }) => star.coordinates.split(":")[0]))
+      expect(occupiedSectors.size, "Occupied sectors out of 100").toBeGreaterThanOrEqual(80)
+    },
+  )
+
   it("GC-0006 With the standard settings, the galaxy contains 500 through 1,000 systems, inclusive.", () => {
     assert(
       property(integer(), (seed) => {
@@ -434,10 +449,10 @@ describe("createGalaxy", () => {
   })
 
   it.each([
-    { seed: 0, angle: Math.PI, axis: "x", boundary: 60, side: "lower", touchesBoundary: Object.is },
+    { seed: 570, angle: Math.PI, axis: "x", boundary: 60, side: "lower", touchesBoundary: Object.is },
     { seed: 89, angle: 1.5 * Math.PI, axis: "y", boundary: 40, side: "lower", touchesBoundary: Object.is },
-    { seed: 66, angle: 0, axis: "x", boundary: 40, side: "upper", touchesBoundary: justBelowBoundary },
-    { seed: 42, angle: Math.PI / 2, axis: "y", boundary: 50, side: "upper", touchesBoundary: justBelowBoundary },
+    { seed: 76, angle: 0, axis: "x", boundary: 40, side: "upper", touchesBoundary: justBelowBoundary },
+    { seed: 163, angle: Math.PI / 2, axis: "y", boundary: 50, side: "upper", touchesBoundary: justBelowBoundary },
   ] as const)(
     "GC-CORD-0020 Each sector and cell includes its lower `x` and `y` boundaries and excludes its upper `x` and `y` boundaries. [$side $axis boundary $boundary, seed $seed]",
     ({ seed, angle, axis, boundary, touchesBoundary }) => {
