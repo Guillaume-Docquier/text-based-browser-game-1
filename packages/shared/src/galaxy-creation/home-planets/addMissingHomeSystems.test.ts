@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 import { toStarCoordinates } from "#shared/galaxy-creation/attributes/toStarCoordinates.ts"
 import { systemTopologyGenerator } from "#shared/galaxy-creation/topology/systemTopologyGenerator.ts"
 import { createSeededRng } from "#shared/testing/createSeededRng.ts"
-import { addMissingHomeSystems } from "./homeSystems.ts"
+import { addMissingHomeSystems } from "./addMissingHomeSystems.ts"
 
 describe("addMissingHomeSystems", () => {
   it("should place systems in distinct cells even when the initial topology is empty", () => {
