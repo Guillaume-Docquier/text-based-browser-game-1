@@ -87,10 +87,10 @@ async function renderGalaxy(
     text: [
       `${generatorName} galaxy generator (seed: ${seed})`,
       `Systems: ${systemPoints.length} generated from ${generatedPointCount} points (${requestedPoints} requested)`,
+      galaxyDensity(systemPoints, size),
       `Planets: ${planetPoints.length} | Per system: ${minPlanetsPerSystem} min / ${maxPlanetsPerSystem} max / ${SvgRenderer.formatNumber(averagePlanetsPerSystem, 2)} avg`,
       `Radius: ${SvgRenderer.formatNumber(radius)} | Origin: (${SvgRenderer.formatNumber(origin.x)}, ${SvgRenderer.formatNumber(origin.y)})`,
       details.join(" | "),
-      galaxyDensity(systemPoints, size),
     ],
     points: systemPoints,
     homes: galaxy.systems.filter(({ planets }) => planets.some((p) => p.ownerPlayerId !== null)).map(({ star }) => star),
