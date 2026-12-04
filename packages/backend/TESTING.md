@@ -8,7 +8,7 @@ Exercise the production entry point with an in-memory PGlite database. For [API 
 
 Database and server setup has a cost. One test can follow a sequence of related actions and check the observable results along the way. Give independent behaviors separate tests so failures identify the affected scenario.
 
-Use explicit `// Arrange`, `// Act`, and `// Assert` sections in that order. Use `// Act & Assert` for a synchronous call that throws or when splitting a complex sequence would make it harder to follow. Keep setup straightforward, write expected values explicitly, compare semantic values where possible, and sort unordered collections before comparing them.
+Use explicit `// Arrange`, `// Act`, and `// Assert` sections in the test body in that order. Never use those comments in helper functions, this is a sign that your helper is hiding important information from the test. Use `// Act & Assert` for a synchronous call that throws or when splitting a complex sequence would make it harder to follow. Keep setup straightforward, write expected values explicitly, compare semantic values where possible, and sort unordered collections before comparing them.
 
 Run the suite with `pnpm --filter backend test --project integration`.
 
