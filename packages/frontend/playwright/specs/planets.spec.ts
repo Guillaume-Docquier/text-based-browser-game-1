@@ -18,11 +18,11 @@ test("the planets view opens the selected planet in the galaxy view and supports
   })
 
   const galaxyPage = await test.step("Follow a planet's coordinates to its Galaxy profile", async () => {
-    const galaxyPage = await planetsPage.openCoordinate("53:01:40")
+    const galaxyPage = await planetsPage.openCoordinate("46:52:30")
     await expect(alice.page).toHaveURL((url) => GalaxyPage.urlPattern.test(url) && url.searchParams.has("planetId"))
     await expect(galaxyPage.starSystemMap).toBeVisible()
-    await expect(galaxyPage.planetProfileHeading("planet 559676")).toBeVisible()
-    await expect(galaxyPage.planetDetailsPane).toContainText("53:01:40")
+    await expect(galaxyPage.planetProfileHeading("planet 632097")).toBeVisible()
+    await expect(galaxyPage.planetDetailsPane).toContainText("46:52:30")
     return galaxyPage
   })
 

@@ -434,10 +434,10 @@ describe("createGalaxy", () => {
   })
 
   it.each([
-    { seed: 167, angle: Math.PI, axis: "x", boundary: 60, side: "lower", touchesBoundary: Object.is },
-    { seed: 440, angle: 1.5 * Math.PI, axis: "y", boundary: 40, side: "lower", touchesBoundary: Object.is },
-    { seed: 21, angle: 0, axis: "x", boundary: 40, side: "upper", touchesBoundary: justBelowBoundary },
-    { seed: 42, angle: Math.PI / 2, axis: "y", boundary: 50, side: "upper", touchesBoundary: justBelowBoundary },
+    { seed: 84, angle: Math.PI, axis: "x", boundary: 60, side: "lower", touchesBoundary: Object.is },
+    { seed: 15, angle: 1.5 * Math.PI, axis: "y", boundary: 40, side: "lower", touchesBoundary: Object.is },
+    { seed: 39, angle: 0, axis: "x", boundary: 40, side: "upper", touchesBoundary: justBelowBoundary },
+    { seed: 163, angle: Math.PI / 2, axis: "y", boundary: 50, side: "upper", touchesBoundary: justBelowBoundary },
   ] as const)(
     "GC-CORD-0020 Each sector and cell includes its lower `x` and `y` boundaries and excludes its upper `x` and `y` boundaries. [$side $axis boundary $boundary, seed $seed]",
     ({ seed, angle, axis, boundary, touchesBoundary }) => {

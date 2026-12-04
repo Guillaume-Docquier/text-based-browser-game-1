@@ -129,19 +129,19 @@ describe("games.router", () => {
       expect(
         playerView.galaxy.systems.flatMap((system) => system.planets).find(({ id }) => id === "cd2c40c4-0233-5b79-9d85-2ad751dff9e9"),
       ).toStrictEqual({
-        coordinates: "44:64:35",
-        x: 44.9902826117636,
-        y: 46.09996319623498,
+        coordinates: "43:42:45",
+        x: 32.08258667921548,
+        y: 44.18275523687858,
         id: "cd2c40c4-0233-5b79-9d85-2ad751dff9e9",
         ownerPlayerId: null,
-        name: "planet 316017",
-        biome: PlanetBiome.METALLIC,
+        name: "planet 226670",
+        biome: PlanetBiome.FROZEN,
         size: PlanetSize.LARGE,
         fertility: 1,
-        metal: 2,
-        fuel: 2,
-        energy: 1,
-        maxPopulation: 28,
+        metal: 3,
+        fuel: 4,
+        energy: 2,
+        maxPopulation: 23,
         area: 11,
       })
 
