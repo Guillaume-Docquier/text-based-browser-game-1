@@ -61,7 +61,7 @@ export function spiralGenerator({
         const distance = radius * radiusRatio
         const angle = armAngle + twist * (1 - radiusRatio)
         const taper = Math.max(0, 1 - radiusRatio / CORNER_RADIUS_RATIO)
-        const scatter = armRadius * widthVariation * (0.09 + 0.23 * taper ** 2)
+        const scatter = armRadius * widthVariation * (0.11 + 0.23 * taper ** 2)
         points.push({
           x: rng.normal(origin.x + distance * Math.cos(angle), scatter),
           y: rng.normal(origin.y + distance * Math.sin(angle), scatter),

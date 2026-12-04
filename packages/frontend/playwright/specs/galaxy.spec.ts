@@ -52,15 +52,15 @@ test("the galaxy view can be navigated and the star system view can inspect plan
     await galaxyPage.openStarSystem(selectedStar)
     await expect(galaxyPage.starSystemMap).toBeVisible()
 
-    await galaxyPage.openPlanetProfile(galaxyPage.planet("planet 811842"))
-    await expect(galaxyPage.planetProfileHeading("planet 811842")).toBeVisible()
+    await galaxyPage.openPlanetProfile(galaxyPage.planet("planet 306349"))
+    await expect(galaxyPage.planetProfileHeading("planet 306349")).toBeVisible()
     await expect(galaxyPage.planetDetailsPane).toContainText("Planet attributes")
     await expect(galaxyPage.planetDetailsPane).toContainText("Fertility")
     await expect(galaxyPage.planetDetailsPane).toContainText("Max population")
     await expect(galaxyPage.planetDetailsPane).toContainText("Coordinates")
 
-    await galaxyPage.openPlanetProfile(galaxyPage.planet("planet 1338"))
-    await expect(galaxyPage.planetProfileHeading("planet 1338")).toBeVisible()
+    await galaxyPage.openPlanetProfile(galaxyPage.planet("planet 843562"))
+    await expect(galaxyPage.planetProfileHeading("planet 843562")).toBeVisible()
 
     await galaxyPage.clickOnTheMap()
     await expect(galaxyPage.planetDetailsPane).not.toBeVisible()
