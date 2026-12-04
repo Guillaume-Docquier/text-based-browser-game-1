@@ -10,6 +10,7 @@ const PLOT_SIZE = 720
 const POINT_RADIUS = 1
 
 type RenderOptions = {
+  readonly homes?: readonly XY[]
   readonly outputPath: string
   readonly title: string
   readonly text: readonly string[]
@@ -35,7 +36,7 @@ export const SvgRenderer = {
   },
 } as const
 
-function renderSvg({ title, text, points, boundary, grid, origin }: RenderOptions): string {
+function renderSvg({ title, text, points, homes = [], boundary, grid, origin }: RenderOptions): string {
   const boundaryExtent = boundary.shape === "circle" ? boundary.radius : boundary.size / 2
   const coordinateExtent = getCoordinateExtent({ points, boundaryExtent, origin })
   const scale = PLOT_SIZE / (coordinateExtent * 2)
@@ -47,6 +48,12 @@ function renderSvg({ title, text, points, boundary, grid, origin }: RenderOption
     })
     .join("\n")
   const pointElements = points.map((point) => renderPoint({ point, radius: POINT_RADIUS, fill: "#ffeb3b", origin, scale })).join("\n")
+  const homeMarkers = homes
+    .map((point) => {
+      const { x, y } = toSvgPoint({ point, origin, scale })
+      return `    <rect x="${SvgRenderer.formatNumber(x - 3)}" y="${SvgRenderer.formatNumber(y - 3)}" width="6" height="6" fill="none" stroke="#ff3333" stroke-width="1.5" />`
+    })
+    .join("\n")
   const originX = PLOT_CENTER_X
   const originY = PLOT_CENTER_Y
   const gridElement = grid === undefined ? "" : renderGrid({ size: grid.size, origin, scale })
@@ -62,7 +69,14 @@ ${textElements}
   ${boundaryElement}
   <g aria-label="Generated points">
 ${pointElements}
-  </g>
+  </g>${
+    homes.length === 0
+      ? ""
+      : `
+  <g aria-label="Home systems">
+${homeMarkers}
+  </g>`
+  }
 </svg>
 `
 }

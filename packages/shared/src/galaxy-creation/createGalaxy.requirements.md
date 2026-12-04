@@ -1,6 +1,6 @@
 # `createGalaxy` requirements
 
-Next ID number: 0063
+Next ID number: 0073
 
 ## Prefixes
 
@@ -8,6 +8,7 @@ Next ID number: 0063
 | ---- | ----------------------------- |
 | CORD | Coordinates.                  |
 | GC   | Galaxy Creation, this module. |
+| HOME | Home Planets.                 |
 | PLNT | Planets.                      |
 | STAR | Stars.                        |
 | SYS  | Star systems.                 |
@@ -20,8 +21,6 @@ Next ID number: 0063
 | GC-0006      | With the standard settings, the galaxy contains 500 through 1,000 systems, inclusive.                                                                                       |
 | GC-0007      | Within a single game, every star and every planet has a distinct ID. This includes star-to-planet comparisons. IDs may repeat across games.                                 |
 | GC-0059      | The same galaxy settings, player IDs, and initial random-generator state produce the same complete galaxy.                                                                  |
-| GC-0060      | With the same galaxy settings and initial random-generator state, reordering the player IDs preserves each player’s Home Planet assignment.                                 |
-| GC-0061      | With the same galaxy settings and initial random-generator state, changing the player list can change only planet ownership.                                                |
 | GC-0062      | With the standard settings, at least 80% of the sectors in the returned galaxy contain at least one system.                                                                 |
 | GC-CORD-0011 | A star’s coordinates have the form `SECTOR:SYSTEM`.                                                                                                                         |
 | GC-CORD-0012 | The `SECTOR` component is a two-digit decimal number from `00` through `99`, with a leading zero for values below 10.                                                       |
@@ -40,6 +39,16 @@ Next ID number: 0063
 | GC-CORD-0025 | Each planet’s position `(x, y)` lies within the one-light-year cell identified by its `SECTOR` and `SYSTEM` components.                                                     |
 | GC-CORD-0027 | The `ORBIT` component is a two-digit decimal number from `00` through `50`, inclusive, with a leading zero for values below 10.                                             |
 | GC-CORD-0028 | The numeric value of `ORBIT` equals the distance between the planet’s position and its star’s position, measured in astronomical units and rounded to the nearest whole AU. |
+| GC-HOME-0063 | No two Home Planets share a star system.                                                                                                                                    |
+| GC-HOME-0064 | The straight-line distance from each Home Planet System to the galaxy center is 10–15 light-years, inclusive.                                                               |
+| GC-HOME-0065 | Every Home Planet is of Medium size.                                                                                                                                        |
+| GC-HOME-0066 | Every Home Planet has an Oceanic biome.                                                                                                                                     |
+| GC-HOME-0067 | Every Home Planet has 5 area.                                                                                                                                               |
+| GC-HOME-0068 | Every Home Planet has 15 maximum population.                                                                                                                                |
+| GC-HOME-0069 | Every Home Planet has 3 fertility.                                                                                                                                          |
+| GC-HOME-0070 | Every Home Planet has 2 metal.                                                                                                                                              |
+| GC-HOME-0071 | Every Home Planet has 2 fuel.                                                                                                                                               |
+| GC-HOME-0072 | Every Home Planet has 2 energy.                                                                                                                                             |
 | GC-PLNT-0003 | With the standard galaxy settings and 1 through 16 distinct players, each supplied player owns exactly one planet.                                                          |
 | GC-PLNT-0005 | Every planet other than the supplied players’ Home Planets is unowned.                                                                                                      |
 | GC-PLNT-0026 | Each planet’s `x` and `y` positions are greater than or equal to zero and less than the configured galaxy diameter.                                                         |
