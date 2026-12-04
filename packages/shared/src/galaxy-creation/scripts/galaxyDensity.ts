@@ -7,13 +7,14 @@ export function galaxyDensity(stars: readonly XY[], size: number): string {
   const columns = Math.ceil(size / sectorWidth)
   const first = Math.max(0, Math.floor(columns / 2) - 2)
   const end = Math.min(columns, first + 4)
+  const isInner = (index: number): boolean => index >= first && index < end
   const occupied = new Set<number>()
   let inner = 0
   for (const star of stars) {
     const column = Math.floor(star.x / sectorWidth)
     const row = Math.floor(star.y / sectorWidth)
     occupied.add(row * columns + column)
-    if (column >= first && column < end && row >= first && row < end) {
+    if (isInner(column) && isInner(row)) {
       inner++
     }
   }
