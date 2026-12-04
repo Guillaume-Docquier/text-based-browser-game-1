@@ -2,24 +2,19 @@ import { Distance, UnitOfDistance } from "@guillaume-docquier/tools-ts"
 import { typedParse } from "@guillaume-docquier/tools-ts/schemas"
 import { assert, constantFrom, integer, type Parameters, property, uniqueArray, uuid } from "fast-check"
 import { describe, expect, it } from "vitest"
-import { type PlayerId, PlayerIdSchema } from "#shared/domain/players/PlayerId.ts"
+import { PlayerIdSchema } from "#shared/domain/players/PlayerId.ts"
 import type { Galaxy } from "#shared/domain/world/Galaxy.ts"
 import type { Planet } from "#shared/domain/world/planets/Planet.ts"
 import { PlanetBiome } from "#shared/domain/world/planets/PlanetBiome.ts"
-import type { PlanetId } from "#shared/domain/world/planets/PlanetId.ts"
 import { PlanetSize } from "#shared/domain/world/planets/PlanetSize.ts"
-import { StarSchema } from "#shared/domain/world/stars/Star.ts"
+import { type Star, StarSchema } from "#shared/domain/world/stars/Star.ts"
 import { createGalaxy } from "#shared/galaxy-creation/createGalaxy.ts"
 import { GalaxyCreationSettings } from "#shared/galaxy-creation/GalaxyCreationSettings.ts"
 import { createSeededRng } from "#shared/testing/createSeededRng.ts"
 
 const galaxySeedCases: Parameters<[number]> = { seed: 762, numRuns: 4, examples: [[0]], endOnFailure: true }
 const playerId = uuid({ version: 4 }).map((id) => typedParse(PlayerIdSchema, id))
-const coLocatedHomeWorldSettings = {
-  ...GalaxyCreationSettings,
-  HOME_WORLD_DISTANCE: Distance.create(0, UnitOfDistance.LIGHT_YEARS),
-  HOME_WORLD_DISTANCE_STANDARD_DEVIATION: Distance.create(0, UnitOfDistance.LIGHT_YEARS),
-}
+const sparseSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: 10 }
 
 describe("createGalaxy", () => {
   it("GC-0001 When the player list is empty, every planet in the returned galaxy is unowned.", () => {
@@ -106,7 +101,7 @@ describe("createGalaxy", () => {
   it("GC-PLNT-0005 Every planet other than the supplied players’ Home Planets is unowned.", () => {
     // Arrange
     const lobbies = uniqueArray(playerId, { minLength: 2, maxLength: 16 })
-    const settings = constantFrom(GalaxyCreationSettings, coLocatedHomeWorldSettings)
+    const settings = constantFrom(GalaxyCreationSettings, sparseSettings)
     assert(
       property(integer(), lobbies, settings, (seed, playerIds, galaxyCreationSettings) => {
         // Arrange
@@ -1292,7 +1287,7 @@ describe("createGalaxy", () => {
   it("GC-0059 The same galaxy settings, player IDs, and initial random-generator state produce the same complete galaxy.", () => {
     // Arrange
     const lobbies = uniqueArray(playerId, { minLength: 2, maxLength: 16 })
-    const settings = constantFrom(GalaxyCreationSettings, coLocatedHomeWorldSettings)
+    const settings = constantFrom(GalaxyCreationSettings, sparseSettings)
     assert(
       property(integer(), lobbies, settings, (seed, playerIds, galaxyCreationSettings) => {
         const rng = createSeededRng(seed)
@@ -1308,56 +1303,110 @@ describe("createGalaxy", () => {
     )
   })
 
-  it("GC-0060 With the same galaxy settings and initial random-generator state, reordering the player IDs preserves each player’s Home Planet assignment.", () => {
-    // Arrange
-    const lobbies = uniqueArray(playerId, { minLength: 2, maxLength: 16 })
-    const settings = constantFrom(GalaxyCreationSettings, coLocatedHomeWorldSettings)
-    assert(
-      property(integer(), lobbies, settings, (seed, playerIds, galaxyCreationSettings) => {
-        const rng = createSeededRng(seed)
-        const original = createGalaxy({ galaxyCreationSettings, playerIds, rng: createSeededRng(seed) })
-
-        // Act
-        const reordered = createGalaxy({ galaxyCreationSettings, playerIds: playerIds.toReversed(), rng })
-
-        // Assert
-        const assignments = (galaxy: Galaxy): Map<PlanetId, PlayerId | null> =>
-          new Map(planetsOf(galaxy).map((planet) => [planet.id, planet.ownerPlayerId]))
-        expect(assignments(reordered)).toStrictEqual(assignments(original))
-      }),
-      { seed: 762, numRuns: 8, endOnFailure: true },
-    )
+  it("GC-HOME-0063 No two Home Planets share a star system.", () => {
+    checkHomes((homes) => {
+      const coordinates = homes.map(({ star }) => star.coordinates)
+      expect(coordinates).toStrictEqual([...new Set(coordinates)])
+    })
   })
 
-  it("GC-0061 With the same galaxy settings and initial random-generator state, changing the player list can change only planet ownership.", () => {
-    // Arrange
-    const lobbies = uniqueArray(playerId, { minLength: 2, maxLength: 16 })
-    const settings = constantFrom(GalaxyCreationSettings, coLocatedHomeWorldSettings)
-    assert(
-      property(integer(), lobbies, settings, (seed, playerIds, galaxyCreationSettings) => {
-        const rng = createSeededRng(seed)
-        const original = createGalaxy({ galaxyCreationSettings, playerIds, rng: createSeededRng(seed) })
+  it("GC-HOME-0064 The straight-line distance from each Home Planet System to the galaxy center is 10–15 light-years, inclusive.", () => {
+    checkHomes((homes) => {
+      for (const { star } of homes) {
+        const distance = Math.hypot(star.x - 50, star.y - 50)
+        expect(distance, `Star ${star.coordinates}`).toBeGreaterThanOrEqual(10)
+        expect(distance, `Star ${star.coordinates}`).toBeLessThanOrEqual(15)
+      }
+    })
+  })
 
-        // Act
-        const fewerPlayers = createGalaxy({ galaxyCreationSettings, playerIds: playerIds.slice(1), rng })
-        const noPlayers = createGalaxy({ galaxyCreationSettings, playerIds: [], rng: createSeededRng(seed) })
+  it("GC-HOME-0065 Every Home Planet is of Medium size.", () => {
+    checkHomes((homes) => {
+      for (const { planet } of homes) {
+        expect(planet.size, `Planet ${planet.coordinates}`).toBe(PlanetSize.MEDIUM)
+      }
+    })
+  })
 
-        // Assert
-        const withoutOwnership = (galaxy: Galaxy): Galaxy => ({
-          ...galaxy,
-          systems: galaxy.systems.map((system) => ({
-            ...system,
-            planets: system.planets.map((planet) => ({ ...planet, ownerPlayerId: null })),
-          })),
-        })
-        const expected = withoutOwnership(original)
-        expectSameGalaxy(withoutOwnership(fewerPlayers), expected)
-        expectSameGalaxy(withoutOwnership(noPlayers), expected)
-      }),
-      { seed: 762, numRuns: 8, endOnFailure: true },
-    )
+  it("GC-HOME-0066 Every Home Planet has an Oceanic biome.", () => {
+    checkHomes((homes) => {
+      for (const { planet } of homes) {
+        expect(planet.biome, `Planet ${planet.coordinates}`).toBe(PlanetBiome.OCEANIC)
+      }
+    })
+  })
+
+  it("GC-HOME-0067 Every Home Planet has 5 area.", () => {
+    checkHomes((homes) => {
+      for (const { planet } of homes) {
+        expect(planet.area, `Planet ${planet.coordinates}`).toBe(5)
+      }
+    })
+  })
+
+  it("GC-HOME-0068 Every Home Planet has 15 maximum population.", () => {
+    checkHomes((homes) => {
+      for (const { planet } of homes) {
+        expect(planet.maxPopulation, `Planet ${planet.coordinates}`).toBe(15)
+      }
+    })
+  })
+
+  it("GC-HOME-0069 Every Home Planet has 3 fertility.", () => {
+    checkHomes((homes) => {
+      for (const { planet } of homes) {
+        expect(planet.fertility, `Planet ${planet.coordinates}`).toBe(3)
+      }
+    })
+  })
+
+  it("GC-HOME-0070 Every Home Planet has 2 metal.", () => {
+    checkHomes((homes) => {
+      for (const { planet } of homes) {
+        expect(planet.metal, `Planet ${planet.coordinates}`).toBe(2)
+      }
+    })
+  })
+
+  it("GC-HOME-0071 Every Home Planet has 2 fuel.", () => {
+    checkHomes((homes) => {
+      for (const { planet } of homes) {
+        expect(planet.fuel, `Planet ${planet.coordinates}`).toBe(2)
+      }
+    })
+  })
+
+  it("GC-HOME-0072 Every Home Planet has 2 energy.", () => {
+    checkHomes((homes) => {
+      for (const { planet } of homes) {
+        expect(planet.energy, `Planet ${planet.coordinates}`).toBe(2)
+      }
+    })
   })
 })
+
+function checkHomes(check: (homes: Array<{ star: Star; planet: Planet }>) => void): void {
+  assert(
+    property(integer(), uniqueArray(playerId, { minLength: 16, maxLength: 16 }), (seed, playerIds) => {
+      for (const galaxyCreationSettings of [GalaxyCreationSettings, sparseSettings]) {
+        // Arrange
+        const rng = createSeededRng(seed)
+
+        // Act
+        const galaxy = createGalaxy({ galaxyCreationSettings, playerIds, rng })
+
+        // Assert
+        const homes = galaxy.systems.flatMap(({ star, planets }) =>
+          planets.filter((planet) => planet.ownerPlayerId !== null).map((planet) => ({ star, planet })),
+        )
+        expect(homes).toHaveLength(playerIds.length)
+        expect(new Set(homes.map(({ planet }) => planet.ownerPlayerId))).toStrictEqual(new Set(playerIds))
+        check(homes)
+      }
+    }),
+    { seed: 762, numRuns: 4, endOnFailure: true },
+  )
+}
 
 function justBelowBoundary(position: number, boundary: number): boolean {
   return position < boundary && boundary - position < 1e-12

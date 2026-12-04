@@ -1,10 +1,14 @@
 import path from "node:path"
 import { Distance, mulberry32Prng, UnitOfDistance, Rng } from "@guillaume-docquier/tools-ts"
+import { typedParse } from "@guillaume-docquier/tools-ts/schemas"
 import { Command } from "commander"
-import { generateGalaxyAttributes } from "#shared/galaxy-creation/attributes/generateGalaxyAttributes.ts"
+import { v5 } from "uuid"
+import { PlayerIdSchema } from "#shared/domain/players/PlayerId.ts"
+import { generateHomePlanets } from "#shared/galaxy-creation/home-planets/generateHomePlanets.ts"
 import { galaxyTopologyGenerator } from "#shared/galaxy-creation/topology/galaxyTopologyGenerator.ts"
 import { createClusterCommand, type ClusterRenderOptions } from "./command-cluster.ts"
 import { createSpiralCommand, type SpiralRenderOptions } from "./command-spiral.ts"
+import { galaxyDensity } from "./galaxyDensity.ts"
 import { Parser } from "./Parser.ts"
 import { SvgRenderer } from "./SvgRenderer.ts"
 import { SystemSvgRenderer } from "./SystemSvgRenderer.ts"
@@ -15,11 +19,13 @@ const NB_SYSTEM_PREVIEWS = 4
 
 type GalaxyOptions = {
   readonly grid?: boolean
+  readonly players: number
 }
 
 export function createGalaxyCommand(): Command {
   const command = new Command("galaxy")
     .description("Generate an SVG preview of galaxyTopologyGenerator output.")
+    .option("--players <integer>", "number of home systems", Parser.nonNegativeInteger, 0)
     .option("--grid", "render the galaxy coordinate grid")
 
   const galaxyOptions = (): GalaxyOptions => command.opts<GalaxyOptions>()
@@ -48,7 +54,7 @@ export function createGalaxyCommand(): Command {
 
 async function renderGalaxy(
   { output: outputPath, pointsGenerator, requestedPoints, radius, origin, seed }: ClusterRenderOptions | SpiralRenderOptions,
-  { grid = false }: GalaxyOptions,
+  { grid = false, players }: GalaxyOptions,
   generatorName: string,
   details: readonly string[],
 ): Promise<void> {
@@ -64,7 +70,8 @@ async function renderGalaxy(
       return points
     },
   })
-  const galaxy = generateGalaxyAttributes({ galaxyTopology, rng })
+  const playerIds = Array.from({ length: players }, (_, i) => typedParse(PlayerIdSchema, v5(`player:${i}`, v5.URL)))
+  const galaxy = generateHomePlanets({ galaxyTopology, playerIds, rng })
   const systemPoints = galaxy.systems.map((system) => system.star)
   const planetPoints = galaxy.systems.flatMap((system) => system.planets)
   const planetCountsPerSystem = galaxy.systems.map((system) => system.planets.length)
@@ -81,8 +88,10 @@ async function renderGalaxy(
       `Planets: ${planetPoints.length} | Per system: ${minPlanetsPerSystem} min / ${maxPlanetsPerSystem} max / ${SvgRenderer.formatNumber(averagePlanetsPerSystem, 2)} avg`,
       `Radius: ${SvgRenderer.formatNumber(radius)} | Origin: (${SvgRenderer.formatNumber(origin.x)}, ${SvgRenderer.formatNumber(origin.y)})`,
       details.join(" | "),
+      galaxyDensity(systemPoints, size),
     ],
     points: systemPoints,
+    homes: galaxy.systems.filter(({ planets }) => planets.some((p) => p.ownerPlayerId !== null)).map(({ star }) => star),
     boundary: { shape: "square", size },
     grid: grid ? { size } : undefined,
     origin,

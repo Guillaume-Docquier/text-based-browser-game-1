@@ -1,7 +1,6 @@
 import type { Rng } from "@guillaume-docquier/tools-ts"
 import type { PlayerId } from "#shared/domain/players/PlayerId.ts"
 import type { Galaxy } from "#shared/domain/world/Galaxy.ts"
-import { generateGalaxyAttributes } from "#shared/galaxy-creation/attributes/generateGalaxyAttributes.ts"
 import type { GalaxyCreationSettings } from "#shared/galaxy-creation/GalaxyCreationSettings.ts"
 import { generateHomePlanets } from "#shared/galaxy-creation/home-planets/generateHomePlanets.ts"
 import { type GalaxyTopology, galaxyTopologyGenerator } from "#shared/galaxy-creation/topology/galaxyTopologyGenerator.ts"
@@ -17,8 +16,7 @@ export function createGalaxy({
   rng: Rng
 }): Galaxy {
   const galaxyTopology = generateGalaxyTopology({ galaxyCreationSettings, rng })
-  const galaxy = generateGalaxyAttributes({ galaxyTopology, rng })
-  return generateHomePlanets({ galaxy, galaxyCreationSettings, playerIds, rng })
+  return generateHomePlanets({ galaxyTopology, playerIds, rng })
 }
 
 function generateGalaxyTopology({
