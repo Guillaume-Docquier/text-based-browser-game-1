@@ -1297,78 +1297,95 @@ describe("createGalaxy", () => {
         const repeated = createGalaxy({ galaxyCreationSettings, playerIds: [...playerIds], rng })
 
         // Assert
-        expect(repeated).toStrictEqual(original)
+        expectSameGalaxy(repeated, original)
       }),
       { seed: 762, numRuns: 8, endOnFailure: true },
     )
   })
 
   it("GC-HOME-0063 No two Home Planets share a star system.", () => {
-    checkHomes(({ star }, homes) => {
-      expect(homes.filter((home) => home.star.coordinates === star.coordinates)).toHaveLength(1)
+    checkHomes((homes) => {
+      const coordinates = homes.map(({ star }) => star.coordinates)
+      expect(coordinates).toStrictEqual([...new Set(coordinates)])
     })
   })
 
   it("GC-HOME-0064 The straight-line distance from each Home Planet System to the galaxy center is 10–15 light-years, inclusive.", () => {
-    checkHomes(({ star }) => {
-      const distance = Math.hypot(star.x - 50, star.y - 50)
-      expect(distance, `Star ${star.coordinates}`).toBeGreaterThanOrEqual(10)
-      expect(distance, `Star ${star.coordinates}`).toBeLessThanOrEqual(15)
+    checkHomes((homes) => {
+      for (const { star } of homes) {
+        const distance = Math.hypot(star.x - 50, star.y - 50)
+        expect(distance, `Star ${star.coordinates}`).toBeGreaterThanOrEqual(10)
+        expect(distance, `Star ${star.coordinates}`).toBeLessThanOrEqual(15)
+      }
     })
   })
 
   it("GC-HOME-0065 Every Home Planet is of Medium size.", () => {
-    checkHomes(({ planet }) => {
-      expect(planet.size, `Planet ${planet.coordinates}`).toBe(PlanetSize.MEDIUM)
+    checkHomes((homes) => {
+      for (const { planet } of homes) {
+        expect(planet.size, `Planet ${planet.coordinates}`).toBe(PlanetSize.MEDIUM)
+      }
     })
   })
 
   it("GC-HOME-0066 Every Home Planet has an Oceanic biome.", () => {
-    checkHomes(({ planet }) => {
-      expect(planet.biome, `Planet ${planet.coordinates}`).toBe(PlanetBiome.OCEANIC)
+    checkHomes((homes) => {
+      for (const { planet } of homes) {
+        expect(planet.biome, `Planet ${planet.coordinates}`).toBe(PlanetBiome.OCEANIC)
+      }
     })
   })
 
   it("GC-HOME-0067 Every Home Planet has 5 area.", () => {
-    checkHomes(({ planet }) => {
-      expect(planet.area, `Planet ${planet.coordinates}`).toBe(5)
+    checkHomes((homes) => {
+      for (const { planet } of homes) {
+        expect(planet.area, `Planet ${planet.coordinates}`).toBe(5)
+      }
     })
   })
 
   it("GC-HOME-0068 Every Home Planet has 15 maximum population.", () => {
-    checkHomes(({ planet }) => {
-      expect(planet.maxPopulation, `Planet ${planet.coordinates}`).toBe(15)
+    checkHomes((homes) => {
+      for (const { planet } of homes) {
+        expect(planet.maxPopulation, `Planet ${planet.coordinates}`).toBe(15)
+      }
     })
   })
 
   it("GC-HOME-0069 Every Home Planet has 3 fertility.", () => {
-    checkHomes(({ planet }) => {
-      expect(planet.fertility, `Planet ${planet.coordinates}`).toBe(3)
+    checkHomes((homes) => {
+      for (const { planet } of homes) {
+        expect(planet.fertility, `Planet ${planet.coordinates}`).toBe(3)
+      }
     })
   })
 
   it("GC-HOME-0070 Every Home Planet has 2 metal.", () => {
-    checkHomes(({ planet }) => {
-      expect(planet.metal, `Planet ${planet.coordinates}`).toBe(2)
+    checkHomes((homes) => {
+      for (const { planet } of homes) {
+        expect(planet.metal, `Planet ${planet.coordinates}`).toBe(2)
+      }
     })
   })
 
   it("GC-HOME-0071 Every Home Planet has 2 fuel.", () => {
-    checkHomes(({ planet }) => {
-      expect(planet.fuel, `Planet ${planet.coordinates}`).toBe(2)
+    checkHomes((homes) => {
+      for (const { planet } of homes) {
+        expect(planet.fuel, `Planet ${planet.coordinates}`).toBe(2)
+      }
     })
   })
 
   it("GC-HOME-0072 Every Home Planet has 2 energy.", () => {
-    checkHomes(({ planet }) => {
-      expect(planet.energy, `Planet ${planet.coordinates}`).toBe(2)
+    checkHomes((homes) => {
+      for (const { planet } of homes) {
+        expect(planet.energy, `Planet ${planet.coordinates}`).toBe(2)
+      }
     })
   })
 })
 
-type Home = { star: Star; planet: Planet }
-
-function checkHomes(check: (home: Home, homes: Home[]) => void): void {
+function checkHomes(check: (homes: Array<{ star: Star; planet: Planet }>) => void): void {
   assert(
     property(integer(), uniqueArray(playerId, { minLength: 16, maxLength: 16 }), (seed, playerIds) => {
       for (const galaxyCreationSettings of [GalaxyCreationSettings, sparseSettings]) {
@@ -1384,9 +1401,7 @@ function checkHomes(check: (home: Home, homes: Home[]) => void): void {
         )
         expect(homes).toHaveLength(playerIds.length)
         expect(new Set(homes.map(({ planet }) => planet.ownerPlayerId))).toStrictEqual(new Set(playerIds))
-        for (const home of homes) {
-          check(home, homes)
-        }
+        check(homes)
       }
     }),
     { seed: 762, numRuns: 4, endOnFailure: true },
@@ -1405,4 +1420,14 @@ function inSquare(left: number, bottom: number, width: number): ReturnType<typeo
   const inInterval = (min: number): ReturnType<typeof expect.toSatisfy> =>
     expect.toSatisfy((position: number) => position >= min && position < min + width, `[${min}, ${min + width})`)
   return expect.objectContaining({ x: inInterval(left), y: inInterval(bottom) })
+}
+
+function expectSameGalaxy(actual: Galaxy, expected: Galaxy): void {
+  const { systems: actualSystems, ...actualGalaxy } = actual
+  const { systems: expectedSystems, ...expectedGalaxy } = expected
+  expect(actualGalaxy).toStrictEqual(expectedGalaxy)
+  expect(actualSystems).toHaveLength(expectedSystems.length)
+  for (const [index, system] of expectedSystems.entries()) {
+    expect(actualSystems[index], `systems[${index}] at ${system.star.coordinates}`).toStrictEqual(system)
+  }
 }
