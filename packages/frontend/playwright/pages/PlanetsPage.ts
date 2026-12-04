@@ -11,6 +11,15 @@ export class PlanetsPage extends GamePage {
     this.heading = page.getByRole("heading", { name: "Planets", exact: true })
   }
 
+  public async firstPlanet(): Promise<{ name: string; coordinates: string }> {
+    const row = this.page
+      .getByRole("table", { name: "Owned planets" })
+      .getByRole("row")
+      .filter({ has: this.page.getByRole("link") })
+      .first()
+    return { name: await row.getByRole("cell").first().innerText(), coordinates: await row.getByRole("link").innerText() }
+  }
+
   public async openCoordinate(coordinate: string): Promise<GalaxyPage> {
     await this.page.getByRole("link", { name: coordinate, exact: true }).click()
     // oxlint-disable-next-line eslint-js/no-restricted-syntax -- Avoid circular dependencies between GamePage and its subclasses.
