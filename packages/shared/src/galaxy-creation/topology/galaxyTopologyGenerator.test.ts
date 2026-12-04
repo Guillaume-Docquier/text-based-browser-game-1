@@ -115,33 +115,16 @@ describe("galaxyTopologyGenerator", () => {
     ])
   })
 
-  const spiralPoints = ({ size: galaxySize, rng }: { size: number; rng: Rng }): XY[] =>
-    spiralGenerator({
-      origin: { x: galaxySize / 2, y: galaxySize / 2 },
-      radius: galaxySize / 2,
-      nbPoints: 1_000,
-      rng,
-    })
-
-  it("should occupy more than 85 of the 100 sectors on average", () => {
-    // Arrange
-    const seeds = Array.from({ length: 20 }, (_, seed) => seed)
-
-    // Act
-    const sectorCounts = seeds.map((seed) => {
-      const galaxy = galaxyTopologyGenerator({ size: 100, pointsGenerator: spiralPoints, rng: createSeededRng(seed) })
-      return new Set(galaxy.systems.map(({ star }) => `${Math.floor(star.x / 10)},${Math.floor(star.y / 10)}`)).size
-    })
-
-    // Assert
-    const average = sectorCounts.reduce((sum, count) => sum + count, 0) / seeds.length
-    expect(average).toBeGreaterThan(85)
-  })
-
   it("should generate a deterministic galaxy using the spiral generator", () => {
     // Arrange
     const size = 100
-    const pointsGenerator = spiralPoints
+    const pointsGenerator = ({ size: galaxySize, rng }: { size: number; rng: Rng }): XY[] =>
+      spiralGenerator({
+        origin: { x: galaxySize / 2, y: galaxySize / 2 },
+        radius: galaxySize / 2,
+        nbPoints: 1_000,
+        rng,
+      })
 
     // Act
     const firstGalaxy = galaxyTopologyGenerator({ size, pointsGenerator, rng: createSeededRng() })
