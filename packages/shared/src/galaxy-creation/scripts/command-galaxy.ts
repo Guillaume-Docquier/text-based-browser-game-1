@@ -4,8 +4,11 @@ import { typedParse } from "@guillaume-docquier/tools-ts/schemas"
 import { Command } from "commander"
 import { v5 } from "uuid"
 import { PlayerIdSchema } from "#shared/domain/players/PlayerId.ts"
+import { generateGalaxyAttributes } from "#shared/galaxy-creation/attributes/generateGalaxyAttributes.ts"
 import { GalaxyCreationSettings } from "#shared/galaxy-creation/GalaxyCreationSettings.ts"
 import { generateHomePlanets } from "#shared/galaxy-creation/home-planets/generateHomePlanets.ts"
+import { galaxyCenter } from "#shared/galaxy-creation/home-planets/homeDistance.ts"
+import { addMissingHomeSystems } from "#shared/galaxy-creation/home-planets/homeSystems.ts"
 import { galaxyTopologyGenerator } from "#shared/galaxy-creation/topology/galaxyTopologyGenerator.ts"
 import { createClusterCommand, type ClusterRenderOptions } from "./command-cluster.ts"
 import { createSpiralCommand, type SpiralRenderOptions } from "./command-spiral.ts"
@@ -73,7 +76,9 @@ async function renderGalaxy(
     },
   })
   const playerIds = Array.from({ length: players }, (_, i) => typedParse(PlayerIdSchema, v5(`player:${i}`, v5.URL)))
-  const galaxy = generateHomePlanets({ galaxyTopology, playerIds, rng })
+  const topologyWithHomeSystems = addMissingHomeSystems(galaxyTopology, playerIds.length, rng)
+  const unownedGalaxy = generateGalaxyAttributes({ galaxyTopology: topologyWithHomeSystems, rng })
+  const galaxy = generateHomePlanets({ galaxy: unownedGalaxy, center: galaxyCenter(topologyWithHomeSystems), playerIds, rng })
   const systemPoints = galaxy.systems.map((system) => system.star)
   const planetPoints = galaxy.systems.flatMap((system) => system.planets)
   const planetCountsPerSystem = galaxy.systems.map((system) => system.planets.length)
