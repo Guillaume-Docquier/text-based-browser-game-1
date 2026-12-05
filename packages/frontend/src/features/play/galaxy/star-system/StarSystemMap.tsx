@@ -3,11 +3,9 @@ import { Distance, UnitOfDistance } from "@guillaume-docquier/tools-ts"
 import type { KeyboardEvent, MouseEvent, ReactElement } from "react"
 import { useState } from "react"
 import { flushSync } from "react-dom"
-import { BodyPreset } from "shared/domain/world/BodyPreset.ts"
 import { PlanetSize } from "shared/domain/world/planets/PlanetSize.ts"
-import solImage from "@/assets/planets/sol-small.png"
-import starImage from "@/assets/planets/star-small.png"
 import { planetImage } from "@/features/play/galaxy/star-system/planetImage.ts"
+import { starImage } from "@/features/play/galaxy/star-system/starImage.ts"
 import { useMapPanZoom } from "@/features/play/galaxy/useMapPanZoom.ts"
 import { PLAYER_COLOR_HEX, UNCLAIMED_COLOR_HEX } from "@/lib/playerColorHex.ts"
 
@@ -126,12 +124,12 @@ function OccupiedOrbit({ radius }: { radius: number }): ReactElement {
   )
 }
 
-function Star({ star: { name, preset }, onSelect }: { star: StarSystem["star"]; onSelect: () => void }): ReactElement {
+function Star({ star, onSelect }: { star: StarSystem["star"]; onSelect: () => void }): ReactElement {
   return (
     <g
       role="button"
       tabIndex={0}
-      aria-label={`Return to Galaxy from ${name}`}
+      aria-label={`Return to Galaxy from ${star.name}`}
       className="group/star cursor-pointer outline-none"
       onClick={onSelect}
       onKeyDown={(event) => {
@@ -139,7 +137,7 @@ function Star({ star: { name, preset }, onSelect }: { star: StarSystem["star"]; 
       }}
     >
       <image
-        href={preset === BodyPreset.SOL ? solImage : starImage}
+        href={starImage(star)}
         x={CENTER - STAR_RADIUS}
         y={CENTER - STAR_RADIUS}
         width={STAR_RADIUS * 2}
@@ -147,7 +145,7 @@ function Star({ star: { name, preset }, onSelect }: { star: StarSystem["star"]; 
         aria-hidden="true"
         className="pointer-events-none"
       />
-      <StarLabel x={CENTER} y={CENTER} text={name} />
+      <StarLabel x={CENTER} y={CENTER} text={star.name} />
       <circle
         cx={CENTER}
         cy={CENTER}
