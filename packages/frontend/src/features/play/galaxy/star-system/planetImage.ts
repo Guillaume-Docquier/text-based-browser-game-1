@@ -1,5 +1,5 @@
-import { BodyPreset } from "shared/domain/world/BodyPreset.ts"
 import { PlanetBiome } from "shared/domain/world/planets/PlanetBiome.ts"
+import { PlanetPreset } from "shared/domain/world/planets/PlanetPreset.ts"
 import earth from "@/assets/planets/earth-small.png"
 import frozen from "@/assets/planets/frozen-small.png"
 import gas from "@/assets/planets/gas-small.png"
@@ -22,17 +22,17 @@ const PLANET_BIOME_IMAGES = {
   [PlanetBiome.VOLCANIC]: volcanic,
 } as const satisfies Record<PlanetBiome, string>
 
-const PRESET_IMAGES: Partial<Record<BodyPreset, string>> = {
-  [BodyPreset.MERCURY]: mercury,
-  [BodyPreset.VENUS]: venus,
-  [BodyPreset.EARTH]: earth,
-  [BodyPreset.MARS]: mars,
-  [BodyPreset.JUPITER]: jupiter,
-  [BodyPreset.SATURN]: saturn,
-  [BodyPreset.URANUS]: uranus,
-  [BodyPreset.NEPTUNE]: neptune,
+const PRESET_IMAGES: Partial<Record<PlanetPreset, string>> = {
+  [PlanetPreset.MERCURY]: mercury,
+  [PlanetPreset.VENUS]: venus,
+  [PlanetPreset.EARTH]: earth,
+  [PlanetPreset.MARS]: mars,
+  [PlanetPreset.JUPITER]: jupiter,
+  [PlanetPreset.SATURN]: saturn,
+  [PlanetPreset.URANUS]: uranus,
+  [PlanetPreset.NEPTUNE]: neptune,
 }
 
-export function planetImage({ preset, biome }: { preset: BodyPreset; biome: PlanetBiome }): string {
+export function planetImage({ preset, biome }: { preset: PlanetPreset; biome: PlanetBiome }): string {
   return PRESET_IMAGES[preset] ?? PLANET_BIOME_IMAGES[biome]
 }

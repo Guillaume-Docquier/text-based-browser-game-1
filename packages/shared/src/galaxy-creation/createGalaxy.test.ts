@@ -3,12 +3,13 @@ import { typedParse } from "@guillaume-docquier/tools-ts/schemas"
 import { assert, integer, type Parameters, property, sample, uniqueArray, uuid } from "fast-check"
 import { describe, expect, it } from "vitest"
 import { PlayerIdSchema } from "#shared/domain/players/PlayerId.ts"
-import { BodyPreset } from "#shared/domain/world/BodyPreset.ts"
 import type { Galaxy } from "#shared/domain/world/Galaxy.ts"
 import type { Planet } from "#shared/domain/world/planets/Planet.ts"
 import { PlanetBiome } from "#shared/domain/world/planets/PlanetBiome.ts"
+import { PlanetPreset } from "#shared/domain/world/planets/PlanetPreset.ts"
 import { PlanetSize } from "#shared/domain/world/planets/PlanetSize.ts"
 import { StarSchema } from "#shared/domain/world/stars/Star.ts"
+import { StarPreset } from "#shared/domain/world/stars/StarPreset.ts"
 import { createGalaxy } from "#shared/galaxy-creation/createGalaxy.ts"
 import { GalaxyCreationSettings } from "#shared/galaxy-creation/GalaxyCreationSettings.ts"
 import { createSeededRng } from "#shared/testing/createSeededRng.ts"
@@ -40,7 +41,7 @@ describe("createGalaxy", () => {
       const galaxy = createGalaxy({ galaxyCreationSettings, playerIds, rng })
 
       // Assert
-      expect(galaxy.systems.filter(({ star }) => star.preset === BodyPreset.SOL)).toHaveLength(1)
+      expect(galaxy.systems.filter(({ star }) => star.preset === StarPreset.SOL)).toHaveLength(1)
     },
   )
 
@@ -56,7 +57,7 @@ describe("createGalaxy", () => {
       const galaxy = createGalaxy({ galaxyCreationSettings, playerIds, rng })
 
       // Assert
-      expect(galaxy.systems.filter(({ star }) => star.preset === BodyPreset.SOL).map(({ star }) => star.name)).toStrictEqual(["Sol"])
+      expect(galaxy.systems.filter(({ star }) => star.preset === StarPreset.SOL).map(({ star }) => star.name)).toStrictEqual(["Sol"])
     },
   )
 
@@ -80,7 +81,7 @@ describe("createGalaxy", () => {
   )
 
   it.each(solCases)(
-    "GC-SOL-0076 The star Sol has the `SOL` preset. [$systems systems, $players players, seed $seed]",
+    "GC-SOL-0076 The star Sol has the `SOL` star preset. [$systems systems, $players players, seed $seed]",
     ({ systems, players, seed }) => {
       // Arrange
       const galaxyCreationSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: systems }
@@ -91,7 +92,7 @@ describe("createGalaxy", () => {
       const galaxy = createGalaxy({ galaxyCreationSettings, playerIds, rng })
 
       // Assert
-      expect(systemNamedSol(galaxy).star.preset).toBe(BodyPreset.SOL)
+      expect(systemNamedSol(galaxy).star.preset).toBe(StarPreset.SOL)
     },
   )
 
@@ -164,7 +165,7 @@ describe("createGalaxy", () => {
   )
 
   it.each(solPlanetCases)(
-    "GC-SOL-0081 Mercury has the `MERCURY` preset. [$systems systems, $players players, seed $seed]",
+    "GC-SOL-0081 Mercury has the `MERCURY` planet preset. [$systems systems, $players players, seed $seed]",
     ({ systems, players, seed }) => {
       // Arrange
       const galaxyCreationSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: systems }
@@ -175,7 +176,7 @@ describe("createGalaxy", () => {
       const galaxy = createGalaxy({ galaxyCreationSettings, playerIds, rng })
 
       // Assert
-      expect(solPlanet(galaxy, "Mercury").preset).toBe(BodyPreset.MERCURY)
+      expect(solPlanet(galaxy, "Mercury").preset).toBe(PlanetPreset.MERCURY)
     },
   )
 
@@ -228,7 +229,7 @@ describe("createGalaxy", () => {
   )
 
   it.each(solPlanetCases)(
-    "GC-SOL-0085 Venus has the `VENUS` preset. [$systems systems, $players players, seed $seed]",
+    "GC-SOL-0085 Venus has the `VENUS` planet preset. [$systems systems, $players players, seed $seed]",
     ({ systems, players, seed }) => {
       // Arrange
       const galaxyCreationSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: systems }
@@ -239,7 +240,7 @@ describe("createGalaxy", () => {
       const galaxy = createGalaxy({ galaxyCreationSettings, playerIds, rng })
 
       // Assert
-      expect(solPlanet(galaxy, "Venus").preset).toBe(BodyPreset.VENUS)
+      expect(solPlanet(galaxy, "Venus").preset).toBe(PlanetPreset.VENUS)
     },
   )
 
@@ -292,7 +293,7 @@ describe("createGalaxy", () => {
   )
 
   it.each(solPlanetCases)(
-    "GC-SOL-0089 Earth has the `EARTH` preset. [$systems systems, $players players, seed $seed]",
+    "GC-SOL-0089 Earth has the `EARTH` planet preset. [$systems systems, $players players, seed $seed]",
     ({ systems, players, seed }) => {
       // Arrange
       const galaxyCreationSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: systems }
@@ -303,7 +304,7 @@ describe("createGalaxy", () => {
       const galaxy = createGalaxy({ galaxyCreationSettings, playerIds, rng })
 
       // Assert
-      expect(solPlanet(galaxy, "Earth").preset).toBe(BodyPreset.EARTH)
+      expect(solPlanet(galaxy, "Earth").preset).toBe(PlanetPreset.EARTH)
     },
   )
 
@@ -356,7 +357,7 @@ describe("createGalaxy", () => {
   )
 
   it.each(solPlanetCases)(
-    "GC-SOL-0093 Mars has the `MARS` preset. [$systems systems, $players players, seed $seed]",
+    "GC-SOL-0093 Mars has the `MARS` planet preset. [$systems systems, $players players, seed $seed]",
     ({ systems, players, seed }) => {
       // Arrange
       const galaxyCreationSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: systems }
@@ -367,7 +368,7 @@ describe("createGalaxy", () => {
       const galaxy = createGalaxy({ galaxyCreationSettings, playerIds, rng })
 
       // Assert
-      expect(solPlanet(galaxy, "Mars").preset).toBe(BodyPreset.MARS)
+      expect(solPlanet(galaxy, "Mars").preset).toBe(PlanetPreset.MARS)
     },
   )
 
@@ -420,7 +421,7 @@ describe("createGalaxy", () => {
   )
 
   it.each(solPlanetCases)(
-    "GC-SOL-0097 Jupiter has the `JUPITER` preset. [$systems systems, $players players, seed $seed]",
+    "GC-SOL-0097 Jupiter has the `JUPITER` planet preset. [$systems systems, $players players, seed $seed]",
     ({ systems, players, seed }) => {
       // Arrange
       const galaxyCreationSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: systems }
@@ -431,7 +432,7 @@ describe("createGalaxy", () => {
       const galaxy = createGalaxy({ galaxyCreationSettings, playerIds, rng })
 
       // Assert
-      expect(solPlanet(galaxy, "Jupiter").preset).toBe(BodyPreset.JUPITER)
+      expect(solPlanet(galaxy, "Jupiter").preset).toBe(PlanetPreset.JUPITER)
     },
   )
 
@@ -484,7 +485,7 @@ describe("createGalaxy", () => {
   )
 
   it.each(solPlanetCases)(
-    "GC-SOL-0101 Saturn has the `SATURN` preset. [$systems systems, $players players, seed $seed]",
+    "GC-SOL-0101 Saturn has the `SATURN` planet preset. [$systems systems, $players players, seed $seed]",
     ({ systems, players, seed }) => {
       // Arrange
       const galaxyCreationSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: systems }
@@ -495,7 +496,7 @@ describe("createGalaxy", () => {
       const galaxy = createGalaxy({ galaxyCreationSettings, playerIds, rng })
 
       // Assert
-      expect(solPlanet(galaxy, "Saturn").preset).toBe(BodyPreset.SATURN)
+      expect(solPlanet(galaxy, "Saturn").preset).toBe(PlanetPreset.SATURN)
     },
   )
 
@@ -548,7 +549,7 @@ describe("createGalaxy", () => {
   )
 
   it.each(solPlanetCases)(
-    "GC-SOL-0105 Uranus has the `URANUS` preset. [$systems systems, $players players, seed $seed]",
+    "GC-SOL-0105 Uranus has the `URANUS` planet preset. [$systems systems, $players players, seed $seed]",
     ({ systems, players, seed }) => {
       // Arrange
       const galaxyCreationSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: systems }
@@ -559,7 +560,7 @@ describe("createGalaxy", () => {
       const galaxy = createGalaxy({ galaxyCreationSettings, playerIds, rng })
 
       // Assert
-      expect(solPlanet(galaxy, "Uranus").preset).toBe(BodyPreset.URANUS)
+      expect(solPlanet(galaxy, "Uranus").preset).toBe(PlanetPreset.URANUS)
     },
   )
 
@@ -612,7 +613,7 @@ describe("createGalaxy", () => {
   )
 
   it.each(solPlanetCases)(
-    "GC-SOL-0109 Neptune has the `NEPTUNE` preset. [$systems systems, $players players, seed $seed]",
+    "GC-SOL-0109 Neptune has the `NEPTUNE` planet preset. [$systems systems, $players players, seed $seed]",
     ({ systems, players, seed }) => {
       // Arrange
       const galaxyCreationSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: systems }
@@ -623,12 +624,12 @@ describe("createGalaxy", () => {
       const galaxy = createGalaxy({ galaxyCreationSettings, playerIds, rng })
 
       // Assert
-      expect(solPlanet(galaxy, "Neptune").preset).toBe(BodyPreset.NEPTUNE)
+      expect(solPlanet(galaxy, "Neptune").preset).toBe(PlanetPreset.NEPTUNE)
     },
   )
 
   it.each(solCases)(
-    "GC-STAR-0110 Every star other than Sol has the `NONE` preset. [$systems systems, $players players, seed $seed]",
+    "GC-STAR-0110 Every star other than Sol has the `NONE` star preset. [$systems systems, $players players, seed $seed]",
     ({ systems, players, seed }) => {
       // Arrange
       const galaxyCreationSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: systems }
@@ -642,13 +643,13 @@ describe("createGalaxy", () => {
       const stars = galaxy.systems.map((s) => s.star).filter((star) => star.name !== "Sol")
       expect(stars.length).toBeGreaterThan(0)
       for (const star of stars) {
-        expect(star.preset, `star ${star.coordinates}`).toBe(BodyPreset.NONE)
+        expect(star.preset, `star ${star.coordinates}`).toBe(StarPreset.NONE)
       }
     },
   )
 
   it.each(solCases)(
-    "GC-HOME-0111 Every Home Planet has the `HOME` preset. [$systems systems, $players players, seed $seed]",
+    "GC-HOME-0111 Every Home Planet has the `HOME` planet preset. [$systems systems, $players players, seed $seed]",
     ({ systems, players, seed }) => {
       // Arrange
       const galaxyCreationSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: systems }
@@ -662,13 +663,13 @@ describe("createGalaxy", () => {
       const homes = planetsOf(galaxy).filter((p) => p.ownerPlayerId !== null)
       expect(homes).toHaveLength(playerIds.length)
       for (const planet of homes) {
-        expect(planet.preset, `planet ${planet.coordinates}`).toBe(BodyPreset.HOME)
+        expect(planet.preset, `planet ${planet.coordinates}`).toBe(PlanetPreset.HOME)
       }
     },
   )
 
   it.each(solCases)(
-    "GC-PLNT-0112 Every planet outside the Sol system other than a Home Planet has the `NONE` preset. [$systems systems, $players players, seed $seed]",
+    "GC-PLNT-0112 Every planet outside the Sol system other than a Home Planet has the `NONE` planet preset. [$systems systems, $players players, seed $seed]",
     ({ systems, players, seed }) => {
       // Arrange
       const galaxyCreationSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: systems }
@@ -685,7 +686,7 @@ describe("createGalaxy", () => {
         .filter((p) => p.ownerPlayerId === null)
       expect(ordinary.length).toBeGreaterThan(0)
       for (const planet of ordinary) {
-        expect(planet.preset, `planet ${planet.coordinates}`).toBe(BodyPreset.NONE)
+        expect(planet.preset, `planet ${planet.coordinates}`).toBe(PlanetPreset.NONE)
       }
     },
   )

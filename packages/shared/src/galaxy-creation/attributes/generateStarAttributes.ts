@@ -1,9 +1,9 @@
 import type { Rng } from "@guillaume-docquier/tools-ts"
 import { typedParse } from "@guillaume-docquier/tools-ts/schemas"
 import { v5 } from "uuid"
-import { BodyPreset } from "#shared/domain/world/BodyPreset.ts"
 import type { Star } from "#shared/domain/world/stars/Star.ts"
 import { StarIdSchema } from "#shared/domain/world/stars/StarId.ts"
+import { StarPreset } from "#shared/domain/world/stars/StarPreset.ts"
 import { generateName } from "#shared/galaxy-creation/attributes/generateName.ts"
 import { toStarCoordinates } from "#shared/galaxy-creation/attributes/toStarCoordinates.ts"
 import type { StarTopology } from "#shared/galaxy-creation/topology/starTopologyGenerator.ts"
@@ -11,7 +11,7 @@ import type { StarTopology } from "#shared/galaxy-creation/topology/starTopology
 export function generateStarAttributes(star: StarTopology, starNumber: number, rng: Rng): Star {
   return {
     ...star,
-    preset: BodyPreset.NONE,
+    preset: StarPreset.NONE,
     id: typedParse(StarIdSchema, v5(`star:${starNumber}`, v5.URL)),
     name: generateName("star", rng),
     coordinates: toStarCoordinates(star),

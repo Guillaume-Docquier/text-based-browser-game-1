@@ -1,11 +1,11 @@
 import { Assert, Range, type Rng } from "@guillaume-docquier/tools-ts"
 import { typedParse } from "@guillaume-docquier/tools-ts/schemas"
 import { v5 } from "uuid"
-import { BodyPreset } from "#shared/domain/world/BodyPreset.ts"
 import type { Planet } from "#shared/domain/world/planets/Planet.ts"
 import { PlanetBiome } from "#shared/domain/world/planets/PlanetBiome.ts"
 import { PlanetIdSchema } from "#shared/domain/world/planets/PlanetId.ts"
 import { PlanetNameSchema } from "#shared/domain/world/planets/PlanetName.ts"
+import { PlanetPreset } from "#shared/domain/world/planets/PlanetPreset.ts"
 import { PlanetSize } from "#shared/domain/world/planets/PlanetSize.ts"
 import type { StarCoordinates } from "#shared/domain/world/stars/StarCoordinates.ts"
 import { generateName } from "#shared/galaxy-creation/attributes/generateName.ts"
@@ -85,7 +85,7 @@ export function generatePlanetAttributes({
   const sizeRanges = SIZE_ATTRIBUTE_RANGES[size]
 
   return {
-    preset: definition?.preset ?? BodyPreset.NONE,
+    preset: definition?.preset ?? PlanetPreset.NONE,
     name: typedParse(PlanetNameSchema, definition?.name ?? generateName("planet", rng)),
     biome,
     size,

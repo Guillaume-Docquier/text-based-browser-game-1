@@ -1,10 +1,10 @@
 import { z } from "zod"
-import { type BodyPreset, BodyPresetSchema } from "#shared/domain/world/BodyPreset.ts"
 import { StarCoordinatesSchema, type StarCoordinates } from "#shared/domain/world/stars/StarCoordinates.ts"
 import { StarIdSchema, type StarId } from "#shared/domain/world/stars/StarId.ts"
+import { type StarPreset, StarPresetSchema } from "#shared/domain/world/stars/StarPreset.ts"
 
 export type Star = {
-  readonly preset: BodyPreset
+  readonly preset: StarPreset
   readonly id: StarId
   readonly name: string
   readonly coordinates: StarCoordinates
@@ -13,7 +13,7 @@ export type Star = {
 }
 
 export const StarSchema = z.object({
-  preset: BodyPresetSchema,
+  preset: StarPresetSchema,
   id: StarIdSchema,
   name: z.string(),
   coordinates: StarCoordinatesSchema,

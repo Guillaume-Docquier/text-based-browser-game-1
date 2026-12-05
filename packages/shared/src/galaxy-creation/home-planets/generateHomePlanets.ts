@@ -1,14 +1,14 @@
 import { Assert, type Rng, type XY } from "@guillaume-docquier/tools-ts"
 import type { PlayerId } from "#shared/domain/players/PlayerId.ts"
-import { BodyPreset } from "#shared/domain/world/BodyPreset.ts"
 import type { Galaxy } from "#shared/domain/world/Galaxy.ts"
 import type { Planet } from "#shared/domain/world/planets/Planet.ts"
 import { PlanetBiome } from "#shared/domain/world/planets/PlanetBiome.ts"
+import { PlanetPreset } from "#shared/domain/world/planets/PlanetPreset.ts"
 import { PlanetSize } from "#shared/domain/world/planets/PlanetSize.ts"
 import { isHomeDistance } from "./homeDistance.ts"
 
 const HOME_ATTRIBUTES = {
-  preset: BodyPreset.HOME,
+  preset: PlanetPreset.HOME,
   size: PlanetSize.MEDIUM,
   biome: PlanetBiome.OCEANIC,
   area: 5,

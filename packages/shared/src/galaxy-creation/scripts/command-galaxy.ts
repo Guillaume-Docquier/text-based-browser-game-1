@@ -4,7 +4,7 @@ import { typedParse } from "@guillaume-docquier/tools-ts/schemas"
 import { Command } from "commander"
 import { v5 } from "uuid"
 import { PlayerIdSchema } from "#shared/domain/players/PlayerId.ts"
-import { BodyPreset } from "#shared/domain/world/BodyPreset.ts"
+import { StarPreset } from "#shared/domain/world/stars/StarPreset.ts"
 import { generateGalaxyAttributes } from "#shared/galaxy-creation/attributes/generateGalaxyAttributes.ts"
 import { GalaxyCreationSettings } from "#shared/galaxy-creation/GalaxyCreationSettings.ts"
 import { addMissingHomeSystems } from "#shared/galaxy-creation/home-planets/addMissingHomeSystems.ts"
@@ -112,7 +112,7 @@ async function renderGalaxy(
     return
   }
 
-  const solSystem = galaxy.systems.find(({ star }) => star.preset === BodyPreset.SOL)
+  const solSystem = galaxy.systems.find(({ star }) => star.preset === StarPreset.SOL)
   Assert.isDefined(solSystem)
   const others = galaxy.systems.filter((system) => system !== solSystem)
   const sampledSystems = [solSystem, ...rng.draw(others, Math.min(NB_SYSTEM_PREVIEWS - 1, others.length)).drawn]

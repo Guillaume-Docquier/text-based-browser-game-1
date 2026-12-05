@@ -50,7 +50,7 @@ Next ID number: 0117
 | GC-HOME-0070 | Every Home Planet has 2 metal.                                                                                                                                              |
 | GC-HOME-0071 | Every Home Planet has 2 fuel.                                                                                                                                               |
 | GC-HOME-0072 | Every Home Planet has 2 energy.                                                                                                                                             |
-| GC-HOME-0111 | Every Home Planet has the `HOME` preset.                                                                                                                                    |
+| GC-HOME-0111 | Every Home Planet has the `HOME` planet preset.                                                                                                                             |
 | GC-PLNT-0003 | With the standard galaxy settings and 1 through 16 distinct players, each supplied player owns exactly one planet.                                                          |
 | GC-PLNT-0005 | Every planet other than the supplied players’ Home Planets is unowned.                                                                                                      |
 | GC-PLNT-0026 | Each planet’s `x` and `y` positions are greater than or equal to zero and less than the configured galaxy diameter.                                                         |
@@ -81,7 +81,7 @@ Next ID number: 0117
 | GC-PLNT-0056 | A Medium planet’s maximum population is an integer from 10 through 20, inclusive. The generator can produce every integer in this range.                                    |
 | GC-PLNT-0057 | A Large planet’s area is an integer from 7 through 11, inclusive. The generator can produce every integer in this range.                                                    |
 | GC-PLNT-0058 | A Large planet’s maximum population is an integer from 20 through 35, inclusive. The generator can produce every integer in this range.                                     |
-| GC-PLNT-0112 | Every planet outside the Sol system other than a Home Planet has the `NONE` preset.                                                                                         |
+| GC-PLNT-0112 | Every planet outside the Sol system other than a Home Planet has the `NONE` planet preset.                                                                                  |
 | GC-PLNT-0113 | A Gas planet's fertility is 0.                                                                                                                                              |
 | GC-PLNT-0114 | A Gas planet's metal is 0.                                                                                                                                                  |
 | GC-PLNT-0115 | A Gas planet's fuel is 0.                                                                                                                                                   |
@@ -89,44 +89,44 @@ Next ID number: 0117
 | GC-SOL-0073  | There is 1 special Sol system in the galaxy.                                                                                                                                |
 | GC-SOL-0074  | The Sol system's star is called Sol.                                                                                                                                        |
 | GC-SOL-0075  | Sol is within 5-7 LY of the galaxy center, inclusive.                                                                                                                       |
-| GC-SOL-0076  | The star Sol has the `SOL` preset.                                                                                                                                          |
+| GC-SOL-0076  | The star Sol has the `SOL` star preset.                                                                                                                                     |
 | GC-SOL-0077  | The Sol system contains 8 planets: Mercury, Venus, Earth, Mars, Jupiter, Saturn, Uranus and Neptune.                                                                        |
 | GC-SOL-0078  | Mercury is of Small size.                                                                                                                                                   |
 | GC-SOL-0079  | Mercury has a Metallic biome.                                                                                                                                               |
 | GC-SOL-0080  | Mercury is 5 AU from Sol.                                                                                                                                                   |
-| GC-SOL-0081  | Mercury has the `MERCURY` preset.                                                                                                                                           |
+| GC-SOL-0081  | Mercury has the `MERCURY` planet preset.                                                                                                                                    |
 | GC-SOL-0082  | Venus is of Small size.                                                                                                                                                     |
 | GC-SOL-0083  | Venus has a Volcanic biome.                                                                                                                                                 |
 | GC-SOL-0084  | Venus is 10 AU from Sol.                                                                                                                                                    |
-| GC-SOL-0085  | Venus has the `VENUS` preset.                                                                                                                                               |
+| GC-SOL-0085  | Venus has the `VENUS` planet preset.                                                                                                                                        |
 | GC-SOL-0086  | Earth is of Small size.                                                                                                                                                     |
 | GC-SOL-0087  | Earth has an Oceanic biome.                                                                                                                                                 |
 | GC-SOL-0088  | Earth is 15 AU from Sol.                                                                                                                                                    |
-| GC-SOL-0089  | Earth has the `EARTH` preset.                                                                                                                                               |
+| GC-SOL-0089  | Earth has the `EARTH` planet preset.                                                                                                                                        |
 | GC-SOL-0090  | Mars is of Small size.                                                                                                                                                      |
 | GC-SOL-0091  | Mars has a Volcanic biome.                                                                                                                                                  |
 | GC-SOL-0092  | Mars is 20 AU from Sol.                                                                                                                                                     |
-| GC-SOL-0093  | Mars has the `MARS` preset.                                                                                                                                                 |
+| GC-SOL-0093  | Mars has the `MARS` planet preset.                                                                                                                                          |
 | GC-SOL-0094  | Jupiter is of Large size.                                                                                                                                                   |
 | GC-SOL-0095  | Jupiter has a Gas biome.                                                                                                                                                    |
 | GC-SOL-0096  | Jupiter is 25 AU from Sol.                                                                                                                                                  |
-| GC-SOL-0097  | Jupiter has the `JUPITER` preset.                                                                                                                                           |
+| GC-SOL-0097  | Jupiter has the `JUPITER` planet preset.                                                                                                                                    |
 | GC-SOL-0098  | Saturn is of Large size.                                                                                                                                                    |
 | GC-SOL-0099  | Saturn has a Gas biome.                                                                                                                                                     |
 | GC-SOL-0100  | Saturn is 30 AU from Sol.                                                                                                                                                   |
-| GC-SOL-0101  | Saturn has the `SATURN` preset.                                                                                                                                             |
+| GC-SOL-0101  | Saturn has the `SATURN` planet preset.                                                                                                                                      |
 | GC-SOL-0102  | Uranus is of Medium size.                                                                                                                                                   |
 | GC-SOL-0103  | Uranus has an Frozen biome.                                                                                                                                                 |
 | GC-SOL-0104  | Uranus is 35 AU from Sol.                                                                                                                                                   |
-| GC-SOL-0105  | Uranus has the `URANUS` preset.                                                                                                                                             |
+| GC-SOL-0105  | Uranus has the `URANUS` planet preset.                                                                                                                                      |
 | GC-SOL-0106  | Neptune is of Medium size.                                                                                                                                                  |
 | GC-SOL-0107  | Neptune has an Frozen biome.                                                                                                                                                |
 | GC-SOL-0108  | Neptune is 50 AU from Sol.                                                                                                                                                  |
-| GC-SOL-0109  | Neptune has the `NEPTUNE` preset.                                                                                                                                           |
+| GC-SOL-0109  | Neptune has the `NEPTUNE` planet preset.                                                                                                                                    |
 | GC-STAR-0032 | A generated star name contains 1 through 36 characters, inclusive.                                                                                                          |
 | GC-STAR-0033 | A generated star name has no leading or trailing whitespace.                                                                                                                |
 | GC-STAR-0034 | A generated star name contains no null character.                                                                                                                           |
-| GC-STAR-0110 | Every star other than Sol has the `NONE` preset.                                                                                                                            |
+| GC-STAR-0110 | Every star other than Sol has the `NONE` star preset.                                                                                                                       |
 | GC-SYS-0002  | Each system in the returned galaxy occupies a distinct one-light-year grid cell.                                                                                            |
 | GC-SYS-0004  | Each system has x and y coordinates greater than or equal to zero and less than the configured galaxy diameter.                                                             |
 | GC-SYS-0008  | Each system contains exactly one star.                                                                                                                                      |

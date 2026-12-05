@@ -1,11 +1,10 @@
 import type { Enumify } from "@guillaume-docquier/tools-ts"
 import { z } from "zod"
 
-export type BodyPreset = Enumify<typeof BodyPreset>
-export const BodyPreset = {
+export type PlanetPreset = Enumify<typeof PlanetPreset>
+export const PlanetPreset = {
   NONE: "NONE",
   HOME: "HOME",
-  SOL: "SOL",
   MERCURY: "MERCURY",
   VENUS: "VENUS",
   EARTH: "EARTH",
@@ -16,4 +15,4 @@ export const BodyPreset = {
   NEPTUNE: "NEPTUNE",
 } as const
 
-export const BodyPresetSchema = z.enum(BodyPreset) satisfies z.ZodType<BodyPreset>
+export const PlanetPresetSchema = z.enum(PlanetPreset) satisfies z.ZodType<PlanetPreset>
