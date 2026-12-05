@@ -4,9 +4,9 @@ import { PlanetBiome } from "#shared/domain/world/planets/PlanetBiome.ts"
 import { PlanetPreset } from "#shared/domain/world/planets/PlanetPreset.ts"
 import { PlanetSize } from "#shared/domain/world/planets/PlanetSize.ts"
 import { StarPreset } from "#shared/domain/world/stars/StarPreset.ts"
-import { generatePlanetAttributes } from "./attributes/generatePlanetAttributes.ts"
-import { toStarCoordinates } from "./attributes/toStarCoordinates.ts"
-import { planetTopologyGenerator } from "./topology/planetTopologyGenerator.ts"
+import { generatePlanetAttributes } from "../attributes/generatePlanetAttributes.ts"
+import { toStarCoordinates } from "../attributes/toStarCoordinates.ts"
+import { planetTopologyGenerator } from "../topology/planetTopologyGenerator.ts"
 
 const SOL_PLANETS = [
   { name: "Mercury", preset: PlanetPreset.MERCURY, biome: PlanetBiome.METALLIC, size: PlanetSize.SMALL, orbit: 5 },

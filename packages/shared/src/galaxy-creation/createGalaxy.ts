@@ -7,8 +7,8 @@ import { addMissingHomeSystems } from "#shared/galaxy-creation/home-planets/addM
 import { generateHomePlanets } from "#shared/galaxy-creation/home-planets/generateHomePlanets.ts"
 import { type GalaxyTopology, galaxyTopologyGenerator } from "#shared/galaxy-creation/topology/galaxyTopologyGenerator.ts"
 import { spiralGenerator } from "#shared/galaxy-creation/topology/patterns/spiralGenerator.ts"
-import { generateSolSystem } from "./generateSolSystem.ts"
-import { placeSol } from "./placeSol.ts"
+import { generateSolSystem } from "./sol/generateSolSystem.ts"
+import { placeSol } from "./sol/placeSol.ts"
 
 export function createGalaxy({
   galaxyCreationSettings,

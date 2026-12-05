@@ -1,7 +1,7 @@
 import { Assert, type Rng, type XY } from "@guillaume-docquier/tools-ts"
-import { galaxyCenter, radius } from "./home-planets/homeDistance.ts"
-import { freeCells, nearestStarDistance } from "./topology/freeCells.ts"
-import type { GalaxyTopology } from "./topology/galaxyTopologyGenerator.ts"
+import { galaxyCenter, radius } from "../home-planets/homeDistance.ts"
+import { freeCells, nearestStarDistance } from "../topology/freeCells.ts"
+import type { GalaxyTopology } from "../topology/galaxyTopologyGenerator.ts"
 
 export function placeSol(topology: GalaxyTopology, rng: Rng): { topology: GalaxyTopology; sol: XY } {
   const center = galaxyCenter(topology)
