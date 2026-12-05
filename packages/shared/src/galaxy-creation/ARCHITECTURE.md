@@ -11,7 +11,7 @@ The entry point is deterministic and pure.
 3. The [home system placement](home-planets/addMissingHomeSystems.ts) adds only the systems needed to give each player a distinct home system near Sol.
 4. The [attributes generator](attributes/generateGalaxyAttributes.ts) gives each star and planet its attributes.
 5. The [Sol generator](sol/generateSolSystem.ts) names the star and creates its eight planets.
-6. The [home planet generator](home-planets/generateHomePlanets.ts) assigns one existing planet to each player and sets its starting attributes.
+6. The [home planet generator](home-planets/generateHomePlanets.ts) assigns one existing planet to each player and sets its starting attributes. It clears metal production and deposits throughout each selected system.
 
 All passes use the same seeded random generator. The last step always returns the playable galaxy.
 

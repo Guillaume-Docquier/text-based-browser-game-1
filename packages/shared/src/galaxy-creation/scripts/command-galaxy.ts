@@ -4,6 +4,7 @@ import { typedParse } from "@guillaume-docquier/tools-ts/schemas"
 import { Command } from "commander"
 import { v5 } from "uuid"
 import { PlayerIdSchema } from "#shared/domain/players/PlayerId.ts"
+import type { Planet } from "#shared/domain/world/planets/Planet.ts"
 import { StarPreset } from "#shared/domain/world/stars/StarPreset.ts"
 import { generateGalaxyAttributes } from "#shared/galaxy-creation/attributes/generateGalaxyAttributes.ts"
 import { GalaxyCreationSettings } from "#shared/galaxy-creation/GalaxyCreationSettings.ts"
@@ -100,6 +101,7 @@ async function renderGalaxy(
       `Radius: ${SvgRenderer.formatNumber(radius)} | Origin: (${SvgRenderer.formatNumber(origin.x)}, ${SvgRenderer.formatNumber(origin.y)})`,
       details.join(" | "),
     ],
+    summary: metalSummary(planetPoints),
     points: systemPoints,
     sol,
     homes: galaxy.systems.filter(({ planets }) => planets.some((p) => p.ownerPlayerId !== null)).map(({ star }) => star),
@@ -163,4 +165,11 @@ function lightYearsToAstronomicalUnits(value: number): number {
 function addFileNameSuffix(filePath: string, suffix: string): string {
   const extension = path.extname(filePath)
   return path.join(path.dirname(filePath), `${path.basename(filePath, extension)}${suffix}${extension}`)
+}
+
+function metalSummary(planets: readonly Planet[]): string {
+  const deposits = planets.filter((planet) => planet.metalDeposit > 0)
+  const percent = (100 * deposits.length) / planets.length
+  const total = deposits.reduce((sum, planet) => sum + planet.metalDeposit, 0)
+  return `Deposits: ${SvgRenderer.formatNumber(percent, 1)}% | ${total} metal`
 }

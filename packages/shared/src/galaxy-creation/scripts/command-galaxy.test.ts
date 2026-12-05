@@ -23,6 +23,7 @@ describe("map-gen galaxy", () => {
     expect(svg.match(/<polygon aria-label="Sol"[^>]+fill="#ff3333"/g)).toHaveLength(1)
     expect(svg.match(/stroke="#ff3333"/g)).toHaveLength(16)
     expect(svg).toContain("% inner density |")
+    expect(svg).toContain("Deposits: 28.4% | 12905 metal")
     expect((await readdir(directory.path)).sort()).toStrictEqual(files)
   })
 

@@ -2,6 +2,7 @@ import type { Planet } from "@api-types"
 import { cn } from "cn"
 import type { AnimationEvent, ReactElement } from "react"
 import { PLANET_BIOME_COLORS } from "@/features/play/galaxy/star-system/planetBiomeColors.ts"
+import { metalProduction, remainingDeposit } from "@/features/play/planets/planetMetal.ts"
 
 export function PlanetDetailsPane({
   planet,
@@ -14,10 +15,8 @@ export function PlanetDetailsPane({
 }): ReactElement {
   const biomeColor = PLANET_BIOME_COLORS[planet.biome]
   const attributes = [
-    { label: "Fertility", value: planet.fertility },
-    { label: "Metal", value: planet.metal },
-    { label: "Fuel", value: planet.fuel },
-    { label: "Energy", value: planet.energy },
+    { label: "Metal production", value: metalProduction(planet) },
+    { label: "Remaining deposit", value: remainingDeposit(planet) },
   ]
 
   function finishClosing(event: AnimationEvent<HTMLElement>): void {
@@ -84,7 +83,6 @@ export function PlanetDetailsPane({
             Capacity
           </h3>
           <dl className="mt-3 divide-y divide-border/50 rounded-lg border border-border/50 bg-muted/20 px-3">
-            <PlanetFact label="Max population" value={planet.maxPopulation.toLocaleString()} />
             <PlanetFact label="Area" value={`${planet.area.toLocaleString()} slots`} />
           </dl>
         </section>

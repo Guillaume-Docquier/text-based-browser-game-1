@@ -38,11 +38,8 @@ CREATE TABLE "planets" (
 	"y" double precision NOT NULL,
 	"biome" "planet_biome" NOT NULL,
 	"size" "planet_size" NOT NULL,
-	"fertility" integer NOT NULL,
-	"metal" integer NOT NULL,
-	"fuel" integer NOT NULL,
-	"energy" integer NOT NULL,
-	"max_population" integer NOT NULL,
+	"metal_production" integer NOT NULL,
+	"metal_deposit" integer NOT NULL,
 	"area" integer NOT NULL,
 	CONSTRAINT "planets_game_id_id_pk" PRIMARY KEY("game_id","id")
 );

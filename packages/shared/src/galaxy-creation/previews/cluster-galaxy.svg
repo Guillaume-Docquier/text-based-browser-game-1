@@ -8,6 +8,7 @@
     <text x="24" y="112" font-size="16">Planets: 3989 | Per system: 3 min / 8 max / 5.07 avg</text>
     <text x="24" y="138" font-size="16">Radius: 50 | Origin: (50, 50)</text>
     <text x="24" y="164" font-size="16">Standard deviation: 12.5</text>
+    <text x="876" y="32" text-anchor="end" font-size="16">Deposits: 29.1% | 14679 metal</text>
   </g>
   <g aria-label="Coordinate grid" fill="none" stroke-width="0.5">
   <g aria-label="1-unit grid lines" stroke="#4f4f4f" opacity="0.35">
@@ -1030,22 +1031,22 @@
     <circle cx="423.6614" cy="570.5808" r="1" fill="#ffeb3b" />
   </g>
   <g aria-label="Home systems">
-    <rect x="441.1049" y="598.4412" width="6" height="6" fill="none" stroke="#ff3333" stroke-width="1.5" />
-    <rect x="546.0448" y="497.323" width="6" height="6" fill="none" stroke="#ff3333" stroke-width="1.5" />
+    <rect x="389.6657" y="541.2059" width="6" height="6" fill="none" stroke="#ff3333" stroke-width="1.5" />
+    <rect x="411.2749" y="466.6589" width="6" height="6" fill="none" stroke="#ff3333" stroke-width="1.5" />
+    <rect x="422.8493" y="472.212" width="6" height="6" fill="none" stroke="#ff3333" stroke-width="1.5" />
     <rect x="447.8131" y="619.381" width="6" height="6" fill="none" stroke="#ff3333" stroke-width="1.5" />
-    <rect x="485.9064" y="607.7954" width="6" height="6" fill="none" stroke="#ff3333" stroke-width="1.5" />
-    <rect x="383.0337" y="516.4013" width="6" height="6" fill="none" stroke="#ff3333" stroke-width="1.5" />
-    <rect x="482.8553" y="455.4894" width="6" height="6" fill="none" stroke="#ff3333" stroke-width="1.5" />
-    <rect x="504.7805" y="455.9448" width="6" height="6" fill="none" stroke="#ff3333" stroke-width="1.5" />
-    <rect x="483.1583" y="435.8173" width="6" height="6" fill="none" stroke="#ff3333" stroke-width="1.5" />
+    <rect x="552.3911" y="532.4916" width="6" height="6" fill="none" stroke="#ff3333" stroke-width="1.5" />
+    <rect x="495.377" y="459.8019" width="6" height="6" fill="none" stroke="#ff3333" stroke-width="1.5" />
     <rect x="533.1937" y="609.2751" width="6" height="6" fill="none" stroke="#ff3333" stroke-width="1.5" />
-    <rect x="550.6323" y="470.5092" width="6" height="6" fill="none" stroke="#ff3333" stroke-width="1.5" />
-    <rect x="526.6383" y="455.4392" width="6" height="6" fill="none" stroke="#ff3333" stroke-width="1.5" />
-    <rect x="548.32" y="528.6557" width="6" height="6" fill="none" stroke="#ff3333" stroke-width="1.5" />
-    <rect x="573.3198" y="546.0584" width="6" height="6" fill="none" stroke="#ff3333" stroke-width="1.5" />
-    <rect x="403.5824" y="557.903" width="6" height="6" fill="none" stroke="#ff3333" stroke-width="1.5" />
-    <rect x="413.2758" y="488.8553" width="6" height="6" fill="none" stroke="#ff3333" stroke-width="1.5" />
-    <rect x="405.5011" y="499.2934" width="6" height="6" fill="none" stroke="#ff3333" stroke-width="1.5" />
+    <rect x="399.3514" y="532.878" width="6" height="6" fill="none" stroke="#ff3333" stroke-width="1.5" />
+    <rect x="427.7637" y="451.5186" width="6" height="6" fill="none" stroke="#ff3333" stroke-width="1.5" />
+    <rect x="419.5958" y="579.6042" width="6" height="6" fill="none" stroke="#ff3333" stroke-width="1.5" />
+    <rect x="415.1661" y="498.3258" width="6" height="6" fill="none" stroke="#ff3333" stroke-width="1.5" />
+    <rect x="552.2231" y="593.0161" width="6" height="6" fill="none" stroke="#ff3333" stroke-width="1.5" />
+    <rect x="430.3903" y="603.5176" width="6" height="6" fill="none" stroke="#ff3333" stroke-width="1.5" />
+    <rect x="440.0741" y="460.2968" width="6" height="6" fill="none" stroke="#ff3333" stroke-width="1.5" />
+    <rect x="541.2081" y="501.233" width="6" height="6" fill="none" stroke="#ff3333" stroke-width="1.5" />
+    <rect x="408.24" y="587.1412" width="6" height="6" fill="none" stroke="#ff3333" stroke-width="1.5" />
   </g>
   <polygon aria-label="Sol" transform="translate(480.7243 533.7187)" points="0,-8 2,-2.5 7.6,-2.5 3,1 4.7,6.5 0,3.2 -4.7,6.5 -3,1 -7.6,-2.5 -2,-2.5" fill="#ff3333" />
 </svg>

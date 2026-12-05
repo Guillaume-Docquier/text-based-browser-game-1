@@ -16,44 +16,32 @@ async function renderPlanets(): Promise<void> {
       name: "Atlas",
       ownerPlayerId: bob.id,
       coordinates: "1:2:1",
-      fertility: 3,
-      metal: 2,
-      fuel: 1,
-      energy: 4,
-      maxPopulation: 28,
+      metalProduction: 2,
+      metalDeposit: 15,
       area: 3,
     }),
     createPlanetStub({
       name: "Eris",
       ownerPlayerId: alice.id,
       coordinates: "1:10:3",
-      fertility: 1,
-      metal: 3,
-      fuel: 4,
-      energy: 2,
-      maxPopulation: 10,
+      metalProduction: 3,
+      metalDeposit: 10,
       area: 2,
     }),
     createPlanetStub({
       name: "Luna",
       ownerPlayerId: bob.id,
       coordinates: "1:3:2",
-      fertility: 4,
-      metal: 1,
-      fuel: 3,
-      energy: 3,
-      maxPopulation: 2,
+      metalProduction: 4,
+      metalDeposit: 0,
       area: 10,
     }),
     createPlanetStub({
       name: "Terra",
       ownerPlayerId: alice.id,
       coordinates: "1:1:4",
-      fertility: 2,
-      metal: 4,
-      fuel: 2,
-      energy: 1,
-      maxPopulation: 40,
+      metalProduction: 4,
+      metalDeposit: 20,
       area: 4,
     }),
     createPlanetStub({ name: "Unclaimed" }),
@@ -102,16 +90,23 @@ describe("PlanetsPage", () => {
     })
   })
 
+  it("should show the production rate and remaining metal, including exhausted deposits", async () => {
+    await renderPlanets()
+    const atlas = page.getByRole("row", { name: /Atlas/ })
+    await expect.element(atlas.getByRole("cell", { name: "2", exact: true })).toBeVisible()
+    await expect.element(atlas.getByRole("cell", { name: "15 metal" })).toBeVisible()
+    const luna = page.getByRole("row", { name: /Luna/ })
+    await expect.element(luna.getByRole("cell", { name: "0", exact: true })).toBeVisible()
+    await expect.element(luna.getByRole("cell", { name: "0 metal" })).toBeVisible()
+  })
+
   it("should order the planets by each column in both directions", async () => {
     await renderPlanets()
     const orders = [
       { column: "Planet", ascending: ["Atlas", "Eris", "Luna", "Terra"] },
       { column: "Coordinates", ascending: ["Terra", "Atlas", "Luna", "Eris"] },
-      { column: "Fertility", ascending: ["Eris", "Terra", "Atlas", "Luna"] },
-      { column: "Metal", ascending: ["Luna", "Atlas", "Eris", "Terra"] },
-      { column: "Fuel", ascending: ["Atlas", "Terra", "Luna", "Eris"] },
-      { column: "Energy", ascending: ["Terra", "Eris", "Luna", "Atlas"] },
-      { column: "Max population", ascending: ["Luna", "Eris", "Atlas", "Terra"] },
+      { column: "Metal production", ascending: ["Luna", "Atlas", "Eris", "Terra"] },
+      { column: "Remaining deposit", ascending: ["Luna", "Eris", "Atlas", "Terra"] },
       { column: "Area", ascending: ["Eris", "Atlas", "Terra", "Luna"] },
       { column: "Owner", ascending: ["Eris", "Terra", "Atlas", "Luna"] },
     ]

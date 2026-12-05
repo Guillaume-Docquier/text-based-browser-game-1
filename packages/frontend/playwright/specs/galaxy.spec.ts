@@ -55,8 +55,8 @@ test("the galaxy view can be navigated and the star system view can inspect plan
     await galaxyPage.openPlanetProfile(galaxyPage.planet("Earth"))
     await expect(galaxyPage.planetProfileHeading("Earth")).toBeVisible()
     await expect(galaxyPage.planetDetailsPane).toContainText("Planet attributes")
-    await expect(galaxyPage.planetDetailsPane).toContainText("Fertility")
-    await expect(galaxyPage.planetDetailsPane).toContainText("Max population")
+    await expect(galaxyPage.planetDetailsPane).toContainText("Metal production")
+    await expect(galaxyPage.planetDetailsPane).toContainText("Remaining deposit")
     await expect(galaxyPage.planetDetailsPane).toContainText("Coordinates")
 
     await galaxyPage.openPlanetProfile(galaxyPage.planet("Saturn"))
