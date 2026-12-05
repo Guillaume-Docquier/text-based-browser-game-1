@@ -18,6 +18,7 @@ import type { Alias } from "shared/domain/accounts/Alias.ts"
 import { GameStatus } from "shared/domain/games/GameStatus.ts"
 import { PlayerColor } from "shared/domain/players/PlayerColor.ts"
 import { TurnStatus } from "shared/domain/turns/TurnStatus.ts"
+import type { Planet } from "shared/domain/world/planets/Planet.ts"
 import { PlanetBiome } from "shared/domain/world/planets/PlanetBiome.ts"
 import { PlanetPreset } from "shared/domain/world/planets/PlanetPreset.ts"
 import { PlanetSize } from "shared/domain/world/planets/PlanetSize.ts"
@@ -170,8 +171,8 @@ export const planetsTable = pgTable(
     y: doublePrecision("y").notNull(),
     biome: planetBiomeEnum("biome").notNull(),
     size: planetSizeEnum("size").notNull(),
-    metalProduction: integer("metal_production").notNull(),
-    metalDeposit: integer("metal_deposit").notNull(),
+    metalProduction: integer("metal_production").$type<Planet["metalProduction"]>().notNull(),
+    metalDeposit: integer("metal_deposit").$type<Planet["metalDeposit"]>().notNull(),
     area: integer("area").notNull(),
   },
   (table) => [
