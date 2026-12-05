@@ -20,8 +20,26 @@ describe("map-gen galaxy", () => {
 
     // Assert
     const svg = await readFile(output, "utf8")
+    expect(svg.match(/<polygon aria-label="Sol"[^>]+fill="#ff3333"/g)).toHaveLength(1)
     expect(svg.match(/stroke="#ff3333"/g)).toHaveLength(16)
     expect(svg).toContain("% inner density |")
     expect((await readdir(directory.path)).sort()).toStrictEqual(files)
+  })
+
+  it("should preview Sol first and sample three other systems", async () => {
+    // Arrange
+    await using directory = await mkdtempDisposable(path.join(tmpdir(), "map-gen-"))
+    const output = path.join(directory.path, "custom.svg")
+
+    // Act
+    await createGalaxyCommand().parseAsync(["cluster", "--seed", "1234", "--output", output], { from: "user" })
+
+    // Assert
+    const svg = await readFile(path.join(directory.path, "custom-systems.svg"), "utf8")
+    const panels = Array.from(svg.matchAll(/>([^<]+) \| \d+ planets<\/text>/g), (match) => match[1])
+    expect(panels).toHaveLength(4)
+    expect(panels[0]).toBe("Sol")
+    expect(new Set(panels).size).toBe(4)
+    expect(svg).toContain("Sol | 8 planets")
   })
 })

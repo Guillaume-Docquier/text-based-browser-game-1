@@ -5,7 +5,7 @@ import { page, userEvent } from "vitest/browser"
 import { distanceFromMapCenter, starHitArea } from "@/testing/mapGeometry.ts"
 import * as stories from "./StarSystemMap.stories.tsx"
 
-const { Interactive } = composeStories(stories)
+const { Interactive, SolarSystem } = composeStories(stories)
 
 async function renderMap(): Promise<void> {
   await page.viewport(900, 800)
@@ -14,6 +14,25 @@ async function renderMap(): Promise<void> {
 }
 
 describe("Star System map interactions", () => {
+  it("should display nine distinct Sol bodies on separate orbits", async () => {
+    await SolarSystem.run()
+    const map = page.getByRole("group", { name: "Sol Star System map" }).element()
+    const images = Array.from(map.querySelectorAll("image"))
+    expect(images).toHaveLength(9)
+    expect(new Set(images.map((image) => image.href.baseVal)).size).toBe(9)
+    const [star, ...planets] = images.map((image) => image.getBoundingClientRect())
+    Assert.isDefined(star)
+    const distances = planets.map((planet) =>
+      Math.hypot(planet.x + planet.width / 2 - star.x - star.width / 2, planet.y + planet.height / 2 - star.y - star.height / 2),
+    )
+    expect(Math.min(...distances)).toBeGreaterThan(star.width / 2)
+    const [first, second] = distances
+    Assert.isDefined(first)
+    Assert.isDefined(second)
+    const slots = distances.map((distance) => 1 + Math.round((distance - first) / (second - first)))
+    expect(slots).toStrictEqual([1, 2, 3, 4, 5, 6, 7, 10])
+  })
+
   afterEach(() => {
     vi.useRealTimers()
   })

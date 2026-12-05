@@ -1,5 +1,5 @@
 {
-  "id": "7ad3a635-7804-4202-b0ab-b48e04d7b3f8",
+  "id": "5f7fd6f6-2695-472f-a6ea-833b81b7fe07",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -211,6 +211,13 @@
         "name": {
           "name": "name",
           "type": "varchar(36)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "preset": {
+          "name": "preset",
+          "type": "planet_preset",
+          "typeSchema": "public",
           "primaryKey": false,
           "notNull": true
         },
@@ -439,6 +446,13 @@
         "name": {
           "name": "name",
           "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "preset": {
+          "name": "preset",
+          "type": "star_preset",
+          "typeSchema": "public",
           "primaryKey": false,
           "notNull": true
         },
@@ -712,10 +726,27 @@
       "name": "planet_biome",
       "schema": "public",
       "values": [
+        "GAS",
         "OCEANIC",
         "METALLIC",
         "FROZEN",
         "VOLCANIC"
+      ]
+    },
+    "public.planet_preset": {
+      "name": "planet_preset",
+      "schema": "public",
+      "values": [
+        "NONE",
+        "HOME",
+        "MERCURY",
+        "VENUS",
+        "EARTH",
+        "MARS",
+        "JUPITER",
+        "SATURN",
+        "URANUS",
+        "NEPTUNE"
       ]
     },
     "public.planet_size": {
@@ -747,6 +778,14 @@
         "LIGHT_GREEN",
         "DARK_GREY",
         "PINK"
+      ]
+    },
+    "public.star_preset": {
+      "name": "star_preset",
+      "schema": "public",
+      "values": [
+        "NONE",
+        "SOL"
       ]
     },
     "public.turn_status": {

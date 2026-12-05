@@ -1,7 +1,9 @@
 CREATE TYPE "public"."game_status" AS ENUM('WAITING_FOR_PLAYERS', 'READY_TO_START', 'IN_PROGRESS', 'ENDED');--> statement-breakpoint
-CREATE TYPE "public"."planet_biome" AS ENUM('OCEANIC', 'METALLIC', 'FROZEN', 'VOLCANIC');--> statement-breakpoint
+CREATE TYPE "public"."planet_biome" AS ENUM('GAS', 'OCEANIC', 'METALLIC', 'FROZEN', 'VOLCANIC');--> statement-breakpoint
+CREATE TYPE "public"."planet_preset" AS ENUM('NONE', 'HOME', 'MERCURY', 'VENUS', 'EARTH', 'MARS', 'JUPITER', 'SATURN', 'URANUS', 'NEPTUNE');--> statement-breakpoint
 CREATE TYPE "public"."planet_size" AS ENUM('SMALL', 'MEDIUM', 'LARGE');--> statement-breakpoint
 CREATE TYPE "public"."player_color" AS ENUM('TURQUOISE', 'RED', 'BLUE', 'TEAL', 'PURPLE', 'YELLOW', 'ORANGE', 'GREEN', 'LIGHT_PINK', 'VIOLET', 'LIGHT_GREY', 'DARK_GREEN', 'BROWN', 'LIGHT_GREEN', 'DARK_GREY', 'PINK');--> statement-breakpoint
+CREATE TYPE "public"."star_preset" AS ENUM('NONE', 'SOL');--> statement-breakpoint
 CREATE TYPE "public"."turn_status" AS ENUM('COLLECTING_ACTIONS', 'AWAITING_PROCESSING', 'PROCESSING', 'COMPLETED');--> statement-breakpoint
 CREATE TABLE "accounts" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
@@ -30,6 +32,7 @@ CREATE TABLE "planets" (
 	"id" text NOT NULL,
 	"owner_player_id" uuid,
 	"name" varchar(36) NOT NULL,
+	"preset" "planet_preset" NOT NULL,
 	"coordinates" text NOT NULL,
 	"x" double precision NOT NULL,
 	"y" double precision NOT NULL,
@@ -58,6 +61,7 @@ CREATE TABLE "stars" (
 	"game_id" integer NOT NULL,
 	"id" text NOT NULL,
 	"name" text NOT NULL,
+	"preset" "star_preset" NOT NULL,
 	"coordinates" text NOT NULL,
 	"x" double precision NOT NULL,
 	"y" double precision NOT NULL,

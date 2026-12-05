@@ -1,15 +1,17 @@
 import path from "node:path"
-import { Distance, mulberry32Prng, UnitOfDistance, Rng, type XY } from "@guillaume-docquier/tools-ts"
+import { Assert, Distance, mulberry32Prng, UnitOfDistance, Rng, type XY } from "@guillaume-docquier/tools-ts"
 import { typedParse } from "@guillaume-docquier/tools-ts/schemas"
 import { Command } from "commander"
 import { v5 } from "uuid"
 import { PlayerIdSchema } from "#shared/domain/players/PlayerId.ts"
+import { StarPreset } from "#shared/domain/world/stars/StarPreset.ts"
 import { generateGalaxyAttributes } from "#shared/galaxy-creation/attributes/generateGalaxyAttributes.ts"
 import { GalaxyCreationSettings } from "#shared/galaxy-creation/GalaxyCreationSettings.ts"
 import { addMissingHomeSystems } from "#shared/galaxy-creation/home-planets/addMissingHomeSystems.ts"
 import { generateHomePlanets } from "#shared/galaxy-creation/home-planets/generateHomePlanets.ts"
-import { galaxyCenter } from "#shared/galaxy-creation/home-planets/homeDistance.ts"
 import { galaxyTopologyGenerator } from "#shared/galaxy-creation/topology/galaxyTopologyGenerator.ts"
+import { generateSolSystem } from "../sol/generateSolSystem.ts"
+import { placeSol } from "../sol/placeSol.ts"
 import { createClusterCommand, type ClusterRenderOptions } from "./command-cluster.ts"
 import { createSpiralCommand, type SpiralRenderOptions } from "./command-spiral.ts"
 import { Parser } from "./Parser.ts"
@@ -76,9 +78,10 @@ async function renderGalaxy(
     },
   })
   const playerIds = Array.from({ length: players }, (_, i) => typedParse(PlayerIdSchema, v5(`player:${i}`, v5.URL)))
-  const topologyWithHomeSystems = addMissingHomeSystems(galaxyTopology, playerIds.length, rng)
+  const { topology, sol } = placeSol(galaxyTopology, rng)
+  const topologyWithHomeSystems = addMissingHomeSystems(topology, sol, playerIds.length, rng)
   const unownedGalaxy = generateGalaxyAttributes({ galaxyTopology: topologyWithHomeSystems, rng })
-  const galaxy = generateHomePlanets({ galaxy: unownedGalaxy, center: galaxyCenter(topologyWithHomeSystems), playerIds, rng })
+  const galaxy = generateHomePlanets({ galaxy: generateSolSystem(unownedGalaxy, sol, rng), center: sol, playerIds, rng })
   const systemPoints = galaxy.systems.map((system) => system.star)
   const planetPoints = galaxy.systems.flatMap((system) => system.planets)
   const planetCountsPerSystem = galaxy.systems.map((system) => system.planets.length)
@@ -98,6 +101,7 @@ async function renderGalaxy(
       details.join(" | "),
     ],
     points: systemPoints,
+    sol,
     homes: galaxy.systems.filter(({ planets }) => planets.some((p) => p.ownerPlayerId !== null)).map(({ star }) => star),
     boundary: { shape: "square", size },
     grid: grid ? { size } : undefined,
@@ -108,7 +112,10 @@ async function renderGalaxy(
     return
   }
 
-  const sampledSystems = rng.draw([...galaxy.systems], Math.min(NB_SYSTEM_PREVIEWS, galaxy.systems.length)).drawn
+  const solSystem = galaxy.systems.find(({ star }) => star.preset === StarPreset.SOL)
+  Assert.isDefined(solSystem)
+  const others = galaxy.systems.filter((system) => system !== solSystem)
+  const sampledSystems = [solSystem, ...rng.draw(others, Math.min(NB_SYSTEM_PREVIEWS - 1, others.length)).drawn]
   await SystemSvgRenderer.renderToFile({
     outputPath: addFileNameSuffix(outputPath, "-systems"),
     title: `${generatorName} galaxy system samples`,

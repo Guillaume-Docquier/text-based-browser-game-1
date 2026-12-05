@@ -5,7 +5,7 @@
     <text x="24" y="32" font-size="20">Spiral galaxy generator (seed: 1)</text>
     <text x="24" y="60" font-size="16">Systems: 716 generated from 1018 points (1000 requested)</text>
     <text x="24" y="86" font-size="16">92% coverage | 14.63% inner density | 5.74% outer density</text>
-    <text x="24" y="112" font-size="16">Planets: 3647 | Per system: 3 min / 7 max / 5.09 avg</text>
+    <text x="24" y="112" font-size="16">Planets: 3651 | Per system: 3 min / 8 max / 5.1 avg</text>
     <text x="24" y="138" font-size="16">Radius: 50 | Origin: (50, 50)</text>
     <text x="24" y="164" font-size="16">Arms: 6 | Arm size: 12</text>
   </g>
@@ -959,21 +959,22 @@
     <circle cx="599.6966" cy="829.271" r="1" fill="#ffeb3b" />
   </g>
   <g aria-label="Home systems">
-    <rect x="473.2812" y="423.8513" width="6" height="6" fill="none" stroke="#ff3333" stroke-width="1.5" />
-    <rect x="372.9966" y="544.3512" width="6" height="6" fill="none" stroke="#ff3333" stroke-width="1.5" />
-    <rect x="501.9794" y="448.5749" width="6" height="6" fill="none" stroke="#ff3333" stroke-width="1.5" />
-    <rect x="483.9085" y="436.39" width="6" height="6" fill="none" stroke="#ff3333" stroke-width="1.5" />
-    <rect x="520.6209" y="504.0979" width="6" height="6" fill="none" stroke="#ff3333" stroke-width="1.5" />
+    <rect x="394.9665" y="516.6743" width="6" height="6" fill="none" stroke="#ff3333" stroke-width="1.5" />
+    <rect x="511.5377" y="539.5395" width="6" height="6" fill="none" stroke="#ff3333" stroke-width="1.5" />
+    <rect x="437.9468" y="568.5669" width="6" height="6" fill="none" stroke="#ff3333" stroke-width="1.5" />
+    <rect x="411.1661" y="429.3887" width="6" height="6" fill="none" stroke="#ff3333" stroke-width="1.5" />
     <rect x="381.3941" y="468.8974" width="6" height="6" fill="none" stroke="#ff3333" stroke-width="1.5" />
-    <rect x="374.0576" y="555.3895" width="6" height="6" fill="none" stroke="#ff3333" stroke-width="1.5" />
-    <rect x="384.9013" y="546.391" width="6" height="6" fill="none" stroke="#ff3333" stroke-width="1.5" />
-    <rect x="367.1623" y="543.8105" width="6" height="6" fill="none" stroke="#ff3333" stroke-width="1.5" />
-    <rect x="357.855" y="533.4371" width="6" height="6" fill="none" stroke="#ff3333" stroke-width="1.5" />
-    <rect x="425.4355" y="576.121" width="6" height="6" fill="none" stroke="#ff3333" stroke-width="1.5" />
-    <rect x="525.1087" y="538.3004" width="6" height="6" fill="none" stroke="#ff3333" stroke-width="1.5" />
-    <rect x="507.1545" y="551.3279" width="6" height="6" fill="none" stroke="#ff3333" stroke-width="1.5" />
-    <rect x="494.0063" y="589.011" width="6" height="6" fill="none" stroke="#ff3333" stroke-width="1.5" />
-    <rect x="522.5975" y="566.0076" width="6" height="6" fill="none" stroke="#ff3333" stroke-width="1.5" />
-    <rect x="492.2649" y="458.6128" width="6" height="6" fill="none" stroke="#ff3333" stroke-width="1.5" />
+    <rect x="426.897" y="415.6072" width="6" height="6" fill="none" stroke="#ff3333" stroke-width="1.5" />
+    <rect x="396.6742" y="427.7689" width="6" height="6" fill="none" stroke="#ff3333" stroke-width="1.5" />
+    <rect x="401.0128" y="521.6902" width="6" height="6" fill="none" stroke="#ff3333" stroke-width="1.5" />
+    <rect x="386.1197" y="512.7415" width="6" height="6" fill="none" stroke="#ff3333" stroke-width="1.5" />
+    <rect x="477.3295" y="541.1232" width="6" height="6" fill="none" stroke="#ff3333" stroke-width="1.5" />
+    <rect x="504.6262" y="536.9505" width="6" height="6" fill="none" stroke="#ff3333" stroke-width="1.5" />
+    <rect x="555.6762" y="490.3288" width="6" height="6" fill="none" stroke="#ff3333" stroke-width="1.5" />
+    <rect x="464.3255" y="405.0332" width="6" height="6" fill="none" stroke="#ff3333" stroke-width="1.5" />
+    <rect x="511.0156" y="416.8815" width="6" height="6" fill="none" stroke="#ff3333" stroke-width="1.5" />
+    <rect x="545.3685" y="427.1095" width="6" height="6" fill="none" stroke="#ff3333" stroke-width="1.5" />
+    <rect x="556.6852" y="432.7273" width="6" height="6" fill="none" stroke="#ff3333" stroke-width="1.5" />
   </g>
+  <polygon aria-label="Sol" transform="translate(472.0535 478.9546)" points="0,-8 2,-2.5 7.6,-2.5 3,1 4.7,6.5 0,3.2 -4.7,6.5 -3,1 -7.6,-2.5 -2,-2.5" fill="#ff3333" />
 </svg>

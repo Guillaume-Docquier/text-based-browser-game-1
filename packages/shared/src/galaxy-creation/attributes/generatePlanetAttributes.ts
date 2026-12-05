@@ -5,6 +5,7 @@ import type { Planet } from "#shared/domain/world/planets/Planet.ts"
 import { PlanetBiome } from "#shared/domain/world/planets/PlanetBiome.ts"
 import { PlanetIdSchema } from "#shared/domain/world/planets/PlanetId.ts"
 import { PlanetNameSchema } from "#shared/domain/world/planets/PlanetName.ts"
+import { PlanetPreset } from "#shared/domain/world/planets/PlanetPreset.ts"
 import { PlanetSize } from "#shared/domain/world/planets/PlanetSize.ts"
 import type { StarCoordinates } from "#shared/domain/world/stars/StarCoordinates.ts"
 import { generateName } from "#shared/galaxy-creation/attributes/generateName.ts"
@@ -19,6 +20,12 @@ const SIZE_INDEX_RANGE = Range.integer({ min: 0, max: PLANET_SIZES.length - 1 })
 type AttributeRanges<TAttribute extends keyof Planet> = Readonly<Record<TAttribute, ReturnType<typeof Range.integer>>>
 
 export const BIOME_ATTRIBUTE_RANGES = {
+  [PlanetBiome.GAS]: {
+    fertility: Range.integer({ min: 0, max: 0 }),
+    metal: Range.integer({ min: 0, max: 0 }),
+    fuel: Range.integer({ min: 0, max: 0 }),
+    energy: Range.integer({ min: 0, max: 0 }),
+  },
   [PlanetBiome.OCEANIC]: {
     fertility: Range.integer({ min: 2, max: 4 }),
     metal: Range.integer({ min: 1, max: 2 }),
@@ -63,16 +70,18 @@ export const SIZE_ATTRIBUTE_RANGES = {
 export function generatePlanetAttributes({
   planet,
   planetNumber,
+  definition,
   starCoordinates,
   rng,
 }: {
   planet: PlanetTopology
+  definition?: Pick<Planet, "biome" | "size" | "preset"> & { name: string }
   planetNumber: number
   starCoordinates: StarCoordinates
   rng: Rng
 }): Planet {
-  const biome = PLANET_BIOMES[rng.int(BIOME_INDEX_RANGE)]
-  const size = PLANET_SIZES[rng.int(SIZE_INDEX_RANGE)]
+  const biome = definition?.biome ?? PLANET_BIOMES[rng.int(BIOME_INDEX_RANGE)]
+  const size = definition?.size ?? PLANET_SIZES[rng.int(SIZE_INDEX_RANGE)]
   Assert.isDefined(biome)
   Assert.isDefined(size)
 
@@ -80,7 +89,8 @@ export function generatePlanetAttributes({
   const sizeRanges = SIZE_ATTRIBUTE_RANGES[size]
 
   return {
-    name: typedParse(PlanetNameSchema, generateName("planet", rng)),
+    preset: definition?.preset ?? PlanetPreset.NONE,
+    name: typedParse(PlanetNameSchema, definition?.name ?? generateName("planet", rng)),
     biome,
     size,
     fertility: rng.int(biomeRanges.fertility),

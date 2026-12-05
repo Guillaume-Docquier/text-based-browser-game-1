@@ -13,6 +13,7 @@ const PANEL_PLOT_SIZE = 320
 const SCALE = PANEL_PLOT_SIZE / (SYSTEM_RADIUS * 2)
 const STAR_RADIUS = 8
 const PLANET_COLORS = {
+  [PlanetBiome.GAS]: "#ae79db",
   [PlanetBiome.OCEANIC]: "#3452eb",
   [PlanetBiome.METALLIC]: "#798391",
   [PlanetBiome.FROZEN]: "#ffffff",
@@ -67,7 +68,7 @@ function renderSvg({ title, systems }: RenderOptions): string {
   <rect width="100%" height="100%" fill="#000000" />
   <g font-family="monospace" fill="#ffffff">
     <text x="24" y="32" font-size="20">${title}</text>
-    <text x="24" y="60" font-size="16">${systems.length} random systems | Units: AU | Radius: ${SYSTEM_RADIUS} AU</text>
+    <text x="24" y="60" font-size="16">${systems.length} systems | Units: AU | Radius: ${SYSTEM_RADIUS} AU</text>
   </g>
 ${systemElements}
 </svg>

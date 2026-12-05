@@ -4,6 +4,7 @@ import { useState } from "react"
 import { createGalaxyStub } from "shared/domain/world/Galaxy.stub.ts"
 import { GalaxySchema } from "shared/domain/world/Galaxy.ts"
 import { createStarStub } from "shared/domain/world/stars/Star.stub.ts"
+import { StarPreset } from "shared/domain/world/stars/StarPreset.ts"
 import { createStarSystemStub } from "shared/domain/world/StarSystem.stub.ts"
 import { Button } from "@/components/button.tsx"
 import { GalaxyMap } from "./GalaxyMap.tsx"
@@ -16,7 +17,7 @@ const meta = {
       createGalaxyStub({
         systems: [
           createStarSystemStub({
-            star: createStarStub({ id: "00000000-0000-4000-8000-000000000001", name: "Sol", x: 30, y: 40 }),
+            star: createStarStub({ id: "00000000-0000-4000-8000-000000000001", name: "Sol", preset: StarPreset.SOL, x: 30, y: 40 }),
           }),
         ],
       }),

@@ -5,9 +5,10 @@ import { generateGalaxyAttributes } from "#shared/galaxy-creation/attributes/gen
 import type { GalaxyCreationSettings } from "#shared/galaxy-creation/GalaxyCreationSettings.ts"
 import { addMissingHomeSystems } from "#shared/galaxy-creation/home-planets/addMissingHomeSystems.ts"
 import { generateHomePlanets } from "#shared/galaxy-creation/home-planets/generateHomePlanets.ts"
-import { galaxyCenter } from "#shared/galaxy-creation/home-planets/homeDistance.ts"
 import { type GalaxyTopology, galaxyTopologyGenerator } from "#shared/galaxy-creation/topology/galaxyTopologyGenerator.ts"
 import { spiralGenerator } from "#shared/galaxy-creation/topology/patterns/spiralGenerator.ts"
+import { generateSolSystem } from "./sol/generateSolSystem.ts"
+import { placeSol } from "./sol/placeSol.ts"
 
 export function createGalaxy({
   galaxyCreationSettings,
@@ -19,9 +20,11 @@ export function createGalaxy({
   rng: Rng
 }): Galaxy {
   const galaxyTopology = generateGalaxyTopology({ galaxyCreationSettings, rng })
-  const topologyWithHomeSystems = addMissingHomeSystems(galaxyTopology, playerIds.length, rng)
+  const { topology, sol } = placeSol(galaxyTopology, rng)
+  const topologyWithHomeSystems = addMissingHomeSystems(topology, sol, playerIds.length, rng)
   const galaxy = generateGalaxyAttributes({ galaxyTopology: topologyWithHomeSystems, rng })
-  return generateHomePlanets({ galaxy, center: galaxyCenter(topologyWithHomeSystems), playerIds, rng })
+  const galaxyWithSol = generateSolSystem(galaxy, sol, rng)
+  return generateHomePlanets({ galaxy: galaxyWithSol, center: sol, playerIds, rng })
 }
 
 function generateGalaxyTopology({

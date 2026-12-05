@@ -4,9 +4,11 @@ import { PlanetBiomeSchema, type PlanetBiome } from "#shared/domain/world/planet
 import { PlanetCoordinatesSchema, type PlanetCoordinates } from "#shared/domain/world/planets/PlanetCoordinates.ts"
 import { PlanetIdSchema, type PlanetId } from "#shared/domain/world/planets/PlanetId.ts"
 import { PlanetNameSchema, type PlanetName } from "#shared/domain/world/planets/PlanetName.ts"
+import { type PlanetPreset, PlanetPresetSchema } from "#shared/domain/world/planets/PlanetPreset.ts"
 import { PlanetSizeSchema, type PlanetSize } from "#shared/domain/world/planets/PlanetSize.ts"
 
 export type Planet = {
+  readonly preset: PlanetPreset
   readonly id: PlanetId
   readonly ownerPlayerId: PlayerId | null
   readonly name: PlanetName
@@ -24,6 +26,7 @@ export type Planet = {
 }
 
 export const PlanetSchema = z.object({
+  preset: PlanetPresetSchema,
   id: PlanetIdSchema,
   ownerPlayerId: PlayerIdSchema.nullable(),
   name: PlanetNameSchema,

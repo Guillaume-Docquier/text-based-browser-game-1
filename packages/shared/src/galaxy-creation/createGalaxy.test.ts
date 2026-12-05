@@ -1,13 +1,15 @@
-import { Distance, UnitOfDistance } from "@guillaume-docquier/tools-ts"
+import { Assert, Distance, UnitOfDistance } from "@guillaume-docquier/tools-ts"
 import { typedParse } from "@guillaume-docquier/tools-ts/schemas"
-import { assert, integer, type Parameters, property, uniqueArray, uuid } from "fast-check"
+import { assert, integer, type Parameters, property, sample, uniqueArray, uuid } from "fast-check"
 import { describe, expect, it } from "vitest"
 import { PlayerIdSchema } from "#shared/domain/players/PlayerId.ts"
 import type { Galaxy } from "#shared/domain/world/Galaxy.ts"
 import type { Planet } from "#shared/domain/world/planets/Planet.ts"
 import { PlanetBiome } from "#shared/domain/world/planets/PlanetBiome.ts"
+import { PlanetPreset } from "#shared/domain/world/planets/PlanetPreset.ts"
 import { PlanetSize } from "#shared/domain/world/planets/PlanetSize.ts"
 import { StarSchema } from "#shared/domain/world/stars/Star.ts"
+import { StarPreset } from "#shared/domain/world/stars/StarPreset.ts"
 import { createGalaxy } from "#shared/galaxy-creation/createGalaxy.ts"
 import { GalaxyCreationSettings } from "#shared/galaxy-creation/GalaxyCreationSettings.ts"
 import { createSeededRng } from "#shared/testing/createSeededRng.ts"
@@ -16,7 +18,759 @@ const galaxySeedCases: Parameters<[number]> = { seed: 762, numRuns: 4, examples:
 const playerId = uuid({ version: 4 }).map((id) => typedParse(PlayerIdSchema, id))
 const homeSystemCounts = [GalaxyCreationSettings.GALAXY_SYSTEMS_COUNT, 10]
 
+const solPlanetCases = [
+  { systems: 0, players: 16, seed: 42 },
+  { systems: 100, players: 0, seed: 7 },
+  { systems: 100, players: 16, seed: 100 },
+]
+const solCases = [
+  { systems: 0, players: 16, seed: 42 },
+  { systems: 1000, players: 0, seed: 7 },
+  { systems: 1000, players: 16, seed: 100 },
+]
 describe("createGalaxy", () => {
+  it.each(solCases)(
+    "GC-SOL-0073 There is 1 special Sol system in the galaxy. [$systems systems, $players players, seed $seed]",
+    ({ systems, players, seed }) => {
+      // Arrange
+      const galaxyCreationSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: systems }
+      const playerIds = sample(playerId, { seed, numRuns: players })
+      const rng = createSeededRng(seed)
+
+      // Act
+      const galaxy = createGalaxy({ galaxyCreationSettings, playerIds, rng })
+
+      // Assert
+      expect(galaxy.systems.filter(({ star }) => star.preset === StarPreset.SOL)).toHaveLength(1)
+    },
+  )
+
+  it.each(solCases)(
+    "GC-SOL-0074 The Sol system's star is called Sol. [$systems systems, $players players, seed $seed]",
+    ({ systems, players, seed }) => {
+      // Arrange
+      const galaxyCreationSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: systems }
+      const playerIds = sample(playerId, { seed, numRuns: players })
+      const rng = createSeededRng(seed)
+
+      // Act
+      const galaxy = createGalaxy({ galaxyCreationSettings, playerIds, rng })
+
+      // Assert
+      expect(galaxy.systems.filter(({ star }) => star.preset === StarPreset.SOL).map(({ star }) => star.name)).toStrictEqual(["Sol"])
+    },
+  )
+
+  it.each(solCases)(
+    "GC-SOL-0075 Sol is within 5-7 LY of the galaxy center, inclusive. [$systems systems, $players players, seed $seed]",
+    ({ systems, players, seed }) => {
+      // Arrange
+      const galaxyCreationSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: systems }
+      const playerIds = sample(playerId, { seed, numRuns: players })
+      const rng = createSeededRng(seed)
+
+      // Act
+      const galaxy = createGalaxy({ galaxyCreationSettings, playerIds, rng })
+
+      // Assert
+      const { star } = systemNamedSol(galaxy)
+      const distance = Math.hypot(star.x - 50, star.y - 50)
+      expect(distance).toBeGreaterThanOrEqual(5)
+      expect(distance).toBeLessThanOrEqual(7)
+    },
+  )
+
+  it.each(solCases)(
+    "GC-SOL-0076 The star Sol has the `SOL` star preset. [$systems systems, $players players, seed $seed]",
+    ({ systems, players, seed }) => {
+      // Arrange
+      const galaxyCreationSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: systems }
+      const playerIds = sample(playerId, { seed, numRuns: players })
+      const rng = createSeededRng(seed)
+
+      // Act
+      const galaxy = createGalaxy({ galaxyCreationSettings, playerIds, rng })
+
+      // Assert
+      expect(systemNamedSol(galaxy).star.preset).toBe(StarPreset.SOL)
+    },
+  )
+
+  it.each(solCases)(
+    "GC-SOL-0077 The Sol system contains 8 planets: Mercury, Venus, Earth, Mars, Jupiter, Saturn, Uranus and Neptune. [$systems systems, $players players, seed $seed]",
+    ({ systems, players, seed }) => {
+      // Arrange
+      const galaxyCreationSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: systems }
+      const playerIds = sample(playerId, { seed, numRuns: players })
+      const rng = createSeededRng(seed)
+
+      // Act
+      const galaxy = createGalaxy({ galaxyCreationSettings, playerIds, rng })
+
+      // Assert
+      expect(
+        systemNamedSol(galaxy)
+          .planets.map((p) => p.name)
+          .sort(),
+      ).toStrictEqual(["Earth", "Jupiter", "Mars", "Mercury", "Neptune", "Saturn", "Uranus", "Venus"])
+    },
+  )
+
+  it.each(solPlanetCases)(
+    "GC-SOL-0078 Mercury is of Small size. [$systems systems, $players players, seed $seed]",
+    ({ systems, players, seed }) => {
+      // Arrange
+      const galaxyCreationSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: systems }
+      const playerIds = sample(playerId, { seed, numRuns: players })
+      const rng = createSeededRng(seed)
+
+      // Act
+      const galaxy = createGalaxy({ galaxyCreationSettings, playerIds, rng })
+
+      // Assert
+      expect(solPlanet(galaxy, "Mercury").size).toBe(PlanetSize.SMALL)
+    },
+  )
+
+  it.each(solPlanetCases)(
+    "GC-SOL-0079 Mercury has a Metallic biome. [$systems systems, $players players, seed $seed]",
+    ({ systems, players, seed }) => {
+      // Arrange
+      const galaxyCreationSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: systems }
+      const playerIds = sample(playerId, { seed, numRuns: players })
+      const rng = createSeededRng(seed)
+
+      // Act
+      const galaxy = createGalaxy({ galaxyCreationSettings, playerIds, rng })
+
+      // Assert
+      expect(solPlanet(galaxy, "Mercury").biome).toBe(PlanetBiome.METALLIC)
+    },
+  )
+
+  it.each(solPlanetCases)(
+    "GC-SOL-0080 Mercury is 5 AU from Sol. [$systems systems, $players players, seed $seed]",
+    ({ systems, players, seed }) => {
+      // Arrange
+      const galaxyCreationSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: systems }
+      const playerIds = sample(playerId, { seed, numRuns: players })
+      const rng = createSeededRng(seed)
+
+      // Act
+      const galaxy = createGalaxy({ galaxyCreationSettings, playerIds, rng })
+
+      // Assert
+      expect(distanceBetweenPositionsInAU(systemNamedSol(galaxy).star, solPlanet(galaxy, "Mercury"))).toBeCloseTo(5, 6)
+    },
+  )
+
+  it.each(solPlanetCases)(
+    "GC-SOL-0081 Mercury has the `MERCURY` planet preset. [$systems systems, $players players, seed $seed]",
+    ({ systems, players, seed }) => {
+      // Arrange
+      const galaxyCreationSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: systems }
+      const playerIds = sample(playerId, { seed, numRuns: players })
+      const rng = createSeededRng(seed)
+
+      // Act
+      const galaxy = createGalaxy({ galaxyCreationSettings, playerIds, rng })
+
+      // Assert
+      expect(solPlanet(galaxy, "Mercury").preset).toBe(PlanetPreset.MERCURY)
+    },
+  )
+
+  it.each(solPlanetCases)(
+    "GC-SOL-0082 Venus is of Small size. [$systems systems, $players players, seed $seed]",
+    ({ systems, players, seed }) => {
+      // Arrange
+      const galaxyCreationSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: systems }
+      const playerIds = sample(playerId, { seed, numRuns: players })
+      const rng = createSeededRng(seed)
+
+      // Act
+      const galaxy = createGalaxy({ galaxyCreationSettings, playerIds, rng })
+
+      // Assert
+      expect(solPlanet(galaxy, "Venus").size).toBe(PlanetSize.SMALL)
+    },
+  )
+
+  it.each(solPlanetCases)(
+    "GC-SOL-0083 Venus has a Volcanic biome. [$systems systems, $players players, seed $seed]",
+    ({ systems, players, seed }) => {
+      // Arrange
+      const galaxyCreationSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: systems }
+      const playerIds = sample(playerId, { seed, numRuns: players })
+      const rng = createSeededRng(seed)
+
+      // Act
+      const galaxy = createGalaxy({ galaxyCreationSettings, playerIds, rng })
+
+      // Assert
+      expect(solPlanet(galaxy, "Venus").biome).toBe(PlanetBiome.VOLCANIC)
+    },
+  )
+
+  it.each(solPlanetCases)(
+    "GC-SOL-0084 Venus is 10 AU from Sol. [$systems systems, $players players, seed $seed]",
+    ({ systems, players, seed }) => {
+      // Arrange
+      const galaxyCreationSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: systems }
+      const playerIds = sample(playerId, { seed, numRuns: players })
+      const rng = createSeededRng(seed)
+
+      // Act
+      const galaxy = createGalaxy({ galaxyCreationSettings, playerIds, rng })
+
+      // Assert
+      expect(distanceBetweenPositionsInAU(systemNamedSol(galaxy).star, solPlanet(galaxy, "Venus"))).toBeCloseTo(10, 6)
+    },
+  )
+
+  it.each(solPlanetCases)(
+    "GC-SOL-0085 Venus has the `VENUS` planet preset. [$systems systems, $players players, seed $seed]",
+    ({ systems, players, seed }) => {
+      // Arrange
+      const galaxyCreationSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: systems }
+      const playerIds = sample(playerId, { seed, numRuns: players })
+      const rng = createSeededRng(seed)
+
+      // Act
+      const galaxy = createGalaxy({ galaxyCreationSettings, playerIds, rng })
+
+      // Assert
+      expect(solPlanet(galaxy, "Venus").preset).toBe(PlanetPreset.VENUS)
+    },
+  )
+
+  it.each(solPlanetCases)(
+    "GC-SOL-0086 Earth is of Small size. [$systems systems, $players players, seed $seed]",
+    ({ systems, players, seed }) => {
+      // Arrange
+      const galaxyCreationSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: systems }
+      const playerIds = sample(playerId, { seed, numRuns: players })
+      const rng = createSeededRng(seed)
+
+      // Act
+      const galaxy = createGalaxy({ galaxyCreationSettings, playerIds, rng })
+
+      // Assert
+      expect(solPlanet(galaxy, "Earth").size).toBe(PlanetSize.SMALL)
+    },
+  )
+
+  it.each(solPlanetCases)(
+    "GC-SOL-0087 Earth has an Oceanic biome. [$systems systems, $players players, seed $seed]",
+    ({ systems, players, seed }) => {
+      // Arrange
+      const galaxyCreationSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: systems }
+      const playerIds = sample(playerId, { seed, numRuns: players })
+      const rng = createSeededRng(seed)
+
+      // Act
+      const galaxy = createGalaxy({ galaxyCreationSettings, playerIds, rng })
+
+      // Assert
+      expect(solPlanet(galaxy, "Earth").biome).toBe(PlanetBiome.OCEANIC)
+    },
+  )
+
+  it.each(solPlanetCases)(
+    "GC-SOL-0088 Earth is 15 AU from Sol. [$systems systems, $players players, seed $seed]",
+    ({ systems, players, seed }) => {
+      // Arrange
+      const galaxyCreationSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: systems }
+      const playerIds = sample(playerId, { seed, numRuns: players })
+      const rng = createSeededRng(seed)
+
+      // Act
+      const galaxy = createGalaxy({ galaxyCreationSettings, playerIds, rng })
+
+      // Assert
+      expect(distanceBetweenPositionsInAU(systemNamedSol(galaxy).star, solPlanet(galaxy, "Earth"))).toBeCloseTo(15, 6)
+    },
+  )
+
+  it.each(solPlanetCases)(
+    "GC-SOL-0089 Earth has the `EARTH` planet preset. [$systems systems, $players players, seed $seed]",
+    ({ systems, players, seed }) => {
+      // Arrange
+      const galaxyCreationSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: systems }
+      const playerIds = sample(playerId, { seed, numRuns: players })
+      const rng = createSeededRng(seed)
+
+      // Act
+      const galaxy = createGalaxy({ galaxyCreationSettings, playerIds, rng })
+
+      // Assert
+      expect(solPlanet(galaxy, "Earth").preset).toBe(PlanetPreset.EARTH)
+    },
+  )
+
+  it.each(solPlanetCases)(
+    "GC-SOL-0090 Mars is of Small size. [$systems systems, $players players, seed $seed]",
+    ({ systems, players, seed }) => {
+      // Arrange
+      const galaxyCreationSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: systems }
+      const playerIds = sample(playerId, { seed, numRuns: players })
+      const rng = createSeededRng(seed)
+
+      // Act
+      const galaxy = createGalaxy({ galaxyCreationSettings, playerIds, rng })
+
+      // Assert
+      expect(solPlanet(galaxy, "Mars").size).toBe(PlanetSize.SMALL)
+    },
+  )
+
+  it.each(solPlanetCases)(
+    "GC-SOL-0091 Mars has a Volcanic biome. [$systems systems, $players players, seed $seed]",
+    ({ systems, players, seed }) => {
+      // Arrange
+      const galaxyCreationSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: systems }
+      const playerIds = sample(playerId, { seed, numRuns: players })
+      const rng = createSeededRng(seed)
+
+      // Act
+      const galaxy = createGalaxy({ galaxyCreationSettings, playerIds, rng })
+
+      // Assert
+      expect(solPlanet(galaxy, "Mars").biome).toBe(PlanetBiome.VOLCANIC)
+    },
+  )
+
+  it.each(solPlanetCases)(
+    "GC-SOL-0092 Mars is 20 AU from Sol. [$systems systems, $players players, seed $seed]",
+    ({ systems, players, seed }) => {
+      // Arrange
+      const galaxyCreationSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: systems }
+      const playerIds = sample(playerId, { seed, numRuns: players })
+      const rng = createSeededRng(seed)
+
+      // Act
+      const galaxy = createGalaxy({ galaxyCreationSettings, playerIds, rng })
+
+      // Assert
+      expect(distanceBetweenPositionsInAU(systemNamedSol(galaxy).star, solPlanet(galaxy, "Mars"))).toBeCloseTo(20, 6)
+    },
+  )
+
+  it.each(solPlanetCases)(
+    "GC-SOL-0093 Mars has the `MARS` planet preset. [$systems systems, $players players, seed $seed]",
+    ({ systems, players, seed }) => {
+      // Arrange
+      const galaxyCreationSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: systems }
+      const playerIds = sample(playerId, { seed, numRuns: players })
+      const rng = createSeededRng(seed)
+
+      // Act
+      const galaxy = createGalaxy({ galaxyCreationSettings, playerIds, rng })
+
+      // Assert
+      expect(solPlanet(galaxy, "Mars").preset).toBe(PlanetPreset.MARS)
+    },
+  )
+
+  it.each(solPlanetCases)(
+    "GC-SOL-0094 Jupiter is of Large size. [$systems systems, $players players, seed $seed]",
+    ({ systems, players, seed }) => {
+      // Arrange
+      const galaxyCreationSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: systems }
+      const playerIds = sample(playerId, { seed, numRuns: players })
+      const rng = createSeededRng(seed)
+
+      // Act
+      const galaxy = createGalaxy({ galaxyCreationSettings, playerIds, rng })
+
+      // Assert
+      expect(solPlanet(galaxy, "Jupiter").size).toBe(PlanetSize.LARGE)
+    },
+  )
+
+  it.each(solPlanetCases)(
+    "GC-SOL-0095 Jupiter has a Gas biome. [$systems systems, $players players, seed $seed]",
+    ({ systems, players, seed }) => {
+      // Arrange
+      const galaxyCreationSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: systems }
+      const playerIds = sample(playerId, { seed, numRuns: players })
+      const rng = createSeededRng(seed)
+
+      // Act
+      const galaxy = createGalaxy({ galaxyCreationSettings, playerIds, rng })
+
+      // Assert
+      expect(solPlanet(galaxy, "Jupiter").biome).toBe(PlanetBiome.GAS)
+    },
+  )
+
+  it.each(solPlanetCases)(
+    "GC-SOL-0096 Jupiter is 25 AU from Sol. [$systems systems, $players players, seed $seed]",
+    ({ systems, players, seed }) => {
+      // Arrange
+      const galaxyCreationSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: systems }
+      const playerIds = sample(playerId, { seed, numRuns: players })
+      const rng = createSeededRng(seed)
+
+      // Act
+      const galaxy = createGalaxy({ galaxyCreationSettings, playerIds, rng })
+
+      // Assert
+      expect(distanceBetweenPositionsInAU(systemNamedSol(galaxy).star, solPlanet(galaxy, "Jupiter"))).toBeCloseTo(25, 6)
+    },
+  )
+
+  it.each(solPlanetCases)(
+    "GC-SOL-0097 Jupiter has the `JUPITER` planet preset. [$systems systems, $players players, seed $seed]",
+    ({ systems, players, seed }) => {
+      // Arrange
+      const galaxyCreationSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: systems }
+      const playerIds = sample(playerId, { seed, numRuns: players })
+      const rng = createSeededRng(seed)
+
+      // Act
+      const galaxy = createGalaxy({ galaxyCreationSettings, playerIds, rng })
+
+      // Assert
+      expect(solPlanet(galaxy, "Jupiter").preset).toBe(PlanetPreset.JUPITER)
+    },
+  )
+
+  it.each(solPlanetCases)(
+    "GC-SOL-0098 Saturn is of Large size. [$systems systems, $players players, seed $seed]",
+    ({ systems, players, seed }) => {
+      // Arrange
+      const galaxyCreationSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: systems }
+      const playerIds = sample(playerId, { seed, numRuns: players })
+      const rng = createSeededRng(seed)
+
+      // Act
+      const galaxy = createGalaxy({ galaxyCreationSettings, playerIds, rng })
+
+      // Assert
+      expect(solPlanet(galaxy, "Saturn").size).toBe(PlanetSize.LARGE)
+    },
+  )
+
+  it.each(solPlanetCases)(
+    "GC-SOL-0099 Saturn has a Gas biome. [$systems systems, $players players, seed $seed]",
+    ({ systems, players, seed }) => {
+      // Arrange
+      const galaxyCreationSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: systems }
+      const playerIds = sample(playerId, { seed, numRuns: players })
+      const rng = createSeededRng(seed)
+
+      // Act
+      const galaxy = createGalaxy({ galaxyCreationSettings, playerIds, rng })
+
+      // Assert
+      expect(solPlanet(galaxy, "Saturn").biome).toBe(PlanetBiome.GAS)
+    },
+  )
+
+  it.each(solPlanetCases)(
+    "GC-SOL-0100 Saturn is 30 AU from Sol. [$systems systems, $players players, seed $seed]",
+    ({ systems, players, seed }) => {
+      // Arrange
+      const galaxyCreationSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: systems }
+      const playerIds = sample(playerId, { seed, numRuns: players })
+      const rng = createSeededRng(seed)
+
+      // Act
+      const galaxy = createGalaxy({ galaxyCreationSettings, playerIds, rng })
+
+      // Assert
+      expect(distanceBetweenPositionsInAU(systemNamedSol(galaxy).star, solPlanet(galaxy, "Saturn"))).toBeCloseTo(30, 6)
+    },
+  )
+
+  it.each(solPlanetCases)(
+    "GC-SOL-0101 Saturn has the `SATURN` planet preset. [$systems systems, $players players, seed $seed]",
+    ({ systems, players, seed }) => {
+      // Arrange
+      const galaxyCreationSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: systems }
+      const playerIds = sample(playerId, { seed, numRuns: players })
+      const rng = createSeededRng(seed)
+
+      // Act
+      const galaxy = createGalaxy({ galaxyCreationSettings, playerIds, rng })
+
+      // Assert
+      expect(solPlanet(galaxy, "Saturn").preset).toBe(PlanetPreset.SATURN)
+    },
+  )
+
+  it.each(solPlanetCases)(
+    "GC-SOL-0102 Uranus is of Medium size. [$systems systems, $players players, seed $seed]",
+    ({ systems, players, seed }) => {
+      // Arrange
+      const galaxyCreationSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: systems }
+      const playerIds = sample(playerId, { seed, numRuns: players })
+      const rng = createSeededRng(seed)
+
+      // Act
+      const galaxy = createGalaxy({ galaxyCreationSettings, playerIds, rng })
+
+      // Assert
+      expect(solPlanet(galaxy, "Uranus").size).toBe(PlanetSize.MEDIUM)
+    },
+  )
+
+  it.each(solPlanetCases)(
+    "GC-SOL-0103 Uranus has an Frozen biome. [$systems systems, $players players, seed $seed]",
+    ({ systems, players, seed }) => {
+      // Arrange
+      const galaxyCreationSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: systems }
+      const playerIds = sample(playerId, { seed, numRuns: players })
+      const rng = createSeededRng(seed)
+
+      // Act
+      const galaxy = createGalaxy({ galaxyCreationSettings, playerIds, rng })
+
+      // Assert
+      expect(solPlanet(galaxy, "Uranus").biome).toBe(PlanetBiome.FROZEN)
+    },
+  )
+
+  it.each(solPlanetCases)(
+    "GC-SOL-0104 Uranus is 35 AU from Sol. [$systems systems, $players players, seed $seed]",
+    ({ systems, players, seed }) => {
+      // Arrange
+      const galaxyCreationSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: systems }
+      const playerIds = sample(playerId, { seed, numRuns: players })
+      const rng = createSeededRng(seed)
+
+      // Act
+      const galaxy = createGalaxy({ galaxyCreationSettings, playerIds, rng })
+
+      // Assert
+      expect(distanceBetweenPositionsInAU(systemNamedSol(galaxy).star, solPlanet(galaxy, "Uranus"))).toBeCloseTo(35, 6)
+    },
+  )
+
+  it.each(solPlanetCases)(
+    "GC-SOL-0105 Uranus has the `URANUS` planet preset. [$systems systems, $players players, seed $seed]",
+    ({ systems, players, seed }) => {
+      // Arrange
+      const galaxyCreationSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: systems }
+      const playerIds = sample(playerId, { seed, numRuns: players })
+      const rng = createSeededRng(seed)
+
+      // Act
+      const galaxy = createGalaxy({ galaxyCreationSettings, playerIds, rng })
+
+      // Assert
+      expect(solPlanet(galaxy, "Uranus").preset).toBe(PlanetPreset.URANUS)
+    },
+  )
+
+  it.each(solPlanetCases)(
+    "GC-SOL-0106 Neptune is of Medium size. [$systems systems, $players players, seed $seed]",
+    ({ systems, players, seed }) => {
+      // Arrange
+      const galaxyCreationSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: systems }
+      const playerIds = sample(playerId, { seed, numRuns: players })
+      const rng = createSeededRng(seed)
+
+      // Act
+      const galaxy = createGalaxy({ galaxyCreationSettings, playerIds, rng })
+
+      // Assert
+      expect(solPlanet(galaxy, "Neptune").size).toBe(PlanetSize.MEDIUM)
+    },
+  )
+
+  it.each(solPlanetCases)(
+    "GC-SOL-0107 Neptune has an Frozen biome. [$systems systems, $players players, seed $seed]",
+    ({ systems, players, seed }) => {
+      // Arrange
+      const galaxyCreationSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: systems }
+      const playerIds = sample(playerId, { seed, numRuns: players })
+      const rng = createSeededRng(seed)
+
+      // Act
+      const galaxy = createGalaxy({ galaxyCreationSettings, playerIds, rng })
+
+      // Assert
+      expect(solPlanet(galaxy, "Neptune").biome).toBe(PlanetBiome.FROZEN)
+    },
+  )
+
+  it.each(solPlanetCases)(
+    "GC-SOL-0108 Neptune is 50 AU from Sol. [$systems systems, $players players, seed $seed]",
+    ({ systems, players, seed }) => {
+      // Arrange
+      const galaxyCreationSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: systems }
+      const playerIds = sample(playerId, { seed, numRuns: players })
+      const rng = createSeededRng(seed)
+
+      // Act
+      const galaxy = createGalaxy({ galaxyCreationSettings, playerIds, rng })
+
+      // Assert
+      expect(distanceBetweenPositionsInAU(systemNamedSol(galaxy).star, solPlanet(galaxy, "Neptune"))).toBeCloseTo(50, 6)
+    },
+  )
+
+  it.each(solPlanetCases)(
+    "GC-SOL-0109 Neptune has the `NEPTUNE` planet preset. [$systems systems, $players players, seed $seed]",
+    ({ systems, players, seed }) => {
+      // Arrange
+      const galaxyCreationSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: systems }
+      const playerIds = sample(playerId, { seed, numRuns: players })
+      const rng = createSeededRng(seed)
+
+      // Act
+      const galaxy = createGalaxy({ galaxyCreationSettings, playerIds, rng })
+
+      // Assert
+      expect(solPlanet(galaxy, "Neptune").preset).toBe(PlanetPreset.NEPTUNE)
+    },
+  )
+
+  it.each(solCases)(
+    "GC-STAR-0110 Every star other than Sol has the `NONE` star preset. [$systems systems, $players players, seed $seed]",
+    ({ systems, players, seed }) => {
+      // Arrange
+      const galaxyCreationSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: systems }
+      const playerIds = sample(playerId, { seed, numRuns: players })
+      const rng = createSeededRng(seed)
+
+      // Act
+      const galaxy = createGalaxy({ galaxyCreationSettings, playerIds, rng })
+
+      // Assert
+      const stars = galaxy.systems.map((s) => s.star).filter((star) => star.name !== "Sol")
+      expect(stars.length).toBeGreaterThan(0)
+      for (const star of stars) {
+        expect(star.preset, `star ${star.coordinates}`).toBe(StarPreset.NONE)
+      }
+    },
+  )
+
+  it.each(solCases)(
+    "GC-HOME-0111 Every Home Planet has the `HOME` planet preset. [$systems systems, $players players, seed $seed]",
+    ({ systems, players, seed }) => {
+      // Arrange
+      const galaxyCreationSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: systems }
+      const playerIds = sample(playerId, { seed, numRuns: players })
+      const rng = createSeededRng(seed)
+
+      // Act
+      const galaxy = createGalaxy({ galaxyCreationSettings, playerIds, rng })
+
+      // Assert
+      const homes = planetsOf(galaxy).filter((p) => p.ownerPlayerId !== null)
+      expect(homes).toHaveLength(playerIds.length)
+      for (const planet of homes) {
+        expect(planet.preset, `planet ${planet.coordinates}`).toBe(PlanetPreset.HOME)
+      }
+    },
+  )
+
+  it.each(solCases)(
+    "GC-PLNT-0112 Every planet outside the Sol system other than a Home Planet has the `NONE` planet preset. [$systems systems, $players players, seed $seed]",
+    ({ systems, players, seed }) => {
+      // Arrange
+      const galaxyCreationSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: systems }
+      const playerIds = sample(playerId, { seed, numRuns: players })
+      const rng = createSeededRng(seed)
+
+      // Act
+      const galaxy = createGalaxy({ galaxyCreationSettings, playerIds, rng })
+
+      // Assert
+      const ordinary = galaxy.systems
+        .filter((s) => s.star.name !== "Sol")
+        .flatMap((s) => s.planets)
+        .filter((p) => p.ownerPlayerId === null)
+      expect(ordinary.length).toBeGreaterThan(0)
+      for (const planet of ordinary) {
+        expect(planet.preset, `planet ${planet.coordinates}`).toBe(PlanetPreset.NONE)
+      }
+    },
+  )
+
+  it.each(solCases)(
+    "GC-PLNT-0113 A Gas planet's fertility is 0. [$systems systems, $players players, seed $seed]",
+    ({ systems, players, seed }) => {
+      // Arrange
+      const galaxyCreationSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: systems }
+      const playerIds = sample(playerId, { seed, numRuns: players })
+      const rng = createSeededRng(seed)
+
+      // Act
+      const galaxy = createGalaxy({ galaxyCreationSettings, playerIds, rng })
+
+      // Assert
+      const gas = planetsOf(galaxy).filter((p) => p.biome === PlanetBiome.GAS)
+      expect(gas.length).toBeGreaterThan(2)
+      for (const planet of gas) {
+        expect(planet.fertility, `planet ${planet.coordinates}`).toBe(0)
+      }
+    },
+  )
+
+  it.each(solCases)(
+    "GC-PLNT-0114 A Gas planet's metal is 0. [$systems systems, $players players, seed $seed]",
+    ({ systems, players, seed }) => {
+      // Arrange
+      const galaxyCreationSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: systems }
+      const playerIds = sample(playerId, { seed, numRuns: players })
+      const rng = createSeededRng(seed)
+
+      // Act
+      const galaxy = createGalaxy({ galaxyCreationSettings, playerIds, rng })
+
+      // Assert
+      const gas = planetsOf(galaxy).filter((p) => p.biome === PlanetBiome.GAS)
+      expect(gas.length).toBeGreaterThan(2)
+      for (const planet of gas) {
+        expect(planet.metal, `planet ${planet.coordinates}`).toBe(0)
+      }
+    },
+  )
+
+  it.each(solCases)(
+    "GC-PLNT-0115 A Gas planet's fuel is 0. [$systems systems, $players players, seed $seed]",
+    ({ systems, players, seed }) => {
+      // Arrange
+      const galaxyCreationSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: systems }
+      const playerIds = sample(playerId, { seed, numRuns: players })
+      const rng = createSeededRng(seed)
+
+      // Act
+      const galaxy = createGalaxy({ galaxyCreationSettings, playerIds, rng })
+
+      // Assert
+      const gas = planetsOf(galaxy).filter((p) => p.biome === PlanetBiome.GAS)
+      expect(gas.length).toBeGreaterThan(2)
+      for (const planet of gas) {
+        expect(planet.fuel, `planet ${planet.coordinates}`).toBe(0)
+      }
+    },
+  )
+
+  it.each(solCases)(
+    "GC-PLNT-0116 A Gas planet's energy is 0. [$systems systems, $players players, seed $seed]",
+    ({ systems, players, seed }) => {
+      // Arrange
+      const galaxyCreationSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: systems }
+      const playerIds = sample(playerId, { seed, numRuns: players })
+      const rng = createSeededRng(seed)
+
+      // Act
+      const galaxy = createGalaxy({ galaxyCreationSettings, playerIds, rng })
+
+      // Assert
+      const gas = planetsOf(galaxy).filter((p) => p.biome === PlanetBiome.GAS)
+      expect(gas.length).toBeGreaterThan(2)
+      for (const planet of gas) {
+        expect(planet.energy, `planet ${planet.coordinates}`).toBe(0)
+      }
+    },
+  )
+
   it("GC-0001 When the player list is empty, every planet in the returned galaxy is unowned.", () => {
     assert(
       property(integer(), (seed) => {
@@ -207,25 +961,25 @@ describe("createGalaxy", () => {
     )
   })
 
-  it("GC-SYS-0009 Each system contains 3 through 7 planets, inclusive.", () => {
-    assert(
-      property(integer(), (seed) => {
-        // Arrange
-        const rng = createSeededRng(seed)
+  it.each(solCases)(
+    "GC-SYS-0009 Each system other than Sol contains between 3 and 7 planets, inclusive. [$systems systems, $players players, seed $seed]",
+    ({ systems, players, seed }) => {
+      // Arrange
+      const galaxyCreationSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: systems }
+      const playerIds = sample(playerId, { seed, numRuns: players })
+      const rng = createSeededRng(seed)
 
-        // Act
-        const galaxy = createGalaxy({ galaxyCreationSettings: GalaxyCreationSettings, playerIds: [], rng })
+      // Act
+      const galaxy = createGalaxy({ galaxyCreationSettings, playerIds, rng })
 
-        // Assert
-        for (const { star, planets } of galaxy.systems) {
-          expect({ starId: star.id, planetCount: planets.length }).toStrictEqual(
-            expect.objectContaining({ planetCount: expect.toBeOneOf([3, 4, 5, 6, 7]) }),
-          )
-        }
-      }),
-      galaxySeedCases,
-    )
-  })
+      // Assert
+      const ordinary = galaxy.systems.filter(({ star }) => star.name !== "Sol")
+      expect(ordinary.length).toBeGreaterThan(0)
+      for (const { star, planets } of ordinary) {
+        expect(planets.length, `star ${star.coordinates}`).toBeOneOf([3, 4, 5, 6, 7])
+      }
+    },
+  )
 
   it("GC-SYS-0010 No two planets in the same system occupy the same orbit.", () => {
     assert(
@@ -757,7 +1511,7 @@ describe("createGalaxy", () => {
     )
   })
 
-  it("GC-PLNT-0035 Each planet has one of four biomes. The possible biomes are Oceanic, Metallic, Frozen, and Volcanic.", () => {
+  it("GC-PLNT-0035 Each planet has one of the following biomes: Gas, Oceanic, Metallic, Frozen, and Volcanic.", () => {
     assert(
       property(integer(), (seed) => {
         // Arrange
@@ -770,7 +1524,13 @@ describe("createGalaxy", () => {
         for (const planet of planetsOf(galaxy)) {
           expect(planet).toStrictEqual(
             expect.objectContaining({
-              biome: expect.toBeOneOf([PlanetBiome.OCEANIC, PlanetBiome.METALLIC, PlanetBiome.FROZEN, PlanetBiome.VOLCANIC]),
+              biome: expect.toBeOneOf([
+                PlanetBiome.GAS,
+                PlanetBiome.OCEANIC,
+                PlanetBiome.METALLIC,
+                PlanetBiome.FROZEN,
+                PlanetBiome.VOLCANIC,
+              ]),
             }),
           )
         }
@@ -1334,7 +2094,7 @@ describe("createGalaxy", () => {
   })
 
   it.each(homeSystemCounts)(
-    "GC-HOME-0064 The straight-line distance from each Home Planet System to the galaxy center is 10–15 light-years, inclusive. [%i requested systems]",
+    "GC-HOME-0064 The straight-line distance from each Home Planet System to Sol is 10–15 light-years, inclusive. [%i requested systems]",
     (systems) => {
       assert(
         property(integer(), uniqueArray(playerId, { minLength: 16, maxLength: 16 }), (seed, playerIds) => {
@@ -1351,8 +2111,9 @@ describe("createGalaxy", () => {
           )
           expect(homes).toHaveLength(playerIds.length)
           expect(new Set(homes.map(({ planet }) => planet.ownerPlayerId))).toStrictEqual(new Set(playerIds))
+          const sol = systemNamedSol(galaxy).star
           for (const { star } of homes) {
-            const distance = Math.hypot(star.x - 50, star.y - 50)
+            const distance = Math.hypot(star.x - sol.x, star.y - sol.y)
             expect(distance, `Star ${star.coordinates}`).toBeGreaterThanOrEqual(10)
             expect(distance, `Star ${star.coordinates}`).toBeLessThanOrEqual(15)
           }
@@ -1551,4 +2312,23 @@ function inSquare(left: number, bottom: number, width: number): ReturnType<typeo
   const inInterval = (min: number): ReturnType<typeof expect.toSatisfy> =>
     expect.toSatisfy((position: number) => position >= min && position < min + width, `[${min}, ${min + width})`)
   return expect.objectContaining({ x: inInterval(left), y: inInterval(bottom) })
+}
+
+function systemNamedSol(galaxy: Galaxy): Galaxy["systems"][number] {
+  const systems = galaxy.systems.filter(({ star }) => star.name === "Sol")
+  expect(systems).toHaveLength(1)
+  Assert.isDefined(systems[0])
+  return systems[0]
+}
+
+function solPlanet(galaxy: Galaxy, name: string): Planet {
+  const planets = systemNamedSol(galaxy).planets.filter((planet) => planet.name === name)
+  expect(planets, `Planet ${name}`).toHaveLength(1)
+  Assert.isDefined(planets[0])
+  return planets[0]
+}
+
+function distanceBetweenPositionsInAU(star: Galaxy["systems"][number]["star"], planet: Planet): number {
+  const distance = Distance.create(Math.hypot(planet.x - star.x, planet.y - star.y), UnitOfDistance.LIGHT_YEARS)
+  return Distance.in(distance, UnitOfDistance.ASTRONOMICAL_UNITS)
 }

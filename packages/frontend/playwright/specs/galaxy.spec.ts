@@ -46,21 +46,21 @@ test("the galaxy view can be navigated and the star system view can inspect plan
   const gameDetailsPage = await test.step("Create a game", async () => await CreateGamePage.createGame({ creator: alice }))
   const galaxyPage = await test.step("Start the game", async () => await gameDetailsPage.startGame())
 
-  const selectedStar = galaxyPage.star(1)
+  const selectedStar = galaxyPage.sol
 
   await test.step("Open a Star System and inspect its Planet profiles", async () => {
     await galaxyPage.openStarSystem(selectedStar)
     await expect(galaxyPage.starSystemMap).toBeVisible()
 
-    await galaxyPage.openPlanetProfile(galaxyPage.planet("planet 306349"))
-    await expect(galaxyPage.planetProfileHeading("planet 306349")).toBeVisible()
+    await galaxyPage.openPlanetProfile(galaxyPage.planet("Earth"))
+    await expect(galaxyPage.planetProfileHeading("Earth")).toBeVisible()
     await expect(galaxyPage.planetDetailsPane).toContainText("Planet attributes")
     await expect(galaxyPage.planetDetailsPane).toContainText("Fertility")
     await expect(galaxyPage.planetDetailsPane).toContainText("Max population")
     await expect(galaxyPage.planetDetailsPane).toContainText("Coordinates")
 
-    await galaxyPage.openPlanetProfile(galaxyPage.planet("planet 843562"))
-    await expect(galaxyPage.planetProfileHeading("planet 843562")).toBeVisible()
+    await galaxyPage.openPlanetProfile(galaxyPage.planet("Saturn"))
+    await expect(galaxyPage.planetProfileHeading("Saturn")).toBeVisible()
 
     await galaxyPage.clickOnTheMap()
     await expect(galaxyPage.planetDetailsPane).not.toBeVisible()
