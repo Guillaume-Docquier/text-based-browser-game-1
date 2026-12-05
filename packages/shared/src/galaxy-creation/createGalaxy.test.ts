@@ -17,6 +17,11 @@ const galaxySeedCases: Parameters<[number]> = { seed: 762, numRuns: 4, examples:
 const playerId = uuid({ version: 4 }).map((id) => typedParse(PlayerIdSchema, id))
 const homeSystemCounts = [GalaxyCreationSettings.GALAXY_SYSTEMS_COUNT, 10]
 
+const solPlanetCases = [
+  { systems: 0, players: 16, seed: 42 },
+  { systems: 100, players: 0, seed: 7 },
+  { systems: 100, players: 16, seed: 100 },
+]
 const solCases = [
   { systems: 0, players: 16, seed: 42 },
   { systems: 1000, players: 0, seed: 7 },
@@ -110,7 +115,7 @@ describe("createGalaxy", () => {
     },
   )
 
-  it.each(solCases)(
+  it.each(solPlanetCases)(
     "GC-SOL-0078 Mercury is of Small size. [$systems systems, $players players, seed $seed]",
     ({ systems, players, seed }) => {
       // Arrange
@@ -126,7 +131,7 @@ describe("createGalaxy", () => {
     },
   )
 
-  it.each(solCases)(
+  it.each(solPlanetCases)(
     "GC-SOL-0079 Mercury has a Metallic biome. [$systems systems, $players players, seed $seed]",
     ({ systems, players, seed }) => {
       // Arrange
@@ -142,7 +147,7 @@ describe("createGalaxy", () => {
     },
   )
 
-  it.each(solCases)(
+  it.each(solPlanetCases)(
     "GC-SOL-0080 Mercury is 2 AU from Sol. [$systems systems, $players players, seed $seed]",
     ({ systems, players, seed }) => {
       // Arrange
@@ -158,7 +163,7 @@ describe("createGalaxy", () => {
     },
   )
 
-  it.each(solCases)(
+  it.each(solPlanetCases)(
     "GC-SOL-0081 Mercury has the `MERCURY` preset. [$systems systems, $players players, seed $seed]",
     ({ systems, players, seed }) => {
       // Arrange
@@ -174,7 +179,7 @@ describe("createGalaxy", () => {
     },
   )
 
-  it.each(solCases)(
+  it.each(solPlanetCases)(
     "GC-SOL-0082 Venus is of Small size. [$systems systems, $players players, seed $seed]",
     ({ systems, players, seed }) => {
       // Arrange
@@ -190,7 +195,7 @@ describe("createGalaxy", () => {
     },
   )
 
-  it.each(solCases)(
+  it.each(solPlanetCases)(
     "GC-SOL-0083 Venus has a Volcanic biome. [$systems systems, $players players, seed $seed]",
     ({ systems, players, seed }) => {
       // Arrange
@@ -206,7 +211,7 @@ describe("createGalaxy", () => {
     },
   )
 
-  it.each(solCases)(
+  it.each(solPlanetCases)(
     "GC-SOL-0084 Venus is 4 AU from the Sol. [$systems systems, $players players, seed $seed]",
     ({ systems, players, seed }) => {
       // Arrange
@@ -222,7 +227,7 @@ describe("createGalaxy", () => {
     },
   )
 
-  it.each(solCases)(
+  it.each(solPlanetCases)(
     "GC-SOL-0085 Venus has the `VENUS` preset. [$systems systems, $players players, seed $seed]",
     ({ systems, players, seed }) => {
       // Arrange
@@ -238,7 +243,7 @@ describe("createGalaxy", () => {
     },
   )
 
-  it.each(solCases)(
+  it.each(solPlanetCases)(
     "GC-SOL-0086 Earth is of Small size. [$systems systems, $players players, seed $seed]",
     ({ systems, players, seed }) => {
       // Arrange
@@ -254,7 +259,7 @@ describe("createGalaxy", () => {
     },
   )
 
-  it.each(solCases)(
+  it.each(solPlanetCases)(
     "GC-SOL-0087 Earth has an Oceanic biome. [$systems systems, $players players, seed $seed]",
     ({ systems, players, seed }) => {
       // Arrange
@@ -270,7 +275,7 @@ describe("createGalaxy", () => {
     },
   )
 
-  it.each(solCases)(
+  it.each(solPlanetCases)(
     "GC-SOL-0088 Earth is 6 AU from the Sol. [$systems systems, $players players, seed $seed]",
     ({ systems, players, seed }) => {
       // Arrange
@@ -286,7 +291,7 @@ describe("createGalaxy", () => {
     },
   )
 
-  it.each(solCases)(
+  it.each(solPlanetCases)(
     "GC-SOL-0089 Earth has the `EARTH` preset. [$systems systems, $players players, seed $seed]",
     ({ systems, players, seed }) => {
       // Arrange
@@ -302,20 +307,23 @@ describe("createGalaxy", () => {
     },
   )
 
-  it.each(solCases)("GC-SOL-0090 Mars is of Small size. [$systems systems, $players players, seed $seed]", ({ systems, players, seed }) => {
-    // Arrange
-    const galaxyCreationSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: systems }
-    const playerIds = sample(playerId, { seed, numRuns: players })
-    const rng = createSeededRng(seed)
+  it.each(solPlanetCases)(
+    "GC-SOL-0090 Mars is of Small size. [$systems systems, $players players, seed $seed]",
+    ({ systems, players, seed }) => {
+      // Arrange
+      const galaxyCreationSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: systems }
+      const playerIds = sample(playerId, { seed, numRuns: players })
+      const rng = createSeededRng(seed)
 
-    // Act
-    const galaxy = createGalaxy({ galaxyCreationSettings, playerIds, rng })
+      // Act
+      const galaxy = createGalaxy({ galaxyCreationSettings, playerIds, rng })
 
-    // Assert
-    expect(solPlanet(galaxy, "Mars").size).toBe(PlanetSize.SMALL)
-  })
+      // Assert
+      expect(solPlanet(galaxy, "Mars").size).toBe(PlanetSize.SMALL)
+    },
+  )
 
-  it.each(solCases)(
+  it.each(solPlanetCases)(
     "GC-SOL-0091 Mars has a Volcanic biome. [$systems systems, $players players, seed $seed]",
     ({ systems, players, seed }) => {
       // Arrange
@@ -331,7 +339,7 @@ describe("createGalaxy", () => {
     },
   )
 
-  it.each(solCases)(
+  it.each(solPlanetCases)(
     "GC-SOL-0092 Mars is 8 AU from the Sol. [$systems systems, $players players, seed $seed]",
     ({ systems, players, seed }) => {
       // Arrange
@@ -347,7 +355,7 @@ describe("createGalaxy", () => {
     },
   )
 
-  it.each(solCases)(
+  it.each(solPlanetCases)(
     "GC-SOL-0093 Mars has the `MARS` preset. [$systems systems, $players players, seed $seed]",
     ({ systems, players, seed }) => {
       // Arrange
@@ -363,7 +371,7 @@ describe("createGalaxy", () => {
     },
   )
 
-  it.each(solCases)(
+  it.each(solPlanetCases)(
     "GC-SOL-0094 Jupiter is of Large size. [$systems systems, $players players, seed $seed]",
     ({ systems, players, seed }) => {
       // Arrange
@@ -379,7 +387,7 @@ describe("createGalaxy", () => {
     },
   )
 
-  it.each(solCases)(
+  it.each(solPlanetCases)(
     "GC-SOL-0095 Jupiter has a Gas biome. [$systems systems, $players players, seed $seed]",
     ({ systems, players, seed }) => {
       // Arrange
@@ -395,7 +403,7 @@ describe("createGalaxy", () => {
     },
   )
 
-  it.each(solCases)(
+  it.each(solPlanetCases)(
     "GC-SOL-0096 Jupiter is 16 AU from the Sol. [$systems systems, $players players, seed $seed]",
     ({ systems, players, seed }) => {
       // Arrange
@@ -411,7 +419,7 @@ describe("createGalaxy", () => {
     },
   )
 
-  it.each(solCases)(
+  it.each(solPlanetCases)(
     "GC-SOL-0097 Jupiter has the `JUPITER` preset. [$systems systems, $players players, seed $seed]",
     ({ systems, players, seed }) => {
       // Arrange
@@ -427,7 +435,7 @@ describe("createGalaxy", () => {
     },
   )
 
-  it.each(solCases)(
+  it.each(solPlanetCases)(
     "GC-SOL-0098 Saturn is of Large size. [$systems systems, $players players, seed $seed]",
     ({ systems, players, seed }) => {
       // Arrange
@@ -443,7 +451,7 @@ describe("createGalaxy", () => {
     },
   )
 
-  it.each(solCases)(
+  it.each(solPlanetCases)(
     "GC-SOL-0099 Saturn has a Gas biome. [$systems systems, $players players, seed $seed]",
     ({ systems, players, seed }) => {
       // Arrange
@@ -459,7 +467,7 @@ describe("createGalaxy", () => {
     },
   )
 
-  it.each(solCases)(
+  it.each(solPlanetCases)(
     "GC-SOL-0100 Saturn is 24 AU from the Sol. [$systems systems, $players players, seed $seed]",
     ({ systems, players, seed }) => {
       // Arrange
@@ -475,7 +483,7 @@ describe("createGalaxy", () => {
     },
   )
 
-  it.each(solCases)(
+  it.each(solPlanetCases)(
     "GC-SOL-0101 Saturn has the `SATURN` preset. [$systems systems, $players players, seed $seed]",
     ({ systems, players, seed }) => {
       // Arrange
@@ -491,7 +499,7 @@ describe("createGalaxy", () => {
     },
   )
 
-  it.each(solCases)(
+  it.each(solPlanetCases)(
     "GC-SOL-0102 Uranus is of Medium size. [$systems systems, $players players, seed $seed]",
     ({ systems, players, seed }) => {
       // Arrange
@@ -507,7 +515,7 @@ describe("createGalaxy", () => {
     },
   )
 
-  it.each(solCases)(
+  it.each(solPlanetCases)(
     "GC-SOL-0103 Uranus has an Frozen biome. [$systems systems, $players players, seed $seed]",
     ({ systems, players, seed }) => {
       // Arrange
@@ -523,7 +531,7 @@ describe("createGalaxy", () => {
     },
   )
 
-  it.each(solCases)(
+  it.each(solPlanetCases)(
     "GC-SOL-0104 Uranus is 37 AU from the Sol. [$systems systems, $players players, seed $seed]",
     ({ systems, players, seed }) => {
       // Arrange
@@ -539,7 +547,7 @@ describe("createGalaxy", () => {
     },
   )
 
-  it.each(solCases)(
+  it.each(solPlanetCases)(
     "GC-SOL-0105 Uranus has the `URANUS` preset. [$systems systems, $players players, seed $seed]",
     ({ systems, players, seed }) => {
       // Arrange
@@ -555,7 +563,7 @@ describe("createGalaxy", () => {
     },
   )
 
-  it.each(solCases)(
+  it.each(solPlanetCases)(
     "GC-SOL-0106 Neptune is of Medium size. [$systems systems, $players players, seed $seed]",
     ({ systems, players, seed }) => {
       // Arrange
@@ -571,7 +579,7 @@ describe("createGalaxy", () => {
     },
   )
 
-  it.each(solCases)(
+  it.each(solPlanetCases)(
     "GC-SOL-0107 Neptune has an Frozen biome. [$systems systems, $players players, seed $seed]",
     ({ systems, players, seed }) => {
       // Arrange
@@ -587,7 +595,7 @@ describe("createGalaxy", () => {
     },
   )
 
-  it.each(solCases)(
+  it.each(solPlanetCases)(
     "GC-SOL-0108 Neptune is 50 AU from the Sol. [$systems systems, $players players, seed $seed]",
     ({ systems, players, seed }) => {
       // Arrange
@@ -603,7 +611,7 @@ describe("createGalaxy", () => {
     },
   )
 
-  it.each(solCases)(
+  it.each(solPlanetCases)(
     "GC-SOL-0109 Neptune has the `NEPTUNE` preset. [$systems systems, $players players, seed $seed]",
     ({ systems, players, seed }) => {
       // Arrange
