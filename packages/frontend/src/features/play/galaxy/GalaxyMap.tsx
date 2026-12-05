@@ -1,7 +1,7 @@
 import type { Galaxy, StarSystem } from "@api-types"
 import type { KeyboardEvent, ReactElement } from "react"
 import type { PlayerId } from "shared/domain/players/PlayerId.ts"
-import { BodyPreset } from "shared/domain/world/BodyPreset.ts"
+import { starStyle } from "@/features/play/galaxy/starStyle.ts"
 import { useMapPanZoom } from "@/features/play/galaxy/useMapPanZoom.ts"
 
 const GALAXY_SIZE = 1_000
@@ -9,8 +9,6 @@ const GALAXY_PADDING = 25
 const GALAXY_MAP_SIZE = GALAXY_SIZE + GALAXY_PADDING * 2
 const GALAXY_VIEWPORT_CENTER = { x: GALAXY_SIZE / 2, y: GALAXY_SIZE / 2 }
 const LIGHT_YEAR_SIZE = 10
-const STAR_STYLE = { radius: 0.5, color: "#fde047", haloRadius: 1.5, halo: "url(#galaxy-star-glow)" }
-const SOL_STYLE = { radius: STAR_STYLE.radius * 3, color: "#fb923c", haloRadius: 6, halo: "url(#galaxy-sol-glow)" }
 const REGION_COUNT_PER_AXIS = 10
 const REGION_SIZE = GALAXY_SIZE / REGION_COUNT_PER_AXIS
 const REGION_ZOOM_PADDING = 2
@@ -207,7 +205,7 @@ function GalaxyStar({
   currentPlayerId: PlayerId
   onSelect: (system: StarSystem) => void
 }): ReactElement {
-  const { radius, color, haloRadius, halo } = system.star.preset === BodyPreset.SOL ? SOL_STYLE : STAR_STYLE
+  const { radius, color, haloRadius, halo } = starStyle(system.star)
   const x = system.star.x * LIGHT_YEAR_SIZE
   const y = system.star.y * LIGHT_YEAR_SIZE
   const hasOwnPlanets = system.planets.some(({ ownerPlayerId }) => ownerPlayerId === currentPlayerId)
