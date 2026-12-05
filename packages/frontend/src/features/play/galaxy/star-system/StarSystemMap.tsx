@@ -3,9 +3,11 @@ import { Distance, UnitOfDistance } from "@guillaume-docquier/tools-ts"
 import type { KeyboardEvent, MouseEvent, ReactElement } from "react"
 import { useState } from "react"
 import { flushSync } from "react-dom"
+import { BodyPreset } from "shared/domain/world/BodyPreset.ts"
 import { PlanetSize } from "shared/domain/world/planets/PlanetSize.ts"
+import solImage from "@/assets/planets/sol-small.png"
 import starImage from "@/assets/planets/star-small.png"
-import { PLANET_BIOME_IMAGES } from "@/features/play/galaxy/star-system/planetBiomeImages.ts"
+import { planetImage } from "@/features/play/galaxy/star-system/planetImage.ts"
 import { useMapPanZoom } from "@/features/play/galaxy/useMapPanZoom.ts"
 import { PLAYER_COLOR_HEX, UNCLAIMED_COLOR_HEX } from "@/lib/playerColorHex.ts"
 
@@ -51,7 +53,7 @@ export function StarSystemMap({
   }
 
   const bodies = [
-    <Star key="star" name={system.star.name} onSelect={selectGalaxy} />,
+    <Star key="star" star={system.star} onSelect={selectGalaxy} />,
     ...planets.map((planet) => (
       <Planet
         key={`planet-${planet.id}`}
@@ -124,7 +126,7 @@ function OccupiedOrbit({ radius }: { radius: number }): ReactElement {
   )
 }
 
-function Star({ name, onSelect }: { name: string; onSelect: () => void }): ReactElement {
+function Star({ star: { name, preset }, onSelect }: { star: StarSystem["star"]; onSelect: () => void }): ReactElement {
   return (
     <g
       role="button"
@@ -137,7 +139,7 @@ function Star({ name, onSelect }: { name: string; onSelect: () => void }): React
       }}
     >
       <image
-        href={starImage}
+        href={preset === BodyPreset.SOL ? solImage : starImage}
         x={CENTER - STAR_RADIUS}
         y={CENTER - STAR_RADIUS}
         width={STAR_RADIUS * 2}
@@ -193,7 +195,7 @@ function Planet({
     >
       <title>{`${planet.name}, ${planet.size.toLowerCase()} ${planet.biome.toLowerCase()} planet`}</title>
       <image
-        href={PLANET_BIOME_IMAGES[planet.biome]}
+        href={planetImage(planet)}
         x={planet.x - planet.radius}
         y={planet.y - planet.radius}
         width={planet.radius * 2}
@@ -292,9 +294,9 @@ function toPlanetViewModels(system: StarSystem): PlanetViewModel[] {
     }))
     .toSorted((firstPlanet, secondPlanet) => firstPlanet.distance - secondPlanet.distance)
 
-  return planetsByOrbit.map(({ planet, angle, distance }) => {
+  return planetsByOrbit.map(({ planet, angle, distance }, index) => {
     const distanceAu = Distance.convert(Distance.create(distance, UnitOfDistance.LIGHT_YEARS), UnitOfDistance.ASTRONOMICAL_UNITS).value
-    const orbitIndex = Math.round(distanceAu / ORBIT_SPACING_AU) - 1
+    const orbitIndex = system.star.preset === BodyPreset.SOL ? index : Math.round(distanceAu / ORBIT_SPACING_AU) - 1
     const orbitRadius = INNER_ORBIT_RADIUS + ORBIT_SPACING * orbitIndex
 
     return {

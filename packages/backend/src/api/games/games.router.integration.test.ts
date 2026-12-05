@@ -5,6 +5,7 @@ import { GameStatus } from "shared/domain/games/GameStatus.ts"
 import type { Player } from "shared/domain/players/Player.ts"
 import { PlayerColor } from "shared/domain/players/PlayerColor.ts"
 import type { PlayerId } from "shared/domain/players/PlayerId.ts"
+import { BodyPreset } from "shared/domain/world/BodyPreset.ts"
 import { PlanetBiome } from "shared/domain/world/planets/PlanetBiome.ts"
 import { PlanetSize } from "shared/domain/world/planets/PlanetSize.ts"
 import { describe, expect, it } from "vitest"
@@ -134,14 +135,15 @@ describe("games.router", () => {
         y: 44.60929634145043,
         id: "cd2c40c4-0233-5b79-9d85-2ad751dff9e9",
         ownerPlayerId: null,
-        name: "planet 350019",
+        preset: BodyPreset.NONE,
+        name: "planet 686903",
         biome: PlanetBiome.OCEANIC,
         size: PlanetSize.MEDIUM,
-        fertility: 4,
-        metal: 2,
+        fertility: 3,
+        metal: 1,
         fuel: 3,
-        energy: 2,
-        maxPopulation: 17,
+        energy: 1,
+        maxPopulation: 18,
         area: 6,
       })
 

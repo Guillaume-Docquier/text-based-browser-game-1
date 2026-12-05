@@ -18,6 +18,7 @@ import type { Alias } from "shared/domain/accounts/Alias.ts"
 import { GameStatus } from "shared/domain/games/GameStatus.ts"
 import { PlayerColor } from "shared/domain/players/PlayerColor.ts"
 import { TurnStatus } from "shared/domain/turns/TurnStatus.ts"
+import { BodyPreset } from "shared/domain/world/BodyPreset.ts"
 import { PlanetBiome } from "shared/domain/world/planets/PlanetBiome.ts"
 import { PlanetSize } from "shared/domain/world/planets/PlanetSize.ts"
 import { accountIdColumn } from "#lib/db/accounts/AccountId.ts"
@@ -34,6 +35,7 @@ function pgEnumify<TEnumLike extends string>(enumLike: Record<string, TEnumLike>
 
 export const gameStatusEnum = pgEnum("game_status", pgEnumify(GameStatus))
 export const turnStatusEnum = pgEnum("turn_status", pgEnumify(TurnStatus))
+export const bodyPresetEnum = pgEnum("body_preset", pgEnumify(BodyPreset))
 export const planetBiomeEnum = pgEnum("planet_biome", pgEnumify(PlanetBiome))
 export const planetSizeEnum = pgEnum("planet_size", pgEnumify(PlanetSize))
 export const playerColorEnum = pgEnum("player_color", pgEnumify(PlayerColor))
@@ -140,6 +142,7 @@ export const starsTable = pgTable(
       .references(() => gamesTable.id, { onDelete: "cascade" }),
     id: starIdColumn("id").notNull(),
     name: text("name").notNull(),
+    preset: bodyPresetEnum("preset").notNull().default(BodyPreset.NONE),
     coordinates: text("coordinates").notNull(),
     x: doublePrecision("x").notNull(),
     y: doublePrecision("y").notNull(),
@@ -159,6 +162,7 @@ export const planetsTable = pgTable(
     id: planetIdColumn("id").notNull(),
     ownerPlayerId: playerIdColumn("owner_player_id"),
     name: planetNameColumn("name").notNull(),
+    preset: bodyPresetEnum("preset").notNull().default(BodyPreset.NONE),
     coordinates: text("coordinates").notNull(),
     x: doublePrecision("x").notNull(),
     y: doublePrecision("y").notNull(),

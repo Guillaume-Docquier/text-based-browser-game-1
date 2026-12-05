@@ -204,6 +204,6 @@ function toGalaxyModel({
   return { systems }
 }
 
-function toStarModel({ id, name, coordinates, x, y }: typeof starsTable.$inferSelect): Star {
-  return { id, name, coordinates, x, y }
+function toStarModel({ id, name, preset, coordinates, x, y }: typeof starsTable.$inferSelect): Star {
+  return { id, name, preset, coordinates, x, y }
 }

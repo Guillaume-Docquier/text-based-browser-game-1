@@ -3,6 +3,7 @@ import { z } from "zod"
 
 export type PlanetBiome = Enumify<typeof PlanetBiome>
 export const PlanetBiome = {
+  GAS: "GAS",
   OCEANIC: "OCEANIC",
   METALLIC: "METALLIC",
   FROZEN: "FROZEN",

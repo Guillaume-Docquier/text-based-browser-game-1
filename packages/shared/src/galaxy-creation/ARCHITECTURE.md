@@ -7,9 +7,11 @@ The entry point is deterministic and pure.
 ## Generation pipeline
 
 1. The [topology generator](topology/galaxyTopologyGenerator.ts) generates the structure of the galaxy.
-2. The [home system placement](home-planets/addMissingHomeSystems.ts) adds only the systems needed to give each player a distinct home system.
-3. The [attributes generator](attributes/generateGalaxyAttributes.ts) gives each star and planet its attributes.
-4. The [home planet generator](home-planets/generateHomePlanets.ts) assigns one existing planet to each player and sets its starting attributes.
+2. [Sol placement](placeSol.ts) reserves an existing system or adds one near the galaxy center.
+3. The [home system placement](home-planets/addMissingHomeSystems.ts) adds only the systems needed to give each player a distinct home system near Sol.
+4. The [attributes generator](attributes/generateGalaxyAttributes.ts) gives each star and planet its attributes.
+5. The [Sol generator](generateSolSystem.ts) names the star and creates its eight planets.
+6. The [home planet generator](home-planets/generateHomePlanets.ts) assigns one existing planet to each player and sets its starting attributes.
 
 All passes use the same seeded random generator. The last step always returns the playable galaxy.
 
