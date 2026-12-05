@@ -79,8 +79,6 @@ function renderSystem({ system, center }: { readonly system: SystemPreview; read
   const boundaryX = center.x - PANEL_PLOT_SIZE / 2
   const boundaryY = center.y - PANEL_PLOT_SIZE / 2
   const orbitGuides = renderOrbitGuides({ center, planets: system.planets })
-  const innerOrbit = Math.min(...system.planets.map(({ x, y }) => Math.hypot(x, y))) * SCALE
-  const starRadius = Math.min(STAR_RADIUS, innerOrbit / 2)
   const planets = system.planets
     .map((planet) => {
       const point = toSvgPoint({ point: planet, center })
@@ -93,7 +91,7 @@ function renderSystem({ system, center }: { readonly system: SystemPreview; read
 ${orbitGuides}
     <circle cx="${center.x}" cy="${center.y}" r="${SYSTEM_RADIUS * SCALE}" fill="none" stroke="#00ff66" stroke-width="2" />
     <g aria-label="Star">
-      <circle cx="${center.x}" cy="${center.y}" r="${SvgRenderer.formatNumber(starRadius)}" fill="#ffeb3b" />
+      <circle cx="${center.x}" cy="${center.y}" r="${STAR_RADIUS}" fill="#ffeb3b" />
     </g>
     <g aria-label="Planets">
 ${planets}

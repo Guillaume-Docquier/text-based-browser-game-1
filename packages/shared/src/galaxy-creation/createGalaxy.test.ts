@@ -148,7 +148,7 @@ describe("createGalaxy", () => {
   )
 
   it.each(solPlanetCases)(
-    "GC-SOL-0080 Mercury is 2 AU from Sol. [$systems systems, $players players, seed $seed]",
+    "GC-SOL-0080 Mercury is 5 AU from Sol. [$systems systems, $players players, seed $seed]",
     ({ systems, players, seed }) => {
       // Arrange
       const galaxyCreationSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: systems }
@@ -159,7 +159,7 @@ describe("createGalaxy", () => {
       const galaxy = createGalaxy({ galaxyCreationSettings, playerIds, rng })
 
       // Assert
-      expect(distanceBetweenPositionsInAU(systemNamedSol(galaxy).star, solPlanet(galaxy, "Mercury"))).toBeCloseTo(2, 6)
+      expect(distanceBetweenPositionsInAU(systemNamedSol(galaxy).star, solPlanet(galaxy, "Mercury"))).toBeCloseTo(5, 6)
     },
   )
 
@@ -212,7 +212,7 @@ describe("createGalaxy", () => {
   )
 
   it.each(solPlanetCases)(
-    "GC-SOL-0084 Venus is 4 AU from the Sol. [$systems systems, $players players, seed $seed]",
+    "GC-SOL-0084 Venus is 10 AU from Sol. [$systems systems, $players players, seed $seed]",
     ({ systems, players, seed }) => {
       // Arrange
       const galaxyCreationSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: systems }
@@ -223,7 +223,7 @@ describe("createGalaxy", () => {
       const galaxy = createGalaxy({ galaxyCreationSettings, playerIds, rng })
 
       // Assert
-      expect(distanceBetweenPositionsInAU(systemNamedSol(galaxy).star, solPlanet(galaxy, "Venus"))).toBeCloseTo(4, 6)
+      expect(distanceBetweenPositionsInAU(systemNamedSol(galaxy).star, solPlanet(galaxy, "Venus"))).toBeCloseTo(10, 6)
     },
   )
 
@@ -276,7 +276,7 @@ describe("createGalaxy", () => {
   )
 
   it.each(solPlanetCases)(
-    "GC-SOL-0088 Earth is 6 AU from the Sol. [$systems systems, $players players, seed $seed]",
+    "GC-SOL-0088 Earth is 15 AU from Sol. [$systems systems, $players players, seed $seed]",
     ({ systems, players, seed }) => {
       // Arrange
       const galaxyCreationSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: systems }
@@ -287,7 +287,7 @@ describe("createGalaxy", () => {
       const galaxy = createGalaxy({ galaxyCreationSettings, playerIds, rng })
 
       // Assert
-      expect(distanceBetweenPositionsInAU(systemNamedSol(galaxy).star, solPlanet(galaxy, "Earth"))).toBeCloseTo(6, 6)
+      expect(distanceBetweenPositionsInAU(systemNamedSol(galaxy).star, solPlanet(galaxy, "Earth"))).toBeCloseTo(15, 6)
     },
   )
 
@@ -340,7 +340,7 @@ describe("createGalaxy", () => {
   )
 
   it.each(solPlanetCases)(
-    "GC-SOL-0092 Mars is 8 AU from the Sol. [$systems systems, $players players, seed $seed]",
+    "GC-SOL-0092 Mars is 20 AU from Sol. [$systems systems, $players players, seed $seed]",
     ({ systems, players, seed }) => {
       // Arrange
       const galaxyCreationSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: systems }
@@ -351,7 +351,7 @@ describe("createGalaxy", () => {
       const galaxy = createGalaxy({ galaxyCreationSettings, playerIds, rng })
 
       // Assert
-      expect(distanceBetweenPositionsInAU(systemNamedSol(galaxy).star, solPlanet(galaxy, "Mars"))).toBeCloseTo(8, 6)
+      expect(distanceBetweenPositionsInAU(systemNamedSol(galaxy).star, solPlanet(galaxy, "Mars"))).toBeCloseTo(20, 6)
     },
   )
 
@@ -404,7 +404,7 @@ describe("createGalaxy", () => {
   )
 
   it.each(solPlanetCases)(
-    "GC-SOL-0096 Jupiter is 16 AU from the Sol. [$systems systems, $players players, seed $seed]",
+    "GC-SOL-0096 Jupiter is 25 AU from Sol. [$systems systems, $players players, seed $seed]",
     ({ systems, players, seed }) => {
       // Arrange
       const galaxyCreationSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: systems }
@@ -415,7 +415,7 @@ describe("createGalaxy", () => {
       const galaxy = createGalaxy({ galaxyCreationSettings, playerIds, rng })
 
       // Assert
-      expect(distanceBetweenPositionsInAU(systemNamedSol(galaxy).star, solPlanet(galaxy, "Jupiter"))).toBeCloseTo(16, 6)
+      expect(distanceBetweenPositionsInAU(systemNamedSol(galaxy).star, solPlanet(galaxy, "Jupiter"))).toBeCloseTo(25, 6)
     },
   )
 
@@ -468,7 +468,7 @@ describe("createGalaxy", () => {
   )
 
   it.each(solPlanetCases)(
-    "GC-SOL-0100 Saturn is 24 AU from the Sol. [$systems systems, $players players, seed $seed]",
+    "GC-SOL-0100 Saturn is 30 AU from Sol. [$systems systems, $players players, seed $seed]",
     ({ systems, players, seed }) => {
       // Arrange
       const galaxyCreationSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: systems }
@@ -479,7 +479,7 @@ describe("createGalaxy", () => {
       const galaxy = createGalaxy({ galaxyCreationSettings, playerIds, rng })
 
       // Assert
-      expect(distanceBetweenPositionsInAU(systemNamedSol(galaxy).star, solPlanet(galaxy, "Saturn"))).toBeCloseTo(24, 6)
+      expect(distanceBetweenPositionsInAU(systemNamedSol(galaxy).star, solPlanet(galaxy, "Saturn"))).toBeCloseTo(30, 6)
     },
   )
 
@@ -532,7 +532,7 @@ describe("createGalaxy", () => {
   )
 
   it.each(solPlanetCases)(
-    "GC-SOL-0104 Uranus is 37 AU from the Sol. [$systems systems, $players players, seed $seed]",
+    "GC-SOL-0104 Uranus is 35 AU from Sol. [$systems systems, $players players, seed $seed]",
     ({ systems, players, seed }) => {
       // Arrange
       const galaxyCreationSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: systems }
@@ -543,7 +543,7 @@ describe("createGalaxy", () => {
       const galaxy = createGalaxy({ galaxyCreationSettings, playerIds, rng })
 
       // Assert
-      expect(distanceBetweenPositionsInAU(systemNamedSol(galaxy).star, solPlanet(galaxy, "Uranus"))).toBeCloseTo(37, 6)
+      expect(distanceBetweenPositionsInAU(systemNamedSol(galaxy).star, solPlanet(galaxy, "Uranus"))).toBeCloseTo(35, 6)
     },
   )
 
@@ -596,7 +596,7 @@ describe("createGalaxy", () => {
   )
 
   it.each(solPlanetCases)(
-    "GC-SOL-0108 Neptune is 50 AU from the Sol. [$systems systems, $players players, seed $seed]",
+    "GC-SOL-0108 Neptune is 50 AU from Sol. [$systems systems, $players players, seed $seed]",
     ({ systems, players, seed }) => {
       // Arrange
       const galaxyCreationSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: systems }

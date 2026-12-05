@@ -93,35 +93,35 @@ Next ID number: 0117
 | GC-SOL-0077  | The Sol system contains 8 planets: Mercury, Venus, Earth, Mars, Jupiter, Saturn, Uranus and Neptune.                                                                        |
 | GC-SOL-0078  | Mercury is of Small size.                                                                                                                                                   |
 | GC-SOL-0079  | Mercury has a Metallic biome.                                                                                                                                               |
-| GC-SOL-0080  | Mercury is 2 AU from Sol.                                                                                                                                                   |
+| GC-SOL-0080  | Mercury is 5 AU from Sol.                                                                                                                                                   |
 | GC-SOL-0081  | Mercury has the `MERCURY` preset.                                                                                                                                           |
 | GC-SOL-0082  | Venus is of Small size.                                                                                                                                                     |
 | GC-SOL-0083  | Venus has a Volcanic biome.                                                                                                                                                 |
-| GC-SOL-0084  | Venus is 4 AU from the Sol.                                                                                                                                                 |
+| GC-SOL-0084  | Venus is 10 AU from Sol.                                                                                                                                                    |
 | GC-SOL-0085  | Venus has the `VENUS` preset.                                                                                                                                               |
 | GC-SOL-0086  | Earth is of Small size.                                                                                                                                                     |
 | GC-SOL-0087  | Earth has an Oceanic biome.                                                                                                                                                 |
-| GC-SOL-0088  | Earth is 6 AU from the Sol.                                                                                                                                                 |
+| GC-SOL-0088  | Earth is 15 AU from Sol.                                                                                                                                                    |
 | GC-SOL-0089  | Earth has the `EARTH` preset.                                                                                                                                               |
 | GC-SOL-0090  | Mars is of Small size.                                                                                                                                                      |
 | GC-SOL-0091  | Mars has a Volcanic biome.                                                                                                                                                  |
-| GC-SOL-0092  | Mars is 8 AU from the Sol.                                                                                                                                                  |
+| GC-SOL-0092  | Mars is 20 AU from Sol.                                                                                                                                                     |
 | GC-SOL-0093  | Mars has the `MARS` preset.                                                                                                                                                 |
 | GC-SOL-0094  | Jupiter is of Large size.                                                                                                                                                   |
 | GC-SOL-0095  | Jupiter has a Gas biome.                                                                                                                                                    |
-| GC-SOL-0096  | Jupiter is 16 AU from the Sol.                                                                                                                                              |
+| GC-SOL-0096  | Jupiter is 25 AU from Sol.                                                                                                                                                  |
 | GC-SOL-0097  | Jupiter has the `JUPITER` preset.                                                                                                                                           |
 | GC-SOL-0098  | Saturn is of Large size.                                                                                                                                                    |
 | GC-SOL-0099  | Saturn has a Gas biome.                                                                                                                                                     |
-| GC-SOL-0100  | Saturn is 24 AU from the Sol.                                                                                                                                               |
+| GC-SOL-0100  | Saturn is 30 AU from Sol.                                                                                                                                                   |
 | GC-SOL-0101  | Saturn has the `SATURN` preset.                                                                                                                                             |
 | GC-SOL-0102  | Uranus is of Medium size.                                                                                                                                                   |
 | GC-SOL-0103  | Uranus has an Frozen biome.                                                                                                                                                 |
-| GC-SOL-0104  | Uranus is 37 AU from the Sol.                                                                                                                                               |
+| GC-SOL-0104  | Uranus is 35 AU from Sol.                                                                                                                                                   |
 | GC-SOL-0105  | Uranus has the `URANUS` preset.                                                                                                                                             |
 | GC-SOL-0106  | Neptune is of Medium size.                                                                                                                                                  |
 | GC-SOL-0107  | Neptune has an Frozen biome.                                                                                                                                                |
-| GC-SOL-0108  | Neptune is 50 AU from the Sol.                                                                                                                                              |
+| GC-SOL-0108  | Neptune is 50 AU from Sol.                                                                                                                                                  |
 | GC-SOL-0109  | Neptune has the `NEPTUNE` preset.                                                                                                                                           |
 | GC-STAR-0032 | A generated star name contains 1 through 36 characters, inclusive.                                                                                                          |
 | GC-STAR-0033 | A generated star name has no leading or trailing whitespace.                                                                                                                |

@@ -294,9 +294,9 @@ function toPlanetViewModels(system: StarSystem): PlanetViewModel[] {
     }))
     .toSorted((firstPlanet, secondPlanet) => firstPlanet.distance - secondPlanet.distance)
 
-  return planetsByOrbit.map(({ planet, angle, distance }, index) => {
+  return planetsByOrbit.map(({ planet, angle, distance }) => {
     const distanceAu = Distance.convert(Distance.create(distance, UnitOfDistance.LIGHT_YEARS), UnitOfDistance.ASTRONOMICAL_UNITS).value
-    const orbitIndex = system.star.preset === BodyPreset.SOL ? index : Math.round(distanceAu / ORBIT_SPACING_AU) - 1
+    const orbitIndex = Math.round(distanceAu / ORBIT_SPACING_AU) - 1
     const orbitRadius = INNER_ORBIT_RADIUS + ORBIT_SPACING * orbitIndex
 
     return {

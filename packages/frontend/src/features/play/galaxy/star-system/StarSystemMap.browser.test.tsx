@@ -26,7 +26,11 @@ describe("Star System map interactions", () => {
       Math.hypot(planet.x + planet.width / 2 - star.x - star.width / 2, planet.y + planet.height / 2 - star.y - star.height / 2),
     )
     expect(Math.min(...distances)).toBeGreaterThan(star.width / 2)
-    expect(new Set(distances.map(Math.round)).size).toBe(8)
+    const [first, second] = distances
+    Assert.isDefined(first)
+    Assert.isDefined(second)
+    const slots = distances.map((distance) => 1 + Math.round((distance - first) / (second - first)))
+    expect(slots).toStrictEqual([1, 2, 3, 4, 5, 6, 7, 10])
   })
 
   afterEach(() => {

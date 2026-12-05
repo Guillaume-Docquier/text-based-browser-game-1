@@ -8,13 +8,13 @@ import { toStarCoordinates } from "./attributes/toStarCoordinates.ts"
 import { planetTopologyGenerator } from "./topology/planetTopologyGenerator.ts"
 
 const SOL_PLANETS = [
-  { name: "Mercury", preset: BodyPreset.MERCURY, biome: PlanetBiome.METALLIC, size: PlanetSize.SMALL, orbit: 2 },
-  { name: "Venus", preset: BodyPreset.VENUS, biome: PlanetBiome.VOLCANIC, size: PlanetSize.SMALL, orbit: 4 },
-  { name: "Earth", preset: BodyPreset.EARTH, biome: PlanetBiome.OCEANIC, size: PlanetSize.SMALL, orbit: 6 },
-  { name: "Mars", preset: BodyPreset.MARS, biome: PlanetBiome.VOLCANIC, size: PlanetSize.SMALL, orbit: 8 },
-  { name: "Jupiter", preset: BodyPreset.JUPITER, biome: PlanetBiome.GAS, size: PlanetSize.LARGE, orbit: 16 },
-  { name: "Saturn", preset: BodyPreset.SATURN, biome: PlanetBiome.GAS, size: PlanetSize.LARGE, orbit: 24 },
-  { name: "Uranus", preset: BodyPreset.URANUS, biome: PlanetBiome.FROZEN, size: PlanetSize.MEDIUM, orbit: 37 },
+  { name: "Mercury", preset: BodyPreset.MERCURY, biome: PlanetBiome.METALLIC, size: PlanetSize.SMALL, orbit: 5 },
+  { name: "Venus", preset: BodyPreset.VENUS, biome: PlanetBiome.VOLCANIC, size: PlanetSize.SMALL, orbit: 10 },
+  { name: "Earth", preset: BodyPreset.EARTH, biome: PlanetBiome.OCEANIC, size: PlanetSize.SMALL, orbit: 15 },
+  { name: "Mars", preset: BodyPreset.MARS, biome: PlanetBiome.VOLCANIC, size: PlanetSize.SMALL, orbit: 20 },
+  { name: "Jupiter", preset: BodyPreset.JUPITER, biome: PlanetBiome.GAS, size: PlanetSize.LARGE, orbit: 25 },
+  { name: "Saturn", preset: BodyPreset.SATURN, biome: PlanetBiome.GAS, size: PlanetSize.LARGE, orbit: 30 },
+  { name: "Uranus", preset: BodyPreset.URANUS, biome: PlanetBiome.FROZEN, size: PlanetSize.MEDIUM, orbit: 35 },
   { name: "Neptune", preset: BodyPreset.NEPTUNE, biome: PlanetBiome.FROZEN, size: PlanetSize.MEDIUM, orbit: 50 },
 ] as const
 
