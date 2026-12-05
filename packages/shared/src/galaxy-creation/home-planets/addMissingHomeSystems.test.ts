@@ -11,7 +11,7 @@ describe("addMissingHomeSystems", () => {
     const topology = { width: 100, height: 100, systems: [] }
 
     // Act
-    const result = addMissingHomeSystems(topology, 16, rng)
+    const result = addMissingHomeSystems(topology, { x: 50, y: 50 }, 16, rng)
 
     // Assert
     expect(result.systems).toHaveLength(16)
@@ -25,7 +25,7 @@ describe("addMissingHomeSystems", () => {
     const topology = { width: 101, height: 101, systems }
 
     // Act
-    const result = addMissingHomeSystems(topology, count, rng)
+    const result = addMissingHomeSystems(topology, { x: 50.5, y: 50.5 }, count, rng)
 
     // Assert
     expect(result.systems.slice(0, 4)).toStrictEqual(systems)

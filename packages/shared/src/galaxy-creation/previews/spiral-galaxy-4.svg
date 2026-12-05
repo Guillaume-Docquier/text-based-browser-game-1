@@ -5,7 +5,7 @@
     <text x="24" y="32" font-size="20">Spiral galaxy generator (seed: 4)</text>
     <text x="24" y="60" font-size="16">Systems: 710 generated from 981 points (1000 requested)</text>
     <text x="24" y="86" font-size="16">91% coverage | 16% inner density | 5.4% outer density</text>
-    <text x="24" y="112" font-size="16">Planets: 3554 | Per system: 3 min / 7 max / 5.01 avg</text>
+    <text x="24" y="112" font-size="16">Planets: 3556 | Per system: 3 min / 8 max / 5.01 avg</text>
     <text x="24" y="138" font-size="16">Radius: 50 | Origin: (50, 50)</text>
     <text x="24" y="164" font-size="16">Arms: 6 | Arm size: 12</text>
   </g>
@@ -953,21 +953,21 @@
     <circle cx="767.6959" cy="356.8073" r="1" fill="#ffeb3b" />
   </g>
   <g aria-label="Home systems">
-    <rect x="373.6564" y="490.3131" width="6" height="6" fill="none" stroke="#ff3333" stroke-width="1.5" />
-    <rect x="519.2975" y="522.1577" width="6" height="6" fill="none" stroke="#ff3333" stroke-width="1.5" />
-    <rect x="519.5661" y="571.7841" width="6" height="6" fill="none" stroke="#ff3333" stroke-width="1.5" />
-    <rect x="419.1185" y="577.5777" width="6" height="6" fill="none" stroke="#ff3333" stroke-width="1.5" />
-    <rect x="402.7906" y="586.2094" width="6" height="6" fill="none" stroke="#ff3333" stroke-width="1.5" />
-    <rect x="376.7069" y="551.5115" width="6" height="6" fill="none" stroke="#ff3333" stroke-width="1.5" />
-    <rect x="383.428" y="576.9929" width="6" height="6" fill="none" stroke="#ff3333" stroke-width="1.5" />
-    <rect x="486.5352" y="580.4131" width="6" height="6" fill="none" stroke="#ff3333" stroke-width="1.5" />
-    <rect x="496.4326" y="461.3129" width="6" height="6" fill="none" stroke="#ff3333" stroke-width="1.5" />
-    <rect x="522.8373" y="549.4781" width="6" height="6" fill="none" stroke="#ff3333" stroke-width="1.5" />
+    <rect x="497.4744" y="540.3233" width="6" height="6" fill="none" stroke="#ff3333" stroke-width="1.5" />
+    <rect x="431.318" y="550.4987" width="6" height="6" fill="none" stroke="#ff3333" stroke-width="1.5" />
+    <rect x="484.7186" y="534.6224" width="6" height="6" fill="none" stroke="#ff3333" stroke-width="1.5" />
+    <rect x="396.0693" y="513.4362" width="6" height="6" fill="none" stroke="#ff3333" stroke-width="1.5" />
+    <rect x="462.0694" y="547.0068" width="6" height="6" fill="none" stroke="#ff3333" stroke-width="1.5" />
+    <rect x="529.4622" y="519.8688" width="6" height="6" fill="none" stroke="#ff3333" stroke-width="1.5" />
     <rect x="540.2165" y="524.0559" width="6" height="6" fill="none" stroke="#ff3333" stroke-width="1.5" />
-    <rect x="525.676" y="531.8769" width="6" height="6" fill="none" stroke="#ff3333" stroke-width="1.5" />
-    <rect x="503.9635" y="439.9851" width="6" height="6" fill="none" stroke="#ff3333" stroke-width="1.5" />
-    <rect x="514.5143" y="464.5754" width="6" height="6" fill="none" stroke="#ff3333" stroke-width="1.5" />
-    <rect x="515.1613" y="491.394" width="6" height="6" fill="none" stroke="#ff3333" stroke-width="1.5" />
-    <rect x="357.7563" y="532.9777" width="6" height="6" fill="none" stroke="#ff3333" stroke-width="1.5" />
+    <rect x="544.8095" y="484.2798" width="6" height="6" fill="none" stroke="#ff3333" stroke-width="1.5" />
+    <rect x="433.4664" y="405.8304" width="6" height="6" fill="none" stroke="#ff3333" stroke-width="1.5" />
+    <rect x="454.355" y="397.0791" width="6" height="6" fill="none" stroke="#ff3333" stroke-width="1.5" />
+    <rect x="401.5205" y="421.7096" width="6" height="6" fill="none" stroke="#ff3333" stroke-width="1.5" />
+    <rect x="465.5791" y="377.414" width="6" height="6" fill="none" stroke="#ff3333" stroke-width="1.5" />
+    <rect x="470.8165" y="384.172" width="6" height="6" fill="none" stroke="#ff3333" stroke-width="1.5" />
+    <rect x="476.6436" y="394.0872" width="6" height="6" fill="none" stroke="#ff3333" stroke-width="1.5" />
+    <rect x="486.7671" y="387.7765" width="6" height="6" fill="none" stroke="#ff3333" stroke-width="1.5" />
+    <rect x="381.9485" y="501.4982" width="6" height="6" fill="none" stroke="#ff3333" stroke-width="1.5" />
   </g>
 </svg>

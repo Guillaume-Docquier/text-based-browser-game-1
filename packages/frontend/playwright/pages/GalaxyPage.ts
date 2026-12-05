@@ -47,6 +47,10 @@ export class GalaxyPage extends GamePage {
     this.planetDetailsPane = page.getByRole("complementary", { name: / details$/ })
   }
 
+  public get sol(): StarLocator {
+    return branded(this.page.getByRole("button", { name: "View Sol Star System", exact: true }))
+  }
+
   public star(index: LocatorIndex): StarLocator {
     return branded(index === "last" ? this.stars.last() : this.stars.nth(index))
   }

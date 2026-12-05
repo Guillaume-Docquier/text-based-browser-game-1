@@ -7,6 +7,9 @@ import { PlanetBiome } from "shared/domain/world/planets/PlanetBiome.ts"
 import { createStarStub } from "shared/domain/world/stars/Star.stub.ts"
 import { createStarSystemStub } from "shared/domain/world/StarSystem.stub.ts"
 import { StarSystemSchema } from "shared/domain/world/StarSystem.ts"
+import { createGalaxy } from "shared/galaxy-creation/createGalaxy.ts"
+import { GalaxyCreationSettings } from "shared/galaxy-creation/GalaxyCreationSettings.ts"
+import { createSeededRng } from "shared/testing/createSeededRng.ts"
 import { Button } from "@/components/button.tsx"
 import { StarSystemMap } from "./StarSystemMap.tsx"
 
@@ -67,5 +70,18 @@ export const Interactive: Story = {
         </div>
       </div>
     )
+  },
+}
+
+export const SolarSystem: Story = {
+  ...Interactive,
+  args: {
+    system: StarSystemSchema.parse(
+      createGalaxy({
+        galaxyCreationSettings: { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: 0 },
+        playerIds: [],
+        rng: createSeededRng(42),
+      }).systems[0],
+    ),
   },
 }

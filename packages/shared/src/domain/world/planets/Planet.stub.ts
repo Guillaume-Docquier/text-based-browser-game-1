@@ -1,6 +1,7 @@
 import type { UnbrandedProperties } from "@guillaume-docquier/tools-ts"
 import { typedParse } from "@guillaume-docquier/tools-ts/schemas"
 import { v4 } from "uuid"
+import { BodyPreset } from "#shared/domain/world/BodyPreset.ts"
 import { PlanetSchema, type Planet } from "#shared/domain/world/planets/Planet.ts"
 import { PlanetBiome } from "#shared/domain/world/planets/PlanetBiome.ts"
 import { PlanetSize } from "#shared/domain/world/planets/PlanetSize.ts"
@@ -12,6 +13,7 @@ export function createPlanetStub({
   ...overrides
 }: Partial<UnbrandedProperties<Planet>> = {}): Planet {
   return typedParse(PlanetSchema, {
+    preset: BodyPreset.NONE,
     id,
     ownerPlayerId,
     name,

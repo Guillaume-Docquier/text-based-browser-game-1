@@ -1,6 +1,7 @@
 import type { Galaxy, StarSystem } from "@api-types"
 import type { KeyboardEvent, ReactElement } from "react"
 import type { PlayerId } from "shared/domain/players/PlayerId.ts"
+import { BodyPreset } from "shared/domain/world/BodyPreset.ts"
 import { useMapPanZoom } from "@/features/play/galaxy/useMapPanZoom.ts"
 
 const GALAXY_SIZE = 1_000
@@ -8,6 +9,8 @@ const GALAXY_PADDING = 25
 const GALAXY_MAP_SIZE = GALAXY_SIZE + GALAXY_PADDING * 2
 const GALAXY_VIEWPORT_CENTER = { x: GALAXY_SIZE / 2, y: GALAXY_SIZE / 2 }
 const LIGHT_YEAR_SIZE = 10
+const STAR_STYLE = { radius: 0.5, color: "#fde047", haloRadius: 1.5, halo: "url(#galaxy-star-glow)" }
+const SOL_STYLE = { radius: STAR_STYLE.radius * 1.5, color: "#fb923c", haloRadius: 3, halo: "url(#galaxy-sol-glow)" }
 const REGION_COUNT_PER_AXIS = 10
 const REGION_SIZE = GALAXY_SIZE / REGION_COUNT_PER_AXIS
 const REGION_ZOOM_PADDING = 2
@@ -65,6 +68,10 @@ export function GalaxyMap({
       onPointerUp={panZoom.onPointerUp}
     >
       <defs>
+        <radialGradient id="galaxy-sol-glow">
+          <stop offset="25%" stopColor="#fb923c" stopOpacity="0.85" />
+          <stop offset="100%" stopColor="#f97316" stopOpacity="0" />
+        </radialGradient>
         <radialGradient id="galaxy-star-glow">
           <stop offset="0%" stopColor="#fde047" stopOpacity="0.5" />
           <stop offset="45%" stopColor="#facc15" stopOpacity="0.18" />
@@ -200,6 +207,7 @@ function GalaxyStar({
   currentPlayerId: PlayerId
   onSelect: (system: StarSystem) => void
 }): ReactElement {
+  const { radius, color, haloRadius, halo } = system.star.preset === BodyPreset.SOL ? SOL_STYLE : STAR_STYLE
   const x = system.star.x * LIGHT_YEAR_SIZE
   const y = system.star.y * LIGHT_YEAR_SIZE
   const hasOwnPlanets = system.planets.some(({ ownerPlayerId }) => ownerPlayerId === currentPlayerId)
@@ -261,25 +269,25 @@ function GalaxyStar({
       <circle
         cx={x}
         cy={y}
-        r="1.5"
-        fill="url(#galaxy-star-glow)"
+        r={haloRadius}
+        fill={halo}
         className="pointer-events-none origin-center transition-transform duration-200 ease-out [transform-box:fill-box] group-hover/star:scale-150 group-focus/star:scale-150"
       />
       <circle
         cx={x}
         cy={y}
         r="1.5"
-        fill="url(#galaxy-star-glow)"
+        fill={halo}
         opacity="0"
         className="pointer-events-none origin-center transition-[opacity,transform] duration-200 ease-out [transform-box:fill-box] group-hover/star:scale-[1.9] group-hover/star:opacity-80 group-focus/star:scale-[1.9] group-focus/star:opacity-80"
       />
       <circle
         cx={x}
         cy={y}
-        r="0.5"
-        fill="#fde047"
-        stroke="#fde047"
-        strokeWidth="0.5"
+        r={radius}
+        fill={color}
+        stroke={color}
+        strokeWidth={radius}
         className="pointer-events-none origin-center transition-[fill,transform] duration-200 ease-out [transform-box:fill-box] group-hover/star:scale-150 group-hover/star:fill-yellow-100 group-focus/star:scale-150 group-focus/star:fill-yellow-100"
       />
       <circle

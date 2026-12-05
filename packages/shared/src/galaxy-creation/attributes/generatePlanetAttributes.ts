@@ -1,6 +1,7 @@
 import { Assert, Range, type Rng } from "@guillaume-docquier/tools-ts"
 import { typedParse } from "@guillaume-docquier/tools-ts/schemas"
 import { v5 } from "uuid"
+import { BodyPreset } from "#shared/domain/world/BodyPreset.ts"
 import type { Planet } from "#shared/domain/world/planets/Planet.ts"
 import { PlanetBiome } from "#shared/domain/world/planets/PlanetBiome.ts"
 import { PlanetIdSchema } from "#shared/domain/world/planets/PlanetId.ts"
@@ -18,7 +19,9 @@ const SIZE_INDEX_RANGE = Range.integer({ min: 0, max: PLANET_SIZES.length - 1 })
 
 type AttributeRanges<TAttribute extends keyof Planet> = Readonly<Record<TAttribute, ReturnType<typeof Range.integer>>>
 
+const ZERO = Range.integer({ min: 0, max: 0 })
 export const BIOME_ATTRIBUTE_RANGES = {
+  [PlanetBiome.GAS]: { fertility: ZERO, metal: ZERO, fuel: ZERO, energy: ZERO },
   [PlanetBiome.OCEANIC]: {
     fertility: Range.integer({ min: 2, max: 4 }),
     metal: Range.integer({ min: 1, max: 2 }),
@@ -63,16 +66,18 @@ export const SIZE_ATTRIBUTE_RANGES = {
 export function generatePlanetAttributes({
   planet,
   planetNumber,
+  definition,
   starCoordinates,
   rng,
 }: {
   planet: PlanetTopology
+  definition?: Pick<Planet, "biome" | "size" | "preset"> & { name: string }
   planetNumber: number
   starCoordinates: StarCoordinates
   rng: Rng
 }): Planet {
-  const biome = PLANET_BIOMES[rng.int(BIOME_INDEX_RANGE)]
-  const size = PLANET_SIZES[rng.int(SIZE_INDEX_RANGE)]
+  const biome = definition?.biome ?? PLANET_BIOMES[rng.int(BIOME_INDEX_RANGE)]
+  const size = definition?.size ?? PLANET_SIZES[rng.int(SIZE_INDEX_RANGE)]
   Assert.isDefined(biome)
   Assert.isDefined(size)
 
@@ -80,7 +85,8 @@ export function generatePlanetAttributes({
   const sizeRanges = SIZE_ATTRIBUTE_RANGES[size]
 
   return {
-    name: typedParse(PlanetNameSchema, generateName("planet", rng)),
+    preset: definition?.preset ?? BodyPreset.NONE,
+    name: typedParse(PlanetNameSchema, definition?.name ?? generateName("planet", rng)),
     biome,
     size,
     fertility: rng.int(biomeRanges.fertility),
