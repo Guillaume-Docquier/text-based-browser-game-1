@@ -983,4 +983,5 @@
     <rect x="572.7228" y="522.4254" width="6" height="6" fill="none" stroke="#ff3333" stroke-width="1.5" />
     <rect x="413.1579" y="497.1616" width="6" height="6" fill="none" stroke="#ff3333" stroke-width="1.5" />
   </g>
+  <polygon aria-label="Sol" transform="translate(487.4982 517.9952)" points="0,-8 2,-2.5 7.6,-2.5 3,1 4.7,6.5 0,3.2 -4.7,6.5 -3,1 -7.6,-2.5 -2,-2.5" fill="#ff3333" />
 </svg>

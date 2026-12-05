@@ -1,9 +1,10 @@
 import path from "node:path"
-import { Distance, mulberry32Prng, UnitOfDistance, Rng, type XY } from "@guillaume-docquier/tools-ts"
+import { Assert, Distance, mulberry32Prng, UnitOfDistance, Rng, type XY } from "@guillaume-docquier/tools-ts"
 import { typedParse } from "@guillaume-docquier/tools-ts/schemas"
 import { Command } from "commander"
 import { v5 } from "uuid"
 import { PlayerIdSchema } from "#shared/domain/players/PlayerId.ts"
+import { BodyPreset } from "#shared/domain/world/BodyPreset.ts"
 import { generateGalaxyAttributes } from "#shared/galaxy-creation/attributes/generateGalaxyAttributes.ts"
 import { GalaxyCreationSettings } from "#shared/galaxy-creation/GalaxyCreationSettings.ts"
 import { addMissingHomeSystems } from "#shared/galaxy-creation/home-planets/addMissingHomeSystems.ts"
@@ -100,6 +101,7 @@ async function renderGalaxy(
       details.join(" | "),
     ],
     points: systemPoints,
+    sol,
     homes: galaxy.systems.filter(({ planets }) => planets.some((p) => p.ownerPlayerId !== null)).map(({ star }) => star),
     boundary: { shape: "square", size },
     grid: grid ? { size } : undefined,
@@ -110,7 +112,10 @@ async function renderGalaxy(
     return
   }
 
-  const sampledSystems = rng.draw([...galaxy.systems], Math.min(NB_SYSTEM_PREVIEWS, galaxy.systems.length)).drawn
+  const solSystem = galaxy.systems.find(({ star }) => star.preset === BodyPreset.SOL)
+  Assert.isDefined(solSystem)
+  const others = galaxy.systems.filter((system) => system !== solSystem)
+  const sampledSystems = [solSystem, ...rng.draw(others, Math.min(NB_SYSTEM_PREVIEWS - 1, others.length)).drawn]
   await SystemSvgRenderer.renderToFile({
     outputPath: addFileNameSuffix(outputPath, "-systems"),
     title: `${generatorName} galaxy system samples`,

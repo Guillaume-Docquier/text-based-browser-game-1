@@ -10,6 +10,7 @@ const PLOT_SIZE = 720
 const POINT_RADIUS = 1
 
 type RenderOptions = {
+  readonly sol?: XY
   readonly homes?: readonly XY[]
   readonly outputPath: string
   readonly title: string
@@ -36,7 +37,7 @@ export const SvgRenderer = {
   },
 } as const
 
-function renderSvg({ title, text, points, homes = [], boundary, grid, origin }: RenderOptions): string {
+function renderSvg({ title, text, points, sol, homes = [], boundary, grid, origin }: RenderOptions): string {
   const boundaryExtent = boundary.shape === "circle" ? boundary.radius : boundary.size / 2
   const coordinateExtent = getCoordinateExtent({ points, boundaryExtent, origin })
   const scale = PLOT_SIZE / (coordinateExtent * 2)
@@ -76,9 +77,14 @@ ${pointElements}
   <g aria-label="Home systems">
 ${homeMarkers}
   </g>`
-  }
+  }${sol === undefined ? "" : renderSolMarker(toSvgPoint({ point: sol, origin, scale }))}
 </svg>
 `
+}
+
+function renderSolMarker({ x, y }: XY): string {
+  return `
+  <polygon aria-label="Sol" transform="translate(${SvgRenderer.formatNumber(x)} ${SvgRenderer.formatNumber(y)})" points="0,-8 2,-2.5 7.6,-2.5 3,1 4.7,6.5 0,3.2 -4.7,6.5 -3,1 -7.6,-2.5 -2,-2.5" fill="#ff3333" />`
 }
 
 function renderPoint({
