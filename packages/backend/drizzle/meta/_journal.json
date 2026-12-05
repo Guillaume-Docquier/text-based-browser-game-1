@@ -5,36 +5,15 @@
     {
       "idx": 0,
       "version": "7",
-      "when": 1795036171135,
+      "when": 1796500508394,
       "tag": "0000_init",
       "breakpoints": true
     },
     {
       "idx": 1,
       "version": "7",
-      "when": 1795723265254,
+      "when": 1796500509026,
       "tag": "0001_notify-turn-state",
-      "breakpoints": true
-    },
-    {
-      "idx": 2,
-      "version": "7",
-      "when": 1796439091610,
-      "tag": "0002_body-presets-and-gas",
-      "breakpoints": true
-    },
-    {
-      "idx": 3,
-      "version": "7",
-      "when": 1796500133378,
-      "tag": "0003_prepare-star-and-planet-presets",
-      "breakpoints": true
-    },
-    {
-      "idx": 4,
-      "version": "7",
-      "when": 1796500133915,
-      "tag": "0004_split-star-and-planet-presets",
       "breakpoints": true
     }
   ]
