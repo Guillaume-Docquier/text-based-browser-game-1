@@ -19,9 +19,13 @@ const SIZE_INDEX_RANGE = Range.integer({ min: 0, max: PLANET_SIZES.length - 1 })
 
 type AttributeRanges<TAttribute extends keyof Planet> = Readonly<Record<TAttribute, ReturnType<typeof Range.integer>>>
 
-const ZERO = Range.integer({ min: 0, max: 0 })
 export const BIOME_ATTRIBUTE_RANGES = {
-  [PlanetBiome.GAS]: { fertility: ZERO, metal: ZERO, fuel: ZERO, energy: ZERO },
+  [PlanetBiome.GAS]: {
+    fertility: Range.integer({ min: 0, max: 0 }),
+    metal: Range.integer({ min: 0, max: 0 }),
+    fuel: Range.integer({ min: 0, max: 0 }),
+    energy: Range.integer({ min: 0, max: 0 }),
+  },
   [PlanetBiome.OCEANIC]: {
     fertility: Range.integer({ min: 2, max: 4 }),
     metal: Range.integer({ min: 1, max: 2 }),
