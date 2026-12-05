@@ -1,7 +1,7 @@
 import { Assert, Range, type Rng } from "@guillaume-docquier/tools-ts"
 import { typedParse } from "@guillaume-docquier/tools-ts/schemas"
 import { v5 } from "uuid"
-import type { Planet } from "#shared/domain/world/planets/Planet.ts"
+import { NO_METAL, NonNegativeIntegerSchema, type Planet } from "#shared/domain/world/planets/Planet.ts"
 import { PlanetBiome } from "#shared/domain/world/planets/PlanetBiome.ts"
 import { PlanetIdSchema } from "#shared/domain/world/planets/PlanetId.ts"
 import { PlanetNameSchema } from "#shared/domain/world/planets/PlanetName.ts"
@@ -38,9 +38,12 @@ export const AREA_RANGES = {
 function generateMetal(biome: PlanetBiome, preset: PlanetPreset, rng: Rng): Pick<Planet, "metalProduction" | "metalDeposit"> {
   const distribution = biome === PlanetBiome.METALLIC ? METALLIC : OTHER_ROCKY
   if (preset !== PlanetPreset.NONE || biome === PlanetBiome.GAS || rng.int(DEPOSIT_ROLL) > distribution.chances) {
-    return { metalProduction: 0, metalDeposit: 0 }
+    return NO_METAL
   }
-  return { metalProduction: rng.int(distribution.production), metalDeposit: rng.int(distribution.deposit) }
+  return {
+    metalProduction: typedParse(NonNegativeIntegerSchema, rng.int(distribution.production)),
+    metalDeposit: typedParse(NonNegativeIntegerSchema, rng.int(distribution.deposit)),
+  }
 }
 
 export function generatePlanetAttributes({
