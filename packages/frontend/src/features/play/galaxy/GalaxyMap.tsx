@@ -9,6 +9,8 @@ const GALAXY_PADDING = 25
 const GALAXY_MAP_SIZE = GALAXY_SIZE + GALAXY_PADDING * 2
 const GALAXY_VIEWPORT_CENTER = { x: GALAXY_SIZE / 2, y: GALAXY_SIZE / 2 }
 const LIGHT_YEAR_SIZE = 10
+const STAR_STYLE = { radius: 0.5, color: "#fde047", haloRadius: 1.5, halo: "url(#galaxy-star-glow)" }
+const SOL_STYLE = { radius: STAR_STYLE.radius * 1.5, color: "#fb923c", haloRadius: 3, halo: "url(#galaxy-sol-glow)" }
 const REGION_COUNT_PER_AXIS = 10
 const REGION_SIZE = GALAXY_SIZE / REGION_COUNT_PER_AXIS
 const REGION_ZOOM_PADDING = 2
@@ -205,8 +207,7 @@ function GalaxyStar({
   currentPlayerId: PlayerId
   onSelect: (system: StarSystem) => void
 }): ReactElement {
-  const isSol = system.star.preset === BodyPreset.SOL
-  const color = isSol ? "#fb923c" : "#fde047"
+  const { radius, color, haloRadius, halo } = system.star.preset === BodyPreset.SOL ? SOL_STYLE : STAR_STYLE
   const x = system.star.x * LIGHT_YEAR_SIZE
   const y = system.star.y * LIGHT_YEAR_SIZE
   const hasOwnPlanets = system.planets.some(({ ownerPlayerId }) => ownerPlayerId === currentPlayerId)
@@ -268,25 +269,25 @@ function GalaxyStar({
       <circle
         cx={x}
         cy={y}
-        r={isSol ? 3 : 1.5}
-        fill={isSol ? "url(#galaxy-sol-glow)" : "url(#galaxy-star-glow)"}
+        r={haloRadius}
+        fill={halo}
         className="pointer-events-none origin-center transition-transform duration-200 ease-out [transform-box:fill-box] group-hover/star:scale-150 group-focus/star:scale-150"
       />
       <circle
         cx={x}
         cy={y}
         r="1.5"
-        fill="url(#galaxy-star-glow)"
+        fill={halo}
         opacity="0"
         className="pointer-events-none origin-center transition-[opacity,transform] duration-200 ease-out [transform-box:fill-box] group-hover/star:scale-[1.9] group-hover/star:opacity-80 group-focus/star:scale-[1.9] group-focus/star:opacity-80"
       />
       <circle
         cx={x}
         cy={y}
-        r={isSol ? 0.75 : 0.5}
+        r={radius}
         fill={color}
         stroke={color}
-        strokeWidth={isSol ? 0.75 : 0.5}
+        strokeWidth={radius}
         className="pointer-events-none origin-center transition-[fill,transform] duration-200 ease-out [transform-box:fill-box] group-hover/star:scale-150 group-hover/star:fill-yellow-100 group-focus/star:scale-150 group-focus/star:fill-yellow-100"
       />
       <circle
