@@ -1,3 +1,10 @@
+import {
+  type Integer,
+  IntegerSchema,
+  type NonNegativeNumber,
+  NonNegativeNumberSchema,
+  typedParse,
+} from "@guillaume-docquier/tools-ts/schemas"
 import { z } from "zod"
 import { PlayerIdSchema, type PlayerId } from "#shared/domain/players/PlayerId.ts"
 import { PlanetBiomeSchema, type PlanetBiome } from "#shared/domain/world/planets/PlanetBiome.ts"
@@ -6,6 +13,11 @@ import { PlanetIdSchema, type PlanetId } from "#shared/domain/world/planets/Plan
 import { PlanetNameSchema, type PlanetName } from "#shared/domain/world/planets/PlanetName.ts"
 import { type PlanetPreset, PlanetPresetSchema } from "#shared/domain/world/planets/PlanetPreset.ts"
 import { PlanetSizeSchema, type PlanetSize } from "#shared/domain/world/planets/PlanetSize.ts"
+
+type NonNegativeInteger = Integer & NonNegativeNumber
+export const NonNegativeIntegerSchema = IntegerSchema.and(NonNegativeNumberSchema) satisfies z.ZodType<NonNegativeInteger>
+const zero = typedParse(NonNegativeIntegerSchema, 0)
+export const NO_METAL = { metalProduction: zero, metalDeposit: zero } as const
 
 export type Planet = {
   readonly preset: PlanetPreset
@@ -17,11 +29,8 @@ export type Planet = {
   readonly y: number
   readonly biome: PlanetBiome
   readonly size: PlanetSize
-  readonly fertility: number
-  readonly metal: number
-  readonly fuel: number
-  readonly energy: number
-  readonly maxPopulation: number
+  readonly metalProduction: NonNegativeInteger
+  readonly metalDeposit: NonNegativeInteger
   readonly area: number
 }
 
@@ -35,10 +44,7 @@ export const PlanetSchema = z.object({
   y: z.number(),
   biome: PlanetBiomeSchema,
   size: PlanetSizeSchema,
-  fertility: z.number(),
-  metal: z.number(),
-  fuel: z.number(),
-  energy: z.number(),
-  maxPopulation: z.number(),
+  metalProduction: NonNegativeIntegerSchema,
+  metalDeposit: NonNegativeIntegerSchema,
   area: z.number(),
 }) satisfies z.ZodType<Planet>

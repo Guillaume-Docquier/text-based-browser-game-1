@@ -691,86 +691,6 @@ describe("createGalaxy", () => {
     },
   )
 
-  it.each(solCases)(
-    "GC-PLNT-0113 A Gas planet's fertility is 0. [$systems systems, $players players, seed $seed]",
-    ({ systems, players, seed }) => {
-      // Arrange
-      const galaxyCreationSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: systems }
-      const playerIds = sample(playerId, { seed, numRuns: players })
-      const rng = createSeededRng(seed)
-
-      // Act
-      const galaxy = createGalaxy({ galaxyCreationSettings, playerIds, rng })
-
-      // Assert
-      const gas = planetsOf(galaxy).filter((p) => p.biome === PlanetBiome.GAS)
-      expect(gas.length).toBeGreaterThan(2)
-      for (const planet of gas) {
-        expect(planet.fertility, `planet ${planet.coordinates}`).toBe(0)
-      }
-    },
-  )
-
-  it.each(solCases)(
-    "GC-PLNT-0114 A Gas planet's metal is 0. [$systems systems, $players players, seed $seed]",
-    ({ systems, players, seed }) => {
-      // Arrange
-      const galaxyCreationSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: systems }
-      const playerIds = sample(playerId, { seed, numRuns: players })
-      const rng = createSeededRng(seed)
-
-      // Act
-      const galaxy = createGalaxy({ galaxyCreationSettings, playerIds, rng })
-
-      // Assert
-      const gas = planetsOf(galaxy).filter((p) => p.biome === PlanetBiome.GAS)
-      expect(gas.length).toBeGreaterThan(2)
-      for (const planet of gas) {
-        expect(planet.metal, `planet ${planet.coordinates}`).toBe(0)
-      }
-    },
-  )
-
-  it.each(solCases)(
-    "GC-PLNT-0115 A Gas planet's fuel is 0. [$systems systems, $players players, seed $seed]",
-    ({ systems, players, seed }) => {
-      // Arrange
-      const galaxyCreationSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: systems }
-      const playerIds = sample(playerId, { seed, numRuns: players })
-      const rng = createSeededRng(seed)
-
-      // Act
-      const galaxy = createGalaxy({ galaxyCreationSettings, playerIds, rng })
-
-      // Assert
-      const gas = planetsOf(galaxy).filter((p) => p.biome === PlanetBiome.GAS)
-      expect(gas.length).toBeGreaterThan(2)
-      for (const planet of gas) {
-        expect(planet.fuel, `planet ${planet.coordinates}`).toBe(0)
-      }
-    },
-  )
-
-  it.each(solCases)(
-    "GC-PLNT-0116 A Gas planet's energy is 0. [$systems systems, $players players, seed $seed]",
-    ({ systems, players, seed }) => {
-      // Arrange
-      const galaxyCreationSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: systems }
-      const playerIds = sample(playerId, { seed, numRuns: players })
-      const rng = createSeededRng(seed)
-
-      // Act
-      const galaxy = createGalaxy({ galaxyCreationSettings, playerIds, rng })
-
-      // Assert
-      const gas = planetsOf(galaxy).filter((p) => p.biome === PlanetBiome.GAS)
-      expect(gas.length).toBeGreaterThan(2)
-      for (const planet of gas) {
-        expect(planet.energy, `planet ${planet.coordinates}`).toBe(0)
-      }
-    },
-  )
-
   it("GC-0001 When the player list is empty, every planet in the returned galaxy is unowned.", () => {
     assert(
       property(integer(), (seed) => {
@@ -1539,358 +1459,6 @@ describe("createGalaxy", () => {
     )
   })
 
-  it("GC-PLNT-0036 An Oceanic planet’s fertility is an integer from 2 through 4, inclusive. The generator can produce every integer in this range.", () => {
-    // Arrange
-    const allowed = [2, 3, 4]
-    const observed = new Set<number>()
-    assert(
-      property(integer(), (seed) => {
-        const rng = createSeededRng(seed)
-
-        // Act
-        const galaxy = createGalaxy({ galaxyCreationSettings: GalaxyCreationSettings, playerIds: [], rng })
-
-        // Assert
-        for (const planet of planetsOf(galaxy).filter(({ biome }) => biome === PlanetBiome.OCEANIC)) {
-          expect(planet).toStrictEqual(expect.objectContaining({ fertility: expect.toBeOneOf(allowed) }))
-          observed.add(planet.fertility)
-        }
-      }),
-      galaxySeedCases,
-    )
-    expect(observed).toStrictEqual(new Set(allowed))
-  })
-
-  it("GC-PLNT-0037 An Oceanic planet’s metal is an integer from 1 through 2, inclusive. The generator can produce every integer in this range.", () => {
-    // Arrange
-    const allowed = [1, 2]
-    const observed = new Set<number>()
-    assert(
-      property(integer(), (seed) => {
-        const rng = createSeededRng(seed)
-
-        // Act
-        const galaxy = createGalaxy({ galaxyCreationSettings: GalaxyCreationSettings, playerIds: [], rng })
-
-        // Assert
-        for (const planet of planetsOf(galaxy).filter(({ biome }) => biome === PlanetBiome.OCEANIC)) {
-          expect(planet).toStrictEqual(expect.objectContaining({ metal: expect.toBeOneOf(allowed) }))
-          observed.add(planet.metal)
-        }
-      }),
-      galaxySeedCases,
-    )
-    expect(observed).toStrictEqual(new Set(allowed))
-  })
-
-  it("GC-PLNT-0038 An Oceanic planet’s fuel is an integer from 1 through 3, inclusive. The generator can produce every integer in this range.", () => {
-    // Arrange
-    const allowed = [1, 2, 3]
-    const observed = new Set<number>()
-    assert(
-      property(integer(), (seed) => {
-        const rng = createSeededRng(seed)
-
-        // Act
-        const galaxy = createGalaxy({ galaxyCreationSettings: GalaxyCreationSettings, playerIds: [], rng })
-
-        // Assert
-        for (const planet of planetsOf(galaxy).filter(({ biome }) => biome === PlanetBiome.OCEANIC)) {
-          expect(planet).toStrictEqual(expect.objectContaining({ fuel: expect.toBeOneOf(allowed) }))
-          observed.add(planet.fuel)
-        }
-      }),
-      galaxySeedCases,
-    )
-    expect(observed).toStrictEqual(new Set(allowed))
-  })
-
-  it("GC-PLNT-0039 An Oceanic planet’s energy is an integer from 1 through 2, inclusive. The generator can produce every integer in this range.", () => {
-    // Arrange
-    const allowed = [1, 2]
-    const observed = new Set<number>()
-    assert(
-      property(integer(), (seed) => {
-        const rng = createSeededRng(seed)
-
-        // Act
-        const galaxy = createGalaxy({ galaxyCreationSettings: GalaxyCreationSettings, playerIds: [], rng })
-
-        // Assert
-        for (const planet of planetsOf(galaxy).filter(({ biome }) => biome === PlanetBiome.OCEANIC)) {
-          expect(planet).toStrictEqual(expect.objectContaining({ energy: expect.toBeOneOf(allowed) }))
-          observed.add(planet.energy)
-        }
-      }),
-      galaxySeedCases,
-    )
-    expect(observed).toStrictEqual(new Set(allowed))
-  })
-
-  it("GC-PLNT-0040 A Metallic planet’s fertility is an integer from 1 through 2, inclusive. The generator can produce every integer in this range.", () => {
-    // Arrange
-    const allowed = [1, 2]
-    const observed = new Set<number>()
-    assert(
-      property(integer(), (seed) => {
-        const rng = createSeededRng(seed)
-
-        // Act
-        const galaxy = createGalaxy({ galaxyCreationSettings: GalaxyCreationSettings, playerIds: [], rng })
-
-        // Assert
-        for (const planet of planetsOf(galaxy).filter(({ biome }) => biome === PlanetBiome.METALLIC)) {
-          expect(planet).toStrictEqual(expect.objectContaining({ fertility: expect.toBeOneOf(allowed) }))
-          observed.add(planet.fertility)
-        }
-      }),
-      galaxySeedCases,
-    )
-    expect(observed).toStrictEqual(new Set(allowed))
-  })
-
-  it("GC-PLNT-0041 A Metallic planet’s metal is an integer from 2 through 4, inclusive. The generator can produce every integer in this range.", () => {
-    // Arrange
-    const allowed = [2, 3, 4]
-    const observed = new Set<number>()
-    assert(
-      property(integer(), (seed) => {
-        const rng = createSeededRng(seed)
-
-        // Act
-        const galaxy = createGalaxy({ galaxyCreationSettings: GalaxyCreationSettings, playerIds: [], rng })
-
-        // Assert
-        for (const planet of planetsOf(galaxy).filter(({ biome }) => biome === PlanetBiome.METALLIC)) {
-          expect(planet).toStrictEqual(expect.objectContaining({ metal: expect.toBeOneOf(allowed) }))
-          observed.add(planet.metal)
-        }
-      }),
-      galaxySeedCases,
-    )
-    expect(observed).toStrictEqual(new Set(allowed))
-  })
-
-  it("GC-PLNT-0042 A Metallic planet’s fuel is an integer from 1 through 2, inclusive. The generator can produce every integer in this range.", () => {
-    // Arrange
-    const allowed = [1, 2]
-    const observed = new Set<number>()
-    assert(
-      property(integer(), (seed) => {
-        const rng = createSeededRng(seed)
-
-        // Act
-        const galaxy = createGalaxy({ galaxyCreationSettings: GalaxyCreationSettings, playerIds: [], rng })
-
-        // Assert
-        for (const planet of planetsOf(galaxy).filter(({ biome }) => biome === PlanetBiome.METALLIC)) {
-          expect(planet).toStrictEqual(expect.objectContaining({ fuel: expect.toBeOneOf(allowed) }))
-          observed.add(planet.fuel)
-        }
-      }),
-      galaxySeedCases,
-    )
-    expect(observed).toStrictEqual(new Set(allowed))
-  })
-
-  it("GC-PLNT-0043 A Metallic planet’s energy is an integer from 1 through 3, inclusive. The generator can produce every integer in this range.", () => {
-    // Arrange
-    const allowed = [1, 2, 3]
-    const observed = new Set<number>()
-    assert(
-      property(integer(), (seed) => {
-        const rng = createSeededRng(seed)
-
-        // Act
-        const galaxy = createGalaxy({ galaxyCreationSettings: GalaxyCreationSettings, playerIds: [], rng })
-
-        // Assert
-        for (const planet of planetsOf(galaxy).filter(({ biome }) => biome === PlanetBiome.METALLIC)) {
-          expect(planet).toStrictEqual(expect.objectContaining({ energy: expect.toBeOneOf(allowed) }))
-          observed.add(planet.energy)
-        }
-      }),
-      galaxySeedCases,
-    )
-    expect(observed).toStrictEqual(new Set(allowed))
-  })
-
-  it("GC-PLNT-0044 A Frozen planet’s fertility is an integer from 1 through 2, inclusive. The generator can produce every integer in this range.", () => {
-    // Arrange
-    const allowed = [1, 2]
-    const observed = new Set<number>()
-    assert(
-      property(integer(), (seed) => {
-        const rng = createSeededRng(seed)
-
-        // Act
-        const galaxy = createGalaxy({ galaxyCreationSettings: GalaxyCreationSettings, playerIds: [], rng })
-
-        // Assert
-        for (const planet of planetsOf(galaxy).filter(({ biome }) => biome === PlanetBiome.FROZEN)) {
-          expect(planet).toStrictEqual(expect.objectContaining({ fertility: expect.toBeOneOf(allowed) }))
-          observed.add(planet.fertility)
-        }
-      }),
-      galaxySeedCases,
-    )
-    expect(observed).toStrictEqual(new Set(allowed))
-  })
-
-  it("GC-PLNT-0045 A Frozen planet’s metal is an integer from 1 through 3, inclusive. The generator can produce every integer in this range.", () => {
-    // Arrange
-    const allowed = [1, 2, 3]
-    const observed = new Set<number>()
-    assert(
-      property(integer(), (seed) => {
-        const rng = createSeededRng(seed)
-
-        // Act
-        const galaxy = createGalaxy({ galaxyCreationSettings: GalaxyCreationSettings, playerIds: [], rng })
-
-        // Assert
-        for (const planet of planetsOf(galaxy).filter(({ biome }) => biome === PlanetBiome.FROZEN)) {
-          expect(planet).toStrictEqual(expect.objectContaining({ metal: expect.toBeOneOf(allowed) }))
-          observed.add(planet.metal)
-        }
-      }),
-      galaxySeedCases,
-    )
-    expect(observed).toStrictEqual(new Set(allowed))
-  })
-
-  it("GC-PLNT-0046 A Frozen planet’s fuel is an integer from 2 through 4, inclusive. The generator can produce every integer in this range.", () => {
-    // Arrange
-    const allowed = [2, 3, 4]
-    const observed = new Set<number>()
-    assert(
-      property(integer(), (seed) => {
-        const rng = createSeededRng(seed)
-
-        // Act
-        const galaxy = createGalaxy({ galaxyCreationSettings: GalaxyCreationSettings, playerIds: [], rng })
-
-        // Assert
-        for (const planet of planetsOf(galaxy).filter(({ biome }) => biome === PlanetBiome.FROZEN)) {
-          expect(planet).toStrictEqual(expect.objectContaining({ fuel: expect.toBeOneOf(allowed) }))
-          observed.add(planet.fuel)
-        }
-      }),
-      galaxySeedCases,
-    )
-    expect(observed).toStrictEqual(new Set(allowed))
-  })
-
-  it("GC-PLNT-0047 A Frozen planet’s energy is an integer from 1 through 2, inclusive. The generator can produce every integer in this range.", () => {
-    // Arrange
-    const allowed = [1, 2]
-    const observed = new Set<number>()
-    assert(
-      property(integer(), (seed) => {
-        const rng = createSeededRng(seed)
-
-        // Act
-        const galaxy = createGalaxy({ galaxyCreationSettings: GalaxyCreationSettings, playerIds: [], rng })
-
-        // Assert
-        for (const planet of planetsOf(galaxy).filter(({ biome }) => biome === PlanetBiome.FROZEN)) {
-          expect(planet).toStrictEqual(expect.objectContaining({ energy: expect.toBeOneOf(allowed) }))
-          observed.add(planet.energy)
-        }
-      }),
-      galaxySeedCases,
-    )
-    expect(observed).toStrictEqual(new Set(allowed))
-  })
-
-  it("GC-PLNT-0048 A Volcanic planet’s fertility is an integer from 2 through 3, inclusive. The generator can produce every integer in this range.", () => {
-    // Arrange
-    const allowed = [2, 3]
-    const observed = new Set<number>()
-    assert(
-      property(integer(), (seed) => {
-        const rng = createSeededRng(seed)
-
-        // Act
-        const galaxy = createGalaxy({ galaxyCreationSettings: GalaxyCreationSettings, playerIds: [], rng })
-
-        // Assert
-        for (const planet of planetsOf(galaxy).filter(({ biome }) => biome === PlanetBiome.VOLCANIC)) {
-          expect(planet).toStrictEqual(expect.objectContaining({ fertility: expect.toBeOneOf(allowed) }))
-          observed.add(planet.fertility)
-        }
-      }),
-      galaxySeedCases,
-    )
-    expect(observed).toStrictEqual(new Set(allowed))
-  })
-
-  it("GC-PLNT-0049 A Volcanic planet’s metal is an integer from 1 through 2, inclusive. The generator can produce every integer in this range.", () => {
-    // Arrange
-    const allowed = [1, 2]
-    const observed = new Set<number>()
-    assert(
-      property(integer(), (seed) => {
-        const rng = createSeededRng(seed)
-
-        // Act
-        const galaxy = createGalaxy({ galaxyCreationSettings: GalaxyCreationSettings, playerIds: [], rng })
-
-        // Assert
-        for (const planet of planetsOf(galaxy).filter(({ biome }) => biome === PlanetBiome.VOLCANIC)) {
-          expect(planet).toStrictEqual(expect.objectContaining({ metal: expect.toBeOneOf(allowed) }))
-          observed.add(planet.metal)
-        }
-      }),
-      galaxySeedCases,
-    )
-    expect(observed).toStrictEqual(new Set(allowed))
-  })
-
-  it("GC-PLNT-0050 A Volcanic planet’s fuel is an integer from 1 through 2, inclusive. The generator can produce every integer in this range.", () => {
-    // Arrange
-    const allowed = [1, 2]
-    const observed = new Set<number>()
-    assert(
-      property(integer(), (seed) => {
-        const rng = createSeededRng(seed)
-
-        // Act
-        const galaxy = createGalaxy({ galaxyCreationSettings: GalaxyCreationSettings, playerIds: [], rng })
-
-        // Assert
-        for (const planet of planetsOf(galaxy).filter(({ biome }) => biome === PlanetBiome.VOLCANIC)) {
-          expect(planet).toStrictEqual(expect.objectContaining({ fuel: expect.toBeOneOf(allowed) }))
-          observed.add(planet.fuel)
-        }
-      }),
-      galaxySeedCases,
-    )
-    expect(observed).toStrictEqual(new Set(allowed))
-  })
-
-  it("GC-PLNT-0051 A Volcanic planet’s energy is an integer from 2 through 4, inclusive. The generator can produce every integer in this range.", () => {
-    // Arrange
-    const allowed = [2, 3, 4]
-    const observed = new Set<number>()
-    assert(
-      property(integer(), (seed) => {
-        const rng = createSeededRng(seed)
-
-        // Act
-        const galaxy = createGalaxy({ galaxyCreationSettings: GalaxyCreationSettings, playerIds: [], rng })
-
-        // Assert
-        for (const planet of planetsOf(galaxy).filter(({ biome }) => biome === PlanetBiome.VOLCANIC)) {
-          expect(planet).toStrictEqual(expect.objectContaining({ energy: expect.toBeOneOf(allowed) }))
-          observed.add(planet.energy)
-        }
-      }),
-      galaxySeedCases,
-    )
-    expect(observed).toStrictEqual(new Set(allowed))
-  })
-
   it("GC-PLNT-0052 Each planet has one of three sizes. The possible sizes are Small, Medium, and Large.", () => {
     assert(
       property(integer(), (seed) => {
@@ -1933,28 +1501,6 @@ describe("createGalaxy", () => {
     expect(observed).toStrictEqual(new Set(allowed))
   })
 
-  it("GC-PLNT-0054 A Small planet’s maximum population is an integer from 5 through 10, inclusive. The generator can produce every integer in this range.", () => {
-    // Arrange
-    const allowed = [5, 6, 7, 8, 9, 10]
-    const observed = new Set<number>()
-    assert(
-      property(integer(), (seed) => {
-        const rng = createSeededRng(seed)
-
-        // Act
-        const galaxy = createGalaxy({ galaxyCreationSettings: GalaxyCreationSettings, playerIds: [], rng })
-
-        // Assert
-        for (const planet of planetsOf(galaxy).filter(({ size }) => size === PlanetSize.SMALL)) {
-          expect(planet).toStrictEqual(expect.objectContaining({ maxPopulation: expect.toBeOneOf(allowed) }))
-          observed.add(planet.maxPopulation)
-        }
-      }),
-      galaxySeedCases,
-    )
-    expect(observed).toStrictEqual(new Set(allowed))
-  })
-
   it("GC-PLNT-0055 A Medium planet’s area is an integer from 4 through 7, inclusive. The generator can produce every integer in this range.", () => {
     // Arrange
     const allowed = [4, 5, 6, 7]
@@ -1977,28 +1523,6 @@ describe("createGalaxy", () => {
     expect(observed).toStrictEqual(new Set(allowed))
   })
 
-  it("GC-PLNT-0056 A Medium planet’s maximum population is an integer from 10 through 20, inclusive. The generator can produce every integer in this range.", () => {
-    // Arrange
-    const allowed = [10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
-    const observed = new Set<number>()
-    assert(
-      property(integer(), (seed) => {
-        const rng = createSeededRng(seed)
-
-        // Act
-        const galaxy = createGalaxy({ galaxyCreationSettings: GalaxyCreationSettings, playerIds: [], rng })
-
-        // Assert
-        for (const planet of planetsOf(galaxy).filter(({ size }) => size === PlanetSize.MEDIUM)) {
-          expect(planet).toStrictEqual(expect.objectContaining({ maxPopulation: expect.toBeOneOf(allowed) }))
-          observed.add(planet.maxPopulation)
-        }
-      }),
-      galaxySeedCases,
-    )
-    expect(observed).toStrictEqual(new Set(allowed))
-  })
-
   it("GC-PLNT-0057 A Large planet’s area is an integer from 7 through 11, inclusive. The generator can produce every integer in this range.", () => {
     // Arrange
     const allowed = [7, 8, 9, 10, 11]
@@ -2014,28 +1538,6 @@ describe("createGalaxy", () => {
         for (const planet of planetsOf(galaxy).filter(({ size }) => size === PlanetSize.LARGE)) {
           expect(planet).toStrictEqual(expect.objectContaining({ area: expect.toBeOneOf(allowed) }))
           observed.add(planet.area)
-        }
-      }),
-      galaxySeedCases,
-    )
-    expect(observed).toStrictEqual(new Set(allowed))
-  })
-
-  it("GC-PLNT-0058 A Large planet’s maximum population is an integer from 20 through 35, inclusive. The generator can produce every integer in this range.", () => {
-    // Arrange
-    const allowed = [20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35]
-    const observed = new Set<number>()
-    assert(
-      property(integer(), (seed) => {
-        const rng = createSeededRng(seed)
-
-        // Act
-        const galaxy = createGalaxy({ galaxyCreationSettings: GalaxyCreationSettings, playerIds: [], rng })
-
-        // Assert
-        for (const planet of planetsOf(galaxy).filter(({ size }) => size === PlanetSize.LARGE)) {
-          expect(planet).toStrictEqual(expect.objectContaining({ maxPopulation: expect.toBeOneOf(allowed) }))
-          observed.add(planet.maxPopulation)
         }
       }),
       galaxySeedCases,
@@ -2189,116 +1691,223 @@ describe("createGalaxy", () => {
     )
   })
 
-  it.each(homeSystemCounts)("GC-HOME-0068 Every Home Planet has 15 maximum population. [%i requested systems]", (systems) => {
-    assert(
-      property(integer(), uniqueArray(playerId, { minLength: 16, maxLength: 16 }), (seed, playerIds) => {
-        // Arrange
-        const galaxyCreationSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: systems }
-        const rng = createSeededRng(seed)
+  it("GC-HOME-0070 Every planet in a home system has 0 metal production.", () => {
+    // Arrange
+    const playerIds = sample(playerId, { seed: 100, numRuns: 16 })
+    const rng = createSeededRng(100)
 
-        // Act
-        const galaxy = createGalaxy({ galaxyCreationSettings, playerIds, rng })
+    // Act
+    const galaxy = createGalaxy({ galaxyCreationSettings: GalaxyCreationSettings, playerIds, rng })
 
-        // Assert
-        const homes = galaxy.systems.flatMap(({ planets }) => planets).filter((planet) => planet.ownerPlayerId !== null)
-        expect(homes).toHaveLength(playerIds.length)
-        expect(new Set(homes.map((planet) => planet.ownerPlayerId))).toStrictEqual(new Set(playerIds))
-        for (const planet of homes) {
-          expect(planet.maxPopulation, `Planet ${planet.coordinates}`).toBe(15)
-        }
-      }),
-      { seed: 762, numRuns: 4, endOnFailure: true },
-    )
+    // Assert
+    const homes = galaxy.systems.filter((system) => system.planets.some((planet) => planet.ownerPlayerId !== null))
+    expect(homes).toHaveLength(16)
+    const planets = homes.flatMap((system) => system.planets)
+    expect(planets.length).toBeGreaterThan(16)
+    expect(new Set(planets.map((planet) => planet.metalProduction))).toStrictEqual(new Set([0]))
   })
 
-  it.each(homeSystemCounts)("GC-HOME-0069 Every Home Planet has 3 fertility. [%i requested systems]", (systems) => {
-    assert(
-      property(integer(), uniqueArray(playerId, { minLength: 16, maxLength: 16 }), (seed, playerIds) => {
-        // Arrange
-        const galaxyCreationSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: systems }
-        const rng = createSeededRng(seed)
+  it("GC-HOME-0117 Every planet in a home system has 0 metal deposit.", () => {
+    // Arrange
+    const playerIds = sample(playerId, { seed: 100, numRuns: 16 })
+    const rng = createSeededRng(100)
 
-        // Act
-        const galaxy = createGalaxy({ galaxyCreationSettings, playerIds, rng })
+    // Act
+    const galaxy = createGalaxy({ galaxyCreationSettings: GalaxyCreationSettings, playerIds, rng })
 
-        // Assert
-        const homes = galaxy.systems.flatMap(({ planets }) => planets).filter((planet) => planet.ownerPlayerId !== null)
-        expect(homes).toHaveLength(playerIds.length)
-        expect(new Set(homes.map((planet) => planet.ownerPlayerId))).toStrictEqual(new Set(playerIds))
-        for (const planet of homes) {
-          expect(planet.fertility, `Planet ${planet.coordinates}`).toBe(3)
-        }
-      }),
-      { seed: 762, numRuns: 4, endOnFailure: true },
-    )
+    // Assert
+    const homes = galaxy.systems.filter((system) => system.planets.some((planet) => planet.ownerPlayerId !== null))
+    expect(homes).toHaveLength(16)
+    const planets = homes.flatMap((system) => system.planets)
+    expect(planets.length).toBeGreaterThan(16)
+    expect(new Set(planets.map((planet) => planet.metalDeposit))).toStrictEqual(new Set([0]))
   })
 
-  it.each(homeSystemCounts)("GC-HOME-0070 Every Home Planet has 2 metal. [%i requested systems]", (systems) => {
-    assert(
-      property(integer(), uniqueArray(playerId, { minLength: 16, maxLength: 16 }), (seed, playerIds) => {
-        // Arrange
-        const galaxyCreationSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: systems }
-        const rng = createSeededRng(seed)
+  it("GC-SOL-0118 Every planet in Sol has 0 metal production.", () => {
+    // Arrange
+    const playerIds = sample(playerId, { seed: 100, numRuns: 16 })
+    const rng = createSeededRng(100)
 
-        // Act
-        const galaxy = createGalaxy({ galaxyCreationSettings, playerIds, rng })
+    // Act
+    const galaxy = createGalaxy({ galaxyCreationSettings: GalaxyCreationSettings, playerIds, rng })
 
-        // Assert
-        const homes = galaxy.systems.flatMap(({ planets }) => planets).filter((planet) => planet.ownerPlayerId !== null)
-        expect(homes).toHaveLength(playerIds.length)
-        expect(new Set(homes.map((planet) => planet.ownerPlayerId))).toStrictEqual(new Set(playerIds))
-        for (const planet of homes) {
-          expect(planet.metal, `Planet ${planet.coordinates}`).toBe(2)
-        }
-      }),
-      { seed: 762, numRuns: 4, endOnFailure: true },
-    )
+    // Assert
+    const planets = systemNamedSol(galaxy).planets
+    expect(planets).toHaveLength(8)
+    expect(new Set(planets.map((planet) => planet.metalProduction))).toStrictEqual(new Set([0]))
   })
 
-  it.each(homeSystemCounts)("GC-HOME-0071 Every Home Planet has 2 fuel. [%i requested systems]", (systems) => {
-    assert(
-      property(integer(), uniqueArray(playerId, { minLength: 16, maxLength: 16 }), (seed, playerIds) => {
-        // Arrange
-        const galaxyCreationSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: systems }
-        const rng = createSeededRng(seed)
+  it("GC-SOL-0119 Every planet in Sol has 0 metal deposit.", () => {
+    // Arrange
+    const playerIds = sample(playerId, { seed: 100, numRuns: 16 })
+    const rng = createSeededRng(100)
 
-        // Act
-        const galaxy = createGalaxy({ galaxyCreationSettings, playerIds, rng })
+    // Act
+    const galaxy = createGalaxy({ galaxyCreationSettings: GalaxyCreationSettings, playerIds, rng })
 
-        // Assert
-        const homes = galaxy.systems.flatMap(({ planets }) => planets).filter((planet) => planet.ownerPlayerId !== null)
-        expect(homes).toHaveLength(playerIds.length)
-        expect(new Set(homes.map((planet) => planet.ownerPlayerId))).toStrictEqual(new Set(playerIds))
-        for (const planet of homes) {
-          expect(planet.fuel, `Planet ${planet.coordinates}`).toBe(2)
-        }
-      }),
-      { seed: 762, numRuns: 4, endOnFailure: true },
-    )
+    // Assert
+    const planets = systemNamedSol(galaxy).planets
+    expect(planets).toHaveLength(8)
+    expect(new Set(planets.map((planet) => planet.metalDeposit))).toStrictEqual(new Set([0]))
   })
 
-  it.each(homeSystemCounts)("GC-HOME-0072 Every Home Planet has 2 energy. [%i requested systems]", (systems) => {
-    assert(
-      property(integer(), uniqueArray(playerId, { minLength: 16, maxLength: 16 }), (seed, playerIds) => {
-        // Arrange
-        const galaxyCreationSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: systems }
-        const rng = createSeededRng(seed)
+  it("GC-PLNT-0037 Outside all home systems and Sol, an Oceanic planet's metal production is an integer from 1 through 3, inclusive, when there is a metal deposit, or 0 when there is none. The generator can produce every integer in this range.", () => {
+    // Arrange
+    const playerIds = sample(playerId, { seed: 100, numRuns: 16 })
+    const rng = createSeededRng(100)
 
-        // Act
-        const galaxy = createGalaxy({ galaxyCreationSettings, playerIds, rng })
+    // Act
+    const galaxy = createGalaxy({ galaxyCreationSettings: GalaxyCreationSettings, playerIds, rng })
 
-        // Assert
-        const homes = galaxy.systems.flatMap(({ planets }) => planets).filter((planet) => planet.ownerPlayerId !== null)
-        expect(homes).toHaveLength(playerIds.length)
-        expect(new Set(homes.map((planet) => planet.ownerPlayerId))).toStrictEqual(new Set(playerIds))
-        for (const planet of homes) {
-          expect(planet.energy, `Planet ${planet.coordinates}`).toBe(2)
-        }
-      }),
-      { seed: 762, numRuns: 4, endOnFailure: true },
+    // Assert
+    const planets = planetsOutsideHomeSystemsAndSol(galaxy, PlanetBiome.OCEANIC)
+    expect(new Set(planets.filter((p) => p.metalDeposit === 0).map((p) => p.metalProduction))).toStrictEqual(new Set([0]))
+    expect(new Set(planets.filter((p) => p.metalDeposit > 0).map((p) => p.metalProduction))).toStrictEqual(new Set([1, 2, 3]))
+  })
+
+  it("GC-PLNT-0041 Outside all home systems and Sol, a Metallic planet's metal production is an integer from 2 through 4, inclusive, when there is a metal deposit, or 0 when there is none. The generator can produce every integer in this range.", () => {
+    // Arrange
+    const playerIds = sample(playerId, { seed: 100, numRuns: 16 })
+    const rng = createSeededRng(100)
+
+    // Act
+    const galaxy = createGalaxy({ galaxyCreationSettings: GalaxyCreationSettings, playerIds, rng })
+
+    // Assert
+    const planets = planetsOutsideHomeSystemsAndSol(galaxy, PlanetBiome.METALLIC)
+    expect(new Set(planets.filter((p) => p.metalDeposit === 0).map((p) => p.metalProduction))).toStrictEqual(new Set([0]))
+    expect(new Set(planets.filter((p) => p.metalDeposit > 0).map((p) => p.metalProduction))).toStrictEqual(new Set([2, 3, 4]))
+  })
+
+  it("GC-PLNT-0045 Outside all home systems and Sol, a Frozen planet's metal production is an integer from 1 through 3, inclusive, when there is a metal deposit, or 0 when there is none. The generator can produce every integer in this range.", () => {
+    // Arrange
+    const playerIds = sample(playerId, { seed: 100, numRuns: 16 })
+    const rng = createSeededRng(100)
+
+    // Act
+    const galaxy = createGalaxy({ galaxyCreationSettings: GalaxyCreationSettings, playerIds, rng })
+
+    // Assert
+    const planets = planetsOutsideHomeSystemsAndSol(galaxy, PlanetBiome.FROZEN)
+    expect(new Set(planets.filter((p) => p.metalDeposit === 0).map((p) => p.metalProduction))).toStrictEqual(new Set([0]))
+    expect(new Set(planets.filter((p) => p.metalDeposit > 0).map((p) => p.metalProduction))).toStrictEqual(new Set([1, 2, 3]))
+  })
+
+  it("GC-PLNT-0049 Outside all home systems and Sol, a Volcanic planet's metal production is an integer from 1 through 3, inclusive, when there is a metal deposit, or 0 when there is none. The generator can produce every integer in this range.", () => {
+    // Arrange
+    const playerIds = sample(playerId, { seed: 100, numRuns: 16 })
+    const rng = createSeededRng(100)
+
+    // Act
+    const galaxy = createGalaxy({ galaxyCreationSettings: GalaxyCreationSettings, playerIds, rng })
+
+    // Assert
+    const planets = planetsOutsideHomeSystemsAndSol(galaxy, PlanetBiome.VOLCANIC)
+    expect(new Set(planets.filter((p) => p.metalDeposit === 0).map((p) => p.metalProduction))).toStrictEqual(new Set([0]))
+    expect(new Set(planets.filter((p) => p.metalDeposit > 0).map((p) => p.metalProduction))).toStrictEqual(new Set([1, 2, 3]))
+  })
+
+  it("GC-PLNT-0114 Outside all home systems and Sol, a Gas planet's metal production is 0.", () => {
+    // Arrange
+    const playerIds = sample(playerId, { seed: 100, numRuns: 16 })
+    const rng = createSeededRng(100)
+
+    // Act
+    const galaxy = createGalaxy({ galaxyCreationSettings: GalaxyCreationSettings, playerIds, rng })
+
+    // Assert
+    const planets = planetsOutsideHomeSystemsAndSol(galaxy, PlanetBiome.GAS)
+    expect(new Set(planets.map((planet) => planet.metalProduction))).toStrictEqual(new Set([0]))
+  })
+
+  it("GC-PLNT-0120 Outside all home systems and Sol, a Gas planet's metal deposit is 0.", () => {
+    // Arrange
+    const playerIds = sample(playerId, { seed: 100, numRuns: 16 })
+    const rng = createSeededRng(100)
+
+    // Act
+    const galaxy = createGalaxy({ galaxyCreationSettings: GalaxyCreationSettings, playerIds, rng })
+
+    // Assert
+    const planets = planetsOutsideHomeSystemsAndSol(galaxy, PlanetBiome.GAS)
+    expect(new Set(planets.map((planet) => planet.metalDeposit))).toStrictEqual(new Set([0]))
+  })
+
+  it("GC-PLNT-0121 Outside all home systems and Sol, an Oceanic planet's metal deposit has a 25% chance to be an integer from 5 through 15, inclusive and a 75% chance to be 0.", () => {
+    // Arrange
+    const playerIds = sample(playerId, { seed: 100, numRuns: 16 })
+    const seeds = [7, 42, 100, 1234]
+
+    // Act
+    const galaxies = seeds.map((seed) =>
+      createGalaxy({ galaxyCreationSettings: GalaxyCreationSettings, playerIds, rng: createSeededRng(seed) }),
     )
+
+    // Assert
+    const planets = galaxies.flatMap((galaxy) => planetsOutsideHomeSystemsAndSol(galaxy, PlanetBiome.OCEANIC))
+    const deposits = planets.map((planet) => planet.metalDeposit)
+    expect(new Set(deposits)).toStrictEqual(new Set([0, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]))
+    expect(deposits.filter((amount) => amount > 0).length / deposits.length).toBeCloseTo(0.25, 1)
+  })
+
+  it("GC-PLNT-0122 Outside all home systems and Sol, a Volcanic planet's metal deposit has a 25% chance to be an integer from 5 through 15, inclusive and a 75% chance to be 0.", () => {
+    // Arrange
+    const playerIds = sample(playerId, { seed: 100, numRuns: 16 })
+    const seeds = [7, 42, 100, 1234]
+
+    // Act
+    const galaxies = seeds.map((seed) =>
+      createGalaxy({ galaxyCreationSettings: GalaxyCreationSettings, playerIds, rng: createSeededRng(seed) }),
+    )
+
+    // Assert
+    const planets = galaxies.flatMap((galaxy) => planetsOutsideHomeSystemsAndSol(galaxy, PlanetBiome.VOLCANIC))
+    const deposits = planets.map((planet) => planet.metalDeposit)
+    expect(new Set(deposits)).toStrictEqual(new Set([0, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]))
+    expect(deposits.filter((amount) => amount > 0).length / deposits.length).toBeCloseTo(0.25, 1)
+  })
+
+  it("GC-PLNT-0123 Outside all home systems and Sol, a Metallic planet's metal deposit has a 75% chance to be an integer from 10 through 20, inclusive and a 25% chance to be 0.", () => {
+    // Arrange
+    const playerIds = sample(playerId, { seed: 100, numRuns: 16 })
+    const seeds = [7, 42, 100, 1234]
+
+    // Act
+    const galaxies = seeds.map((seed) =>
+      createGalaxy({ galaxyCreationSettings: GalaxyCreationSettings, playerIds, rng: createSeededRng(seed) }),
+    )
+
+    // Assert
+    const planets = galaxies.flatMap((galaxy) => planetsOutsideHomeSystemsAndSol(galaxy, PlanetBiome.METALLIC))
+    const deposits = planets.map((planet) => planet.metalDeposit)
+    expect(new Set(deposits)).toStrictEqual(new Set([0, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]))
+    expect(deposits.filter((amount) => amount > 0).length / deposits.length).toBeCloseTo(0.75, 1)
+  })
+
+  it("GC-PLNT-0124 Outside all home systems and Sol, a Frozen planet's metal deposit has a 25% chance to be an integer from 5 through 15, inclusive and a 75% chance to be 0.", () => {
+    // Arrange
+    const playerIds = sample(playerId, { seed: 100, numRuns: 16 })
+    const seeds = [7, 42, 100, 1234]
+
+    // Act
+    const galaxies = seeds.map((seed) =>
+      createGalaxy({ galaxyCreationSettings: GalaxyCreationSettings, playerIds, rng: createSeededRng(seed) }),
+    )
+
+    // Assert
+    const planets = galaxies.flatMap((galaxy) => planetsOutsideHomeSystemsAndSol(galaxy, PlanetBiome.FROZEN))
+    const deposits = planets.map((planet) => planet.metalDeposit)
+    expect(new Set(deposits)).toStrictEqual(new Set([0, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]))
+    expect(deposits.filter((amount) => amount > 0).length / deposits.length).toBeCloseTo(0.25, 1)
   })
 })
+
+function planetsOutsideHomeSystemsAndSol(galaxy: Galaxy, biome: PlanetBiome): Planet[] {
+  return galaxy.systems
+    .filter((system) => system.star.preset !== StarPreset.SOL && system.planets.every((planet) => planet.ownerPlayerId === null))
+    .flatMap((system) => system.planets)
+    .filter((planet) => planet.biome === biome)
+}
 
 function justBelowBoundary(position: number, boundary: number): boolean {
   return position < boundary && boundary - position < 1e-12

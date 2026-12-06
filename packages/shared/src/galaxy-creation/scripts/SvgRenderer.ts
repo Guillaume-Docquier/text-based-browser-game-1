@@ -15,6 +15,7 @@ type RenderOptions = {
   readonly outputPath: string
   readonly title: string
   readonly text: readonly string[]
+  readonly summary?: string
   readonly points: readonly XY[]
   readonly boundary: { readonly shape: "circle"; readonly radius: number } | { readonly shape: "square"; readonly size: number }
   readonly grid?: { readonly size: number } | undefined
@@ -37,7 +38,7 @@ export const SvgRenderer = {
   },
 } as const
 
-function renderSvg({ title, text, points, sol, homes = [], boundary, grid, origin }: RenderOptions): string {
+function renderSvg({ title, text, summary, points, sol, homes = [], boundary, grid, origin }: RenderOptions): string {
   const boundaryExtent = boundary.shape === "circle" ? boundary.radius : boundary.size / 2
   const coordinateExtent = getCoordinateExtent({ points, boundaryExtent, origin })
   const scale = PLOT_SIZE / (coordinateExtent * 2)
@@ -64,7 +65,12 @@ function renderSvg({ title, text, points, sol, homes = [], boundary, grid, origi
   <title>${title}</title>
   <rect width="100%" height="100%" fill="#000000" />
   <g font-family="monospace" fill="#ffffff">
-${textElements}
+${textElements}${
+    summary === undefined
+      ? ""
+      : `
+    <text x="${SVG_WIDTH - 24}" y="32" text-anchor="end" font-size="16">${summary}</text>`
+  }
   </g>
   ${gridElement}
   ${boundaryElement}

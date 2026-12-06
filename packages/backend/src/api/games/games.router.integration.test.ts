@@ -136,15 +136,12 @@ describe("games.router", () => {
         id: "cd2c40c4-0233-5b79-9d85-2ad751dff9e9",
         ownerPlayerId: null,
         preset: PlanetPreset.NONE,
-        name: "planet 686903",
+        name: "planet 487331",
         biome: PlanetBiome.OCEANIC,
-        size: PlanetSize.MEDIUM,
-        fertility: 3,
-        metal: 1,
-        fuel: 3,
-        energy: 1,
-        maxPopulation: 18,
-        area: 6,
+        size: PlanetSize.LARGE,
+        metalProduction: 0,
+        metalDeposit: 0,
+        area: 8,
       })
 
       const allStars = playerView.galaxy.systems.map(({ star }) => star)

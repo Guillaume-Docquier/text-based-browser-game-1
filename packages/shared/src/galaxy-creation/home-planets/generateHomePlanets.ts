@@ -1,7 +1,7 @@
 import { Assert, type Rng, type XY } from "@guillaume-docquier/tools-ts"
 import type { PlayerId } from "#shared/domain/players/PlayerId.ts"
 import type { Galaxy } from "#shared/domain/world/Galaxy.ts"
-import type { Planet } from "#shared/domain/world/planets/Planet.ts"
+import { NO_METAL, type Planet } from "#shared/domain/world/planets/Planet.ts"
 import { PlanetBiome } from "#shared/domain/world/planets/PlanetBiome.ts"
 import { PlanetPreset } from "#shared/domain/world/planets/PlanetPreset.ts"
 import { PlanetSize } from "#shared/domain/world/planets/PlanetSize.ts"
@@ -12,11 +12,6 @@ const HOME_ATTRIBUTES = {
   size: PlanetSize.MEDIUM,
   biome: PlanetBiome.OCEANIC,
   area: 5,
-  maxPopulation: 15,
-  fertility: 3,
-  metal: 2,
-  fuel: 2,
-  energy: 2,
 } as const satisfies Partial<Planet>
 
 export function generateHomePlanets({
@@ -39,6 +34,9 @@ export function generateHomePlanets({
   for (const [index, ownerPlayerId] of playerIds.entries()) {
     const system = homes[index]
     Assert.isDefined(system)
+    for (const neighbor of system.planets) {
+      Object.assign(neighbor, NO_METAL)
+    }
     const [planet] = rng.draw([...system.planets], 1).drawn
     Assert.isDefined(planet)
     Object.assign(planet, HOME_ATTRIBUTES, { ownerPlayerId })

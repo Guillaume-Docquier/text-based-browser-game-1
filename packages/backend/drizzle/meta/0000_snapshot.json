@@ -1,5 +1,5 @@
 {
-  "id": "5f7fd6f6-2695-472f-a6ea-833b81b7fe07",
+  "id": "e8920c54-657f-4aef-b817-06438e7df0a7",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -253,32 +253,14 @@
           "primaryKey": false,
           "notNull": true
         },
-        "fertility": {
-          "name": "fertility",
+        "metal_production": {
+          "name": "metal_production",
           "type": "integer",
           "primaryKey": false,
           "notNull": true
         },
-        "metal": {
-          "name": "metal",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "fuel": {
-          "name": "fuel",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "energy": {
-          "name": "energy",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "max_population": {
-          "name": "max_population",
+        "metal_deposit": {
+          "name": "metal_deposit",
           "type": "integer",
           "primaryKey": false,
           "notNull": true

@@ -22,79 +22,75 @@
       <circle cx="240" cy="300" r="8" fill="#ffeb3b" />
     </g>
     <g aria-label="Planets">
-    <circle cx="252.9513" cy="309.3949" r="2" fill="#798391" data-biome="METALLIC" data-size="SMALL" />
-    <circle cx="271.5114" cy="294.4297" r="2" fill="#f97316" data-biome="VOLCANIC" data-size="SMALL" />
-    <circle cx="283.2246" cy="279.1282" r="2" fill="#3452eb" data-biome="OCEANIC" data-size="SMALL" />
-    <circle cx="265.6485" cy="358.6358" r="2" fill="#f97316" data-biome="VOLCANIC" data-size="SMALL" />
-    <circle cx="267.4138" cy="224.8436" r="6.4" fill="#ae79db" data-biome="GAS" data-size="LARGE" />
-    <circle cx="190.3426" cy="382.1592" r="6.4" fill="#ae79db" data-biome="GAS" data-size="LARGE" />
-    <circle cx="347.2837" cy="332.1592" r="4" fill="#ffffff" data-biome="FROZEN" data-size="MEDIUM" />
-    <circle cx="104.8925" cy="214.2914" r="4" fill="#ffffff" data-biome="FROZEN" data-size="MEDIUM" />
+    <circle cx="239.984" cy="316" r="2" fill="#798391" data-biome="METALLIC" data-size="SMALL" />
+    <circle cx="234.5437" cy="268.4686" r="2" fill="#f97316" data-biome="VOLCANIC" data-size="SMALL" />
+    <circle cx="268.0543" cy="338.9481" r="2" fill="#3452eb" data-biome="OCEANIC" data-size="SMALL" />
+    <circle cx="292.8117" cy="336.1515" r="2" fill="#f97316" data-biome="VOLCANIC" data-size="SMALL" />
+    <circle cx="262.356" cy="223.1872" r="6.4" fill="#ae79db" data-biome="GAS" data-size="LARGE" />
+    <circle cx="312.3785" cy="236.9337" r="6.4" fill="#ae79db" data-biome="GAS" data-size="LARGE" />
+    <circle cx="141.3327" cy="352.9977" r="4" fill="#ffffff" data-biome="FROZEN" data-size="MEDIUM" />
+    <circle cx="297.8173" cy="449.1883" r="4" fill="#ffffff" data-biome="FROZEN" data-size="MEDIUM" />
     </g>
   </g>
-  <g aria-label="star 128465">
-    <text x="500" y="128" font-family="monospace" font-size="16" fill="#ffffff">star 128465 | 6 planets</text>
+  <g aria-label="star 78129">
+    <text x="500" y="128" font-family="monospace" font-size="16" fill="#ffffff">star 78129 | 3 planets</text>
     <g aria-label="Planet orbits" fill="none" stroke="#4f4f4f" stroke-width="0.5" opacity="0.35">
-      <circle cx="660" cy="300" r="96" />
-      <circle cx="660" cy="300" r="48" />
-      <circle cx="660" cy="300" r="80" />
-      <circle cx="660" cy="300" r="112" />
-      <circle cx="660" cy="300" r="32" />
       <circle cx="660" cy="300" r="160" />
+      <circle cx="660" cy="300" r="144" />
+      <circle cx="660" cy="300" r="80" />
     </g>
     <circle cx="660" cy="300" r="160" fill="none" stroke="#00ff66" stroke-width="2" />
     <g aria-label="Star">
       <circle cx="660" cy="300" r="8" fill="#ffeb3b" />
     </g>
     <g aria-label="Planets">
-    <circle cx="569.0523" cy="330.7329" r="4" fill="#ffffff" data-biome="FROZEN" data-size="MEDIUM" />
-    <circle cx="669.7586" cy="253.0024" r="4" fill="#ae79db" data-biome="GAS" data-size="MEDIUM" />
-    <circle cx="620.5625" cy="230.3962" r="2" fill="#f97316" data-biome="VOLCANIC" data-size="SMALL" />
-    <circle cx="559.4421" cy="250.6835" r="6.4" fill="#ffffff" data-biome="FROZEN" data-size="LARGE" />
-    <circle cx="643.5716" cy="272.539" r="6.4" fill="#f97316" data-biome="VOLCANIC" data-size="LARGE" />
-    <circle cx="724.132" cy="153.4152" r="2" fill="#ae79db" data-biome="GAS" data-size="SMALL" />
+    <circle cx="671.5203" cy="459.5847" r="4" fill="#ffffff" data-biome="FROZEN" data-size="MEDIUM" />
+    <circle cx="556.694" cy="199.6811" r="4" fill="#ffffff" data-biome="FROZEN" data-size="MEDIUM" />
+    <circle cx="682.2302" cy="376.8493" r="4" fill="#ffffff" data-biome="FROZEN" data-size="MEDIUM" />
     </g>
   </g>
-  <g aria-label="star 175973">
-    <text x="80" y="528" font-family="monospace" font-size="16" fill="#ffffff">star 175973 | 7 planets</text>
+  <g aria-label="star 393309">
+    <text x="80" y="528" font-family="monospace" font-size="16" fill="#ffffff">star 393309 | 7 planets</text>
     <g aria-label="Planet orbits" fill="none" stroke="#4f4f4f" stroke-width="0.5" opacity="0.35">
-      <circle cx="240" cy="700" r="32" />
       <circle cx="240" cy="700" r="96" />
-      <circle cx="240" cy="700" r="48" />
-      <circle cx="240" cy="700" r="128" />
+      <circle cx="240" cy="700" r="112" />
       <circle cx="240" cy="700" r="80" />
+      <circle cx="240" cy="700" r="160" />
+      <circle cx="240" cy="700" r="32" />
       <circle cx="240" cy="700" r="64" />
-      <circle cx="240" cy="700" r="16" />
+      <circle cx="240" cy="700" r="48" />
     </g>
     <circle cx="240" cy="700" r="160" fill="none" stroke="#00ff66" stroke-width="2" />
     <g aria-label="Star">
       <circle cx="240" cy="700" r="8" fill="#ffeb3b" />
     </g>
     <g aria-label="Planets">
-    <circle cx="265.2341" cy="680.3216" r="4" fill="#798391" data-biome="METALLIC" data-size="MEDIUM" />
-    <circle cx="144.0365" cy="702.6464" r="4" fill="#ffffff" data-biome="FROZEN" data-size="MEDIUM" />
-    <circle cx="197.1506" cy="678.3684" r="4" fill="#ffffff" data-biome="FROZEN" data-size="MEDIUM" />
-    <circle cx="174.9306" cy="589.7731" r="2" fill="#3452eb" data-biome="OCEANIC" data-size="SMALL" />
-    <circle cx="262.6002" cy="776.7413" r="2" fill="#ae79db" data-biome="GAS" data-size="SMALL" />
-    <circle cx="211.6354" cy="757.3711" r="2" fill="#ae79db" data-biome="GAS" data-size="SMALL" />
-    <circle cx="233.5639" cy="685.3515" r="4" fill="#3452eb" data-biome="OCEANIC" data-size="MEDIUM" />
+    <circle cx="161.8468" cy="644.2499" r="2" fill="#798391" data-biome="METALLIC" data-size="SMALL" />
+    <circle cx="331.7378" cy="764.2508" r="6.4" fill="#ffffff" data-biome="FROZEN" data-size="LARGE" />
+    <circle cx="209.325" cy="626.1147" r="6.4" fill="#f97316" data-biome="VOLCANIC" data-size="LARGE" />
+    <circle cx="81.2753" cy="679.839" r="4" fill="#3452eb" data-biome="OCEANIC" data-size="MEDIUM" />
+    <circle cx="242.5204" cy="668.0994" r="6.4" fill="#ffffff" data-biome="FROZEN" data-size="LARGE" />
+    <circle cx="178.1621" cy="683.5055" r="4" fill="#f97316" data-biome="VOLCANIC" data-size="MEDIUM" />
+    <circle cx="269.5283" cy="662.1571" r="4" fill="#f97316" data-biome="VOLCANIC" data-size="MEDIUM" />
     </g>
   </g>
-  <g aria-label="star 288820">
-    <text x="500" y="528" font-family="monospace" font-size="16" fill="#ffffff">star 288820 | 3 planets</text>
+  <g aria-label="star 553302">
+    <text x="500" y="528" font-family="monospace" font-size="16" fill="#ffffff">star 553302 | 4 planets</text>
     <g aria-label="Planet orbits" fill="none" stroke="#4f4f4f" stroke-width="0.5" opacity="0.35">
-      <circle cx="660" cy="700" r="32" />
-      <circle cx="660" cy="700" r="96" />
+      <circle cx="660" cy="700" r="128" />
+      <circle cx="660" cy="700" r="80" />
       <circle cx="660" cy="700" r="112" />
+      <circle cx="660" cy="700" r="32" />
     </g>
     <circle cx="660" cy="700" r="160" fill="none" stroke="#00ff66" stroke-width="2" />
     <g aria-label="Star">
       <circle cx="660" cy="700" r="8" fill="#ffeb3b" />
     </g>
     <g aria-label="Planets">
-    <circle cx="641.8384" cy="726.3468" r="4" fill="#ffffff" data-biome="FROZEN" data-size="MEDIUM" />
-    <circle cx="651.7406" cy="604.356" r="4" fill="#f97316" data-biome="VOLCANIC" data-size="MEDIUM" />
-    <circle cx="711.049" cy="600.3105" r="2" fill="#798391" data-biome="METALLIC" data-size="SMALL" />
+    <circle cx="539.0083" cy="658.2268" r="2" fill="#ffffff" data-biome="FROZEN" data-size="SMALL" />
+    <circle cx="653.194" cy="779.71" r="6.4" fill="#ae79db" data-biome="GAS" data-size="LARGE" />
+    <circle cx="752.1553" cy="763.6507" r="6.4" fill="#f97316" data-biome="VOLCANIC" data-size="LARGE" />
+    <circle cx="676.4884" cy="727.4251" r="2" fill="#798391" data-biome="METALLIC" data-size="SMALL" />
     </g>
   </g>
 </svg>
