@@ -1,33 +1,31 @@
 import type { Planet, StarSystem } from "@api-types"
 import { ArrowLeft, LocateFixed } from "lucide-react"
-import { type AnimationEvent, type MouseEvent, type ReactElement, useState } from "react"
+import { type AnimationEvent, type ReactElement, useState } from "react"
 import type { PlanetId } from "shared/domain/world/planets/PlanetId.ts"
 import type { StarId } from "shared/domain/world/stars/StarId.ts"
 import { Button } from "@/components/button.tsx"
 import { GalaxyMap } from "@/features/play/galaxy/GalaxyMap.tsx"
-import { PlanetDetailsPane } from "@/features/play/galaxy/star-system/PlanetDetailsPane.tsx"
+import { getPlanetOwnerName } from "@/features/play/galaxy/star-system/getPlanetOwnerName.ts"
 import { StarSystemMap } from "@/features/play/galaxy/star-system/StarSystemMap.tsx"
+import { PlanetView } from "@/features/play/planets/PlanetView.tsx"
 import { usePlayGameContext } from "@/features/play/PlayContext.tsx"
 
 type GalaxyView = { type: "galaxy" } | { type: "star-system"; starId: StarId; transition: "entering" | "exiting" }
-type PlanetDetailsView = { planetId: PlanetId; transition: "open" | "closing" }
 type PlanetTarget = { readonly system: StarSystem; readonly planet: Planet }
 
-export function GalaxyPage({ initialPlanetId }: { initialPlanetId: PlanetId | undefined }): ReactElement {
+export function GalaxyPage({
+  planetId,
+  onChangePlanet,
+}: {
+  planetId: PlanetId | undefined
+  onChangePlanet: (id: PlanetId | undefined) => void
+}): ReactElement {
   const { gameDetails, playerView } = usePlayGameContext()
-  const initialPlanetTarget = findPlanetTarget(playerView.galaxy.systems, initialPlanetId)
-  const [view, setView] = useState<GalaxyView>(() =>
-    initialPlanetTarget === undefined
-      ? { type: "galaxy" }
-      : { type: "star-system", starId: initialPlanetTarget.system.star.id, transition: "entering" },
-  )
-  const [planetDetailsView, setPlanetDetailsView] = useState<PlanetDetailsView | undefined>(() =>
-    initialPlanetTarget === undefined ? undefined : { planetId: initialPlanetTarget.planet.id, transition: "open" },
-  )
+  const target = findPlanetTarget(playerView.galaxy.systems, planetId)
+  const [view, setView] = useState<GalaxyView>({ type: "galaxy" })
   const [galaxyResetSignal, setGalaxyResetSignal] = useState(0)
   const [starSystemResetSignal, setStarSystemResetSignal] = useState(0)
   const selectedSystem = view.type === "star-system" ? playerView.galaxy.systems.find(({ star }) => star.id === view.starId) : undefined
-  const selectedPlanet = selectedSystem?.planets.find(({ id }) => id === planetDetailsView?.planetId)
   const isExitingStarSystem = view.type === "star-system" && view.transition === "exiting"
   const totalNbPlanets = playerView.galaxy.systems.flatMap((system) => system.planets).length
 
@@ -41,7 +39,6 @@ export function GalaxyPage({ initialPlanetId }: { initialPlanetId: PlanetId | un
   }
 
   function showGalaxy(): void {
-    startHidingPlanetDetails()
     setView((currentView) => {
       if (currentView.type === "galaxy" || currentView.transition === "exiting") {
         return currentView
@@ -56,44 +53,30 @@ export function GalaxyPage({ initialPlanetId }: { initialPlanetId: PlanetId | un
       return
     }
 
-    setPlanetDetailsView(undefined)
     setView({ type: "galaxy" })
   }
 
   function showStarSystem(system: StarSystem): void {
-    setPlanetDetailsView(undefined)
     setView({ type: "star-system", starId: system.star.id, transition: "entering" })
   }
 
-  function showPlanetDetails(planet: Planet): void {
-    setPlanetDetailsView({ planetId: planet.id, transition: "open" })
-  }
-
-  function hidePlanetDetails(event: MouseEvent<HTMLDivElement>): void {
-    if (event.target instanceof Element && event.target.closest("[data-planet-details-pane]") !== null) {
-      return
-    }
-
-    startHidingPlanetDetails()
-  }
-
-  function startHidingPlanetDetails(): void {
-    setPlanetDetailsView((currentView) => {
-      if (currentView === undefined || currentView.transition === "closing") {
-        return currentView
-      }
-
-      return { ...currentView, transition: "closing" }
-    })
-  }
-
-  function finishHidingPlanetDetails(): void {
-    setPlanetDetailsView((currentView) => (currentView?.transition === "closing" ? undefined : currentView))
+  if (target !== undefined) {
+    return (
+      <PlanetView
+        key={target.planet.id}
+        planet={target.planet}
+        ownerName={getPlanetOwnerName(target.planet, gameDetails.players)}
+        onBack={() => {
+          showStarSystem(target.system)
+          onChangePlanet(undefined)
+        }}
+      />
+    )
   }
 
   return (
     <section className="flex min-h-[34rem] min-w-0 flex-1 flex-col">
-      <div role="presentation" className="relative min-h-[34rem] flex-1 overflow-hidden bg-[#05080f]" onClick={hidePlanetDetails}>
+      <div role="presentation" className="relative min-h-[34rem] flex-1 overflow-hidden bg-[#05080f]">
         <div className="absolute inset-0">
           <div className="size-full" inert={selectedSystem !== undefined}>
             <GalaxyMap
@@ -120,7 +103,9 @@ export function GalaxyPage({ initialPlanetId }: { initialPlanetId: PlanetId | un
                   players={gameDetails.players}
                   resetSignal={starSystemResetSignal}
                   onSelectGalaxy={showGalaxy}
-                  onSelectPlanet={showPlanetDetails}
+                  onSelectPlanet={(planet) => {
+                    onChangePlanet(planet.id)
+                  }}
                 />
               </div>
             </div>
@@ -159,14 +144,6 @@ export function GalaxyPage({ initialPlanetId }: { initialPlanetId: PlanetId | un
             ? "Drag to pan · Scroll or pinch to zoom · Select a region to center or a star to inspect"
             : "Drag to pan · Scroll or pinch to zoom"}
         </div>
-
-        {selectedPlanet !== undefined && planetDetailsView !== undefined && (
-          <PlanetDetailsPane
-            planet={selectedPlanet}
-            isClosing={planetDetailsView.transition === "closing"}
-            onCloseAnimationEnd={finishHidingPlanetDetails}
-          />
-        )}
       </div>
     </section>
   )

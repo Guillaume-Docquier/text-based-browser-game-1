@@ -19,5 +19,13 @@ export const Route = createFileRoute("/_game/games/$gameId/play/galaxy")({
 
 function GalaxyRoute(): ReactElement {
   const { planetId } = Route.useSearch()
-  return <GalaxyPage initialPlanetId={planetId} />
+  const navigate = Route.useNavigate()
+  return (
+    <GalaxyPage
+      planetId={planetId}
+      onChangePlanet={(id) => {
+        void navigate({ search: id === undefined ? {} : { planetId: id } })
+      }}
+    />
+  )
 }

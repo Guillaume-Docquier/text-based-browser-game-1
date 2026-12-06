@@ -8,6 +8,7 @@ import { planetImage } from "@/features/play/galaxy/star-system/planetImage.ts"
 import { starImage } from "@/features/play/galaxy/star-system/starImage.ts"
 import { useMapPanZoom } from "@/features/play/galaxy/useMapPanZoom.ts"
 import { PLAYER_COLOR_HEX, UNCLAIMED_COLOR_HEX } from "@/lib/playerColorHex.ts"
+import { getPlanetOwnerName } from "./getPlanetOwnerName.ts"
 
 const CENTER = 500
 const VIEWPORT_CENTER = { x: CENTER, y: CENTER }
@@ -272,15 +273,6 @@ function StarLabel({ x, y, text }: { x: number; y: number; text: string }): Reac
       {text}
     </text>
   )
-}
-
-function getPlanetOwnerName(planet: Planet, players: readonly Player[]): string | undefined {
-  if (planet.ownerPlayerId === null) {
-    return undefined
-  }
-
-  const owner = players.find(({ id }) => id === planet.ownerPlayerId)
-  return owner?.alias ?? `Player ${planet.ownerPlayerId}`
 }
 
 function toPlanetViewModels(system: StarSystem): PlanetViewModel[] {

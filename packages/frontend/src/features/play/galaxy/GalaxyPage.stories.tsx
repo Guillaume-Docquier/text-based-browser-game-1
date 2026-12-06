@@ -1,6 +1,6 @@
-import { Distance, UnitOfDistance } from "@guillaume-docquier/tools-ts"
+import { Distance, noop, UnitOfDistance } from "@guillaume-docquier/tools-ts"
 import type { Meta, StoryObj } from "@storybook/react-vite"
-import type { ReactElement } from "react"
+import { type ReactElement, useState } from "react"
 import { createPlanetStub } from "shared/domain/world/planets/Planet.stub.ts"
 import { createStarStub } from "shared/domain/world/stars/Star.stub.ts"
 import { createStarSystemStub } from "shared/domain/world/StarSystem.stub.ts"
@@ -19,6 +19,7 @@ const context = createPlayGameContextStub({
             createPlanetStub({
               id: "00000000-0000-4000-8000-000000000004",
               name: "Terra",
+              area: 6,
               x: 30 + Distance.in(Distance.create(5, UnitOfDistance.ASTRONOMICAL_UNITS), UnitOfDistance.LIGHT_YEARS),
               y: 40,
             }),
@@ -32,7 +33,11 @@ const context = createPlayGameContextStub({
 const meta = {
   title: "Application/Galaxy Page",
   component: GalaxyPage,
-  args: { initialPlanetId: undefined },
+  args: { planetId: undefined, onChangePlanet: noop },
+  render: function InteractiveGalaxy(args): ReactElement {
+    const [id, setId] = useState(args.planetId)
+    return <GalaxyPage planetId={id} onChangePlanet={setId} />
+  },
   decorators: [
     (Story): ReactElement => (
       <PlayGameContextProvider {...context}>
