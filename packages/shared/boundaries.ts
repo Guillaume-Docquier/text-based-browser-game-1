@@ -1,45 +1,63 @@
 import path from "node:path"
 import type { Settings } from "eslint-plugin-boundaries"
 import type { OxlintConfig } from "oxlint"
-import { additivePolicies, element, extendWorkspaceRules, fileCategory, policy, WorkspaceBoundaries } from "../../linting/boundaries.ts"
+import { additivePolicies, fileCategory, extendWorkspaceRules, filePath, policy, WorkspaceBoundaries } from "../../linting/boundaries.ts"
 
-const Elements = {
-  DOMAIN: { type: "domain", pattern: "src/domain" },
-  TESTING: { type: "testing", pattern: "src/testing" },
-  GALAXY_CREATION: { type: "galaxy-creation", pattern: "src/galaxy-creation" },
-  ACTION_SUBMISSION: { type: "action-submission", pattern: "src/action-submission" },
-  TURN_RESOLUTION: { type: "turn-resolution", pattern: "src/turn-resolution" },
+const Modules = {
+  DOMAIN: { category: "domain" },
+  TESTING: { category: "testing" },
+  GALAXY_CREATION: { category: "galaxy-creation" },
+  ACTION_SUBMISSION: { category: "action-submission" },
+  TURN_PLANNING: { category: "turn-planning" },
+  TURN_RESOLUTION: { category: "turn-resolution" },
 } as const
-const TestFiles = { category: "stubs-and-tests", pattern: ["**/*.stub.ts", "**/*.test.ts"] } as const
 
-export const Boundaries = {
-  settings: {
+type ModuleName = (typeof Modules)[keyof typeof Modules]["category"]
+
+export function moduleSettings(
+  overrides: Partial<Record<ModuleName, { rootFiles: readonly string[] }>>,
+): Settings & Pick<NonNullable<OxlintConfig["settings"]>, "import/resolver"> {
+  const modules = Object.values(Modules).map(({ category }) => {
+    const directory = `packages/shared/src/${category}`
+    const allowed = overrides[category]?.rootFiles
+    return {
+      category,
+      pattern: allowed === undefined ? [`${directory}/**/*`] : [...allowed.map((name) => `${directory}/${name}`), `${directory}/*/**/*`],
+    }
+  })
+  return {
     ...WorkspaceBoundaries.settings,
     "import/resolver": { typescript: { project: path.resolve(import.meta.dirname, "tsconfig.package.json") } },
-    "boundaries/elements": Object.values(Elements).map((definition) => ({
-      ...definition,
-      pattern: `packages/shared/${definition.pattern}`,
-      partialMatch: false,
-    })),
     "boundaries/files": [
-      ...WorkspaceBoundaries.settings["boundaries/files"],
-      { ...TestFiles, pattern: [...TestFiles.pattern], basePattern: "packages/shared" },
+      ...WorkspaceBoundaries.settings["boundaries/files"].filter(({ category }) => category !== "shared"),
+      {
+        category: "shared",
+        pattern: [
+          "packages/shared/*",
+          "packages/shared/!(src)/**",
+          "packages/shared/src/*",
+          `packages/shared/src/!(${modules.map(({ category }) => category).join("|")})/**`,
+          ...modules.flatMap(({ pattern }) => pattern),
+        ],
+      },
+      ...modules,
     ],
-  } satisfies Settings & Pick<NonNullable<OxlintConfig["settings"]>, "import/resolver">,
-  rules: extendWorkspaceRules(
-    additivePolicies([
-      policy({ from: fileCategory(TestFiles), onlyAllow: [Elements.TESTING] }),
-      policy({ from: element(Elements.DOMAIN), onlyAllow: [Elements.DOMAIN] }),
-      policy({ from: element(Elements.TESTING), onlyAllow: [Elements.TESTING, Elements.DOMAIN] }),
-      policy({ from: element(Elements.GALAXY_CREATION), onlyAllow: [Elements.GALAXY_CREATION, Elements.DOMAIN] }),
-      policy({
-        from: element(Elements.ACTION_SUBMISSION),
-        onlyAllow: [Elements.ACTION_SUBMISSION, Elements.TURN_RESOLUTION, Elements.DOMAIN],
-      }),
-      policy({
-        from: element(Elements.TURN_RESOLUTION),
-        onlyAllow: [Elements.TURN_RESOLUTION, Elements.ACTION_SUBMISSION, Elements.DOMAIN],
-      }),
-    ]),
-  ),
+  }
 }
+
+export const rules = extendWorkspaceRules(
+  additivePolicies([
+    policy({ from: filePath("packages/shared/**/*.{stub,test}.ts"), onlyAllow: [Modules.TESTING] }),
+    policy({ from: fileCategory(Modules.DOMAIN), onlyAllow: [Modules.DOMAIN] }),
+    policy({ from: fileCategory(Modules.TESTING), onlyAllow: [Modules.TESTING, Modules.DOMAIN] }),
+    policy({ from: fileCategory(Modules.GALAXY_CREATION), onlyAllow: [Modules.GALAXY_CREATION, Modules.DOMAIN] }),
+    policy({
+      from: fileCategory(Modules.ACTION_SUBMISSION),
+      onlyAllow: [Modules.ACTION_SUBMISSION, Modules.TURN_RESOLUTION, Modules.DOMAIN],
+    }),
+    policy({
+      from: fileCategory(Modules.TURN_RESOLUTION),
+      onlyAllow: [Modules.TURN_RESOLUTION, Modules.ACTION_SUBMISSION, Modules.DOMAIN],
+    }),
+  ]),
+)

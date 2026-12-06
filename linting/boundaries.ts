@@ -9,7 +9,6 @@ const Projects = {
 } as const
 
 type Project = (typeof Projects)[keyof typeof Projects]
-type Element = { readonly type: string }
 type Policy = Required<Pick<DependenciesPolicy, "from" | "allow" | "disallow">>
 
 const contractAlias = "@api-types"
@@ -75,12 +74,14 @@ export function filePath(path: string): { file: { path: string } } {
   return { file: { path } }
 }
 
-export function element({ type }: Element): { element: { type: string } } {
-  return { element: { type } }
-}
-
-export function policy({ from, onlyAllow }: { from: NonNullable<DependenciesPolicy["from"]>; onlyAllow: readonly Element[] }): Policy {
-  return { from, disallow: { to: { module: { origin: "local" } } }, allow: { to: onlyAllow.map(element) } }
+export function policy({
+  from,
+  onlyAllow,
+}: {
+  from: NonNullable<DependenciesPolicy["from"]>
+  onlyAllow: ReadonlyArray<{ category: string }>
+}): Policy {
+  return { from, disallow: { to: { module: { origin: "local" } } }, allow: { to: onlyAllow.map(fileCategory) } }
 }
 
 export function additivePolicies(policies: readonly Policy[]): DependenciesPolicy[] {
