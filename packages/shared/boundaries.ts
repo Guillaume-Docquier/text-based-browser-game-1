@@ -7,7 +7,6 @@ const Modules = {
   DOMAIN: { category: "domain" },
   TESTING: { category: "testing" },
   GALAXY_CREATION: { category: "galaxy-creation" },
-  ACTION_SUBMISSION: { category: "action-submission" },
   TURN_PLANNING: { category: "turn-planning" },
   TURN_RESOLUTION: { category: "turn-resolution" },
 } as const
@@ -15,14 +14,21 @@ const Modules = {
 type ModuleName = (typeof Modules)[keyof typeof Modules]["category"]
 
 export function moduleSettings(
-  overrides: Partial<Record<ModuleName, { rootFiles: readonly string[] }>>,
+  overrides: Partial<Record<ModuleName, { rootFiles: readonly string[]; requirementTest: string }>>,
 ): Settings & Pick<NonNullable<OxlintConfig["settings"]>, "import/resolver"> {
   const modules = Object.values(Modules).map(({ category }) => {
     const directory = `packages/shared/src/${category}`
-    const allowed = overrides[category]?.rootFiles
+    const override = overrides[category]
     return {
       category,
-      pattern: allowed === undefined ? [`${directory}/**/*`] : [...allowed.map((name) => `${directory}/${name}`), `${directory}/*/**/*`],
+      pattern:
+        override === undefined
+          ? [`${directory}/**/*`]
+          : [
+              ...override.rootFiles.map((name) => `${directory}/${name}`),
+              `${directory}/${override.requirementTest}`,
+              `${directory}/*/**/*`,
+            ],
     }
   })
   return {
@@ -51,14 +57,10 @@ export const rules = extendWorkspaceRules(
     policy({ from: fileCategory(Modules.DOMAIN), onlyAllow: [Modules.DOMAIN] }),
     policy({ from: fileCategory(Modules.TESTING), onlyAllow: [Modules.TESTING, Modules.DOMAIN] }),
     policy({ from: fileCategory(Modules.GALAXY_CREATION), onlyAllow: [Modules.GALAXY_CREATION, Modules.DOMAIN] }),
-    policy({ from: filePath("packages/shared/src/turn-planning/**/*.test.ts"), onlyAllow: [Modules.TURN_PLANNING] }),
-    policy({
-      from: fileCategory(Modules.ACTION_SUBMISSION),
-      onlyAllow: [Modules.ACTION_SUBMISSION, Modules.TURN_RESOLUTION, Modules.DOMAIN],
-    }),
+    policy({ from: fileCategory(Modules.TURN_PLANNING), onlyAllow: [Modules.TURN_PLANNING, Modules.DOMAIN] }),
     policy({
       from: fileCategory(Modules.TURN_RESOLUTION),
-      onlyAllow: [Modules.TURN_RESOLUTION, Modules.ACTION_SUBMISSION, Modules.DOMAIN],
+      onlyAllow: [Modules.TURN_RESOLUTION, Modules.TURN_PLANNING, Modules.DOMAIN],
     }),
   ]),
 )

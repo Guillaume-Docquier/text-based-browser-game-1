@@ -6,4 +6,4 @@ Create `resolveTurn.test.ts` when you add the first behavioral requirement. Use 
 
 Follow the [behavioral requirement test convention](../../../../docs/architecture/decisions/038-link-behavioral-requirements-to-test-declarations.md).
 
-The mutation testing part is still under iteration. It doesn't yet run in the CI because it is slow. Running it locally is informational and helps identify gaps in testing.
+Once the requirement suite exists, run `pnpm --filter shared mutation:turn-resolution` from the workspace root. Mutation tests run locally and have no score threshold.
