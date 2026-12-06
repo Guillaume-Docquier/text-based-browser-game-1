@@ -2,7 +2,7 @@
 
 ## Behavioral requirements testing
 
-Behavioral requirements are tested in `resolveTurn.test.ts`. Property based testing using fast-check and mutation testing using stryker-js are leveraged to provide adequate coverage and verify it.
+Create `resolveTurn.test.ts` when you add the first behavioral requirement. Use fast-check for property-based tests and StrykerJS to check which changes the tests detect.
 
 Follow the [behavioral requirement test convention](../../../../docs/architecture/decisions/038-link-behavioral-requirements-to-test-declarations.md).
 

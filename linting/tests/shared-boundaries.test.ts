@@ -16,7 +16,7 @@ describe("shared module boundaries", () => {
   it.each([
     "turn-planning/helper.ts",
     "turn-planning/TurnPlan.stub.ts",
-    "turn-resolution/resolveTurn.test.ts",
+    "turn-resolution/resolveTurn.extra.test.ts",
     "galaxy-creation/TurnPlan.ts",
   ])("should reject a new module root file at %s", async (path) => {
     // Arrange
@@ -61,6 +61,7 @@ describe("shared module boundaries", () => {
     "turn-planning/planTurn.test.ts",
     "turn-resolution/TurnState.ts",
     "turn-resolution/resolveTurn.ts",
+    "turn-resolution/resolveTurn.test.ts",
     "galaxy-creation/GalaxyCreationSettings.ts",
     "galaxy-creation/createGalaxy.ts",
     "galaxy-creation/createGalaxy.test.ts",
