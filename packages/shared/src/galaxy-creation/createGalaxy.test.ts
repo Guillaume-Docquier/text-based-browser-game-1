@@ -1479,9 +1479,9 @@ describe("createGalaxy", () => {
     )
   })
 
-  it("GC-PLNT-0053 A Small planet’s area is an integer from 2 through 4, inclusive. The generator can produce every integer in this range.", () => {
+  it("GC-PLNT-0053 A Small planet's area is an integer from 2 through 6, inclusive. The generator can produce every integer in this range.", () => {
     // Arrange
-    const allowed = [2, 3, 4]
+    const allowed = [2, 3, 4, 5, 6]
     const observed = new Set<number>()
     assert(
       property(integer(), (seed) => {
@@ -1501,9 +1501,9 @@ describe("createGalaxy", () => {
     expect(observed).toStrictEqual(new Set(allowed))
   })
 
-  it("GC-PLNT-0055 A Medium planet’s area is an integer from 4 through 7, inclusive. The generator can produce every integer in this range.", () => {
+  it("GC-PLNT-0055 A Medium planet's area is an integer from 7 through 12, inclusive. The generator can produce every integer in this range.", () => {
     // Arrange
-    const allowed = [4, 5, 6, 7]
+    const allowed = [7, 8, 9, 10, 11, 12]
     const observed = new Set<number>()
     assert(
       property(integer(), (seed) => {
@@ -1523,9 +1523,9 @@ describe("createGalaxy", () => {
     expect(observed).toStrictEqual(new Set(allowed))
   })
 
-  it("GC-PLNT-0057 A Large planet’s area is an integer from 7 through 11, inclusive. The generator can produce every integer in this range.", () => {
+  it("GC-PLNT-0057 A Large planet's area is an integer from 13 through 19, inclusive. The generator can produce every integer in this range.", () => {
     // Arrange
-    const allowed = [7, 8, 9, 10, 11]
+    const allowed = [13, 14, 15, 16, 17, 18, 19]
     const observed = new Set<number>()
     assert(
       property(integer(), (seed) => {
@@ -1669,7 +1669,7 @@ describe("createGalaxy", () => {
     )
   })
 
-  it.each(homeSystemCounts)("GC-HOME-0067 Every Home Planet has 5 area. [%i requested systems]", (systems) => {
+  it.each(homeSystemCounts)("GC-HOME-0067 Every Home Planet has 9 areas. [%i requested systems]", (systems) => {
     assert(
       property(integer(), uniqueArray(playerId, { minLength: 16, maxLength: 16 }), (seed, playerIds) => {
         // Arrange
@@ -1684,7 +1684,7 @@ describe("createGalaxy", () => {
         expect(homes).toHaveLength(playerIds.length)
         expect(new Set(homes.map((planet) => planet.ownerPlayerId))).toStrictEqual(new Set(playerIds))
         for (const planet of homes) {
-          expect(planet.area, `Planet ${planet.coordinates}`).toBe(5)
+          expect(planet.area, `Planet ${planet.coordinates}`).toBe(9)
         }
       }),
       { seed: 762, numRuns: 4, endOnFailure: true },

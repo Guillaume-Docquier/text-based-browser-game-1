@@ -141,7 +141,7 @@ describe("games.router", () => {
         size: PlanetSize.LARGE,
         metalProduction: 0,
         metalDeposit: 0,
-        area: 8,
+        area: 14,
       })
 
       const allStars = playerView.galaxy.systems.map(({ star }) => star)

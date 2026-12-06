@@ -30,9 +30,9 @@ const OTHER_ROCKY = {
 }
 
 export const AREA_RANGES = {
-  [PlanetSize.SMALL]: Range.integer({ min: 2, max: 4 }),
-  [PlanetSize.MEDIUM]: Range.integer({ min: 4, max: 7 }),
-  [PlanetSize.LARGE]: Range.integer({ min: 7, max: 11 }),
+  [PlanetSize.SMALL]: Range.integer({ min: 2, max: 6 }),
+  [PlanetSize.MEDIUM]: Range.integer({ min: 7, max: 12 }),
+  [PlanetSize.LARGE]: Range.integer({ min: 13, max: 19 }),
 }
 
 function generateMetal(biome: PlanetBiome, preset: PlanetPreset, rng: Rng): Pick<Planet, "metalProduction" | "metalDeposit"> {

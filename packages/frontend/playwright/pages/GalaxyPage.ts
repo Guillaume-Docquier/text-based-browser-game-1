@@ -22,7 +22,7 @@ export class GalaxyPage extends GamePage {
   public readonly sharedStars: Locator
 
   public readonly starSystemMap: Locator
-  public readonly planetDetailsPane: Locator
+  public readonly planetView: Locator
 
   public readonly ownedPlanets: Locator
   public readonly unclaimedPlanets: Locator
@@ -44,7 +44,7 @@ export class GalaxyPage extends GamePage {
     this.ownedPlanets = page.getByRole("button", { name: /^View .+ details, owned by / })
     this.unclaimedPlanets = page.getByRole("button", { name: /^View .+ details$/ })
 
-    this.planetDetailsPane = page.getByRole("complementary", { name: / details$/ })
+    this.planetView = page.getByRole("region", { name: "Planet view" })
   }
 
   public get sol(): StarLocator {
@@ -83,8 +83,12 @@ export class GalaxyPage extends GamePage {
     await planet.click()
   }
 
-  public async clickOnTheMap(): Promise<void> {
-    await this.starSystemMap.click({ position: { x: 10, y: 10 } })
+  public async reload(): Promise<void> {
+    await this.page.reload()
+  }
+
+  public async backToStarSystem(): Promise<void> {
+    await this.page.getByRole("button", { name: "Back to star system" }).click()
   }
 
   public async returnToGalaxy(): Promise<void> {
@@ -92,7 +96,7 @@ export class GalaxyPage extends GamePage {
   }
 
   public planetProfileHeading(name: string): Locator {
-    return this.planetDetailsPane.getByRole("heading", { name, exact: true })
+    return this.planetView.getByRole("heading", { name, exact: true })
   }
 
   public planetOwnershipLabel(planet: PlanetLocator): Locator {

@@ -11,7 +11,7 @@ const HOME_ATTRIBUTES = {
   preset: PlanetPreset.HOME,
   size: PlanetSize.MEDIUM,
   biome: PlanetBiome.OCEANIC,
-  area: 5,
+  area: 9,
 } as const satisfies Partial<Planet>
 
 export function generateHomePlanets({

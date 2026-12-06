@@ -21,9 +21,9 @@ test("the planets view opens the selected planet in the galaxy view and supports
     const planet = await planetsPage.firstPlanet()
     const galaxyPage = await planetsPage.openCoordinate(planet.coordinates)
     await expect(alice.page).toHaveURL((url) => GalaxyPage.urlPattern.test(url) && url.searchParams.has("planetId"))
-    await expect(galaxyPage.starSystemMap).toBeVisible()
+    await expect(galaxyPage.starSystemMap).not.toBeVisible()
     await expect(galaxyPage.planetProfileHeading(planet.name)).toBeVisible()
-    await expect(galaxyPage.planetDetailsPane).toContainText(planet.coordinates)
+    await expect(galaxyPage.planetView).toContainText(planet.coordinates)
     return galaxyPage
   })
 
