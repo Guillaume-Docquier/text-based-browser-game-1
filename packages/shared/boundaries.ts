@@ -51,6 +51,7 @@ export const rules = extendWorkspaceRules(
     policy({ from: fileCategory(Modules.DOMAIN), onlyAllow: [Modules.DOMAIN] }),
     policy({ from: fileCategory(Modules.TESTING), onlyAllow: [Modules.TESTING, Modules.DOMAIN] }),
     policy({ from: fileCategory(Modules.GALAXY_CREATION), onlyAllow: [Modules.GALAXY_CREATION, Modules.DOMAIN] }),
+    policy({ from: filePath("packages/shared/src/turn-planning/**/*.test.ts"), onlyAllow: [Modules.TURN_PLANNING] }),
     policy({
       from: fileCategory(Modules.ACTION_SUBMISSION),
       onlyAllow: [Modules.ACTION_SUBMISSION, Modules.TURN_RESOLUTION, Modules.DOMAIN],
