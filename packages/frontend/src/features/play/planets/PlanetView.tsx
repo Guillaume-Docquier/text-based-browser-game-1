@@ -8,7 +8,10 @@ import { metalProduction, remainingDeposit } from "./planetMetal.ts"
 type PlanetViewProps = { planet: Planet; ownerName: string | undefined; onBack: () => void }
 
 export function PlanetView({ planet, ownerName, onBack }: PlanetViewProps): ReactElement {
-  const [selected, select] = useState<number>()
+  const [pinned, setPinned] = useState<number>()
+  const [preview, setPreview] = useState<number>()
+  const displayed = pinned ?? preview
+
   return (
     <section aria-label="Planet view" className="@container flex min-w-0 flex-1 flex-col overflow-auto bg-background">
       <div className="grid grow gap-px bg-border @3xl:grid-cols-[2fr_5fr_2fr]">
@@ -26,16 +29,18 @@ export function PlanetView({ planet, ownerName, onBack }: PlanetViewProps): Reac
           </Button>
           <SurfaceGrid
             count={planet.area}
-            selected={selected}
+            selected={pinned}
+            onPreview={setPreview}
             onSelect={(area) => {
-              select(selected === area ? undefined : area)
+              setPreview(undefined)
+              setPinned(pinned === area ? undefined : area)
             }}
           />
         </section>
         <section aria-label="Area details" aria-live="polite" className="min-h-24 bg-background p-5">
-          {selected !== undefined && (
+          {displayed !== undefined && (
             <>
-              <h2 className="font-heading text-xl font-semibold">Area {selected}</h2>
+              <h2 className="font-heading text-xl font-semibold">Area {displayed}</h2>
               <p className="mt-1 text-sm text-muted-foreground">Empty area</p>
             </>
           )}
@@ -109,10 +114,12 @@ const HEXAGON = "polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%)"
 function SurfaceGrid({
   count,
   selected,
+  onPreview,
   onSelect,
 }: {
   count: number
   selected: number | undefined
+  onPreview: (area: number | undefined) => void
   onSelect: (area: number) => void
 }): ReactElement {
   return (
@@ -126,6 +133,12 @@ function SurfaceGrid({
               type="button"
               aria-label={`Area ${area}`}
               aria-pressed={selected === area}
+              onMouseEnter={() => {
+                onPreview(area)
+              }}
+              onMouseLeave={() => {
+                onPreview(undefined)
+              }}
               onClick={() => {
                 onSelect(area)
               }}

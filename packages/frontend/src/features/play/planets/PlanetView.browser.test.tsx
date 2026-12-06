@@ -7,14 +7,12 @@ const { Interactive, Unclaimed } = composeStories(stories)
 const area = (number: number): Locator => page.getByRole("button", { name: `Area ${number}`, exact: true })
 
 describe("Planet view", () => {
-  it("should number the surface clockwise and change selection only on click", async () => {
+  it("should number the surface clockwise", async () => {
     await Interactive.run()
-    const details = page.getByRole("region", { name: "Area details" })
     await page.mark("Inspect the planet and its empty sites", async () => {
       await expect.element(page.getByText("Owned by Mira")).toBeVisible()
       await expect.element(page.getByText("8 / turn")).toBeVisible()
       await expect.element(page.getByText("1240 metal")).toBeVisible()
-      await expect.element(details).toBeEmptyDOMElement()
       const columns = [
         [18, 17, 16],
         [19, 7, 6, 15],
@@ -35,8 +33,28 @@ describe("Planet view", () => {
         }
       }
     })
+  })
+
+  it("should preview hovered areas until a click pins the details", async () => {
+    await Interactive.run()
+    const details = page.getByRole("region", { name: "Area details" })
+    const back = page.getByRole("button", { name: "Back to star system" })
+    await page.mark("Preview two areas without pinning either", async () => {
+      await back.hover()
+      await expect.element(details).toBeEmptyDOMElement()
+      await area(3).hover()
+      await expect.element(details.getByRole("heading", { name: "Area 3" })).toBeVisible()
+      await expect.element(details.getByText("Empty area")).toBeVisible()
+      await expect.element(area(3)).toHaveAttribute("aria-pressed", "false")
+      await area(1).hover()
+      await expect.element(details.getByRole("heading", { name: "Area 1", exact: true })).toBeVisible()
+      await back.hover()
+      await expect.element(details).toBeEmptyDOMElement()
+    })
     await page.mark("Select Area 3 and hover over Area 1", async () => {
       await area(3).click()
+      await back.hover()
+      await expect.element(details.getByRole("heading", { name: "Area 3" })).toBeVisible()
       await area(1).hover()
       await expect.element(area(3)).toHaveAttribute("aria-pressed", "true")
       await expect.element(details.getByRole("heading", { name: "Area 3" })).toBeVisible()
@@ -50,6 +68,8 @@ describe("Planet view", () => {
       await area(1).click()
       await expect.element(area(1)).toHaveAttribute("aria-pressed", "false")
       await expect.element(details).toBeEmptyDOMElement()
+      await area(2).hover()
+      await expect.element(details.getByRole("heading", { name: "Area 2" })).toBeVisible()
     })
   })
 
