@@ -15,8 +15,8 @@ describe("load and unload share one ship action", () => {
     const { db, concurrency } = postgres
     using server = new ApiServer(await createApiStub({ db }))
     const { turnProcessor: worker } = await createTurnProcessorStub({ db })
-    const { owner, turn, gameId, target, homeShip, a, piles } = await loadTransports(server, worker)
-    const pickup = piles.pickup[2]
+    const { owner, turn, gameId, target, homeShip, a, warehouse } = await loadTransports(server, worker)
+    const pickup = warehouse.items.filter((item) => item.ownerPlayerId === null)[2]
     Assert.isDefined(pickup)
     const common = { gameId, turn, action: "submit" as const, shipId: homeShip.id }
     const load = async (): Promise<void> => {
@@ -26,7 +26,7 @@ describe("load and unload share one ship action", () => {
       await owner.client.gameplay.unloadItems.mutate({
         ...common,
         destination: { kind: "planet", id: target.id },
-        pile: "DROP_OFF",
+        output: "owner",
         itemIds: [a.id],
       })
     }

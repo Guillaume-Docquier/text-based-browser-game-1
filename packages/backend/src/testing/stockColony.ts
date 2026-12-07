@@ -10,15 +10,15 @@ export async function stockColony(server: ApiServer, worker: TurnProcessor) {
     players = [owner, visitor]
   const destination = { kind: "planet" as const, id: target.id }
   const arrived = await flyTo({ gameId, worker, owner, players, destination })
-  await owner.client.gameplay.setMineOutput.mutate({ gameId, turn: arrived, mineId: mine.id, pile: "PICKUP" })
+  await owner.client.gameplay.setMineOutput.mutate({ gameId, turn: arrived, mineId: mine.id, output: "public" })
   const turn = await flyTo({ gameId, worker, owner: visitor, players, destination })
   const read = owner.client.gameplay.getPlayerView.query,
     view = await read({ gameId })
-  const piles = view.stockpiles.colonies.find((c) => c.planetId === target.id)
+  const warehouse = view.warehouses.colonies.find((c) => c.planetId === target.id)
   const homeShip = view.ships.find((s) => s.ownerPlayerId === view.player.id && s.planetId === target.id)
   const guestShip = view.ships.find((s) => s.ownerPlayerId !== view.player.id && s.planetId === target.id)
-  Assert.isDefined(piles)
+  Assert.isDefined(warehouse)
   Assert.isDefined(homeShip)
   Assert.isDefined(guestShip)
-  return { ...farm, turn, piles, homeShip, guestShip, players, view }
+  return { ...farm, turn, warehouse, homeShip, guestShip, players, view }
 }

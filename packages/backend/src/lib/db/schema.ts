@@ -24,14 +24,14 @@ import { PlayerColor } from "shared/domain/players/PlayerColor.ts"
 import { TurnStatus } from "shared/domain/turns/TurnStatus.ts"
 import { BuildingType, type Building, type BuildingId } from "shared/domain/world/buildings/Building.ts"
 import type { ConstructionOrder, ConstructionOrderId } from "shared/domain/world/buildings/ConstructionOrder.ts"
-import { Pile, ItemType, type ItemId, type Metal } from "shared/domain/world/Item.ts"
+import { ItemType, type ItemId, type Metal } from "shared/domain/world/Item.ts"
 import { PlanetBiome } from "shared/domain/world/planets/PlanetBiome.ts"
 import { PlanetSize } from "shared/domain/world/planets/PlanetSize.ts"
-import type { LoadOrder } from "shared/domain/world/ships/LoadOrder.ts"
 import { ShipType, type ShipId } from "shared/domain/world/ships/Ship.ts"
 import type { Trip, TravelRoute } from "shared/domain/world/ships/travel.ts"
 import { SUN_ID } from "shared/domain/world/Sol.ts"
 import type { PlanetFacts } from "shared/domain/world/vision.ts"
+import { OutputOwnershipSchema } from "shared/domain/world/warehouse.ts"
 import type { MatchOutcome } from "shared/turn-resolution/endingAfterTurn.ts"
 import { accountIdColumn } from "#lib/db/accounts/AccountId.ts"
 import { gameIdColumn } from "#lib/db/games/GameId.ts"
@@ -48,7 +48,7 @@ function pgEnumify<TEnumLike extends string>(enumLike: Record<string, TEnumLike>
 export const gameStatusEnum = pgEnum("game_status", pgEnumify(GameStatus))
 export const turnStatusEnum = pgEnum("turn_status", pgEnumify(TurnStatus))
 export const shipTypeEnum = pgEnum("ship_type", pgEnumify(ShipType))
-export const pileEnum = pgEnum("pile", pgEnumify(Pile))
+export const outputOwnershipEnum = pgEnum("output_ownership", pgEnumify(OutputOwnershipSchema.enum))
 export const itemTypeEnum = pgEnum("item_type", pgEnumify(ItemType))
 export const buildingTypeEnum = pgEnum("building_type", pgEnumify(BuildingType))
 export const planetBiomeEnum = pgEnum("planet_biome", pgEnumify(PlanetBiome))
@@ -214,7 +214,7 @@ export const buildingsTable = pgTable(
     type: buildingTypeEnum("type").notNull(),
     planetId: planetIdColumn("planet_id").notNull(),
     site: integer("site").notNull(),
-    mineOutput: pileEnum("mine_output"),
+    mineOutput: outputOwnershipEnum("mine_output"),
   },
   (table) => [
     primaryKey({ columns: [table.gameId, table.id] }),
@@ -264,13 +264,13 @@ export const itemsTable = pgTable(
     deliveredTurn: integer("delivered_turn"),
     deliveringPlayerId: playerIdColumn("delivering_player_id"),
     shipId: text("ship_id").$type<ShipId>(),
-    pile: pileEnum("pile"),
+    ownerPlayerId: playerIdColumn("owner_player_id"),
   },
   (t) => [
     primaryKey({ columns: [t.gameId, t.id] }),
     check(
       "items_one_location",
-      sql`num_nonnulls(${t.planetId},${t.starId},${t.shipId})=1 AND ((${t.shipId} IS NULL)=(${t.pile} IS NOT NULL)) AND (${t.starId} IS NULL OR (${t.starId}=${SUN_ID} AND ${t.pile}=${Pile.DROP_OFF}))`.inlineParams(),
+      sql`num_nonnulls(${t.planetId},${t.starId},${t.shipId})=1 AND (${t.starId} IS NULL OR (${t.starId}=${SUN_ID} AND ${t.ownerPlayerId} IS NULL))`.inlineParams(),
     ),
     foreignKey({ columns: [t.gameId, t.shipId], foreignColumns: [shipsTable.gameId, shipsTable.id] }).onDelete("cascade"),
     check(
@@ -280,6 +280,7 @@ export const itemsTable = pgTable(
     foreignKey({ columns: [t.gameId, t.deliveringPlayerId], foreignColumns: [playersTable.gameId, playersTable.playerId] }).onDelete(
       "cascade",
     ),
+    foreignKey({ columns: [t.gameId, t.ownerPlayerId], foreignColumns: [playersTable.gameId, playersTable.playerId] }).onDelete("cascade"),
     foreignKey({ columns: [t.gameId, t.producerPlayerId], foreignColumns: [playersTable.gameId, playersTable.playerId] }).onDelete(
       "cascade",
     ),
@@ -316,7 +317,7 @@ export const refineOrdersTable = pgTable(
     planetId: planetIdColumn("planet_id").notNull(),
     playerId: playerIdColumn("player_id").notNull(),
     itemIds: jsonb("item_ids").$type<ItemId[]>().notNull(),
-    pile: pileEnum("pile").notNull(),
+    output: outputOwnershipEnum("output").notNull(),
   },
   (t) => [
     primaryKey({ columns: [t.gameId, t.turn, t.id] }),
@@ -338,7 +339,7 @@ export const unloadOrdersTable = pgTable(
     playerId: playerIdColumn("player_id").notNull(),
     planetId: planetIdColumn("planet_id"),
     starId: starIdColumn("star_id"),
-    pile: pileEnum("pile").notNull(),
+    output: outputOwnershipEnum("output").notNull(),
     itemIds: jsonb("item_ids").$type<ItemId[]>().notNull(),
   },
   (t) => [
@@ -346,7 +347,7 @@ export const unloadOrdersTable = pgTable(
     unique("one_unload_per_ship_turn").on(t.gameId, t.turn, t.shipId),
     check(
       "unload_one_destination",
-      sql`num_nonnulls(${t.planetId},${t.starId})=1 AND (${t.starId} IS NULL OR (${t.starId}=${SUN_ID} AND ${t.pile}=${Pile.DROP_OFF}))`.inlineParams(),
+      sql`num_nonnulls(${t.planetId},${t.starId})=1 AND (${t.starId} IS NULL OR (${t.starId}=${SUN_ID} AND ${t.output}='public'))`.inlineParams(),
     ),
     foreignKey({ columns: [t.gameId, t.turn], foreignColumns: [turnsTable.gameId, turnsTable.turn] }).onDelete("cascade"),
     foreignKey({ columns: [t.gameId, t.shipId], foreignColumns: [shipsTable.gameId, shipsTable.id] }).onDelete("cascade"),
@@ -364,7 +365,7 @@ export const loadOrdersTable = pgTable(
     shipId: text("ship_id").$type<ShipId>().notNull(),
     playerId: playerIdColumn("player_id").notNull(),
     planetId: planetIdColumn("planet_id").notNull(),
-    items: jsonb("items").$type<LoadOrder["items"]>().notNull(),
+    itemIds: jsonb("item_ids").$type<ItemId[]>().notNull(),
   },
   (t) => [
     primaryKey({ columns: [t.gameId, t.turn, t.id] }),

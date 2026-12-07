@@ -2,7 +2,7 @@ import { Assert } from "@guillaume-docquier/tools-ts"
 import { and, eq } from "drizzle-orm"
 import type { GameId } from "shared/domain/games/GameId.ts"
 import type { PlayerId } from "shared/domain/players/PlayerId.ts"
-import type { ReleaseOrder, ReleaseSelection } from "shared/domain/world/ReleaseOrder.ts"
+import type { ItemId } from "shared/domain/world/Item.ts"
 import type { Transaction } from "./createDb.ts"
 import { releaseOrderItemsTable, releaseOrdersTable } from "./schema.ts"
 export class ReleaseOrdersRepository {
@@ -10,7 +10,11 @@ export class ReleaseOrdersRepository {
   public constructor(tx: Transaction) {
     this.tx = tx
   }
-  public async read(target: { gameId: GameId; turn: number; playerId?: PlayerId }): Promise<Array<ReleaseOrder & ReleaseSelection>> {
+  public async read(target: {
+    gameId: GameId
+    turn: number
+    playerId?: PlayerId
+  }): Promise<Array<Omit<typeof releaseOrdersTable.$inferSelect, "gameId" | "turn"> & { itemIds: ItemId[] }>> {
     const orders = releaseOrdersTable
     const lines = releaseOrderItemsTable
     const rows = await this.tx

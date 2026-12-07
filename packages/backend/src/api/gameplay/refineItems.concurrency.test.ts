@@ -22,10 +22,13 @@ describe("refinery and release commitments", () => {
     await advanceTestTurn(gameId, 6, [owner, visitor], worker)
     const view = await owner.client.gameplay.getPlayerView.query({ gameId })
     const factory = view.buildings.find((b) => b.type === "REFINERY")
-    const colony = view.stockpiles.colonies.find((c) => c.planetId === target.id)
+    const colony = view.warehouses.colonies.find((c) => c.planetId === target.id)
     Assert.isDefined(factory)
     Assert.isDefined(colony)
-    const ids = colony.dropOff.slice(0, 4).map((i) => i.id)
+    const ids = colony.items
+      .filter((item) => item.ownerPlayerId !== null)
+      .slice(0, 4)
+      .map((i) => i.id)
     const common = { gameId, turn: 7, action: "submit" as const, planetId: target.id }
     // Act
     await using blocker = await concurrency.blockWrites(refineOrdersTable)

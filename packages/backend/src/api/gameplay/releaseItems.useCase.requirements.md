@@ -6,12 +6,12 @@ Next ID number: 0004
 
 | ID  | Stands for                  |
 | --- | --------------------------- |
-| REL | Stockpile release planning. |
+| REL | Warehouse release planning. |
 
 ## Requirements
 
-| ID       | Requirement                                                                                                                                                                                                                 |
-| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| REL-0001 | When a player owns the colony at turn start, they can select specific items already in its private drop-off pile to release to public pickup. A visitor cannot transfer between piles, and direct transfer is one way only. |
-| REL-0002 | When an owner plans a release, the private preview identifies the source colony, the exact selected items and the pickup destination. Already committed items cannot be selected for a second order.                        |
-| REL-0003 | When an owner cancels an open release, remove only that order and its preview, release its item commitments immediately and leave those items in their source pile unless assigned to another order.                        |
+| ID       | Requirement                                                                                                                          |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| REL-0001 | A player can release owned warehouse items to public ownership. Release preserves their warehouse location, identity and history.    |
+| REL-0002 | A pending release privately identifies the colony and selected items. Those items remain committed until cancellation or settlement. |
+| REL-0003 | Canceling a release removes its preview and frees its item commitments immediately. The items retain their ownership and location.   |

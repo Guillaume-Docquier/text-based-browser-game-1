@@ -1,5 +1,4 @@
 import type { PlayerId } from "shared/domain/players/PlayerId.ts"
-import { canRefine } from "shared/domain/world/buildings/RefineOrder.ts"
 import type { Transaction } from "#lib/db/createDb.ts"
 import type { OpenPlanningTurn } from "./gameplay.repository.ts"
 import { PlanningOrderUseCase, type PlanningDependencies } from "./PlanningOrderUseCase.ts"
@@ -19,17 +18,18 @@ export class RefineItemsUseCase extends PlanningOrderUseCase<Submission, RefineI
   }
 
   protected async submit(locked: OpenPlanningTurn, command: Submission, playerId: PlayerId, tx: Transaction): Promise<void> {
-    const selection = {
-      playerId,
-      planetId: command.planetId,
-      itemIds: command.itemIds,
-      refineryId: command.refineryId,
-      pile: command.pile,
-    }
-    const { owner, items, committed, refinery, busy } = await this.gameplayRepository.getRefineInputs(locked, selection, tx)
-    if (busy || !canRefine(selection, refinery, { owner, turn: locked.turn, items, committed })) {
+    const { planetId, refineryId, itemIds, output } = command
+    if (
+      !(await this.gameplayRepository.acceptsInventoryOrder(
+        locked,
+        playerId,
+        { type: "refining", buildingId: refineryId, itemIds, output },
+        { kind: "planet", id: planetId },
+        tx,
+      ))
+    ) {
       throw new RefineItemsRollbackError("SELECTION_UNAVAILABLE")
     }
-    await this.gameplayRepository.submitRefine(locked, selection, tx)
+    await this.gameplayRepository.submitRefine(locked, { playerId, refineryId, planetId, itemIds, output }, tx)
   }
 }

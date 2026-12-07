@@ -23,3 +23,8 @@ export type PlanetBiome = Planet["biome"]
 export type PlanetSize = Planet["size"]
 
 export type FinishOnboardingRequest = TrpcRouterInput["accounts"]["finishOnboarding"]
+
+export type LoadOrder = PlayerView["loadOrders"][number]
+export type UnloadOrder = PlayerView["unloadOrders"][number]
+export type RefineOrder = PlayerView["refineOrders"][number]
+export type ReleaseOrder = PlayerView["releaseOrders"][number]

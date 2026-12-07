@@ -1,6 +1,6 @@
 {
-  "id": "f9c2c977-6400-4ecd-a812-43c0aece842d",
-  "prevId": "6b875490-7a83-42a7-acf6-793488bc07d3",
+  "id": "41e9e316-7001-42a0-9358-0286691700be",
+  "prevId": "44a7501c-0e8f-4f1e-9e5e-b55cc418a128",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -117,7 +117,7 @@
         },
         "mine_output": {
           "name": "mine_output",
-          "type": "pile",
+          "type": "output_ownership",
           "typeSchema": "public",
           "primaryKey": false,
           "notNull": false
@@ -754,10 +754,9 @@
           "primaryKey": false,
           "notNull": false
         },
-        "pile": {
-          "name": "pile",
-          "type": "pile",
-          "typeSchema": "public",
+        "owner_player_id": {
+          "name": "owner_player_id",
+          "type": "uuid",
           "primaryKey": false,
           "notNull": false
         }
@@ -785,6 +784,21 @@
           "columnsFrom": [
             "game_id",
             "delivering_player_id"
+          ],
+          "tableTo": "players",
+          "columnsTo": [
+            "game_id",
+            "player_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        },
+        "items_game_id_owner_player_id_players_game_id_player_id_fk": {
+          "name": "items_game_id_owner_player_id_players_game_id_player_id_fk",
+          "tableFrom": "items",
+          "columnsFrom": [
+            "game_id",
+            "owner_player_id"
           ],
           "tableTo": "players",
           "columnsTo": [
@@ -869,7 +883,7 @@
       "checkConstraints": {
         "items_one_location": {
           "name": "items_one_location",
-          "value": "num_nonnulls(\"items\".\"planet_id\",\"items\".\"star_id\",\"items\".\"ship_id\")=1 AND ((\"items\".\"ship_id\" IS NULL)=(\"items\".\"pile\" IS NOT NULL)) AND (\"items\".\"star_id\" IS NULL OR (\"items\".\"star_id\"='sun' AND \"items\".\"pile\"='DROP_OFF'))"
+          "value": "num_nonnulls(\"items\".\"planet_id\",\"items\".\"star_id\",\"items\".\"ship_id\")=1 AND (\"items\".\"star_id\" IS NULL OR (\"items\".\"star_id\"='sun' AND \"items\".\"owner_player_id\" IS NULL))"
         },
         "items_sun_delivery": {
           "name": "items_sun_delivery",
@@ -919,8 +933,8 @@
           "primaryKey": false,
           "notNull": true
         },
-        "items": {
-          "name": "items",
+        "item_ids": {
+          "name": "item_ids",
           "type": "jsonb",
           "primaryKey": false,
           "notNull": true
@@ -1492,9 +1506,9 @@
           "primaryKey": false,
           "notNull": true
         },
-        "pile": {
-          "name": "pile",
-          "type": "pile",
+        "output": {
+          "name": "output",
+          "type": "output_ownership",
           "typeSchema": "public",
           "primaryKey": false,
           "notNull": true
@@ -2325,9 +2339,9 @@
           "primaryKey": false,
           "notNull": false
         },
-        "pile": {
-          "name": "pile",
-          "type": "pile",
+        "output": {
+          "name": "output",
+          "type": "output_ownership",
           "typeSchema": "public",
           "primaryKey": false,
           "notNull": true
@@ -2442,7 +2456,7 @@
       "checkConstraints": {
         "unload_one_destination": {
           "name": "unload_one_destination",
-          "value": "num_nonnulls(\"unload_orders\".\"planet_id\",\"unload_orders\".\"star_id\")=1 AND (\"unload_orders\".\"star_id\" IS NULL OR (\"unload_orders\".\"star_id\"='sun' AND \"unload_orders\".\"pile\"='DROP_OFF'))"
+          "value": "num_nonnulls(\"unload_orders\".\"planet_id\",\"unload_orders\".\"star_id\")=1 AND (\"unload_orders\".\"star_id\" IS NULL OR (\"unload_orders\".\"star_id\"='sun' AND \"unload_orders\".\"output\"='public'))"
         }
       },
       "isRLSEnabled": false
@@ -2478,12 +2492,12 @@
         "ALLOY"
       ]
     },
-    "public.pile": {
-      "name": "pile",
+    "public.output_ownership": {
+      "name": "output_ownership",
       "schema": "public",
       "values": [
-        "DROP_OFF",
-        "PICKUP"
+        "owner",
+        "public"
       ]
     },
     "public.planet_biome": {

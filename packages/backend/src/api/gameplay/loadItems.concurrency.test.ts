@@ -17,8 +17,8 @@ describe("shared load and release commitments", () => {
       const { db, concurrency } = postgres
       using server = new ApiServer(await createApiStub({ db }))
       const { turnProcessor: worker } = await createTurnProcessorStub({ db })
-      const { owner, gameId, turn, piles, homeShip, target } = await stockColony(server, worker)
-      const [a, b] = piles.dropOff
+      const { owner, gameId, turn, warehouse, homeShip, target } = await stockColony(server, worker)
+      const [a, b] = warehouse.items.filter((item) => item.ownerPlayerId !== null)
       Assert.isDefined(a)
       Assert.isDefined(b)
       const common = { gameId, turn, action: "submit" as const, planetId: target.id, itemIds: [a.id] }

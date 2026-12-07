@@ -4,7 +4,7 @@ export const UnloadItemsErrorResponses = {
   TURN_NOT_OPEN: { code: "CONFLICT", message: "Planning has closed for this turn." },
   SELECTION_UNAVAILABLE: {
     code: "CONFLICT",
-    message: "Choose items aboard this available ship and an eligible destination pile.",
+    message: "Choose cargo aboard this ship and a valid output owner for its station.",
   },
   ORDER_NOT_FOUND: { code: "NOT_FOUND", message: "The unload is no longer in your plan." },
   UNKNOWN: { code: "INTERNAL_SERVER_ERROR", message: "The unload plan could not be updated." },

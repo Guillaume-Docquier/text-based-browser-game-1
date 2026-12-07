@@ -9,21 +9,21 @@ import { advanceTestTurn, flyTo } from "#testing/scoutPlanet.ts"
 import { createTurnProcessorStub } from "#turn-processing/TurnProcessor.stub.ts"
 import { ReleaseItemsErrorResponses } from "./releaseItems.error.ts"
 describe("stockpile releases", () => {
-  it("should meet REL-0001 When a player owns the colony at turn start, they can select specific items already in its private drop-off pile to release to public pickup. A visitor cannot transfer between piles, and direct transfer is one way only.", async () => {
+  it("should meet REL-0001 A player can release owned warehouse items to public ownership. Release preserves their warehouse location, identity and history.", async () => {
     // Arrange
     await using db = await createIntegrationTestDb()
     using server = new ApiServer(await createApiStub({ db }))
     const { turnProcessor: worker } = await createTurnProcessorStub({ db })
     const { owner, visitor, gameId, target, mine } = await establishMine(server, worker)
     await advanceTestTurn(gameId, 5, [owner, visitor], worker)
-    await owner.client.gameplay.setMineOutput.mutate({ gameId, turn: 6, mineId: mine.id, pile: "PICKUP" })
+    await owner.client.gameplay.setMineOutput.mutate({ gameId, turn: 6, mineId: mine.id, output: "public" })
     await advanceTestTurn(gameId, 6, [owner, visitor], worker)
     const read = owner.client.gameplay.getPlayerView.query
     const view = await read({ gameId }),
-      colony = view.stockpiles.colonies.find((c) => c.planetId === target.id)
+      colony = view.warehouses.colonies.find((c) => c.planetId === target.id)
     Assert.isDefined(colony)
-    const [a, b] = colony.dropOff,
-      [pickup] = colony.pickup
+    const [a, b] = colony.items.filter((item) => item.ownerPlayerId !== null),
+      pickup = colony.items.find((item) => item.ownerPlayerId === null)
     Assert.isDefined(a)
     Assert.isDefined(b)
     Assert.isDefined(pickup)
@@ -41,12 +41,12 @@ describe("stockpile releases", () => {
     expect((await read({ gameId })).releaseOrders).toStrictEqual([])
     await submit({ ...common, itemIds: [a.id] })
     await advanceTestTurn(gameId, 7, [owner, visitor], worker)
-    const after = (await read({ gameId })).stockpiles.colonies.find((c) => c.planetId === target.id)
-    expect(after?.dropOff).toStrictEqual([b])
-    expect(after?.pickup).toContainEqual(a)
+    const after = (await read({ gameId })).warehouses.colonies.find((c) => c.planetId === target.id)
+    expect(after?.items.filter((item) => item.ownerPlayerId !== null)).toStrictEqual([b])
+    expect(after?.items.filter((item) => item.ownerPlayerId === null)).toContainEqual({ ...a, ownerPlayerId: null })
   })
 
-  it("should meet REL-0002 When an owner plans a release, the private preview identifies the source colony, the exact selected items and the pickup destination. Already committed items cannot be selected for a second order.", async () => {
+  it("should meet REL-0002 A pending release privately identifies the colony and selected items. Those items remain committed until cancellation or settlement.", async () => {
     // Arrange
     await using db = await createIntegrationTestDb()
     using server = new ApiServer(await createApiStub({ db }))
@@ -56,9 +56,9 @@ describe("stockpile releases", () => {
     await advanceTestTurn(gameId, 6, [owner, visitor], worker)
     const read = owner.client.gameplay.getPlayerView.query
     const view = await read({ gameId }),
-      colony = view.stockpiles.colonies.find((c) => c.planetId === target.id)
+      colony = view.warehouses.colonies.find((c) => c.planetId === target.id)
     Assert.isDefined(colony)
-    const [a, b, c, d] = colony.dropOff
+    const [a, b, c, d] = colony.items.filter((item) => item.ownerPlayerId !== null)
     Assert.isDefined(a)
     Assert.isDefined(b)
     Assert.isDefined(c)
@@ -80,11 +80,11 @@ describe("stockpile releases", () => {
     ]) {
       expect(after.releaseOrders).toContainEqual({ id: expect.any(String), planetId: target.id, itemIds: ids.sort() })
     }
-    expect(after.stockpiles).toStrictEqual(view.stockpiles)
+    expect(after.warehouses).toStrictEqual(view.warehouses)
     expect(after.availableCredits).toBe(view.availableCredits)
   })
 
-  it("should meet REL-0003 When an owner cancels an open release, remove only that order and its preview, release its item commitments immediately and leave those items in their source pile unless assigned to another order.", async () => {
+  it("should meet REL-0003 Canceling a release removes its preview and frees its item commitments immediately. The items retain their ownership and location.", async () => {
     // Arrange
     await using db = await createIntegrationTestDb()
     using server = new ApiServer(await createApiStub({ db }))
@@ -93,9 +93,9 @@ describe("stockpile releases", () => {
     await advanceTestTurn(gameId, 5, [owner, visitor], worker)
     const read = owner.client.gameplay.getPlayerView.query
     const view = await read({ gameId }),
-      colony = view.stockpiles.colonies.find((c) => c.planetId === target.id)
+      colony = view.warehouses.colonies.find((c) => c.planetId === target.id)
     Assert.isDefined(colony)
-    const [a, b] = colony.dropOff
+    const [a, b] = colony.items.filter((item) => item.ownerPlayerId !== null)
     Assert.isDefined(a)
     Assert.isDefined(b)
     const mutate = owner.client.gameplay.releaseItems.mutate,
@@ -116,17 +116,19 @@ describe("stockpile releases", () => {
     await mutate(cancel)
     const after = await read({ gameId })
     expect(after.releaseOrders).toStrictEqual([second])
-    expect(after.stockpiles).toStrictEqual(view.stockpiles)
+    expect(after.warehouses).toStrictEqual(view.warehouses)
     await mutate({ ...common, itemIds: [a.id] })
     await visitor.client.gameplay.updateReadiness.mutate({ gameId, turn: 6, isReady: true })
     await expect(mutate({ ...cancel, orderId: second.id })).rejects.toMatchErrorResponse(ReleaseItemsErrorResponses.TURN_NOT_OPEN)
     expect(await worker.processNextDueTurn()).toBe("processed")
     const next = await read({ gameId })
     expect(next.releaseOrders).toStrictEqual([])
-    expect(next.stockpiles.colonies.find((c) => c.planetId === target.id)?.pickup).toStrictEqual(colony.dropOff)
+    expect(
+      next.warehouses.colonies.find((c) => c.planetId === target.id)?.items.filter((item) => item.ownerPlayerId === null),
+    ).toStrictEqual(colony.items.filter((item) => item.ownerPlayerId !== null).map((item) => ({ ...item, ownerPlayerId: null })))
   })
 
-  it("should meet PVR-0019 When another player observes the colony, current vision permits inspection of both piles and their histories. The owner’s planned release is private and pile contents have no memory outside current vision.", async () => {
+  it("should meet PVR-0019 A visiting observer can inspect all warehouse items and histories in current vision. A planned release is private to the issuing player.", async () => {
     // Arrange
     await using db = await createIntegrationTestDb()
     using server = new ApiServer(await createApiStub({ db }))
@@ -135,22 +137,24 @@ describe("stockpile releases", () => {
     const turn = await flyTo({ owner: visitor, players: [owner, visitor], gameId, worker, destination: { kind: "planet", id: target.id } })
     const read = visitor.client.gameplay.getPlayerView.query
     const before = await read({ gameId }),
-      colony = before.stockpiles.colonies.find((c) => c.planetId === target.id)
+      colony = before.warehouses.colonies.find((c) => c.planetId === target.id)
     Assert.isDefined(colony)
-    const [a] = colony.dropOff
+    const a = colony.items.find((item) => item.ownerPlayerId !== null)
     Assert.isDefined(a)
     // Act & Assert
     await owner.client.gameplay.releaseItems.mutate({ action: "submit", gameId, turn, planetId: target.id, itemIds: [a.id] })
     expect(await read({ gameId })).toStrictEqual(before)
     await advanceTestTurn(gameId, turn, [owner, visitor], worker)
-    const visible = (await read({ gameId })).stockpiles.colonies.find((c) => c.planetId === target.id)
-    expect(visible?.pickup).toStrictEqual([a])
-    expect(visible?.dropOff).toStrictEqual(expect.arrayContaining(colony.dropOff.slice(1)))
+    const visible = (await read({ gameId })).warehouses.colonies.find((c) => c.planetId === target.id)
+    expect(visible?.items.filter((item) => item.ownerPlayerId === null)).toStrictEqual([{ ...a, ownerPlayerId: null }])
+    expect(visible?.items.filter((item) => item.ownerPlayerId !== null)).toStrictEqual(
+      expect.arrayContaining(colony.items.filter((item) => item.ownerPlayerId !== null).slice(1)),
+    )
     await flyTo({ owner: visitor, players: [owner, visitor], gameId, worker, destination: { kind: "planet", id: visitorHome.id } })
     const memory = await read({ gameId })
     expect(memory.galaxy.systems.flatMap((s) => s.planets).find((p) => p.id === target.id)?.observation).toBe("remembered")
-    expect(memory.stockpiles.colonies.map((c) => c.planetId)).not.toContain(target.id)
-    for (const item of colony.dropOff) {
+    expect(memory.warehouses.colonies.map((c) => c.planetId)).not.toContain(target.id)
+    for (const item of colony.items.filter((item) => item.ownerPlayerId !== null)) {
       expect(JSON.stringify(memory)).not.toContain(item.id)
     }
   })

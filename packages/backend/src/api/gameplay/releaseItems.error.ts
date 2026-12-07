@@ -4,7 +4,7 @@ export const ReleaseItemsErrorResponses = {
   TURN_NOT_OPEN: { code: "CONFLICT", message: "Planning has closed for this turn." },
   SELECTION_UNAVAILABLE: {
     code: "CONFLICT",
-    message: "Choose uncommitted items in the private drop-off of a colony you own.",
+    message: "Choose uncommitted warehouse items you own.",
   },
   ORDER_NOT_FOUND: { code: "NOT_FOUND", message: "The release is no longer in your plan." },
   UNKNOWN: { code: "INTERNAL_SERVER_ERROR", message: "The release plan could not be updated." },

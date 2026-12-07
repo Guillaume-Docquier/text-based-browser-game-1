@@ -42,7 +42,7 @@ describe("player observations", () => {
     expect(await traveler.client.gameplay.getPlayerView.query({ gameId })).toStrictEqual(after)
   })
 
-  it("should meet PVR-0014 When a ship passes within range of ships, cargo or stockpiles and leaves them outside final current vision, the flyby stores no record of those ships, items or contents. The Sun retains its public visibility.", async () => {
+  it("should meet PVR-0014 Ships, cargo and warehouse contents outside final current vision leave no observation after a flyby. The Sun retains its public visibility.", async () => {
     // Arrange
     await using db = await createIntegrationTestDb()
     using server = new ApiServer(await createApiStub({ db }))
@@ -157,7 +157,7 @@ describe("player observations", () => {
     expect(planet(away, bobHome.id)?.observation).toBe("remembered")
   })
 
-  it("should meet PVR-0012 When the Sun is viewed, its current resolved state, ships stationed there and single drop-off stockpile are public regardless of the player’s scan coverage. Private orders remain visible only to their owner.", async () => {
+  it("should meet PVR-0012 Every player can inspect the Sun, ships stationed there and delivered items regardless of scan coverage. Private orders remain visible only to their owner.", async () => {
     // Arrange
     await using db = await createIntegrationTestDb()
     using server = new ApiServer(await createApiStub({ db }))
@@ -180,8 +180,8 @@ describe("player observations", () => {
     expect(observer.ships.find((s) => s.id === ship.id)).toMatchObject({ starId: SUN_ID, cargo: [], order: null, trip: null })
     const sol = observer.galaxy.systems.find((s) => s.star.id === SUN_ID)
     expect(sol?.star.name).toBe("Sun")
-    expect(observer.stockpiles.sun).toStrictEqual({ dropOff: [] })
-    expect(owner.stockpiles.sun).toStrictEqual(observer.stockpiles.sun)
+    expect(observer.warehouses.sun).toStrictEqual({ items: [] })
+    expect(owner.warehouses.sun).toStrictEqual(observer.warehouses.sun)
     expect(sol?.planets.map((p) => p.observation)).toStrictEqual(Array(8).fill("unknown"))
   })
 })

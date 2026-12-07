@@ -1,6 +1,6 @@
 # Glossary
 
-The [order planning follow-up](experiments/prototype-one/order-planning/ARCHITECTURE.md) uses these terms for its proposed design. A **warehouse** is one colony inventory containing player-owned and public items. **Private planning state** contains one player's accepted orders and saved settings. A **draft** is the selection owned by the visible order editor in one tab. An **order effect** describes a game change that occurs when its requirements and any attached claim are satisfied. The entries below describe the playable spike.
+The [order planning follow-up](experiments/prototype-one/order-planning/ARCHITECTURE.md) uses these terms for its proposed design. **Private planning state** contains one player's accepted orders and saved settings. A **draft** is the selection owned by the visible order editor in one tab. An **order effect** describes a game change that occurs when its requirements and any attached claim are satisfied. The entries below describe the playable spike.
 
 These are terms and their meaning in the context of this app.
 
@@ -35,8 +35,8 @@ These are terms and their meaning in the context of this app.
 | Transport               | A ship that can travel between planets and stars. Its template supplies thrust, empty mass and cargo capacity.                                                                                     |
 | Trip                    | A direct route between two bodies. The ship keeps its departure speed until it reaches the destination.                                                                                            |
 | Cargo slot              | One unit of a ship’s cargo capacity.                                                                                                                                                               |
-| Load order              | A private order for one stationed ship to take selected items from eligible colony piles. Each item awarded at settlement occupies one cargo slot.                                                 |
-| Unload order            | A private order for a stationed ship to move selected cargo into one receiving pile. The Sun keeps the item and records the delivery turn and delivering player.                                   |
+| Load order              | A private order for one stationed ship to take selected items from the colony warehouse. Each awarded item becomes the hauler’s property and occupies one cargo slot.                              |
+| Unload order            | A private order for a stationed ship to move selected cargo to a colony warehouse or the Sun. The Sun keeps the item and records the delivery turn and delivering player.                          |
 | Surface hex             | One usable building site on a planet. The planet’s area determines the number of sites, including the center.                                                                                      |
 | Building                | A persistent structure of a specific type occupying one surface hex on a planet.                                                                                                                   |
 | Command center          | The unique headquarters on a home planet’s center hex at match start.                                                                                                                              |
@@ -47,9 +47,9 @@ These are terms and their meaning in the context of this app.
 | Scout                   | A one-slot ship built at a shipyard. Its low empty mass gives it a longer empty travel segment than a transport.                                                                                   |
 | Colony ship             | A ship with no cargo slots that can travel to and station at an unowned planet.                                                                                                                    |
 | Claim                   | An order to settle an unowned planet using a colony ship stationed there. The winning ship becomes a command center on the planet’s center hex.                                                    |
-| Mine                    | A building that extracts finite units of metal from its planet each turn. Its owner sets where the next batch goes.                                                                                |
-| Drop-off and pickup     | The two piles on a colony. Items in drop-off are reserved for its owner. Pickup is available for visiting haulers. Both can be inspected in current vision. The Sun has a single public drop-off.  |
-| Refinery                | A colony building that can turn four selected metals from private drop-off into one alloy per turn.                                                                                                |
+| Mine                    | A building that extracts finite units of metal from its planet each turn. Its owner sets whether future batches are owned or public.                                                               |
+| Warehouse               | One inventory per colony. Each item has a player owner or is public. All items and histories are visible in current vision. A ship can load its player’s items or claim public items.              |
+| Refinery                | A colony building that can turn four selected metals owned by its player in the warehouse into one alloy per turn.                                                                                 |
 | Alloy                   | A mass-one item that retains its refinery owner, the four source metals and their histories. Subsequent trips add to the alloy’s own hauling history.                                              |
 | Production points       | One point awarded when a metal reaches the Sun, credited to the player who mined it. An alloy credits the producer of each of its four source metals.                                              |
 | Transport points        | Points shared by the players who hauled a delivered item. For an alloy, source-metal LY count once and alloy LY count four times.                                                                  |

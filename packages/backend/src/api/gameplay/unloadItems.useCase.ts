@@ -1,5 +1,4 @@
 import type { PlayerId } from "shared/domain/players/PlayerId.ts"
-import { canUnload } from "shared/domain/world/ships/UnloadOrder.ts"
 import type { Transaction } from "#lib/db/createDb.ts"
 import type { OpenPlanningTurn } from "./gameplay.repository.ts"
 import { PlanningOrderUseCase, type PlanningDependencies } from "./PlanningOrderUseCase.ts"
@@ -19,12 +18,12 @@ export class UnloadItemsUseCase extends PlanningOrderUseCase<Submission, UnloadI
   }
 
   protected async submit(locked: OpenPlanningTurn, command: Submission, playerId: PlayerId, tx: Transaction): Promise<void> {
-    const { shipId, destination, itemIds, pile } = command
-    const order = { shipId, destination, itemIds, pile, playerId }
-    const { ship, owner, reserved } = await this.gameplayRepository.getUnloadInputs(locked, order, tx)
-    if (reserved || !canUnload(order, playerId, ship, owner)) {
+    const { destination, shipId, itemIds, output } = command
+    if (
+      !(await this.gameplayRepository.acceptsInventoryOrder(locked, playerId, { type: "unload", shipId, itemIds, output }, destination, tx))
+    ) {
       throw new UnloadItemsRollbackError("SELECTION_UNAVAILABLE")
     }
-    await this.gameplayRepository.submitUnload(locked, order, tx)
+    await this.gameplayRepository.submitUnload(locked, { playerId, shipId, destination, itemIds, output }, tx)
   }
 }

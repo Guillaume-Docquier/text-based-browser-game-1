@@ -10,9 +10,9 @@ Next ID number: 0005
 
 ## Requirements
 
-| ID        | Requirement                                                                                                                                                                                                                                                 |
-| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| UNLD-0001 | When a ship is stationed at a colony at turn start, its owner can use its action to unload selected distinct items already aboard. A visiting ship can unload only into private drop-off, and the planet owner’s ship can choose drop-off or public pickup. |
-| UNLD-0002 | When a ship is stationed at the Sun, the same unload action delivers selected items into its single public drop-off pile. Every delivered item remains individually inspectable and permanently ineligible for pickup.                                      |
-| UNLD-0003 | When the owner plans an unload, the private preview identifies the ship, selected cargo items and destination pile. Canceling before planning closes frees its action, keeps the selected items aboard and preserves the current load and speed.            |
-| UNLD-0004 | When a ship unloads, loads a return shipment and departs, those actions require three different planning turns. A canceled Sun unload contributes no material, progress or points.                                                                          |
+| ID        | Requirement                                                                                                                                                                        |
+| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| UNLD-0001 | A stationed ship can unload selected, distinct cargo items. A visitor delivers ownership to the colony owner. At home the player chooses owned or public inventory.                |
+| UNLD-0002 | A ship stationed at the Sun can unload selected cargo as a public delivery. Each delivered item remains visible and permanently ineligible for pickup.                             |
+| UNLD-0003 | A pending unload identifies the ship, cargo, destination and resulting ownership. Canceling the order frees the ship action and preserves the current cargo and speed.             |
+| UNLD-0004 | When a ship unloads, loads a return shipment and departs, those actions require three different planning turns. A canceled Sun unload contributes no material, progress or points. |

@@ -218,7 +218,7 @@ describe("gameplay.router", () => {
         standings: null,
         ending: null,
         swarm: { progress: 0, target: 12 },
-        stockpiles: { colonies: [{ planetId: expect.any(String), dropOff: [], pickup: [] }], sun: { dropOff: [] } },
+        warehouses: { colonies: [{ planetId: expect.any(String), items: [] }], sun: { items: [] } },
         mineOutputs: [],
         unloadOrders: [],
         loadOrders: [],

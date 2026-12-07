@@ -4,7 +4,7 @@ export const LoadItemsErrorResponses = {
   TURN_NOT_OPEN: { code: "CONFLICT", message: "Planning has closed for this turn." },
   SELECTION_UNAVAILABLE: {
     code: "CONFLICT",
-    message: "Choose uncommitted items from eligible piles that fit this stationed ship.",
+    message: "Choose uncommitted public or owned warehouse items that fit this ship.",
   },
   ORDER_NOT_FOUND: { code: "NOT_FOUND", message: "The load is no longer in your plan." },
   UNKNOWN: { code: "INTERNAL_SERVER_ERROR", message: "The load plan could not be updated." },

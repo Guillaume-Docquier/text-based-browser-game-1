@@ -34,7 +34,7 @@ describe("mine settings at the planning cutoff", () => {
     Assert.isDefined(mine)
     // Act
     await using block = await concurrency.blockRowWrites(turnsTable, sql`${turnsTable.gameId} = ${gameId} AND ${turnsTable.turn} = 2`)
-    const waiting = owner.client.gameplay.setMineOutput.mutate({ gameId, turn: 2, mineId: mine.mineId, pile: "PICKUP" }).then(
+    const waiting = owner.client.gameplay.setMineOutput.mutate({ gameId, turn: 2, mineId: mine.mineId, output: "public" }).then(
       () => null,
       (error: unknown) => error,
     )
@@ -43,6 +43,6 @@ describe("mine settings at the planning cutoff", () => {
     await block.release()
     // Assert
     expect(await waiting).toMatchObject({ message: SetMineOutputErrorResponses.TURN_NOT_OPEN.message, data: { code: "CONFLICT" } })
-    expect((await read({ gameId })).mineOutputs).toStrictEqual([{ mineId: mine.mineId, pile: "DROP_OFF" }])
+    expect((await read({ gameId })).mineOutputs).toStrictEqual([{ mineId: mine.mineId, output: "owner" }])
   })
 })

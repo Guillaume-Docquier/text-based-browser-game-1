@@ -21,9 +21,9 @@ describe("overlapping release commitments", () => {
     await advanceTestTurn(gameId, 6, [owner, visitor], worker)
     const read = owner.client.gameplay.getPlayerView.query,
       submit = owner.client.gameplay.releaseItems.mutate
-    const colony = (await read({ gameId })).stockpiles.colonies.find((c) => c.planetId === target.id)
+    const colony = (await read({ gameId })).warehouses.colonies.find((c) => c.planetId === target.id)
     Assert.isDefined(colony)
-    const [a, b, c] = colony.dropOff
+    const [a, b, c] = colony.items.filter((item) => item.ownerPlayerId !== null)
     Assert.isDefined(a)
     Assert.isDefined(b)
     Assert.isDefined(c)

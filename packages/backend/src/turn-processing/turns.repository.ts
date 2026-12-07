@@ -5,20 +5,18 @@ import { GameStatus } from "shared/domain/games/GameStatus.ts"
 import { TurnStatus } from "shared/domain/turns/TurnStatus.ts"
 import { BUILDING_DEFINITIONS } from "shared/domain/world/buildings/buildingDefinitions.ts"
 import { swarmProgress } from "shared/domain/world/dysonSwarm.ts"
-import { Pile } from "shared/domain/world/Item.ts"
 import type { PlanetId } from "shared/domain/world/planets/PlanetId.ts"
-import { ALLOY_RECIPE } from "shared/domain/world/refiningRecipe.ts"
 import { SUN_ID } from "shared/domain/world/Sol.ts"
 import type { StarId } from "shared/domain/world/stars/StarId.ts"
+import type { ItemLocation, LocatedItem } from "shared/domain/world/warehouse.ts"
 import { endingAfterTurn } from "shared/turn-resolution/endingAfterTurn.ts"
 import type { TurnResolution } from "shared/turn-resolution/resolveTurn.ts"
 import type { TurnState } from "shared/turn-resolution/TurnState.ts"
 import { CargoRepository } from "#lib/db/cargo.repository.ts"
 import type { Transaction } from "#lib/db/createDb.ts"
+import { readLogistics } from "#lib/db/logistics.repository.ts"
 import { PlanetObservationsRepository } from "#lib/db/planetObservations.repository.ts"
 import { PostgresRepository } from "#lib/db/PostgresRepository.ts"
-import { RefineOrdersRepository } from "#lib/db/refineOrders.repository.ts"
-import { ReleaseOrdersRepository } from "#lib/db/releaseOrders.repository.ts"
 import {
   itemsTable,
   refineOrdersTable,
@@ -26,7 +24,6 @@ import {
   releaseOrdersTable,
   loadOrdersTable,
   unloadOrdersTable,
-  releaseOrderItemsTable,
   shipsTable,
   claimOrdersTable,
   moveOrdersTable,
@@ -170,10 +167,8 @@ export class TurnsRepository extends PostgresRepository {
       ...(await this.coloniesAtTurnStart(target.gameId, tx)),
       ...(await this.buildingOrders(target, tx)),
       shipMoves: await this.shipMovements(target, tx),
-      ...(await this.cargoTransfers(target, tx)),
-      ...(await this.stockpileReleases(target, tx)),
+      logistics: await readLogistics(tx, target),
       claims: await this.colonyClaims(target, tx),
-      refining: await new RefineOrdersRepository(tx).snapshot(target.gameId, target.turn),
       closedAt: turn.closedAt,
       turnInterval: Time.create(games[0].turnIntervalSeconds, UnitOfTime.SECONDS),
       rngState: { generatorState: turn.rngGeneratorState, spareNormal: turn.rngSpareNormal },
@@ -216,7 +211,7 @@ export class TurnsRepository extends PostgresRepository {
 
     const mines = buildings
       .filter((b) => BUILDING_DEFINITIONS[b.type].extractsMetal)
-      .map((b) => ({ planetId: b.planetId, site: b.site, pile: b.mineOutput ?? Pile.DROP_OFF }))
+      .map((b) => ({ planetId: b.planetId, site: b.site, output: b.mineOutput ?? ("owner" as const) }))
     return { players, planets, buildings, mines }
   }
 
@@ -275,40 +270,6 @@ export class TurnsRepository extends PostgresRepository {
       shipMoves.map((move) => move.shipId),
     )
     return shipMoves.map((move) => ({ ...move, cargoIds: travelCargo.get(move.shipId) ?? [] }))
-  }
-
-  private async cargoTransfers(
-    { gameId, turn }: TurnForProcessing,
-    tx: Transaction,
-  ): Promise<Pick<TurnState, "unloadOrders" | "unloadShips" | "loadOrders" | "loadShips" | "loadItems">> {
-    const cargo = new CargoRepository(tx)
-    const unloadOrders = await cargo.unloads(gameId, turn)
-    const unloadShips = await cargo.ships(
-      gameId,
-      unloadOrders.map((o) => o.shipId),
-    )
-    const loadOrders = await cargo.orders(gameId, turn)
-    const loadShips = await cargo.ships(
-      gameId,
-      loadOrders.map((o) => o.shipId),
-    )
-    const loadItems = await cargo.items(
-      gameId,
-      loadOrders.flatMap((o) => o.items.map((i) => i.id)),
-    )
-    return { unloadOrders, unloadShips, loadOrders, loadShips, loadItems }
-  }
-
-  private async stockpileReleases(target: TurnForProcessing, tx: Transaction): Promise<Pick<TurnState, "releaseOrders" | "releaseItems">> {
-    const { gameId, turn } = target
-    const releaseOrders = await new ReleaseOrdersRepository(tx).read(target)
-    const lines = releaseOrderItemsTable
-    const releaseItems = await tx
-      .select({ id: itemsTable.id, producedTurn: itemsTable.producedTurn, pile: itemsTable.pile, planetId: itemsTable.planetId })
-      .from(lines)
-      .innerJoin(itemsTable, and(eq(lines.gameId, itemsTable.gameId), eq(lines.itemId, itemsTable.id)))
-      .where(and(eq(lines.gameId, gameId), eq(lines.turn, turn)))
-    return { releaseOrders, releaseItems }
   }
 
   private async colonyClaims({ gameId, turn }: TurnForProcessing, tx: Transaction): Promise<TurnState["claims"]> {
@@ -467,120 +428,45 @@ export class TurnsRepository extends PostgresRepository {
               and(eq(constructionOrdersTable.gameId, processedTurnModel.gameId), eq(constructionOrdersTable.turn, processedTurnModel.turn)),
             )
         }
-        for (const order of processedTurnModel.unloads) {
-          const sun = order.destination.kind === "star"
-          const moved = await tx
-            .update(itemsTable)
-            .set({
-              shipId: null,
-              planetId: sun ? null : branded<PlanetId>(order.destination.id),
-              starId: sun ? branded<StarId>(order.destination.id) : null,
-              pile: order.pile,
-              deliveredTurn: sun ? processedTurnModel.turn : null,
-              deliveringPlayerId: sun ? order.playerId : null,
-            })
-            .where(
-              and(
-                eq(itemsTable.gameId, processedTurnModel.gameId),
-                eq(itemsTable.shipId, order.shipId),
-                inArray(itemsTable.id, order.itemIds),
-              ),
-            )
-            .returning({ id: itemsTable.id })
-          Assert.isTrue(moved.length === order.itemIds.length)
-        }
-        await tx
-          .delete(unloadOrdersTable)
-          .where(and(eq(unloadOrdersTable.gameId, processedTurnModel.gameId), eq(unloadOrdersTable.turn, processedTurnModel.turn)))
-        for (const [shipId, awards] of Map.groupBy(processedTurnModel.loadedItems, (award) => award.shipId)) {
-          const moved = await tx
-            .update(itemsTable)
-            .set({ shipId, planetId: null, pile: null })
-            .where(
-              and(
-                eq(itemsTable.gameId, processedTurnModel.gameId),
-                inArray(
-                  itemsTable.id,
-                  awards.map((award) => award.itemId),
-                ),
-                isNotNull(itemsTable.planetId),
-              ),
-            )
-            .returning({ id: itemsTable.id })
-          Assert.isTrue(moved.length === awards.length)
-        }
-        await tx
-          .delete(loadOrdersTable)
-          .where(and(eq(loadOrdersTable.gameId, processedTurnModel.gameId), eq(loadOrdersTable.turn, processedTurnModel.turn)))
-        if (processedTurnModel.releasedItemIds.length > 0) {
-          const moved = await tx
-            .update(itemsTable)
-            .set({ pile: Pile.PICKUP })
-            .where(
-              and(
-                eq(itemsTable.gameId, processedTurnModel.gameId),
-                eq(itemsTable.pile, Pile.DROP_OFF),
-                inArray(itemsTable.id, processedTurnModel.releasedItemIds),
-              ),
-            )
-            .returning({ id: itemsTable.id })
-          Assert.isTrue(moved.length === processedTurnModel.releasedItemIds.length)
-        }
-        await tx
-          .delete(releaseOrdersTable)
-          .where(and(eq(releaseOrdersTable.gameId, processedTurnModel.gameId), eq(releaseOrdersTable.turn, processedTurnModel.turn)))
-        for (const alloy of processedTurnModel.alloys) {
+        for (const effect of processedTurnModel.inventoryEffects) {
           const t = itemsTable
-          const consumed = await tx
-            .delete(t)
-            .where(
-              and(
-                eq(t.gameId, processedTurnModel.gameId),
-                eq(t.planetId, alloy.planetId),
-                eq(t.type, ALLOY_RECIPE.input),
-                eq(t.pile, Pile.DROP_OFF),
-                inArray(
-                  t.id,
-                  alloy.components.map((i) => i.id),
-                ),
-              ),
-            )
-            .returning({ id: t.id })
-          Assert.isTrue(consumed.length === alloy.components.length)
-          await tx.insert(t).values({
-            gameId: processedTurnModel.gameId,
-            id: alloy.id,
-            type: ALLOY_RECIPE.output,
-            planetId: alloy.planetId,
-            pile: alloy.pile,
-            originPlanetId: alloy.planetId,
-            originSite: alloy.site,
-            producedTurn: processedTurnModel.turn,
-            producerPlayerId: alloy.refinerPlayerId,
-            components: alloy.components,
-          })
+          if (effect.type === "transferItem") {
+            const from = effect.from
+            const source =
+              from.kind === "warehouse"
+                ? eq(t.planetId, from.planetId)
+                : from.kind === "cargo"
+                  ? eq(t.shipId, from.shipId)
+                  : eq(t.starId, SUN_ID)
+            const moved = await tx
+              .update(t)
+              .set({
+                ...locationColumns(effect.to),
+                ownerPlayerId: effect.ownerPlayerId,
+                deliveredTurn: effect.delivery?.turn ?? null,
+                deliveringPlayerId: effect.delivery?.playerId ?? null,
+              })
+              .where(and(eq(t.gameId, processedTurnModel.gameId), eq(t.id, effect.itemId), source))
+              .returning({ id: t.id })
+            Assert.isTrue(moved.length === 1)
+          } else {
+            const consumed = await tx
+              .delete(t)
+              .where(and(eq(t.gameId, processedTurnModel.gameId), inArray(t.id, effect.itemIds)))
+              .returning({ id: t.id })
+            Assert.isTrue(consumed.length === effect.itemIds.length)
+            await tx.insert(t).values(itemRow(processedTurnModel.gameId, effect.item))
+          }
         }
-        await tx
-          .delete(refineOrdersTable)
-          .where(and(eq(refineOrdersTable.gameId, processedTurnModel.gameId), eq(refineOrdersTable.turn, processedTurnModel.turn)))
+        for (const table of [loadOrdersTable, unloadOrdersTable, refineOrdersTable, releaseOrdersTable]) {
+          await tx.delete(table).where(and(eq(table.gameId, processedTurnModel.gameId), eq(table.turn, processedTurnModel.turn)))
+        }
         for (const batch of processedTurnModel.metalBatches) {
           await tx
             .update(planetsTable)
             .set({ remainingMetalDeposit: batch.remainingMetalDeposit })
             .where(and(eq(planetsTable.gameId, processedTurnModel.gameId), eq(planetsTable.id, batch.planetId)))
-          await tx.insert(itemsTable).values(
-            batch.items.map((item) => ({
-              id: item.id,
-              type: item.type,
-              producerPlayerId: item.producerPlayerId,
-              producedTurn: item.producedTurn,
-              originPlanetId: item.originPlanetId,
-              originSite: item.originSite,
-              pile: item.pile,
-              gameId: processedTurnModel.gameId,
-              planetId: batch.planetId,
-            })),
-          )
+          await tx.insert(itemsTable).values(batch.items.map((item) => itemRow(processedTurnModel.gameId, item)))
         }
         for (const [playerId, creditChange] of processedTurnModel.creditChanges) {
           await tx
@@ -658,5 +544,27 @@ export class TurnsRepository extends PostgresRepository {
     }
 
     return Result.Success({ saved: true })
+  }
+}
+
+function locationColumns(location: ItemLocation): Pick<typeof itemsTable.$inferSelect, "planetId" | "shipId" | "starId"> {
+  return {
+    planetId: location.kind === "warehouse" ? location.planetId : null,
+    shipId: location.kind === "cargo" ? location.shipId : null,
+    starId: location.kind === "sun" ? SUN_ID : null,
+  }
+}
+function itemRow(gameId: GameId, item: LocatedItem): typeof itemsTable.$inferInsert {
+  return {
+    ...locationColumns(item.location),
+    gameId,
+    id: item.id,
+    type: item.type,
+    producedTurn: item.producedTurn,
+    originPlanetId: item.originPlanetId,
+    originSite: item.originSite,
+    ownerPlayerId: item.ownerPlayerId,
+    producerPlayerId: item.type === "METAL" ? item.producerPlayerId : item.refinerPlayerId,
+    components: item.type === "ALLOY" ? item.components : null,
   }
 }

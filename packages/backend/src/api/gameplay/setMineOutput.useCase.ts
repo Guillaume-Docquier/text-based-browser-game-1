@@ -29,7 +29,7 @@ export class SetMineOutputUseCase {
       if (locked === undefined) {
         throw new SetMineOutputRollbackError("TURN_NOT_OPEN")
       }
-      if (!(await this.gameplayRepository.setMineOutput(locked, { playerId, mineId: command.mineId, pile: command.pile }, tx))) {
+      if (!(await this.gameplayRepository.setMineOutput(locked, { playerId, mineId: command.mineId, output: command.output }, tx))) {
         throw new SetMineOutputRollbackError("MINE_UNAVAILABLE")
       }
     })

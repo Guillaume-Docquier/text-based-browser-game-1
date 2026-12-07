@@ -1,7 +1,7 @@
 CREATE TYPE "public"."building_type" AS ENUM('COMMAND_CENTER', 'TRADE_CENTER', 'SHIPYARD', 'MINE', 'REFINERY');--> statement-breakpoint
 CREATE TYPE "public"."game_status" AS ENUM('WAITING_FOR_PLAYERS', 'READY_TO_START', 'IN_PROGRESS', 'ENDED');--> statement-breakpoint
 CREATE TYPE "public"."item_type" AS ENUM('METAL', 'ALLOY');--> statement-breakpoint
-CREATE TYPE "public"."pile" AS ENUM('DROP_OFF', 'PICKUP');--> statement-breakpoint
+CREATE TYPE "public"."output_ownership" AS ENUM('owner', 'public');--> statement-breakpoint
 CREATE TYPE "public"."planet_biome" AS ENUM('OCEANIC', 'METALLIC', 'FROZEN', 'VOLCANIC', 'GAS');--> statement-breakpoint
 CREATE TYPE "public"."planet_size" AS ENUM('SMALL', 'MEDIUM', 'LARGE');--> statement-breakpoint
 CREATE TYPE "public"."player_color" AS ENUM('TURQUOISE', 'RED', 'BLUE', 'TEAL', 'PURPLE', 'YELLOW', 'ORANGE', 'GREEN', 'LIGHT_PINK', 'VIOLET', 'LIGHT_GREY', 'DARK_GREEN', 'BROWN', 'LIGHT_GREEN', 'DARK_GREY', 'PINK');--> statement-breakpoint
@@ -21,7 +21,7 @@ CREATE TABLE "buildings" (
 	"type" "building_type" NOT NULL,
 	"planet_id" text NOT NULL,
 	"site" integer NOT NULL,
-	"mine_output" "pile",
+	"mine_output" "output_ownership",
 	CONSTRAINT "buildings_game_id_id_pk" PRIMARY KEY("game_id","id"),
 	CONSTRAINT "buildings_one_per_site" UNIQUE("game_id","planet_id","site")
 );
@@ -90,9 +90,9 @@ CREATE TABLE "items" (
 	"delivered_turn" integer,
 	"delivering_player_id" uuid,
 	"ship_id" text,
-	"pile" "pile",
+	"owner_player_id" uuid,
 	CONSTRAINT "items_game_id_id_pk" PRIMARY KEY("game_id","id"),
-	CONSTRAINT "items_one_location" CHECK (num_nonnulls("items"."planet_id","items"."star_id","items"."ship_id")=1 AND (("items"."ship_id" IS NULL)=("items"."pile" IS NOT NULL)) AND ("items"."star_id" IS NULL OR ("items"."star_id"='sun' AND "items"."pile"='DROP_OFF'))),
+	CONSTRAINT "items_one_location" CHECK (num_nonnulls("items"."planet_id","items"."star_id","items"."ship_id")=1 AND ("items"."star_id" IS NULL OR ("items"."star_id"='sun' AND "items"."owner_player_id" IS NULL))),
 	CONSTRAINT "items_sun_delivery" CHECK (("items"."delivered_turn" IS NULL AND "items"."delivering_player_id" IS NULL) OR ("items"."delivered_turn" IS NOT NULL AND "items"."delivering_player_id" IS NOT NULL AND "items"."star_id" IS NOT NULL AND "items"."star_id"='sun'))
 );
 --> statement-breakpoint
@@ -103,7 +103,7 @@ CREATE TABLE "load_orders" (
 	"ship_id" text NOT NULL,
 	"player_id" uuid NOT NULL,
 	"planet_id" text NOT NULL,
-	"items" jsonb NOT NULL,
+	"item_ids" jsonb NOT NULL,
 	CONSTRAINT "load_orders_game_id_turn_id_pk" PRIMARY KEY("game_id","turn","id"),
 	CONSTRAINT "one_load_per_ship_turn" UNIQUE("game_id","turn","ship_id")
 );
@@ -165,7 +165,7 @@ CREATE TABLE "refine_orders" (
 	"planet_id" text NOT NULL,
 	"player_id" uuid NOT NULL,
 	"item_ids" jsonb NOT NULL,
-	"pile" "pile" NOT NULL,
+	"output" "output_ownership" NOT NULL,
 	CONSTRAINT "refine_orders_game_id_turn_id_pk" PRIMARY KEY("game_id","turn","id"),
 	CONSTRAINT "one_refinement_per_refinery_turn" UNIQUE("game_id","turn","refinery_id")
 );
@@ -250,11 +250,11 @@ CREATE TABLE "unload_orders" (
 	"player_id" uuid NOT NULL,
 	"planet_id" text,
 	"star_id" text,
-	"pile" "pile" NOT NULL,
+	"output" "output_ownership" NOT NULL,
 	"item_ids" jsonb NOT NULL,
 	CONSTRAINT "unload_orders_game_id_turn_id_pk" PRIMARY KEY("game_id","turn","id"),
 	CONSTRAINT "one_unload_per_ship_turn" UNIQUE("game_id","turn","ship_id"),
-	CONSTRAINT "unload_one_destination" CHECK (num_nonnulls("unload_orders"."planet_id","unload_orders"."star_id")=1 AND ("unload_orders"."star_id" IS NULL OR ("unload_orders"."star_id"='sun' AND "unload_orders"."pile"='DROP_OFF')))
+	CONSTRAINT "unload_one_destination" CHECK (num_nonnulls("unload_orders"."planet_id","unload_orders"."star_id")=1 AND ("unload_orders"."star_id" IS NULL OR ("unload_orders"."star_id"='sun' AND "unload_orders"."output"='public')))
 );
 --> statement-breakpoint
 ALTER TABLE "buildings" ADD CONSTRAINT "buildings_game_id_planet_id_planets_game_id_id_fk" FOREIGN KEY ("game_id","planet_id") REFERENCES "public"."planets"("game_id","id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
@@ -271,6 +271,7 @@ ALTER TABLE "item_haul_legs" ADD CONSTRAINT "item_haul_legs_game_id_turn_turns_g
 ALTER TABLE "item_haul_legs" ADD CONSTRAINT "item_haul_legs_game_id_player_id_players_game_id_player_id_fk" FOREIGN KEY ("game_id","player_id") REFERENCES "public"."players"("game_id","player_id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "items" ADD CONSTRAINT "items_game_id_ship_id_ships_game_id_id_fk" FOREIGN KEY ("game_id","ship_id") REFERENCES "public"."ships"("game_id","id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "items" ADD CONSTRAINT "items_game_id_delivering_player_id_players_game_id_player_id_fk" FOREIGN KEY ("game_id","delivering_player_id") REFERENCES "public"."players"("game_id","player_id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "items" ADD CONSTRAINT "items_game_id_owner_player_id_players_game_id_player_id_fk" FOREIGN KEY ("game_id","owner_player_id") REFERENCES "public"."players"("game_id","player_id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "items" ADD CONSTRAINT "items_game_id_producer_player_id_players_game_id_player_id_fk" FOREIGN KEY ("game_id","producer_player_id") REFERENCES "public"."players"("game_id","player_id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "items" ADD CONSTRAINT "items_game_id_origin_planet_id_planets_game_id_id_fk" FOREIGN KEY ("game_id","origin_planet_id") REFERENCES "public"."planets"("game_id","id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "items" ADD CONSTRAINT "items_game_id_planet_id_planets_game_id_id_fk" FOREIGN KEY ("game_id","planet_id") REFERENCES "public"."planets"("game_id","id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint

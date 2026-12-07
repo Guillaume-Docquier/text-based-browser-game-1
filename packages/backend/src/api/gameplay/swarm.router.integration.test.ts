@@ -61,7 +61,7 @@ describe("Dyson swarm", () => {
         turn,
         shipId: local.id,
         destination: sun,
-        pile: "DROP_OFF",
+        output: "public",
         itemIds: owned,
       })
       await advanceTestTurn(gameId, turn++, players, worker)
@@ -70,7 +70,7 @@ describe("Dyson swarm", () => {
       await owner.client.gameplay.loadItems.mutate({ ...common, turn, planetId: target.id, shipId: local.id, itemIds: [metal.id] })
       await advanceTestTurn(gameId, turn++, players, worker)
       turn = await flyTo({ ...route, owner, destination: sun })
-      const last = { ...common, turn, destination: sun, pile: "DROP_OFF" as const }
+      const last = { ...common, turn, destination: sun, output: "public" as const }
       // Act
       await visitor.client.gameplay.unloadItems.mutate({ ...last, shipId: guest.id, itemIds: [alloy.id] })
       const [planned] = (await visitor.client.gameplay.getPlayerView.query({ gameId })).unloadOrders
@@ -104,8 +104,8 @@ describe("Dyson swarm", () => {
           [local.ownerPlayerId]: { production: 17, refining: 8, transport: { numerator: "19", denominator: "1" } },
           [guest.ownerPlayerId]: { production: 0, refining: 0, transport: { numerator: "6", denominator: "1" } },
         })
-        expect(view.stockpiles.sun.dropOff.map((i) => i.id).sort()).toStrictEqual([...owned, alloy.id, metal.id].sort())
-        expect(view.stockpiles.sun.dropOff.find((i) => i.id === alloy.id)).toMatchObject({
+        expect(view.warehouses.sun.items.map((i) => i.id).sort()).toStrictEqual([...owned, alloy.id, metal.id].sort())
+        expect(view.warehouses.sun.items.find((i) => i.id === alloy.id)).toMatchObject({
           components: alloy.components,
           delivery: { turn, playerId: guest.ownerPlayerId },
         })
@@ -171,7 +171,7 @@ describe("Dyson swarm", () => {
       turn,
       destination,
       shipId: guestShip.id,
-      pile: "DROP_OFF",
+      output: "public",
       itemIds: [c.id, d.id],
     })
     expect((await owner.client.gameplay.getPlayerView.query({ gameId })).scores).toStrictEqual(zero)
@@ -183,7 +183,7 @@ describe("Dyson swarm", () => {
     for (const client of players) {
       const view = await client.client.gameplay.getPlayerView.query({ gameId })
       expect(view.scores).toStrictEqual(delivered)
-      expect(view.stockpiles.sun.dropOff.map((item) => item.id).sort()).toStrictEqual([c.id, d.id].sort())
+      expect(view.warehouses.sun.items.map((item) => item.id).sort()).toStrictEqual([c.id, d.id].sort())
     }
     await advanceTestTurn(gameId, turn + 1, players, worker)
     expect((await owner.client.gameplay.getPlayerView.query({ gameId })).scores).toStrictEqual(delivered)
@@ -207,7 +207,7 @@ describe("Dyson swarm", () => {
       turn,
       shipId: homeShip.id,
       destination: colony,
-      pile: "PICKUP",
+      output: "public",
       itemIds: [a.id],
     })
     await advanceTestTurn(gameId, turn++, players, worker)
@@ -229,7 +229,7 @@ describe("Dyson swarm", () => {
       turn,
       shipId: guestShip.id,
       destination: sun,
-      pile: "DROP_OFF",
+      output: "public",
       itemIds: [a.id, c.id],
     })
     await advanceTestTurn(gameId, turn, players, worker)
@@ -275,16 +275,16 @@ async function refineForFinalShipment(
   Assert.isDefined(refinery)
   Assert.isDefined(local)
   Assert.isDefined(guest)
-  const piles = async (): Promise<(typeof initial.stockpiles.colonies)[number]> => {
-    const found = (await read({ gameId })).stockpiles.colonies.find((c) => c.planetId === planetId)
+  const warehouse = async (): Promise<(typeof initial.warehouses.colonies)[number]> => {
+    const found = (await read({ gameId })).warehouses.colonies.find((c) => c.planetId === planetId)
     Assert.isDefined(found)
     return found
   }
-  for (const pile of ["DROP_OFF", "DROP_OFF", "DROP_OFF", "PICKUP"] as const) {
-    let metals = (await piles()).dropOff.filter((i) => i.type === "METAL")
+  for (const output of ["owner", "owner", "owner", "public"] as const) {
+    let metals = (await warehouse()).items.filter((item) => item.ownerPlayerId !== null).filter((i) => i.type === "METAL")
     while (metals.length < 4) {
       await advanceTestTurn(gameId, turn++, players, worker)
-      metals = (await piles()).dropOff.filter((i) => i.type === "METAL")
+      metals = (await warehouse()).items.filter((item) => item.ownerPlayerId !== null).filter((i) => i.type === "METAL")
       Assert.isTrue(turn < 40)
     }
     await owner.client.gameplay.refineItems.mutate({
@@ -294,14 +294,17 @@ async function refineForFinalShipment(
       refineryId: refinery.id,
       planetId,
       itemIds: metals.slice(0, 4).map((i) => i.id),
-      pile,
+      output,
     })
     await advanceTestTurn(gameId, turn++, players, worker)
   }
-  const made = await piles(),
-    owned = made.dropOff.filter((i) => i.type === "ALLOY").map((i) => i.id)
-  const alloy = made.pickup.find((i) => i.type === "ALLOY"),
-    metal = made.dropOff.find((i) => i.type === "METAL")
+  const made = await warehouse(),
+    owned = made.items
+      .filter((item) => item.ownerPlayerId !== null)
+      .filter((i) => i.type === "ALLOY")
+      .map((i) => i.id)
+  const alloy = made.items.filter((item) => item.ownerPlayerId === null).find((i) => i.type === "ALLOY"),
+    metal = made.items.filter((item) => item.ownerPlayerId !== null).find((i) => i.type === "METAL")
   Assert.isDefined(alloy)
   Assert.isDefined(metal)
   expect(owned).toHaveLength(3)
