@@ -1,4 +1,4 @@
-import { eq, ne, sql } from "drizzle-orm"
+import { ne, sql } from "drizzle-orm"
 import {
   bigint,
   boolean,
@@ -212,8 +212,5 @@ export const buildingsTable = pgTable(
       foreignColumns: [planetsTable.gameId, planetsTable.id],
     }).onDelete("cascade"),
     unique("buildings_planet_area_unique").on(table.gameId, table.planetId, table.area),
-    uniqueIndex("buildings_one_command_center_per_planet")
-      .on(table.gameId, table.planetId)
-      .where(eq(table.type, BuildingType.COMMAND_CENTER).inlineParams()),
   ],
 )

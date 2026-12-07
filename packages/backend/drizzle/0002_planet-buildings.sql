@@ -9,5 +9,4 @@ CREATE TABLE "buildings" (
 	CONSTRAINT "buildings_planet_area_unique" UNIQUE("game_id","planet_id","area")
 );
 --> statement-breakpoint
-ALTER TABLE "buildings" ADD CONSTRAINT "buildings_game_id_planet_id_planets_game_id_id_fk" FOREIGN KEY ("game_id","planet_id") REFERENCES "public"."planets"("game_id","id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
-CREATE UNIQUE INDEX "buildings_one_command_center_per_planet" ON "buildings" USING btree ("game_id","planet_id") WHERE "buildings"."type" = 'COMMAND_CENTER';
+ALTER TABLE "buildings" ADD CONSTRAINT "buildings_game_id_planet_id_planets_game_id_id_fk" FOREIGN KEY ("game_id","planet_id") REFERENCES "public"."planets"("game_id","id") ON DELETE cascade ON UPDATE no action;

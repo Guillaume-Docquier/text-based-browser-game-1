@@ -1,5 +1,5 @@
 {
-  "id": "8b81e072-873c-4267-a4d4-e24f3eec6048",
+  "id": "e458d379-0b82-4c18-8f11-08cc6b896274",
   "prevId": "dc01e235-7b22-4a79-8a93-81e52940e420",
   "version": "7",
   "dialect": "postgresql",
@@ -115,30 +115,7 @@
           "notNull": true
         }
       },
-      "indexes": {
-        "buildings_one_command_center_per_planet": {
-          "name": "buildings_one_command_center_per_planet",
-          "columns": [
-            {
-              "expression": "game_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "planet_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "where": "\"buildings\".\"type\" = 'COMMAND_CENTER'",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
+      "indexes": {},
       "foreignKeys": {
         "buildings_game_id_planet_id_planets_game_id_id_fk": {
           "name": "buildings_game_id_planet_id_planets_game_id_id_fk",
