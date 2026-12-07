@@ -1,6 +1,6 @@
 import path from "node:path"
 import type { Settings } from "eslint-plugin-boundaries"
-import type { OxlintConfig } from "oxlint"
+import type { OxlintConfig, OxlintOverride } from "oxlint"
 import { additivePolicies, fileCategory, extendWorkspaceRules, filePath, policy, WorkspaceBoundaries } from "../../linting/boundaries.ts"
 
 const Modules = {
@@ -13,8 +13,28 @@ const Modules = {
 
 type ModuleName = (typeof Modules)[keyof typeof Modules]["category"]
 
-export function moduleSettings(
-  overrides: Partial<Record<ModuleName, { rootFiles: readonly string[]; requirementTest: string }>>,
+type RestrictedModule = { rootFiles: readonly string[]; suite: string; prefix: string }
+
+const restrictedModules = {
+  "turn-planning": {
+    rootFiles: ["TurnPlan.ts", "planTurn.ts"],
+    suite: "planTurn.test.ts",
+    prefix: "TP",
+  },
+  "turn-resolution": {
+    rootFiles: ["TurnState.ts", "resolveTurn.ts"],
+    suite: "resolveTurn.test.ts",
+    prefix: "TR",
+  },
+  "galaxy-creation": {
+    rootFiles: ["GalaxyCreationSettings.ts", "createGalaxy.ts"],
+    suite: "createGalaxy.test.ts",
+    prefix: "GC",
+  },
+} as const satisfies Partial<Record<ModuleName, RestrictedModule>>
+
+function classifySharedFiles(
+  overrides: Partial<Record<ModuleName, RestrictedModule>>,
 ): Settings & Pick<NonNullable<OxlintConfig["settings"]>, "import/resolver"> {
   const modules = Object.values(Modules).map(({ category }) => {
     const directory = `packages/shared/src/${category}`
@@ -24,11 +44,7 @@ export function moduleSettings(
       pattern:
         override === undefined
           ? [`${directory}/**/*`]
-          : [
-              ...override.rootFiles.map((name) => `${directory}/${name}`),
-              `${directory}/${override.requirementTest}`,
-              `${directory}/*/**/*`,
-            ],
+          : [...override.rootFiles.map((name) => `${directory}/${name}`), `${directory}/${override.suite}`, `${directory}/*/**/*`],
     }
   })
   return {
@@ -51,7 +67,7 @@ export function moduleSettings(
   }
 }
 
-export const rules = extendWorkspaceRules(
+const sharedImportRules = extendWorkspaceRules(
   additivePolicies([
     policy({ from: filePath("packages/shared/**/*.{stub,test}.ts"), onlyAllow: [Modules.TESTING] }),
     policy({ from: fileCategory(Modules.DOMAIN), onlyAllow: [Modules.DOMAIN] }),
@@ -64,3 +80,17 @@ export const rules = extendWorkspaceRules(
     }),
   ]),
 )
+
+export const Boundaries = {
+  settings: classifySharedFiles(restrictedModules),
+  rules: sharedImportRules,
+  overrides: Object.keys(restrictedModules).map((moduleName): OxlintOverride => ({
+    files: [`src/${moduleName}/*`],
+    rules: { "boundaries/no-unknown-files": "error" },
+  })),
+}
+
+export const requirementSuites = Object.entries(restrictedModules).map(([moduleName, { suite, prefix }]) => ({
+  file: `src/${moduleName}/${suite}`,
+  prefix,
+}))
