@@ -14,180 +14,290 @@ describe("shared module boundaries", () => {
   })
 
   const forbidden = ["boundaries(dependencies)"]
-
-  it.each([
-    ["turn-planning/planTurn.ts", "domain/games/GameId.ts", "GameId", []],
-    ["turn-planning/planTurn.test.ts", "domain/games/GameId.ts", "GameId", []],
-    ["turn-planning/planTurn.test.ts", "turn-planning/TurnPlan.ts", "TurnPlan", []],
-    ["turn-resolution/resolveTurn.ts", "turn-planning/TurnPlan.ts", "TurnPlan", []],
-    ["turn-resolution/resolveTurn.test.ts", "turn-planning/TurnPlan.ts", "TurnPlan", []],
-    ["turn-planning/planTurn.ts", "turn-resolution/TurnState.ts", "TurnState", forbidden],
-    ["turn-planning/planTurn.test.ts", "turn-resolution/TurnState.ts", "TurnState", forbidden],
-  ] as const)("should enforce imports from %s to %s", async (source, target, name, expected) => {
-    // Arrange
-    const fixture = {
-      path: `packages/shared/src/${source}`,
-      code: `
-        import type { ${name} } from "#shared/${target}"
-
-        export type Value = ${name}
-      `,
-    }
-
-    // Act
-    const diagnostics = await session.lint(fixture)
-
-    // Assert
-    expect(diagnostics).toStrictEqual(expected)
-  })
-
   const invalidTitle = ["vitest(valid-title)"]
+  const invalidRoot = ["cosmic-empires(module-root-files)"]
 
-  it.each([
-    ["turn-planning/planTurn.test.ts", "TP-0001 example", []],
-    ["turn-planning/planTurn.test.ts", "TR-0001 example", invalidTitle],
-    ["turn-resolution/resolveTurn.test.ts", "TR-TIE-0001 example", []],
-    ["turn-resolution/resolveTurn.test.ts", "TP-0001 example", invalidTitle],
-    ["galaxy-creation/createGalaxy.test.ts", "GC-STAR-0001 example", []],
-    ["galaxy-creation/createGalaxy.test.ts", "GC-001 example", invalidTitle],
-    ["turn-planning/internal/helper.test.ts", "should use ordinary titles outside the requirement suite", []],
-  ] as const)("should enforce the title format in %s for '%s'", async (path, title, expected) => {
-    // Arrange
-    const fixture = {
-      path: `packages/shared/src/${path}`,
-      code: `
-        import { describe, expect, it } from "vitest"
+  const source = `
+    export type Value = string
+  `
+  const testingImport = `
+    import { createSeededRng } from "#shared/testing/createSeededRng.ts"
 
-        describe("example", () => {
-          it("${title}", () => {
-            expect(Math.abs(-1)).toBe(1)
-          })
+    export const factories = { createSeededRng }
+  `
+  const appImport = `
+    import type { TrpcRouter } from "@api-types"
+
+    export type Router = TrpcRouter
+  `
+
+  function typeImport(target: string, name: string): string {
+    return `
+      import type { ${name} } from "#shared/${target}"
+
+      export type Value = ${name}
+    `
+  }
+
+  function suite(title: string): string {
+    return `
+      import { describe, expect, it } from "vitest"
+
+      describe("example", () => {
+        it("${title}", () => {
+          expect(Math.abs(-1)).toBe(1)
         })
-      `,
-    }
+      })
+    `
+  }
 
-    // Act
-    const diagnostics = await session.lint(fixture)
+  describe("turn-planning", () => {
+    const directory = "packages/shared/src/turn-planning"
 
-    // Assert
-    expect(diagnostics).toStrictEqual(expected)
-  })
-
-  it.each([
-    "turn-planning/helper.ts",
-    "turn-planning/TurnPlan.stub.ts",
-    "turn-resolution/resolveTurn.extra.test.ts",
-    "galaxy-creation/TurnPlan.ts",
-  ])("should reject a new module root file at %s", async (path) => {
-    // Arrange
-    const fixture = {
-      path: `packages/shared/src/${path}`,
-      code: `
-        export type Value = string
-      `,
-    }
-
-    // Act
-    const diagnostics = await session.lint(fixture)
-
-    // Assert
-    expect(diagnostics).toStrictEqual(["boundaries(no-unknown-files)"])
-  })
-
-  it.each(["turn-planning/planTurn.ts", "turn-planning/internal/helper.ts", "another-module/helper.ts"])(
-    "should reject app imports from shared files at %s",
-    async (path) => {
+    it.each([
+      ["planTurn.ts", []],
+      ["planTurn.test.ts", []],
+      ["TurnPlan.ts", []],
+      ["internal/helper.ts", []],
+      ["helper.ts", invalidRoot],
+      ["TurnPlan.stub.ts", invalidRoot],
+    ] as const)("should enforce the module root file list for %s", async (file, expected) => {
       // Arrange
-      const fixture = {
-        path: `packages/shared/src/${path}`,
-        code: `
-          import type { TrpcRouter } from "@api-types"
-
-          export type Router = TrpcRouter
-        `,
-      }
+      const fixture = { path: `${directory}/${file}`, code: source }
 
       // Act
       const diagnostics = await session.lint(fixture)
 
       // Assert
-      expect(diagnostics).toStrictEqual(["boundaries(dependencies)"])
-    },
-  )
+      expect(diagnostics).toStrictEqual(expected)
+    })
 
-  it.each([
-    "turn-planning/TurnPlan.ts",
-    "turn-planning/planTurn.ts",
-    "turn-planning/planTurn.test.ts",
-    "turn-resolution/TurnState.ts",
-    "turn-resolution/resolveTurn.ts",
-    "turn-resolution/resolveTurn.test.ts",
-    "galaxy-creation/GalaxyCreationSettings.ts",
-    "galaxy-creation/createGalaxy.ts",
-    "galaxy-creation/createGalaxy.test.ts",
-    "turn-planning/internal/helper.ts",
-    "turn-resolution/internal/resolveTurn.test.ts",
-    "galaxy-creation/internal/nested/helper.ts",
-    "domain/helper.ts",
-  ])("should allow source files at %s", async (path) => {
-    // Arrange
-    const fixture = {
-      path: `packages/shared/src/${path}`,
-      code: `
-        export type Value = string
-      `,
-    }
+    it.each([
+      ["planTurn.test.ts", "TP-0001 example", []],
+      ["planTurn.test.ts", "TR-0001 example", invalidTitle],
+      ["internal/helper.test.ts", "should accept an ordinary title", []],
+    ] as const)("should require TP IDs only in planTurn.test.ts (%s, %s)", async (file, title, expected) => {
+      // Arrange
+      const fixture = { path: `${directory}/${file}`, code: suite(title) }
 
-    // Act
-    const diagnostics = await session.lint(fixture)
+      // Act
+      const diagnostics = await session.lint(fixture)
 
-    // Assert
-    expect(diagnostics).toStrictEqual([])
+      // Assert
+      expect(diagnostics).toStrictEqual(expected)
+    })
+
+    it.each(["planTurn.ts", "planTurn.test.ts"])("should allow Domain imports in %s", async (file) => {
+      // Arrange
+      const fixture = { path: `${directory}/${file}`, code: typeImport("domain/games/GameId.ts", "GameId") }
+
+      // Act
+      const diagnostics = await session.lint(fixture)
+
+      // Assert
+      expect(diagnostics).toStrictEqual([])
+    })
+
+    it.each(["planTurn.ts", "planTurn.test.ts"])("should allow imports within Turn Planning in %s", async (file) => {
+      // Arrange
+      const fixture = { path: `${directory}/${file}`, code: typeImport("turn-planning/TurnPlan.ts", "TurnPlan") }
+
+      // Act
+      const diagnostics = await session.lint(fixture)
+
+      // Assert
+      expect(diagnostics).toStrictEqual([])
+    })
+
+    it.each(["planTurn.ts", "planTurn.test.ts"])("should reject Turn Resolution imports in %s", async (file) => {
+      // Arrange
+      const fixture = { path: `${directory}/${file}`, code: typeImport("turn-resolution/TurnState.ts", "TurnState") }
+
+      // Act
+      const diagnostics = await session.lint(fixture)
+
+      // Assert
+      expect(diagnostics).toStrictEqual(forbidden)
+    })
+
+    it.each([
+      ["planTurn.ts", forbidden],
+      ["planTurn.test.ts", []],
+      ["internal/helper.stub.ts", []],
+    ] as const)("should allow Testing imports only in tests and stubs (%s)", async (file, expected) => {
+      // Arrange
+      const fixture = { path: `${directory}/${file}`, code: testingImport }
+
+      // Act
+      const diagnostics = await session.lint(fixture)
+
+      // Assert
+      expect(diagnostics).toStrictEqual(expected)
+    })
+
+    it.each(["planTurn.ts", "internal/helper.ts"])("should reject the app contract alias in %s", async (file) => {
+      // Arrange
+      const fixture = { path: `${directory}/${file}`, code: appImport }
+
+      // Act
+      const diagnostics = await session.lint(fixture)
+
+      // Assert
+      expect(diagnostics).toStrictEqual(forbidden)
+    })
   })
 
-  it.each([
-    { behavior: "reject testing helpers in planning source", path: "packages/shared/src/turn-planning/planTurn.ts", expected: forbidden },
-    { behavior: "allow planning tests to use testing helpers", path: "packages/shared/src/turn-planning/planTurn.test.ts", expected: [] },
-    {
-      behavior: "allow planning stubs to use testing helpers",
-      path: "packages/shared/src/turn-planning/internal/plan.stub.ts",
-      expected: [],
-    },
-    {
-      behavior: "reject testing helpers in resolution source",
-      path: "packages/shared/src/turn-resolution/resolveTurn.ts",
-      expected: forbidden,
-    },
-    {
-      behavior: "allow resolution tests to use testing helpers",
-      path: "packages/shared/src/turn-resolution/resolveTurn.test.ts",
-      expected: [],
-    },
-    {
-      behavior: "reject an import from testing in a domain module",
-      path: "packages/shared/src/domain/boundary-fixture.ts",
-      expected: ["boundaries(dependencies)"],
-    },
-    {
-      behavior: "allow the same import in a domain stub because stubs may use testing helpers",
-      path: "packages/shared/src/domain/boundary-fixture.stub.ts",
-      expected: [],
-    },
-  ])("should $behavior", async ({ path, expected }) => {
-    // Arrange
-    const fixture = {
-      path,
-      code: `
-        import { createSeededRng } from "#shared/testing/createSeededRng.ts"
+  describe("turn-resolution", () => {
+    const directory = "packages/shared/src/turn-resolution"
 
-        export const factories = { createSeededRng }
-      `,
-    }
+    it.each([
+      ["resolveTurn.ts", []],
+      ["resolveTurn.test.ts", []],
+      ["TurnState.ts", []],
+      ["internal/resolveTurn.test.ts", []],
+      ["resolveTurn.extra.test.ts", invalidRoot],
+    ] as const)("should enforce the module root file list for %s", async (file, expected) => {
+      // Arrange
+      const fixture = { path: `${directory}/${file}`, code: source }
 
-    // Act
-    const diagnostics = await session.lint(fixture)
+      // Act
+      const diagnostics = await session.lint(fixture)
 
-    // Assert
-    expect(diagnostics).toStrictEqual(expected)
+      // Assert
+      expect(diagnostics).toStrictEqual(expected)
+    })
+
+    it.each([
+      ["resolveTurn.test.ts", "TR-TIE-0001 example", []],
+      ["resolveTurn.test.ts", "TP-0001 example", invalidTitle],
+      ["internal/helper.test.ts", "should accept an ordinary title", []],
+    ] as const)("should require TR IDs only in resolveTurn.test.ts (%s, %s)", async (file, title, expected) => {
+      // Arrange
+      const fixture = { path: `${directory}/${file}`, code: suite(title) }
+
+      // Act
+      const diagnostics = await session.lint(fixture)
+
+      // Assert
+      expect(diagnostics).toStrictEqual(expected)
+    })
+
+    it.each(["resolveTurn.ts", "resolveTurn.test.ts"])("should allow Domain imports in %s", async (file) => {
+      // Arrange
+      const fixture = { path: `${directory}/${file}`, code: typeImport("domain/games/GameId.ts", "GameId") }
+
+      // Act
+      const diagnostics = await session.lint(fixture)
+
+      // Assert
+      expect(diagnostics).toStrictEqual([])
+    })
+
+    it.each(["resolveTurn.ts", "resolveTurn.test.ts"])("should allow Turn Planning imports in %s", async (file) => {
+      // Arrange
+      const fixture = { path: `${directory}/${file}`, code: typeImport("turn-planning/TurnPlan.ts", "TurnPlan") }
+
+      // Act
+      const diagnostics = await session.lint(fixture)
+
+      // Assert
+      expect(diagnostics).toStrictEqual([])
+    })
+
+    it.each([
+      ["resolveTurn.ts", forbidden],
+      ["resolveTurn.test.ts", []],
+      ["internal/helper.stub.ts", []],
+    ] as const)("should allow Testing imports only in tests and stubs (%s)", async (file, expected) => {
+      // Arrange
+      const fixture = { path: `${directory}/${file}`, code: testingImport }
+
+      // Act
+      const diagnostics = await session.lint(fixture)
+
+      // Assert
+      expect(diagnostics).toStrictEqual(expected)
+    })
+  })
+
+  describe("galaxy-creation", () => {
+    const directory = "packages/shared/src/galaxy-creation"
+
+    it.each([
+      ["createGalaxy.ts", []],
+      ["createGalaxy.test.ts", []],
+      ["GalaxyCreationSettings.ts", []],
+      ["internal/nested/helper.ts", []],
+      ["TurnPlan.ts", invalidRoot],
+    ] as const)("should enforce the module root file list for %s", async (file, expected) => {
+      // Arrange
+      const fixture = { path: `${directory}/${file}`, code: source }
+
+      // Act
+      const diagnostics = await session.lint(fixture)
+
+      // Assert
+      expect(diagnostics).toStrictEqual(expected)
+    })
+
+    it.each([
+      ["createGalaxy.test.ts", "GC-STAR-0001 example", []],
+      ["createGalaxy.test.ts", "GC-001 example", invalidTitle],
+      ["internal/helper.test.ts", "should accept an ordinary title", []],
+    ] as const)("should require GC IDs only in createGalaxy.test.ts (%s, %s)", async (file, title, expected) => {
+      // Arrange
+      const fixture = { path: `${directory}/${file}`, code: suite(title) }
+
+      // Act
+      const diagnostics = await session.lint(fixture)
+
+      // Assert
+      expect(diagnostics).toStrictEqual(expected)
+    })
+  })
+
+  describe("domain", () => {
+    const directory = "packages/shared/src/domain"
+
+    it("should allow new files at the module root", async () => {
+      // Arrange
+      const fixture = { path: `${directory}/helper.ts`, code: source }
+
+      // Act
+      const diagnostics = await session.lint(fixture)
+
+      // Assert
+      expect(diagnostics).toStrictEqual([])
+    })
+
+    it.each([
+      ["boundary-fixture.ts", forbidden],
+      ["boundary-fixture.stub.ts", []],
+      ["boundary-fixture.test.ts", []],
+    ] as const)("should allow Testing imports only in tests and stubs (%s)", async (file, expected) => {
+      // Arrange
+      const fixture = { path: `${directory}/${file}`, code: testingImport }
+
+      // Act
+      const diagnostics = await session.lint(fixture)
+
+      // Assert
+      expect(diagnostics).toStrictEqual(expected)
+    })
+  })
+
+  describe("another-module", () => {
+    const directory = "packages/shared/src/another-module"
+
+    it("should reject the app contract alias even in an unconfigured module", async () => {
+      // Arrange
+      const fixture = { path: `${directory}/helper.ts`, code: appImport }
+
+      // Act
+      const diagnostics = await session.lint(fixture)
+
+      // Assert
+      expect(diagnostics).toStrictEqual(forbidden)
+    })
   })
 })
