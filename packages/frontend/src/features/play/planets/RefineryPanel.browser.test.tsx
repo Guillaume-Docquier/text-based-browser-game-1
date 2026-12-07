@@ -1,35 +1,42 @@
-import { createPlayerStub } from "shared/domain/players/Player.stub.ts"
+import { http, HttpResponse } from "msw"
 import { createBuildingStub } from "shared/domain/world/buildings/Building.stub.ts"
 import { BuildingType } from "shared/domain/world/buildings/Building.ts"
+import { BUILDING_DEFINITIONS } from "shared/domain/world/buildings/buildingDefinitions.ts"
 import { ALLOY_RECIPE } from "shared/domain/world/refiningRecipe.ts"
-import { createLocatedMetalStub } from "shared/domain/world/warehouse.stub.ts"
 import { describe, expect, it } from "vitest"
-import { render } from "vitest-browser-react"
 import { page } from "vitest/browser"
-import { observedPlanetStub } from "../observation.stub.ts"
-import { RefineryPanel, type RefineryPlanning } from "./RefineryPanel.tsx"
+import { setupBrowserApiWorker } from "@/testing/browserApiWorker.ts"
+import { renderApplicationPage } from "@/testing/renderApplicationPage.tsx"
+import { createInventoryPlayContextStub } from "../inventoryPlayContext.stub.ts"
+import { PlayGameContextProvider } from "../PlayContext.tsx"
+import { PlanetPage } from "./PlanetPage.tsx"
 
 describe("RefineryPanel", () => {
-  it("should let the player replace an input before submitting a two-metal recipe", async () => {
-    const owner = createPlayerStub()
-    const planet = observedPlanetStub({ ownerPlayerId: owner.id })
-    const building = createBuildingStub({ planetId: planet.id, type: BuildingType.REFINERY })
-    const metals = ["first", "second", "third"].map((id) => createLocatedMetalStub(id, planet.id, owner.id))
+  const worker = setupBrowserApiWorker()
+
+  it("should let the player replace an input before submitting a two-metal recipe granted to a trade center", async () => {
+    const world = createInventoryPlayContextStub()
+    const building = createBuildingStub({ planetId: world.planet.id, type: BuildingType.TRADE_CENTER })
+    world.data.playerView.buildings.push(building)
     const recipe = { ...ALLOY_RECIPE, inputCount: 2 }
-    let submitted: Parameters<RefineryPlanning["submit"]> | undefined
-    const plan: RefineryPlanning = {
-      choicesFor: () => ({ metals, inputCount: recipe.inputCount, outputs: ["owner", "public"] }),
-      players: [owner],
-      orders: [],
-      open: true,
-      pending: false,
-      error: undefined,
-      submit: (...args) => {
-        submitted = args
-      },
-      cancel: () => {},
+    const definitions = {
+      ...BUILDING_DEFINITIONS,
+      TRADE_CENTER: { ...BUILDING_DEFINITIONS.TRADE_CENTER, actions: [{ type: "refining" as const, recipe }] },
     }
-    await render(<RefineryPanel id={building.id} site={building.site} plan={plan} recipe={recipe} />)
+    const submitted = Promise.withResolvers<unknown>()
+    worker.use(
+      http.post("*/trpc/gameplay.submitOrder", async ({ request }) => {
+        submitted.resolve(await request.json())
+        return HttpResponse.json([{ result: {} }])
+      }),
+    )
+    await renderApplicationPage(
+      <PlayGameContextProvider {...world.data} buildingDefinitions={definitions}>
+        <PlanetPage planetId={world.planet.id} />
+      </PlayGameContextProvider>,
+    )
+    await page.getByRole("button", { name: "Hex 1, Trade center" }).click()
+    await expect.element(page.getByRole("region", { name: "Trade center refining" })).toBeVisible()
     const first = page.getByRole("checkbox", { name: "Refine Metal first" })
     const second = page.getByRole("checkbox", { name: "Refine Metal second" })
     const third = page.getByRole("checkbox", { name: "Refine Metal third" })
@@ -40,7 +47,7 @@ describe("RefineryPanel", () => {
       await expect.element(submit).toBeDisabled()
       await second.click()
       await expect.element(page.getByText("2 of 2 metals selected")).toBeVisible()
-      await expect.element(third).toBeDisabled()
+      await expect.element(third).not.toBeInTheDocument()
       await expect.element(submit).toBeEnabled()
     })
     await page.mark("Replace one selected metal and submit the revised order", async () => {
@@ -49,7 +56,13 @@ describe("RefineryPanel", () => {
       await third.click()
       await page.getByRole("combobox", { name: "Alloy output" }).selectOptions("public")
       await submit.click()
-      expect(submitted).toStrictEqual([building.id, ["second", "third"], "public"])
+      expect(await submitted.promise).toStrictEqual({
+        0: {
+          gameId: world.data.playerView.gameId,
+          turn: 2,
+          payload: { type: "refining", buildingId: building.id, itemIds: ["second", "third"], output: "public" },
+        },
+      })
     })
   })
 })

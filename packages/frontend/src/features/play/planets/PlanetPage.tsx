@@ -123,13 +123,13 @@ function ColonyRelease({ planet, items }: { planet: Planet; items: readonly Loca
     <ReleasePanel
       colony={`${planet.name} · ${planet.coordinates}`}
       items={items}
-      eligibleItemIds={planning.inventoryChoices({ type: "release", planetId: planet.id }).itemIds}
+      planetId={planet.id}
       orders={planning.releaseOrders.filter((order) => order.planetId === planet.id)}
       open={canTakeAction}
       pending={release.isPending}
       error={release.error?.message}
-      submit={(itemIds, onSuccess) => {
-        release.submit({ type: "release", planetId: planet.id, itemIds }, onSuccess)
+      submit={(itemIds) => {
+        release.submit({ type: "release", planetId: planet.id, itemIds })
       }}
       cancel={(orderId) => {
         release.cancel(orderId)
@@ -155,14 +155,7 @@ function ColonySurface({ planet, artwork, navigation }: { planet: Planet; artwor
       buildings={playerView.buildings}
       refining={{
         players: gameDetails.players,
-        choicesFor: (buildingId) => {
-          const choices = planning.inventoryChoices({ type: "refining", buildingId })
-          return {
-            inputCount: choices.limit,
-            outputs: choices.outputs,
-            metals: stored.filter((item) => item.type === "METAL").filter((item) => choices.itemIds.includes(item.id)),
-          }
-        },
+        metals: stored.filter((item) => item.type === "METAL"),
         orders: planning.refineOrders,
         open: canTakeAction,
         pending: refine.isPending,

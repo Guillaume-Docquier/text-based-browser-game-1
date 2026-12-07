@@ -8,7 +8,7 @@ import { Button } from "@/components/button.tsx"
 import { usePlayGameContext } from "@/features/play/PlayContext.tsx"
 import { useOrderAction } from "../actions/useOrderAction.ts"
 import type { LoadOrder } from "../planPlayerView.ts"
-import { useItemSelection } from "../useItemSelection.ts"
+import { useInventoryDraft } from "../useInventoryDraft.ts"
 
 export function ShipLoad({ shipId, planetId }: { shipId: ShipId; planetId: PlanetId }): ReactElement | null {
   const { playerView, gameDetails, canTakeAction, planning } = usePlayGameContext(),
@@ -21,24 +21,21 @@ export function ShipLoad({ shipId, planetId }: { shipId: ShipId; planetId: Plane
   if (playerView.turn === null || ship.cargoSize === 0) {
     return null
   }
-  const competing = [...planning.unloadOrders, ...planning.claimOrders]
   const order = planning.loadOrders.find((o) => o.shipId === shipId)
-  const choices = order?.itemIds ?? planning.inventoryChoices({ type: "load", shipId }).itemIds
-  const options = colony.items
-    .filter((item) => choices.includes(item.id))
-    .map((item) => ({
-      item,
-      producer: gameDetails.players.find((p) => p.id === makerOf(item))?.alias ?? makerOf(item),
-    }))
+  const options = colony.items.map((item) => ({
+    item,
+    producer: gameDetails.players.find((p) => p.id === makerOf(item))?.alias ?? makerOf(item),
+  }))
   return (
     <LoadPanel
       key={`${shipId}-${playerView.turn}-${order?.id ?? "draft"}`}
+      shipId={shipId}
       name={`${SHIP_NAMES[ship.type]} ${ship.id}`}
       capacity={ship.cargoSize}
       used={ship.cargo.length}
       options={options}
       order={order}
-      open={canTakeAction && !planning.moves.has(ship.id) && !competing.some((order) => order.shipId === shipId)}
+      open={canTakeAction}
       pending={mutation.isPending}
       error={mutation.error?.message}
       submit={(itemIds) => {
@@ -55,6 +52,7 @@ function stationedLoader(view: PlayerView, shipId: ShipId, planetId: PlanetId): 
 }
 
 type LoadProps = {
+  shipId: ShipId
   name: string
   used: number
   capacity: number
@@ -66,8 +64,8 @@ type LoadProps = {
   submit: (ids: ItemId[]) => void
   cancel: (id: string) => void
 }
-export function LoadPanel({ name, capacity, used, options, order, open, pending, error, submit, cancel }: LoadProps): ReactElement {
-  const { selected, toggle } = useItemSelection(options.map((o) => o.item.id))
+export function LoadPanel({ shipId, name, capacity, used, options, order, open, pending, error, submit, cancel }: LoadProps): ReactElement {
+  const { selected, toggle, choices, canSubmit } = useInventoryDraft({ type: "load", shipId })
   const planned = order?.itemIds.length ?? selected.length
   const title = order === undefined ? "Load cargo" : "Planned load"
   const disabled = !open || pending
@@ -85,7 +83,14 @@ export function LoadPanel({ name, capacity, used, options, order, open, pending,
         </p>
       )}
       {order === undefined ? (
-        <LoadChoices options={options} disabled={disabled} selected={selected} toggle={toggle} free={capacity - used} submit={submit} />
+        <LoadChoices
+          options={options.filter(({ item }) => choices.itemIds.includes(item.id))}
+          disabled={disabled}
+          selected={selected}
+          toggle={toggle}
+          canSubmit={canSubmit}
+          submit={submit}
+        />
       ) : (
         <>
           <ul>
@@ -119,13 +124,13 @@ function LoadChoices({
   disabled,
   selected,
   toggle,
-  free,
+  canSubmit,
   submit,
 }: Pick<LoadProps, "options" | "submit"> & {
   disabled: boolean
   selected: ItemId[]
   toggle: (id: ItemId, checked: boolean) => void
-  free: number
+  canSubmit: boolean
 }): ReactElement {
   return (
     <fieldset disabled={disabled} className="space-y-2">
@@ -136,17 +141,16 @@ function LoadChoices({
             className="mt-1"
             aria-label={`Load ${itemName(item.type)} ${item.id}`}
             checked={selected.includes(item.id)}
-            disabled={!selected.includes(item.id) && selected.length >= free}
             onChange={(e) => {
               toggle(item.id, e.target.checked)
             }}
           />
           <span className="min-w-0">
             <span className="block break-all">
-              {itemName(item.type)} {item.id}
+              {itemName(item.type)} {item.id} {selected.includes(item.id) && <small>Draft</small>}
             </span>
             <span className="text-muted-foreground">
-              {item.ownerPlayerId === null ? "Public" : "Owned"} · {producer} · Turn {item.producedTurn}
+              {item.ownerPlayerId === null ? "Public · Conditional pickup" : "Owned"} · {producer} · Turn {item.producedTurn}
             </span>
           </span>
         </label>
@@ -154,7 +158,7 @@ function LoadChoices({
       {options.length === 0 && <p>No eligible items.</p>}
       <Button
         size="sm"
-        disabled={selected.length === 0 || selected.length > free}
+        disabled={!canSubmit}
         onClick={() => {
           submit(selected)
         }}

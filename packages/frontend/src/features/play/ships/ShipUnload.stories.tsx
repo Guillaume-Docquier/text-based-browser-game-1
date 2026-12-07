@@ -1,33 +1,20 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { useState, type ReactElement } from "react"
-import { createPlayerStub } from "shared/domain/players/Player.stub.ts"
-import { ItemSchema } from "shared/domain/world/Item.ts"
-import { ShipIdSchema } from "shared/domain/world/ships/Ship.ts"
+import { createInventoryPlayContextStub } from "../inventoryPlayContext.stub.ts"
 import type { UnloadOrder } from "../planPlayerView.ts"
+import { PlayGameContextProvider } from "../PlayContext.tsx"
 import { UnloadPanel } from "./ShipUnload.tsx"
-const owner = createPlayerStub({ alias: "Nova" })
-const a = ItemSchema.parse({
-    id: "M-atlas-2-5-1",
-    producerPlayerId: owner.id,
-    originPlanetId: "atlas",
-    producedTurn: 5,
-    originSite: 1,
-    haulHistory: [],
-    type: "METAL",
-    mass: 1,
-  }),
-  b = ItemSchema.parse({ ...a, id: "M-atlas-2-5-2" })
+const world = createInventoryPlayContextStub()
 const meta = {
   title: "Application/Unload cargo",
   component: UnloadPanel,
   args: {
+    shipId: world.shipId,
     shipName: "Transport T-01",
     station: "Atlas · 43:21:10",
     sun: false,
-    cargo: [a, b],
-    players: [owner],
-    eligibleItemIds: [a.id, b.id],
-    outputs: ["owner", "public"],
+    cargo: world.cargo,
+    players: [world.owner],
     open: true,
     pending: false,
     order: undefined,
@@ -41,21 +28,30 @@ export const Interactive: Story = { render: () => <Planning /> }
 function Planning(): ReactElement {
   const [order, setOrder] = useState<UnloadOrder>()
   return (
-    <UnloadPanel
-      key={order?.id ?? "draft"}
-      {...meta.args}
-      order={order}
-      submit={(itemIds, output) => {
-        setOrder({
-          id: crypto.randomUUID(),
-          shipId: ShipIdSchema.parse("T-01"),
-          itemIds,
-          output,
-        })
-      }}
-      cancel={() => {
-        setOrder(undefined)
-      }}
-    />
+    <PlayGameContextProvider
+      {...world.data}
+      privatePlanning={world.snapshot(
+        order === undefined
+          ? []
+          : [{ id: order.id, payload: { type: "unload", shipId: order.shipId, itemIds: order.itemIds, output: order.output } }],
+      )}
+    >
+      <UnloadPanel
+        key={order?.id ?? "draft"}
+        {...meta.args}
+        order={order}
+        submit={(itemIds, output) => {
+          setOrder({
+            id: crypto.randomUUID(),
+            shipId: world.shipId,
+            itemIds,
+            output,
+          })
+        }}
+        cancel={() => {
+          setOrder(undefined)
+        }}
+      />
+    </PlayGameContextProvider>
   )
 }

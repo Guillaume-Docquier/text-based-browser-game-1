@@ -1,17 +1,16 @@
 import type { GameDetails } from "@api-types"
 import type { ReactElement } from "react"
-import { useState } from "react"
 import type { BuildingId } from "shared/domain/world/buildings/Building.ts"
 import { itemName, type Metal, type ItemId } from "shared/domain/world/Item.ts"
 import type { RefiningRecipe } from "shared/domain/world/refiningRecipe.ts"
 import { OutputOwnershipSchema, type OutputOwnership } from "shared/domain/world/warehouse.ts"
 import { Button } from "@/components/button.tsx"
 import type { RefineOrder } from "../planPlayerView.ts"
-import { useItemSelection } from "../useItemSelection.ts"
+import { useInventoryDraft } from "../useInventoryDraft.ts"
 import { HaulHistory } from "./HaulHistory.tsx"
 
 export type RefineryPlanning = {
-  choicesFor: (id: BuildingId) => { metals: readonly Metal[]; inputCount: number; outputs: readonly OutputOwnership[] }
+  metals: readonly Metal[]
   orders: readonly RefineOrder[]
   players: GameDetails["players"]
   open: boolean
@@ -33,14 +32,13 @@ export function RefineryPanel({
   recipe: RefiningRecipe
   buildingName?: string
 }): ReactElement {
-  const [preferredOutput, setOutput] = useState<OutputOwnership>("owner")
   const order = plan.orders.find((o) => o.buildingId === id)
-  const { metals, inputCount, outputs } = plan.choicesFor(id)
-  const output = outputs.includes(preferredOutput) ? preferredOutput : outputs[0]
+  const { choices, selected, toggle, output, setOutput, canSubmit } = useInventoryDraft({ type: "refining", buildingId: id })
+  const inputCount = recipe.inputCount
+  const metals = plan.metals.filter((metal) => choices.itemIds.includes(metal.id))
   const inputName = itemName(recipe.input)
   const outputName = itemName(recipe.output)
   const inputsLabel = inputName.toLowerCase() + (inputCount === 1 ? "" : "s")
-  const { selected, toggle } = useItemSelection(metals.map((m) => m.id))
   return (
     <section aria-label={buildingName === "Refinery" ? buildingName : `${buildingName} refining`} className="space-y-3 px-4 py-3 text-sm">
       <h3 className="font-heading font-semibold">
@@ -58,12 +56,11 @@ export function RefineryPanel({
                   type="checkbox"
                   aria-label={`Refine ${inputName} ${m.id}`}
                   checked={selected.includes(m.id)}
-                  disabled={selected.length >= inputCount && !selected.includes(m.id)}
                   onChange={(e) => {
                     toggle(m.id, e.target.checked)
                   }}
                 />
-                {inputName} {m.id}
+                {inputName} {m.id} {selected.includes(m.id) && <small>Draft</small>}
               </label>
               <span>Producer {plan.players.find((p) => p.id === m.producerPlayerId)?.alias ?? m.producerPlayerId}</span>
               <details>
@@ -81,7 +78,7 @@ export function RefineryPanel({
                 setOutput(OutputOwnershipSchema.parse(e.target.value))
               }}
             >
-              {outputs.map((option) => (
+              {choices.outputs.map((option) => (
                 <option key={option} value={option}>
                   {option === "public" ? "Public" : "Owned"}
                 </option>
@@ -93,7 +90,7 @@ export function RefineryPanel({
           </p>
           <Button
             size="sm"
-            disabled={selected.length !== inputCount || output === undefined}
+            disabled={!canSubmit}
             onClick={() => {
               if (output !== undefined) {
                 plan.submit(id, selected, output)

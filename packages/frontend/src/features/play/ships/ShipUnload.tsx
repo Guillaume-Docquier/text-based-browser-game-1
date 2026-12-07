@@ -1,4 +1,4 @@
-import { useState, type ReactElement } from "react"
+import type { ReactElement } from "react"
 import type { Item, ItemId } from "shared/domain/world/Item.ts"
 import { itemName, makerOf } from "shared/domain/world/Item.ts"
 import { SHIP_NAMES, type ShipId } from "shared/domain/world/ships/Ship.ts"
@@ -8,7 +8,7 @@ import { Button } from "@/components/button.tsx"
 import { usePlayGameContext } from "@/features/play/PlayContext.tsx"
 import { useOrderAction } from "../actions/useOrderAction.ts"
 import type { UnloadOrder } from "../planPlayerView.ts"
-import { useItemSelection } from "../useItemSelection.ts"
+import { useInventoryDraft } from "../useInventoryDraft.ts"
 
 export function ShipUnload({
   shipId,
@@ -27,18 +27,15 @@ export function ShipUnload({
     return null
   }
   const order = planning.unloadOrders.find((o) => o.shipId === ship.id)
-  const choices = planning.inventoryChoices({ type: "unload", shipId })
-  const outputs = order === undefined ? choices.outputs : [order.output]
   return (
     <UnloadPanel
       key={`${shipId}-${playerView.turn}-${order?.id ?? "draft"}`}
+      shipId={shipId}
       shipName={`${SHIP_NAMES[ship.type]} ${ship.id}`}
       station={`${body.name} · ${body.coordinates}`}
       sun={body.kind === "star"}
       cargo={ship.cargo}
-      eligibleItemIds={choices.itemIds}
       players={gameDetails.players}
-      outputs={outputs}
       order={order}
       open={canTakeAction}
       pending={mutation.isPending}
@@ -53,13 +50,12 @@ export function ShipUnload({
   )
 }
 type Props = {
+  shipId: ShipId
   shipName: string
   station: string
   sun: boolean
   cargo: readonly Item[]
   players: ReadonlyArray<{ id: string; alias: string }>
-  eligibleItemIds: readonly ItemId[]
-  outputs: readonly OutputOwnership[]
   order: UnloadOrder | undefined
   open: boolean
   pending: boolean
@@ -68,13 +64,12 @@ type Props = {
   cancel: (id: string) => void
 }
 export function UnloadPanel({
+  shipId,
   shipName,
   station,
   sun,
   cargo,
-  eligibleItemIds,
   players,
-  outputs,
   order,
   open,
   pending,
@@ -82,11 +77,10 @@ export function UnloadPanel({
   submit,
   cancel,
 }: Props): ReactElement | null {
-  const [choice, setChoice] = useState<OutputOwnership>("owner")
-  const { selected: chosen, toggle } = useItemSelection(eligibleItemIds)
+  const { selected: chosen, choices, toggle, setOutput, output: draftOutput, canSubmit } = useInventoryDraft({ type: "unload", shipId })
   const ids = order?.itemIds ?? chosen,
     retained = cargo.filter((i) => !ids.includes(i.id))
-  const output = order?.output ?? (outputs.includes(choice) ? choice : outputs[0])
+  const output = order?.output ?? draftOutput
   if (output === undefined) {
     return null
   }
@@ -101,12 +95,13 @@ export function UnloadPanel({
       <p>{station}</p>
       {order === undefined ? (
         <UnloadChoices
-          cargo={cargo.filter((item) => eligibleItemIds.includes(item.id))}
+          cargo={cargo.filter((item) => choices.itemIds.includes(item.id))}
           players={players}
-          outputs={outputs}
+          outputs={choices.outputs}
           output={output}
           outputName={outputName}
-          setChoice={setChoice}
+          setChoice={setOutput}
+          canSubmit={canSubmit}
           chosen={chosen}
           toggle={toggle}
           submit={submit}
@@ -155,13 +150,16 @@ function UnloadChoices({
   outputName,
   setChoice,
   chosen,
+  canSubmit,
   toggle,
   submit,
   disabled,
-}: Pick<Props, "cargo" | "players" | "outputs" | "submit"> & {
+}: Pick<Props, "cargo" | "players" | "submit"> & {
+  outputs: readonly OutputOwnership[]
   output: OutputOwnership
   outputName: (value: OutputOwnership) => string
   setChoice: (value: OutputOwnership) => void
+  canSubmit: boolean
   chosen: ItemId[]
   toggle: (id: ItemId, checked: boolean) => void
   disabled: boolean
@@ -197,7 +195,7 @@ function UnloadChoices({
           />
           <span className="min-w-0">
             <span className="block break-all">
-              {itemName(item.type)} {item.id}
+              {itemName(item.type)} {item.id} {chosen.includes(item.id) && <small>Draft</small>}
             </span>
             <span className="text-muted-foreground">
               {item.type === "METAL" ? "Producer" : "Refinery owner"} {players.find((p) => p.id === makerOf(item))?.alias ?? makerOf(item)}{" "}
@@ -208,7 +206,7 @@ function UnloadChoices({
       ))}
       <Button
         size="sm"
-        disabled={chosen.length === 0}
+        disabled={!canSubmit}
         onClick={() => {
           submit(chosen, output)
         }}

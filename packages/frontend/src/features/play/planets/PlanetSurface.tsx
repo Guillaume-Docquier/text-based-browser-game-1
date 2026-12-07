@@ -225,11 +225,15 @@ function MineDetails({
               mining.set(id, OutputOwnershipSchema.parse(event.target.value))
             }}
           >
-            <option value="owner">Owned</option>
-            <option value="public">Public</option>
+            {OutputOwnershipSchema.options.map((output) => (
+              <option key={output} value={output}>
+                {output === "owner" ? "Owned" : "Public"}
+              </option>
+            ))}
           </select>
         </label>
       )}
+      {mining !== undefined && <p className="text-muted-foreground">Applies to future production.</p>}
       {mining?.error !== undefined && <p role="alert">{mining.error}</p>}
     </section>
   )

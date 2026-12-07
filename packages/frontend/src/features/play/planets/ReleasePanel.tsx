@@ -1,37 +1,25 @@
-import { useState, type ReactElement } from "react"
+import type { ReactElement } from "react"
 import { itemName, type Item, type ItemId } from "shared/domain/world/Item.ts"
+import type { PlanetId } from "shared/domain/world/planets/PlanetId.ts"
 import { Button } from "@/components/button.tsx"
 import type { ReleaseOrder } from "../planPlayerView.ts"
+import { useInventoryDraft } from "../useInventoryDraft.ts"
 
 export type ReleasePanelProps = {
   colony: string
   items: readonly Item[]
-  eligibleItemIds: readonly ItemId[]
+  planetId: PlanetId
   orders: readonly ReleaseOrder[]
   open: boolean
   pending: boolean
   error?: string
-  submit: (ids: ItemId[], onSuccess: () => void) => void
+  submit: (ids: ItemId[]) => void
   cancel: (id: string) => void
 }
 
-export function ReleasePanel({
-  colony,
-  items,
-  eligibleItemIds,
-  orders,
-  open,
-  pending,
-  error,
-  submit,
-  cancel,
-}: ReleasePanelProps): ReactElement {
-  const [draft, setDraft] = useState<ItemId[]>([])
-  const available = items.filter((item) => eligibleItemIds.includes(item.id))
-  const selected = available.filter((item) => draft.includes(item.id)).map((item) => item.id)
-  if (selected.length !== draft.length) {
-    setDraft(selected)
-  }
+export function ReleasePanel({ colony, items, planetId, orders, open, pending, error, submit, cancel }: ReleasePanelProps): ReactElement {
+  const { selected, choices, toggle, canSubmit } = useInventoryDraft({ type: "release", planetId })
+  const available = items.filter((item) => choices.itemIds.includes(item.id))
   return (
     <section aria-label="Release items" className="min-w-0 space-y-3 rounded-xl border border-border/70 bg-card px-5 py-4">
       <h2 className="font-heading text-lg font-semibold">Release items</h2>
@@ -46,19 +34,17 @@ export function ReleasePanel({
                 aria-label={`Release ${itemName(item.type)} ${item.id}`}
                 checked={selected.includes(item.id)}
                 onChange={(e) => {
-                  setDraft(e.target.checked ? [...selected, item.id] : selected.filter((id) => id !== item.id))
+                  toggle(item.id, e.target.checked)
                 }}
               />
-              {itemName(item.type)} {item.id}
+              {itemName(item.type)} {item.id} {selected.includes(item.id) && <small>Draft</small>}
             </label>
           ))}
           <Button
             size="sm"
-            disabled={selected.length === 0}
+            disabled={!canSubmit}
             onClick={() => {
-              submit(selected, () => {
-                setDraft([])
-              })
+              submit(selected)
             }}
           >
             Make public

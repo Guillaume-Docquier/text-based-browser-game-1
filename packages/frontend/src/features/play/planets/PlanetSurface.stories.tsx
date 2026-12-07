@@ -59,7 +59,7 @@ function OwnerPlanning(): ReactElement {
   const [orders, setOrders] = useState<PrivatePlanningState["orders"]>([])
   const [mineOutputs, setMineOutputs] = useState<PrivatePlanningState["settings"]["mineOutputs"]>([])
   const [turnEndsAt] = useState(() => new Date(Date.now() + 3_600_000).toISOString())
-  const turn = 1
+  const turn = 2
   const scope = { gameId: world.gameId, playerId: world.player.id, turn }
   function submit(payload: Order): void {
     setOrders((accepted) => [...accepted, { id: OrderIdSchema.parse(crypto.randomUUID()), ...scope, payload }])
@@ -67,8 +67,8 @@ function OwnerPlanning(): ReactElement {
   return (
     <PlayGameContextProvider
       {...context}
-      turnState={{ ...context.turnState, turnEndsAt }}
-      playerView={world}
+      turnState={{ ...context.turnState, turn, turnEndsAt }}
+      playerView={{ ...world, turn }}
       privatePlanning={{ ...scope, orders, settings: { mineOutputs } }}
     >
       <PlanningSurface
@@ -100,7 +100,7 @@ function PlanningSurface({
     <PlanetSurface
       {...meta.args}
       projection={planning}
-      planning={{ ...editable, turn: 1, rules: planning.turnPlan, submit }}
+      planning={{ ...editable, turn: 2, rules: planning.turnPlan, submit }}
       mining={{
         ...editable,
         outputs: privatePlanning?.settings.mineOutputs ?? [],
@@ -112,14 +112,7 @@ function PlanningSurface({
         ...editable,
         orders: planning.refineOrders,
         players: context.gameDetails.players,
-        choicesFor: (buildingId) => {
-          const choices = planning.inventoryChoices({ type: "refining", buildingId })
-          return {
-            metals: items.filter((item) => item.type === "METAL").filter((item) => choices.itemIds.includes(item.id)),
-            inputCount: choices.limit,
-            outputs: choices.outputs,
-          }
-        },
+        metals: items,
         submit: (buildingId, itemIds, output) => {
           submit({ type: "refining", buildingId, itemIds, output })
         },

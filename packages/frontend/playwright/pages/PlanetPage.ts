@@ -144,6 +144,12 @@ export class PlanetPage extends GamePage {
   public async cancelLoad(): Promise<void> {
     await this.plannedLoad.getByRole("button", { name: "Cancel load" }).click()
   }
+  public cargoItem(id: ItemId): Locator {
+    return this.ships
+      .getByRole("list", { name: "Cargo items" })
+      .getByRole("listitem")
+      .filter({ has: this.page.getByText("Metal " + id, { exact: true }) })
+  }
   public async openCargo(): Promise<void> {
     await this.ships.getByText(/^Cargo manifest ·/).click()
   }

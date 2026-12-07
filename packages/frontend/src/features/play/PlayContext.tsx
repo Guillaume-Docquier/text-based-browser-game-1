@@ -16,6 +16,7 @@ import {
 import { GameStatus } from "shared/domain/games/GameStatus.ts"
 import type { Order } from "shared/domain/orders/Order.ts"
 import { TurnStatus } from "shared/domain/turns/TurnStatus.ts"
+import type { BuildingDefinitions } from "shared/domain/world/buildings/buildingDefinitions.ts"
 import { planPlayerView, type PlayerPlanning } from "./planPlayerView.ts"
 
 export type PlayGameData = {
@@ -26,6 +27,7 @@ export type PlayGameData = {
 }
 
 type PlayGameContextValue = PlayGameData & {
+  activeDraft: EditorDraft | undefined
   planning: PlayerPlanning
   canTakeAction: boolean
   isCurrentPlayerReady: boolean
@@ -36,8 +38,15 @@ type EditorDraft = { editor: string; order: Order; turn: number | null }
 const DraftContext = createContext<Dispatch<SetStateAction<EditorDraft | undefined>> | undefined>(undefined)
 
 export function useOrderDraft(): (order: Order | undefined) => void {
+  return useEditorDraft().publish
+}
+
+export function useEditorDraft(): { order: Order | undefined; publish: (order: Order | undefined) => void } {
   const editor = useId()
-  const { turn } = usePlayGameContext().playerView
+  const {
+    playerView: { turn },
+    activeDraft,
+  } = usePlayGameContext()
   const setDraft = useContext(DraftContext)
   Assert.isDefined(setDraft)
   const publish = useCallback(
@@ -51,7 +60,7 @@ export function useOrderDraft(): (order: Order | undefined) => void {
       publish(undefined)
     }
   }, [publish])
-  return publish
+  return { order: activeDraft?.editor === editor ? activeDraft.order : undefined, publish }
 }
 
 export const usePlayGameContext = (): PlayGameContextValue => {
@@ -70,7 +79,8 @@ export function PlayGameContextProvider({
   playerView,
   privatePlanning,
   children,
-}: PropsWithChildren<PlayGameData>): ReactElement {
+  buildingDefinitions,
+}: PropsWithChildren<PlayGameData & { buildingDefinitions?: BuildingDefinitions }>): ReactElement {
   const [active, setDraft] = useState<EditorDraft>()
   const beforeDeadline = useBeforeDeadline(turnState.turnEndsAt)
   const canTakeAction =
@@ -80,10 +90,17 @@ export function PlayGameContextProvider({
     turnState.turnStatus === TurnStatus.COLLECTING_ACTIONS &&
     playerView.turn === turnState.turn &&
     beforeDeadline
-  const accepted = planPlayerView(playerView, privatePlanning?.orders ?? [])
-  const draft = canTakeAction && active?.turn === playerView.turn ? accepted.turnPlan?.previewDraft(active.order) : undefined
-  if (active !== undefined && draft === undefined) {
-    setDraft(undefined)
+  const accepted = planPlayerView(playerView, privatePlanning?.orders ?? [], buildingDefinitions)
+  const order = canTakeAction && active?.turn === playerView.turn ? retainEligibleInputs(accepted, active.order) : undefined
+  const draft = order === undefined ? undefined : accepted.turnPlan?.previewDraft(order)
+  const draftRefiningInputs =
+    draft === undefined && order?.type === "refining" ? { buildingId: order.buildingId, itemIds: order.itemIds } : undefined
+  if (active !== undefined) {
+    if (draft === undefined && draftRefiningInputs === undefined) {
+      setDraft(undefined)
+    } else if (order !== undefined && order !== active.order) {
+      setDraft({ ...active, order })
+    }
   }
   const isCurrentPlayerReady = turnState.readinessByPlayerId[playerView.player.id]
   Assert.isDefined(isCurrentPlayerReady)
@@ -93,7 +110,8 @@ export function PlayGameContextProvider({
     turnState,
     playerView,
     privatePlanning,
-    planning: { ...accepted, draft },
+    planning: { ...accepted, draft, draftRefiningInputs },
+    activeDraft: active,
     canTakeAction,
     isCurrentPlayerReady,
   }
@@ -102,6 +120,17 @@ export function PlayGameContextProvider({
       <DraftContext.Provider value={setDraft}>{children}</DraftContext.Provider>
     </PlayContext.Provider>
   )
+}
+
+function retainEligibleInputs(plan: Pick<PlayerPlanning, "inventoryChoices">, order: Order): Order | undefined {
+  if (!("itemIds" in order)) {
+    return order
+  }
+  const choices = plan.inventoryChoices(order)
+  if (choices.selectedItemIds.length === 0 || ("output" in order && !choices.outputs.includes(order.output))) {
+    return undefined
+  }
+  return order.itemIds.length === choices.selectedItemIds.length ? order : { ...order, itemIds: choices.selectedItemIds }
 }
 
 function useBeforeDeadline(deadline: string | null): boolean {

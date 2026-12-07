@@ -3,8 +3,11 @@ import { Assert } from "@guillaume-docquier/tools-ts"
 import type { InventorySelection, InventoryChoices } from "shared/domain/orders/inventoryRules.ts"
 import type { Order } from "shared/domain/orders/Order.ts"
 import type { OrderEffect } from "shared/domain/orders/orderRules.ts"
+import type { BuildingId } from "shared/domain/world/buildings/Building.ts"
+import type { BuildingDefinitions } from "shared/domain/world/buildings/buildingDefinitions.ts"
 import { ConstructionOrderIdSchema, type ConstructionOrder } from "shared/domain/world/buildings/ConstructionOrder.ts"
 import type { ShipbuildOrder } from "shared/domain/world/buildings/ShipbuildOrder.ts"
+import type { ItemId } from "shared/domain/world/Item.ts"
 import type { ClaimOrder } from "shared/domain/world/ships/ClaimOrder.ts"
 import type { ShipId } from "shared/domain/world/ships/Ship.ts"
 import type { MoveOrder } from "shared/domain/world/ships/travel.ts"
@@ -28,6 +31,7 @@ export function projectedEffects(
 }
 
 export type PlayerPlanning = {
+  draftRefiningInputs?: { buildingId: BuildingId; itemIds: readonly ItemId[] }
   turnPlan: TurnPlan | undefined
   draft: DraftPreview | undefined
   available: string
@@ -42,7 +46,11 @@ export type PlayerPlanning = {
   releaseOrders: ReleaseOrder[]
 }
 
-export function planPlayerView(view: PlayerView, orders: PrivatePlanningState["orders"]): Omit<PlayerPlanning, "draft"> {
+export function planPlayerView(
+  view: PlayerView,
+  orders: PrivatePlanningState["orders"],
+  definitions?: BuildingDefinitions,
+): Omit<PlayerPlanning, "draft"> {
   const plan =
     view.turn === null
       ? undefined
@@ -61,6 +69,7 @@ export function planPlayerView(view: PlayerView, orders: PrivatePlanningState["o
             bodies: travelBodies(view.galaxy),
           },
           orders,
+          definitions,
         )
   const planning: Omit<PlayerPlanning, "draft"> = {
     turnPlan: plan,

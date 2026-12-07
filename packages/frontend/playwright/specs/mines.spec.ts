@@ -36,13 +36,16 @@ test("SURF-0005 When an owner constructs a mine for 15 credits, it occupies the 
     await expect(colony.attribute("Owner")).toHaveText(alice.alias, { timeout: 30000 })
     return colony
   })
-  await verifyMineProduction(planet, alice.alias)
-  await verifyReleaseAndLoad(planet, alice.alias)
+  const otherTab = await alice.page.context().newPage()
+  const secondView = await planet.openInTab(otherTab)
+  await verifyMineProduction(planet, secondView, alice.alias)
+  await verifyReleaseAndLoad(planet, secondView, alice.alias)
+  await otherTab.close()
   await verifyUnloadingAndHauling(planet, alice.alias)
   await verifyRefineryAndDelivery(planet, alice.alias)
 })
 
-async function verifyMineProduction(planet: PlanetPage, alias: string): Promise<void> {
+async function verifyMineProduction(planet: PlanetPage, secondView: PlanetPage, alias: string): Promise<void> {
   await test.step("Build a mine and inspect it before its first extraction", async () => {
     await planet.selectSite("Hex 1, Command center")
     await planet.chooseMine()
@@ -57,10 +60,15 @@ async function verifyMineProduction(planet: PlanetPage, alias: string): Promise<
     await expect(planet.mineOutput).toHaveValue("owner")
   })
   await test.step("Inspect the producer of each public item after the next turn", async () => {
+    await secondView.selectSite("Hex 2, Mine")
+    await expect(secondView.mineOutput).toHaveValue("owner")
     await planet.makeMineOutputPublic()
+    await expect(secondView.mineOutput).toHaveValue("public")
     await expect(planet.mineOutput).toHaveValue("public")
     await planet.toggleLockIn()
     await expect(planet.attribute("Remaining metal deposit")).toHaveText("8", { timeout: 30000 })
+    await expect(secondView.attribute("Remaining metal deposit")).toHaveText("8")
+    await expect(secondView.mineOutput).toHaveValue("public")
     await expect(planet.warehouse).toContainText("Colony warehouse · 2")
     for (const unit of [1, 2]) {
       const id = minedMetal(5, unit)
@@ -73,7 +81,7 @@ async function verifyMineProduction(planet: PlanetPage, alias: string): Promise<
   })
 }
 
-async function verifyReleaseAndLoad(planet: PlanetPage, alias: string): Promise<void> {
+async function verifyReleaseAndLoad(planet: PlanetPage, secondView: PlanetPage, alias: string): Promise<void> {
   await test.step("Release specific owned units and retain the other plan after cancellation", async () => {
     await planet.selectSite("Hex 2, Mine")
     await planet.keepMineOutput()
@@ -83,6 +91,8 @@ async function verifyReleaseAndLoad(planet: PlanetPage, alias: string): Promise<
       second = minedMetal(6, 2)
     await expect(planet.releaseChoice(first)).toBeVisible({ timeout: 30000 })
     await planet.selectReleaseItem(first)
+    await expect(planet.warehouseItem(first)).toContainText("Draft · Committed to release")
+    await expect(secondView.warehouseItem(first)).not.toContainText("Draft")
     await planet.submitRelease()
     await expect(planet.plannedRelease(first)).toContainText(colonyAddress)
     await planet.selectReleaseItem(second)
@@ -113,12 +123,22 @@ async function verifyReleaseAndLoad(planet: PlanetPage, alias: string): Promise<
       second = minedMetal(6, 2)
     await colony.chooseCargo(first)
     await colony.chooseCargo(second)
+    await expect(colony.warehouseItem(first)).toContainText("Draft · Outgoing load to T-01")
+    await expect(colony.warehouseItem(first)).not.toContainText("If pickup succeeds")
+    await expect(colony.warehouseItem(second)).toContainText("If pickup succeeds")
+    await colony.openCargo()
+    await expect(colony.cargoItem(second)).toContainText("Draft · Incoming load")
+    await expect(colony.cargoItem(second)).toContainText("Unavailable this turn")
+    await expect(secondView.warehouseItem(second)).not.toContainText("Draft")
     await colony.submitLoad()
     await expect(colony.plannedLoad).toContainText("2 of 4 slots occupied")
     await expect(colony.plannedLoad).toContainText(first + " · Owned")
     await expect(colony.plannedLoad).toContainText(second + " · Public")
+    await expect(secondView.warehouseItem(second)).toContainText("Planned · Outgoing load")
     await colony.cancelLoad()
     await expect(colony.plannedLoad).toHaveCount(0)
+    await expect(colony.cargoItem(second)).toHaveCount(0)
+    await expect(secondView.warehouseItem(second)).toContainText("Available")
     await colony.chooseCargo(first)
     await colony.chooseCargo(second)
     await colony.submitLoad()
@@ -128,6 +148,9 @@ async function verifyReleaseAndLoad(planet: PlanetPage, alias: string): Promise<
     await colony.reload()
     await colony.inspectShip("Transport T-01")
     await colony.openCargo()
+    await expect(colony.warehouseItem(first)).toHaveCount(0)
+    await expect(colony.warehouseItem(second)).toHaveCount(0)
+    await expect(colony.cargoItem(first)).toContainText("Owner · " + alias)
     await expect(colony.ships).toContainText(first)
     await expect(colony.ships).toContainText(second)
     await expect(colony.ships).toContainText("Producer " + alias)
@@ -141,6 +164,9 @@ async function verifyUnloadingAndHauling(planet: PlanetPage, alias: string): Pro
     await expect(planet.unloadDestination).toHaveValue("owner")
     await planet.chooseUnloadItem(second)
     await planet.unloadAsPublic()
+    await expect(planet.cargoItem(second)).toContainText("Draft · Outgoing unload")
+    await expect(planet.warehouseItem(second)).toContainText("Draft · Incoming unload")
+    await expect(planet.warehouseItem(second)).toContainText("Public")
     await planet.submitUnload()
     await expect(planet.plannedUnload).toContainText("Public")
     await expect(planet.retainedCargoHeading).toHaveText("Remaining aboard · 1")
@@ -149,6 +175,7 @@ async function verifyUnloadingAndHauling(planet: PlanetPage, alias: string): Pro
     await planet.inspectShip("Transport T-01")
     await expect(planet.plannedUnload).toContainText(second)
     await planet.cancelUnload()
+    await expect(planet.warehouseItem(second)).toHaveCount(0)
     await expect(planet.shipDetail("Current speed")).toHaveText("3.27 LY/turn")
     await expect(planet.unloadDestination).toHaveValue("owner")
     await planet.chooseUnloadItem(second)
@@ -199,9 +226,15 @@ async function verifyRefineryAndDelivery(planet: PlanetPage, alias: string): Pro
     await colony.toggleLockIn()
     await expect(colony.siteArtwork("Hex 3, Refinery")).toHaveAttribute("href", /refinery/, { timeout: 30000 })
     const ids = [7, 8].flatMap((turn) => [1, 2].map((unit) => minedMetal(turn, unit)))
-    for (const id of ids) {
+    const alloy = ItemIdSchema.parse("A-06b0a274-bb8a-5d2a-af2c-6797fa470915-3-15")
+    await colony.refineMetal(ids[0])
+    await expect(colony.warehouseItem(ids[0])).toContainText("Draft · Committed to refining at Hex 3")
+    await expect(colony.warehouseItem(alloy)).toHaveCount(0)
+    for (const id of ids.slice(1)) {
       await colony.refineMetal(id)
     }
+    await expect(colony.warehouseItem(alloy)).toContainText("Draft · Incoming alloy")
+    await expect(colony.warehouseItem(alloy)).toContainText("Unavailable this turn")
     await colony.submitRefinement()
     await expect(colony.plannedRefinement).toContainText("Owned")
     await colony.cancelRefinement()
@@ -218,9 +251,8 @@ async function verifyRefineryAndDelivery(planet: PlanetPage, alias: string): Pro
       await expect(colony.plannedRefinement).toContainText(id)
     }
     await colony.toggleLockIn()
-    const id = ItemIdSchema.parse("A-06b0a274-bb8a-5d2a-af2c-6797fa470915-3-15")
-    await expect(colony.warehouseItem(id)).toContainText("Public", { timeout: 30000 })
-    await colony.inspectItem(id)
+    await expect(colony.warehouseItem(alloy)).toContainText("Public", { timeout: 30000 })
+    await colony.inspectItem(alloy)
     await expect(colony.warehouse).toContainText("Refinery owner")
     for (const metal of ids) {
       await expect(colony.components).toContainText(metal)

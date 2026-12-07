@@ -1,28 +1,17 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { useState, type ReactElement } from "react"
-import { createPlayerStub } from "shared/domain/players/Player.stub.ts"
-import { ItemSchema } from "shared/domain/world/Item.ts"
+import { createInventoryPlayContextStub } from "../inventoryPlayContext.stub.ts"
 import type { ReleaseOrder } from "../planPlayerView.ts"
+import { PlayGameContextProvider } from "../PlayContext.tsx"
 import { ReleasePanel } from "./ReleasePanel.tsx"
-const producer = createPlayerStub()
-const item = ItemSchema.parse({
-  id: "M-atlas-2-5-1",
-  type: "METAL",
-  mass: 1,
-  producerPlayerId: producer.id,
-  producedTurn: 5,
-  originPlanetId: "atlas",
-  originSite: 1,
-  haulHistory: [],
-})
-const second = ItemSchema.parse({ ...item, id: "M-atlas-2-5-2" })
+const world = createInventoryPlayContextStub()
 const meta = {
   title: "Application/Release items",
   component: ReleasePanel,
   args: {
     colony: "Atlas · 42:17:10",
-    items: [item, second],
-    eligibleItemIds: [item.id, second.id],
+    items: world.items,
+    planetId: world.planet.id,
     open: true,
     pending: false,
     orders: [],
@@ -36,17 +25,20 @@ export const Interactive: Story = { render: () => <OwnerPanel /> }
 function OwnerPanel(): ReactElement {
   const [orders, setOrders] = useState<ReleaseOrder[]>([])
   return (
-    <ReleasePanel
-      {...meta.args}
-      eligibleItemIds={meta.args.eligibleItemIds.filter((id) => !orders.some((order) => order.itemIds.includes(id)))}
-      orders={orders}
-      submit={(itemIds, onSuccess) => {
-        setOrders([...orders, { id: crypto.randomUUID(), planetId: item.originPlanetId, itemIds }])
-        onSuccess()
-      }}
-      cancel={(id) => {
-        setOrders(orders.filter((order) => order.id !== id))
-      }}
-    />
+    <PlayGameContextProvider
+      {...world.data}
+      privatePlanning={world.snapshot(orders.map(({ id, ...payload }) => ({ id, payload: { type: "release", ...payload } })))}
+    >
+      <ReleasePanel
+        {...meta.args}
+        orders={orders}
+        submit={(itemIds) => {
+          setOrders([...orders, { id: crypto.randomUUID(), planetId: world.planet.id, itemIds }])
+        }}
+        cancel={(id) => {
+          setOrders(orders.filter((order) => order.id !== id))
+        }}
+      />
+    </PlayGameContextProvider>
   )
 }
