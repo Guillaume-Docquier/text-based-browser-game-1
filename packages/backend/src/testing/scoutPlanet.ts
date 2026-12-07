@@ -32,12 +32,14 @@ export async function flyTo({
   Assert.isTrue(view.turn !== null)
   const ship = view.ships.find((s) => s.ownerPlayerId === view.player.id)
   Assert.isDefined(ship)
-  await owner.client.gameplay.moveShip.mutate({ gameId, turn: view.turn, action: "submit", shipId: ship.id, destination })
-  const planned = await owner.client.gameplay.getPlayerView.query({ gameId })
-  const order = planned.ships.find((s) => s.id === ship.id)?.order
-  Assert.isDefined(order)
-  for (let step = 0; step < order.route.turns; step++) {
+  await owner.client.gameplay.submitOrder.mutate({ gameId, turn: view.turn, payload: { type: "movement", shipId: ship.id, destination } })
+  await advanceTestTurn(gameId, view.turn, players, worker)
+  const next = await owner.client.gameplay.getPlayerView.query({ gameId })
+  const traveling = next.ships.find((s) => s.id === ship.id)
+  Assert.isDefined(traveling)
+  const duration = traveling.trip?.route.turns ?? 1
+  for (let step = 1; step < duration; step++) {
     await advanceTestTurn(gameId, view.turn + step, players, worker)
   }
-  return view.turn + order.route.turns
+  return view.turn + duration
 }

@@ -6,11 +6,11 @@ import { BuildingType } from "shared/domain/world/buildings/Building.ts"
 import { describe, it, expect } from "vitest"
 import { createApiStub } from "#api/createApi.stub.ts"
 import { ControlledClock } from "#lib/ControlledClock.ts"
-import { moveOrdersTable, planetsTable, playersTable, starsTable, turnsTable } from "#lib/db/schema.ts"
+import { ordersTable, planetsTable, playersTable, starsTable, turnsTable } from "#lib/db/schema.ts"
 import { ApiServer } from "#testing/ApiServer.ts"
 import { createConcurrencyTestDb } from "#testing/createConcurrencyTestDb.ts"
 import { createTurnProcessorStub } from "#turn-processing/TurnProcessor.stub.ts"
-import { ConstructionErrorResponses } from "./construction.error.ts"
+import { OrderErrorResponses } from "./planningOrder.error.ts"
 
 describe("movement and construction share a budget", () => {
   it.each([
@@ -18,7 +18,7 @@ describe("movement and construction share a budget", () => {
     {
       balance: "30.09999999999999998",
       expectedError: expect.objectContaining({
-        message: ConstructionErrorResponses.INSUFFICIENT_CREDITS.message,
+        message: OrderErrorResponses.INSUFFICIENT_CREDITS.message,
         data: expect.objectContaining({ code: "CONFLICT" }),
       }),
       expected: "39.99999999999999998",
@@ -40,6 +40,8 @@ describe("movement and construction share a budget", () => {
     Assert.isDefined(ship)
     Assert.isDefined(system)
     Assert.isDefined(ship.planetId)
+    const center = view.buildings.filter((b) => b.planetId === ship.planetId).find((b) => b.type === BuildingType.COMMAND_CENTER)
+    Assert.isDefined(center)
     await db
       .update(planetsTable)
       .set({ x: 0, y: 0 })
@@ -55,30 +57,25 @@ describe("movement and construction share a budget", () => {
     const { turnProcessor } = await createTurnProcessorStub({ db, clock })
 
     // Act
-    await using insertBlock = await concurrency.blockWrites(moveOrdersTable)
+    await using insertBlock = await concurrency.blockWrites(ordersTable)
     const move = Result.tryCatch(
-      alice.client.gameplay.moveShip.mutate({
-        action: "submit",
+      alice.client.gameplay.submitOrder.mutate({
         gameId,
         turn: 1,
-        shipId: ship.id,
-        destination: { kind: "star", id: system.star.id },
+        payload: { type: "movement", shipId: ship.id, destination: { kind: "star", id: system.star.id } },
       }),
     )
     const writer = await concurrency.waitForBlockedQuery({
       blockedBy: insertBlock.pid,
       command: "insert",
-      table: moveOrdersTable,
+      table: ordersTable,
       lock: "table",
     })
-    const build = alice.client.gameplay.construction
+    const build = alice.client.gameplay.submitOrder
       .mutate({
-        action: "submit",
         gameId,
         turn: 1,
-        planetId: ship.planetId,
-        type: BuildingType.TRADE_CENTER,
-        site: 3,
+        payload: { type: "construction", buildingId: center.id, buildingType: BuildingType.TRADE_CENTER, site: 3 },
       })
       .then(
         () => null,
@@ -94,6 +91,6 @@ describe("movement and construction share a budget", () => {
     expect(await turnProcessor.processNextDueTurn()).toBe("processed")
     const settled = await alice.client.gameplay.getPlayerView.query({ gameId })
     expect(creditDigits(settled.player.creditBalanceExact)).toBe(expected)
-    expect(settled.ships[0]).toMatchObject({ starId: system.star.id, order: null, trip: null })
+    expect(settled.ships[0]).toMatchObject({ starId: system.star.id, trip: null })
   })
 })

@@ -1,13 +1,13 @@
 import { Assert, Result } from "@guillaume-docquier/tools-ts"
 import { describe, it, expect } from "vitest"
 import { createApiStub } from "#api/createApi.stub.ts"
-import { loadOrdersTable, releaseOrdersTable, turnsTable } from "#lib/db/schema.ts"
+import { ordersTable, turnsTable } from "#lib/db/schema.ts"
 import { ApiServer } from "#testing/ApiServer.ts"
 import { createConcurrencyTestDb } from "#testing/createConcurrencyTestDb.ts"
+import { readPrivatePlanningState } from "#testing/readPrivatePlanningState.ts"
 import { stockColony } from "#testing/stockColony.ts"
 import { createTurnProcessorStub } from "#turn-processing/TurnProcessor.stub.ts"
-import { LoadItemsErrorResponses } from "./loadItems.error.ts"
-import { ReleaseItemsErrorResponses } from "./releaseItems.error.ts"
+import { OrderErrorResponses } from "./planningOrder.error.ts"
 describe("shared load and release commitments", () => {
   it.each(["load", "release"] as const)(
     "should preserve the first %s after overlapping requests contend on the open turn",
@@ -21,21 +21,21 @@ describe("shared load and release commitments", () => {
       const [a, b] = warehouse.items.filter((item) => item.ownerPlayerId !== null)
       Assert.isDefined(a)
       Assert.isDefined(b)
-      const common = { gameId, turn, action: "submit" as const, planetId: target.id, itemIds: [a.id] }
+      const common = { gameId, turn }
       const load = async (): Promise<void> => {
-        await owner.client.gameplay.loadItems.mutate({ ...common, shipId: homeShip.id })
+        await owner.client.gameplay.submitOrder.mutate({ ...common, payload: { type: "load", shipId: homeShip.id, itemIds: [a.id] } })
       }
       const release = async (): Promise<void> => {
-        await owner.client.gameplay.releaseItems.mutate(common)
+        await owner.client.gameplay.submitOrder.mutate({ ...common, payload: { type: "release", planetId: target.id, itemIds: [a.id] } })
       }
       const race = {
-        load: { table: loadOrdersTable, first: load, second: release, error: ReleaseItemsErrorResponses },
-        release: { table: releaseOrdersTable, first: release, second: load, error: LoadItemsErrorResponses },
+        load: { first: load, second: release },
+        release: { first: release, second: load },
       }[firstKind]
       // Act
-      await using blocker = await concurrency.blockWrites(race.table)
+      await using blocker = await concurrency.blockWrites(ordersTable)
       const first = Result.tryCatch(race.first())
-      const writer = await concurrency.waitForBlockedQuery({ blockedBy: blocker.pid, command: "insert", table: race.table, lock: "table" })
+      const writer = await concurrency.waitForBlockedQuery({ blockedBy: blocker.pid, command: "insert", table: ordersTable, lock: "table" })
       const second = Result.tryCatch(race.second())
       await concurrency.waitForBlockedQuery({ blockedBy: writer, command: "select", table: turnsTable, lock: "row" })
       await blocker.release()
@@ -43,10 +43,10 @@ describe("shared load and release commitments", () => {
       expect(Result.isSuccess(await first)).toBe(true)
       const rejected = await second
       Assert.isTrue(Result.isFailure(rejected))
-      expect(rejected.error).toMatchObject({ message: race.error.SELECTION_UNAVAILABLE.message, data: { code: "CONFLICT" } })
-      const state = await owner.client.gameplay.getPlayerView.query({ gameId })
-      expect(state.loadOrders.length + state.releaseOrders.length).toBe(1)
-      await owner.client.gameplay.releaseItems.mutate({ ...common, itemIds: [b.id] })
+      expect(rejected.error).toMatchObject({ message: OrderErrorResponses.ITEM_RESERVED.message, data: { code: "CONFLICT" } })
+      const state = await readPrivatePlanningState(owner.client, common)
+      expect(state.orders.map((o) => o.payload.type)).toStrictEqual([firstKind])
+      await owner.client.gameplay.submitOrder.mutate({ ...common, payload: { type: "release", planetId: target.id, itemIds: [b.id] } })
     },
   )
 })

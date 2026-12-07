@@ -7,6 +7,7 @@ import { ControlledClock } from "#lib/ControlledClock.ts"
 import { turnsTable } from "#lib/db/schema.ts"
 import { ApiServer } from "#testing/ApiServer.ts"
 import { createConcurrencyTestDb } from "#testing/createConcurrencyTestDb.ts"
+import { readPrivatePlanningState } from "#testing/readPrivatePlanningState.ts"
 import { advanceTestTurn } from "#testing/scoutPlanet.ts"
 import { createTurnProcessorStub } from "#turn-processing/TurnProcessor.stub.ts"
 import { SetMineOutputErrorResponses } from "./setMineOutput.error.ts"
@@ -28,9 +29,15 @@ describe("mine settings at the planning cutoff", () => {
     const initial = await read({ gameId })
     const home = initial.galaxy.systems.flatMap((s) => s.planets).find((p) => p.ownerPlayerId === initial.player.id)
     Assert.isDefined(home)
-    await owner.client.gameplay.construction.mutate({ gameId, turn: 1, action: "submit", planetId: home.id, site: 3, type: "MINE" })
+    const center = initial.buildings.filter((b) => b.planetId === home.id).find((b) => b.type === "COMMAND_CENTER")
+    Assert.isDefined(center)
+    await owner.client.gameplay.submitOrder.mutate({
+      gameId,
+      turn: 1,
+      payload: { type: "construction", buildingId: center.id, site: 3, buildingType: "MINE" },
+    })
     await advanceTestTurn(gameId, 1, [owner], worker)
-    const [mine] = (await read({ gameId })).mineOutputs
+    const [mine] = (await readPrivatePlanningState(owner.client, { gameId, turn: 2 })).settings.mineOutputs
     Assert.isDefined(mine)
     // Act
     await using block = await concurrency.blockRowWrites(turnsTable, sql`${turnsTable.gameId} = ${gameId} AND ${turnsTable.turn} = 2`)
@@ -43,6 +50,8 @@ describe("mine settings at the planning cutoff", () => {
     await block.release()
     // Assert
     expect(await waiting).toMatchObject({ message: SetMineOutputErrorResponses.TURN_NOT_OPEN.message, data: { code: "CONFLICT" } })
-    expect((await read({ gameId })).mineOutputs).toStrictEqual([{ mineId: mine.mineId, output: "owner" }])
+    expect((await readPrivatePlanningState(owner.client, { gameId, turn: 2 })).settings.mineOutputs).toStrictEqual([
+      { mineId: mine.mineId, output: "owner" },
+    ])
   })
 })

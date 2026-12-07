@@ -6,6 +6,7 @@ import type { PlayerView } from "#api/gameplay/PlayerView.ts"
 import { ControlledClock } from "#lib/ControlledClock.ts"
 import { ApiServer } from "#testing/ApiServer.ts"
 import { createIntegrationTestDb } from "#testing/createIntegrationTestDb.ts"
+import { readPrivatePlanningState } from "#testing/readPrivatePlanningState.ts"
 import { readTurnState } from "#testing/readTurnState.ts"
 import { createTurnProcessorStub } from "#turn-processing/TurnProcessor.stub.ts"
 import { type ProcessedTurnModel, TurnsRepository } from "#turn-processing/turns.repository.ts"
@@ -135,7 +136,6 @@ describe("TurnProcessor", () => {
             planets: system.planets.map(refreshOnSecondTurn),
           })),
         },
-        availableCredits: "110",
         player: { ...initialPlayerView.player, creditBalance: 110, creditBalanceExact: "110" },
         turn: 2,
       })
@@ -321,13 +321,14 @@ describe("TurnProcessor", () => {
       Assert.isDefined(home)
       expect(home.area).toBeGreaterThan(3)
       expect(initial.buildings).not.toContainEqual(expect.objectContaining({ planetId: home.id, site: 3 }))
-      await player.client.gameplay.construction.mutate({
+      const center = initial.buildings
+        .filter((building) => building.planetId === home.id)
+        .find((building) => building.type === "COMMAND_CENTER")
+      Assert.isDefined(center)
+      const accepted = await player.client.gameplay.submitOrder.mutate({
         gameId: createdGameId,
         turn: 1,
-        action: "submit",
-        planetId: home.id,
-        type: "TRADE_CENTER",
-        site: 3,
+        payload: { type: "construction", buildingId: center.id, buildingType: "TRADE_CENTER", site: 3 },
       })
       const turnsRepository = new FailingTurnsRepository({ db, logger, failingGameId: createdGameId })
       const { turnProcessor } = await createTurnProcessorStub({ db, clock, turnsRepository })
@@ -339,6 +340,7 @@ describe("TurnProcessor", () => {
       const failedProcessingResult = await turnProcessor.processNextDueTurn()
       const playerViewAfterFailedSave = await player.client.gameplay.getPlayerView.query({ gameId: createdGameId })
 
+      const planAfterFailedSave = await readPrivatePlanningState(player.client, turnToProcess)
       turnsRepository.shouldFail = false
       await turnsRepository.resetProcessingAttempt(turnToProcess)
       const retriedProcessingResult = await turnProcessor.processNextDueTurn()
@@ -351,14 +353,14 @@ describe("TurnProcessor", () => {
         player: { creditBalance: 100 },
       })
       expect(playerViewAfterFailedSave.buildings).toStrictEqual(initial.buildings)
-      expect(playerViewAfterFailedSave.constructionOrders).toHaveLength(1)
+      expect(planAfterFailedSave.orders).toStrictEqual([accepted])
       expect(retriedProcessingResult).toBe("processed")
       expect(
         playerViewAfterRetry.buildings.filter((building) => building.planetId === home.id).filter((building) => building.site === 3),
       ).toStrictEqual([expect.objectContaining({ type: "TRADE_CENTER" })])
+      expect((await readPrivatePlanningState(player.client, { gameId: createdGameId, turn: 2 })).orders).toStrictEqual([])
       expect(playerViewAfterRetry).toMatchObject({
         turn: 2,
-        constructionOrders: [],
         player: { creditBalance: 80 },
       })
     })

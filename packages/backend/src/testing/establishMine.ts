@@ -24,21 +24,30 @@ export async function establishMine(server: ApiServer, worker: TurnProcessor) {
   const yard = state.buildings.find((b) => b.planetId === home.id && b.type === "SHIPYARD")
   Assert.isDefined(target)
   Assert.isDefined(yard)
-  await owner.client.gameplay.shipbuild.mutate({ gameId, turn: 1, action: "submit", yardId: yard.id, type: "COLONY_SHIP" })
+  await owner.client.gameplay.submitOrder.mutate({
+    gameId,
+    turn: 1,
+    payload: { type: "shipbuilding", buildingId: yard.id, shipType: "COLONY_SHIP" },
+  })
   await advanceTestTurn(gameId, 1, [owner, visitor], worker)
   const ship = (await owner.client.gameplay.getPlayerView.query({ gameId })).ships.find((s) => s.type === "COLONY_SHIP")
   Assert.isDefined(ship)
-  await owner.client.gameplay.moveShip.mutate({
+  await owner.client.gameplay.submitOrder.mutate({
     gameId,
     turn: 2,
-    action: "submit",
-    shipId: ship.id,
-    destination: { kind: "planet", id: target.id },
+    payload: { type: "movement", shipId: ship.id, destination: { kind: "planet", id: target.id } },
   })
   await advanceTestTurn(gameId, 2, [owner, visitor], worker)
-  await owner.client.gameplay.claimPlanet.mutate({ gameId, turn: 3, action: "submit", shipId: ship.id, planetId: target.id })
+  await owner.client.gameplay.submitOrder.mutate({ gameId, turn: 3, payload: { type: "colonization", shipId: ship.id } })
   await advanceTestTurn(gameId, 3, [owner, visitor], worker)
-  await owner.client.gameplay.construction.mutate({ gameId, turn: 4, action: "submit", type: "MINE", site: 1, planetId: target.id })
+  const colony = await owner.client.gameplay.getPlayerView.query({ gameId })
+  const center = colony.buildings.find((b) => b.planetId === target.id && b.type === "COMMAND_CENTER")
+  Assert.isDefined(center)
+  await owner.client.gameplay.submitOrder.mutate({
+    gameId,
+    turn: 4,
+    payload: { type: "construction", buildingType: "MINE", site: 1, buildingId: center.id },
+  })
   await advanceTestTurn(gameId, 4, [owner, visitor], worker)
   const built = await owner.client.gameplay.getPlayerView.query({ gameId })
   const mine = built.buildings.find((b) => b.planetId === target.id && b.type === "MINE")
