@@ -1,12 +1,13 @@
 import { Assert } from "@guillaume-docquier/tools-ts"
 import { assert, integer, property } from "fast-check"
 import { describe, expect, it } from "vitest"
-import { GameIdSchema } from "#shared/domain/games/GameId.ts"
 import { PlayerIdSchema } from "#shared/domain/players/PlayerId.ts"
+import { createBuildingStub } from "#shared/domain/world/buildings/Building.stub.ts"
 import { createPlanetStub } from "#shared/domain/world/planets/Planet.stub.ts"
 import type { OutputOwnership } from "#shared/domain/world/warehouse.ts"
 import { createSeededRng } from "#shared/testing/createSeededRng.ts"
 import { resolveTurn } from "./resolveTurn.ts"
+import { createTurnStateStub } from "./TurnState.stub.ts"
 import type { TurnState } from "./TurnState.ts"
 
 function alternateOutput(index: number): OutputOwnership {
@@ -14,18 +15,27 @@ function alternateOutput(index: number): OutputOwnership {
 }
 const alice = PlayerIdSchema.parse("00000000-0000-4000-8000-000000000001")
 const bob = PlayerIdSchema.parse("00000000-0000-4000-8000-000000000002")
-const base: TurnState = {
-  logistics: { items: [], orders: [], ships: [], buildings: [] },
-  gameId: GameIdSchema.parse(1),
+const base = createTurnStateStub({
   turn: 7,
-  players: [{ id: alice }, { id: bob }],
-  planets: [],
-  mines: [],
-  buildings: [],
-  shipMoves: [],
-  claims: [],
-  constructionOrders: [],
-  shipbuildOrders: [],
+  players: [
+    { id: alice, balance: "100" },
+    { id: bob, balance: "100" },
+  ],
+})
+function miningSites(
+  mines: ReadonlyArray<Pick<TurnState["buildings"][number], "planetId" | "site"> & { output: OutputOwnership }>,
+): Pick<TurnState, "buildings" | "settings"> {
+  const buildings = mines.map((mine) => createBuildingStub({ ...mine, type: "MINE" }))
+  return {
+    buildings,
+    settings: {
+      mineOutputs: buildings.map((b, i) => {
+        const mine = mines[i]
+        Assert.isDefined(mine)
+        return { mineId: b.id, output: mine.output }
+      }),
+    },
+  }
 }
 describe("mine extraction", () => {
   it("should meet TR-0011 When a turn resolves, each eligible mine extracts up to its planet’s metal production from the shared remaining deposit. Total extraction cannot exceed the remaining deposit or make it negative.", () => {
@@ -49,13 +59,13 @@ describe("mine extraction", () => {
             site: n + 1,
             output: alternateOutput(n),
           }))
-          const state = { ...base, planets: [planet], mines }
+          const state = { ...base, planets: [planet], ...miningSites(mines) }
           const before = structuredClone(state)
           const rng = createSeededRng(seed),
             initial = rng.getState()
           // Act
           const result = resolveTurn(state, rng)
-          const replay = resolveTurn({ ...state, mines: mines.toReversed() }, createSeededRng(seed))
+          const replay = resolveTurn({ ...state, buildings: state.buildings.toReversed() }, createSeededRng(seed))
           // Assert
           expect(result).toStrictEqual(replay)
           expect(state).toStrictEqual(before)
@@ -87,10 +97,10 @@ describe("mine extraction", () => {
         const other = createPlanetStub({ id: "hidden", ownerPlayerId: bob, area: 2, metalProduction: 2, remainingMetalDeposit: 2 })
         const mine = { planetId: p.id, site: 1, output: "public" as const }
         const hidden = { planetId: other.id, site: 1, output: "owner" as const }
-        const state = { ...base, turn, mines: [mine], planets: [p, other] }
+        const state = { ...base, turn, ...miningSites([mine]), planets: [p, other] }
         // Act
         const solo = resolveTurn(state, createSeededRng(seed)).metalBatches
-        const mixed = resolveTurn({ ...state, planets: [other, p], mines: [hidden, mine] }, createSeededRng(seed)).metalBatches
+        const mixed = resolveTurn({ ...state, planets: [other, p], ...miningSites([hidden, mine]) }, createSeededRng(seed)).metalBatches
         // Assert
         const [batch] = solo
         Assert.isDefined(batch)
@@ -124,7 +134,7 @@ describe("mine extraction", () => {
     const unused = createPlanetStub({ id: "no-mine", ownerPlayerId: alice, metalProduction: 4, remainingMetalDeposit: 20 })
     const planets = [exhausted, home, sol, unowned, unused]
     const mines = [exhausted, home, sol, unowned].map((p) => ({ planetId: p.id, site: 1, output: "public" as const }))
-    const state = { ...base, planets, mines }
+    const state = { ...base, planets, ...miningSites(mines) }
     const before = structuredClone(state)
     // Act & Assert
     expect(resolveTurn(state, createSeededRng()).metalBatches).toStrictEqual([])

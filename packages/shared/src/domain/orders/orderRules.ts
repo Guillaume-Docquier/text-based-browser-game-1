@@ -1,4 +1,5 @@
 import { Result } from "@guillaume-docquier/tools-ts"
+import { canAfford } from "../games/credits.ts"
 import type { PlayerId } from "../players/PlayerId.ts"
 import type { Building, BuildingId, BuildingType } from "../world/buildings/Building.ts"
 import { BUILDING_DEFINITIONS, type BuildingDefinitions } from "../world/buildings/buildingDefinitions.ts"
@@ -41,8 +42,8 @@ export type OrderEffect =
       | { type: "chargeCredits"; playerId: PlayerId; amount: number }
       | { type: "depart"; shipId: ShipId; route: TravelRoute; segment: ReturnType<typeof travelSegment> }
       | { type: "placeBuilding"; buildingType: BuildingType; planetId: PlanetId; site: number }
-      | { type: "launchShip"; playerId: PlayerId; planetId: PlanetId; shipType: ShipType }
-      | { type: "consumeShip"; shipId: ShipId }
+      | { type: "launchShip"; buildingId: BuildingId; playerId: PlayerId; planetId: PlanetId; shipType: ShipType }
+      | { type: "consumeShip"; shipId: ShipId; claim: PlanetClaim }
       | { type: "settlePlanet"; planetId: PlanetId; playerId: PlayerId }
     ) & { claim?: PlanetClaim })
 export type OrderPreview = { reservations: Reservations; effects: OrderEffect[] }
@@ -90,7 +91,24 @@ export class OrderRules {
     return building !== undefined && this.planets.get(building.planetId)?.ownerPlayerId === this.facts.playerId ? building : undefined
   }
 
-  public evaluate(order: Order): Result<OrderPreview, OrderProblem> {
+  public evaluate(
+    order: Order,
+    available = this.facts.balance,
+    reserved: readonly Reservations[] = [],
+  ): Result<OrderPreview, OrderProblem> {
+    const result = this.evaluateInstruction(order)
+    if (Result.isFailure(result)) {
+      return result
+    }
+    const required = result.value.reservations
+    const conflict = reservationConflict(required, reserved)
+    if (conflict !== undefined) {
+      return Result.Failure(conflict)
+    }
+    return canAfford(available, required.cost) ? result : Result.Failure("INSUFFICIENT_CREDITS")
+  }
+
+  private evaluateInstruction(order: Order): Result<OrderPreview, OrderProblem> {
     const playerId = this.facts.playerId
     switch (order.type) {
       case "load":
@@ -159,6 +177,7 @@ export class OrderRules {
           }
           return preview({ cost: SHIPBUILD_COST[order.shipType], buildingId }, playerId, {
             type: "launchShip",
+            buildingId,
             planetId,
             shipType: order.shipType,
             playerId,
@@ -190,7 +209,7 @@ function bodyKey(body: BodyRef): string {
   return body.kind + ":" + body.id
 }
 
-export function reservationConflict(required: Reservations, reserved: readonly Reservations[]): OrderProblem | undefined {
+function reservationConflict(required: Reservations, reserved: readonly Reservations[]): OrderProblem | undefined {
   if (required.shipId !== undefined && reserved.some((entry) => entry.shipId === required.shipId)) {
     return "SHIP_RESERVED"
   }

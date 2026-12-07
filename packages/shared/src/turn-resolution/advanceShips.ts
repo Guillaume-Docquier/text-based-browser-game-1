@@ -2,7 +2,7 @@ import type { PlayerId } from "#shared/domain/players/PlayerId.ts"
 import type { ItemId } from "#shared/domain/world/Item.ts"
 import type { PlanetId } from "#shared/domain/world/planets/PlanetId.ts"
 import type { ShipId } from "#shared/domain/world/ships/Ship.ts"
-import { travelSegment, type BodyRef, type Trip } from "#shared/domain/world/ships/travel.ts"
+import { travelSegment, type BodyRef, type Trip, type TravelSegment } from "#shared/domain/world/ships/travel.ts"
 import { inSurveyRange } from "#shared/domain/world/vision.ts"
 import type { TurnState } from "./TurnState.ts"
 
@@ -12,23 +12,41 @@ export type ShipMovement = {
   readonly surveyedPlanets: ReadonlyMap<PlayerId, ReadonlySet<PlanetId>>
 }
 
-export function advanceShips(state: Pick<TurnState, "shipMoves" | "planets">): ShipMovement {
+export function advanceShips(
+  state: Pick<TurnState, "ships" | "items" | "planets">,
+  departures: ReadonlyMap<ShipId, TravelSegment>,
+): ShipMovement {
   const surveyedPlanets = new Map<PlayerId, Set<PlanetId>>()
   const haulLegs: Array<{ itemId: ItemId; playerId: PlayerId; distance: number }> = []
-  const shipUpdates = state.shipMoves.map((move) => {
-    const { start, end, station, trip, segmentDistance } = travelSegment(move.route, move.completedTurns)
-    const update = { shipId: move.shipId, station, trip, segmentDistance }
-    const surveyed = surveyedPlanets.get(move.playerId) ?? new Set<PlanetId>()
-    for (const planet of state.planets.filter((p) => inSurveyRange(p, start, end))) {
-      surveyed.add(planet.id)
+  const cargo = new Map<ShipId, ItemId[]>()
+  for (const item of state.items) {
+    if (item.location.kind !== "cargo") {
+      continue
     }
-    surveyedPlanets.set(move.playerId, surveyed)
-    if (update.segmentDistance > 0) {
-      for (const itemId of move.cargoIds) {
-        haulLegs.push({ itemId, playerId: move.playerId, distance: update.segmentDistance })
+    const ids = cargo.get(item.location.shipId) ?? []
+    ids.push(item.id)
+    cargo.set(item.location.shipId, ids)
+  }
+  const shipUpdates = state.ships
+    .toSorted((a, b) => a.id.localeCompare(b.id))
+    .flatMap((ship) => {
+      const segment = ship.trip === null ? departures.get(ship.id) : travelSegment(ship.trip.route, ship.trip.completedTurns)
+      if (segment === undefined) {
+        return []
       }
-    }
-    return update
-  })
+      const { start, end, station, trip, segmentDistance } = segment
+      const update = { shipId: ship.id, station, trip, segmentDistance }
+      const surveyed = surveyedPlanets.get(ship.ownerPlayerId) ?? new Set<PlanetId>()
+      for (const planet of state.planets.filter((p) => inSurveyRange(p, start, end))) {
+        surveyed.add(planet.id)
+      }
+      surveyedPlanets.set(ship.ownerPlayerId, surveyed)
+      if (update.segmentDistance > 0) {
+        for (const itemId of (cargo.get(ship.id) ?? []).toSorted()) {
+          haulLegs.push({ itemId, playerId: ship.ownerPlayerId, distance: update.segmentDistance })
+        }
+      }
+      return [update]
+    })
   return { surveyedPlanets, haulLegs, shipUpdates }
 }

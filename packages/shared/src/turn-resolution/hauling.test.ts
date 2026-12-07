@@ -1,30 +1,22 @@
 import { assert, integer, property } from "fast-check"
 import { describe, it, expect } from "vitest"
-import { GameIdSchema } from "#shared/domain/games/GameId.ts"
 import { PlayerIdSchema } from "#shared/domain/players/PlayerId.ts"
 import { ItemIdSchema } from "#shared/domain/world/Item.ts"
 import { SHIP_TEMPLATES, ShipIdSchema } from "#shared/domain/world/ships/Ship.ts"
 import { quoteTravel, type TravelBody } from "#shared/domain/world/ships/travel.ts"
 import { createSeededRng } from "#shared/testing/createSeededRng.ts"
 import { resolveTurn } from "./resolveTurn.ts"
-import type { TurnState } from "./TurnState.ts"
+import { createTurnStateStub, arrangeJourneys } from "./TurnState.stub.ts"
 
 const alice = PlayerIdSchema.parse("00000000-0000-4000-8000-000000000001"),
   bob = PlayerIdSchema.parse("00000000-0000-4000-8000-000000000002")
 const shipId = ShipIdSchema.parse("T-01")
-const state: TurnState = {
-  gameId: GameIdSchema.parse(1),
-  turn: 1,
-  players: [{ id: alice }, { id: bob }],
-  planets: [],
-  buildings: [],
-  mines: [],
-  shipMoves: [],
-  claims: [],
-  shipbuildOrders: [],
-  constructionOrders: [],
-  logistics: { items: [], orders: [], ships: [], buildings: [] },
-}
+const state = createTurnStateStub({
+  players: [
+    { id: alice, balance: "100" },
+    { id: bob, balance: "100" },
+  ],
+})
 const home: TravelBody = { kind: "planet", id: "home", name: "Home", coordinates: "01:01:01", x: 48, y: 62 },
   away: TravelBody = { kind: "star", id: "away", name: "Away", coordinates: "02:02", x: 52, y: 75 }
 const cargoIds = ["a", "b", "c", "d"].map((id) => ItemIdSchema.parse(id))
@@ -50,8 +42,7 @@ describe("hauling", () => {
           for (const [completedTurns, end] of [...intermediate, leg.destination].entries()) {
             const input = {
               ...state,
-              turn,
-              shipMoves: [{ shipId, playerId: bob, route: leg, completedTurns, cargoIds: cargoIds.slice(0, 2) }],
+              ...arrangeJourneys(turn, [{ shipId, playerId: bob, route: leg, completedTurns, cargoIds: cargoIds.slice(0, 2) }]),
             }
             const rng = createSeededRng(seed),
               initialRng = rng.getState()
@@ -69,7 +60,7 @@ describe("hauling", () => {
         const colocated = quoteTravel(home, { ...destination, x: home.x, y: home.y }, SHIP_TEMPLATES.TRANSPORT, [1])
         expect(
           resolveTurn(
-            { ...state, shipMoves: [{ shipId, playerId: alice, route: colocated, completedTurns: 0, cargoIds }] },
+            { ...state, ...arrangeJourneys(1, [{ shipId, playerId: alice, route: colocated, completedTurns: 0, cargoIds }]) },
             createSeededRng(seed),
           ).haulLegs,
         ).toStrictEqual([])
@@ -93,9 +84,9 @@ describe("hauling", () => {
         const move = { shipId, playerId: alice, route, completedTurns: 0, cargoIds: aboard }
         const other = { ...move, shipId: ShipIdSchema.parse("T-02"), playerId: bob, cargoIds: [ItemIdSchema.parse("other")] }
         // Act
-        const together = resolveTurn({ ...state, shipMoves: [other, move] }, createSeededRng(seed)).haulLegs
+        const together = resolveTurn({ ...state, ...arrangeJourneys(1, [other, move]) }, createSeededRng(seed)).haulLegs
         const replay = resolveTurn(
-          { ...state, shipMoves: [{ ...move, cargoIds: aboard.toReversed() }, other] },
+          { ...state, ...arrangeJourneys(1, [{ ...move, cargoIds: aboard.toReversed() }, other]) },
           createSeededRng(seed),
         ).haulLegs
         // Assert
@@ -108,7 +99,7 @@ describe("hauling", () => {
           const individual = resolveTurn(
             {
               ...state,
-              shipMoves: [{ ...move, route: quoteTravel(home, destination, SHIP_TEMPLATES.TRANSPORT, [1]), cargoIds: [itemId] }],
+              ...arrangeJourneys(1, [{ ...move, cargoIds: [itemId] }]),
             },
             createSeededRng(seed),
           )

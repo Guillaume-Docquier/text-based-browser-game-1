@@ -100,9 +100,9 @@ describe("warehouse planning", () => {
     const defaultPreview = planTurn(facts, []).evaluate(order.payload)
     const state = createTurnStateStub({
       ...facts,
-      players: [{ id: playerId }],
+      players: [{ id: playerId, balance: facts.balance }],
       planets: [planet],
-      logistics: { ...facts, orders: [order] },
+      orders: [order],
     })
     const settled = resolveTurn(state, createSeededRng(), definitions)
     // Assert

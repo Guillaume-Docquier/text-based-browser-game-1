@@ -5,13 +5,15 @@ import { describe, expect, it } from "vitest"
 import { PlayerIdSchema } from "#shared/domain/players/PlayerId.ts"
 import { createBuildingStub } from "#shared/domain/world/buildings/Building.stub.ts"
 import { BuildingType } from "#shared/domain/world/buildings/Building.ts"
+import { ItemIdSchema } from "#shared/domain/world/Item.ts"
 import { createPlanetStub } from "#shared/domain/world/planets/Planet.stub.ts"
-import { SHIP_TEMPLATES, ShipIdSchema } from "#shared/domain/world/ships/Ship.ts"
+import { SHIP_TEMPLATES, ShipIdSchema, ShipSchema } from "#shared/domain/world/ships/Ship.ts"
 import { quoteTravel, type TravelBody } from "#shared/domain/world/ships/travel.ts"
+import { SUN_ID } from "#shared/domain/world/Sol.ts"
+import { createLocatedMetalStub } from "#shared/domain/world/warehouse.stub.ts"
 import { createSeededRng } from "#shared/testing/createSeededRng.ts"
 import { resolveTurn } from "#shared/turn-resolution/resolveTurn.ts"
-import type { TurnState } from "#shared/turn-resolution/TurnState.ts"
-import { createTurnStateStub } from "./TurnState.stub.ts"
+import { acceptedOrder, arrangeJourneys, createTurnStateStub } from "./TurnState.stub.ts"
 
 describe("resolveTurn", () => {
   it("TR-0009 When one or more valid claims remain for an unowned planet at resolution, choose one winning ship with a seeded fair draw independent of submission order. Consume only that ship and leave each unsuccessful ship stationed there.", () => {
@@ -20,71 +22,69 @@ describe("resolveTurn", () => {
         // Arrange
         const players = Array.from({ length: count }, (_, i) => ({
           id: PlayerIdSchema.parse("00000000-0000-4000-8000-" + String(i + 1).padStart(12, "0")),
+          balance: "100",
         }))
-        const first = createPlanetStub({ id: "A" }),
-          solo = createPlanetStub({ id: "B" }),
-          last = createPlanetStub({ id: "C" })
-        const [leader] = players
-        Assert.isDefined(leader)
-        const rival = players.at(-1)
-        Assert.isDefined(rival)
-        const owned = createPlanetStub({ id: "D", ownerPlayerId: leader.id })
-        const contenders = (planet: typeof first): TurnState["claims"] =>
-          players.map(({ id: playerId }, i) => ({
-            playerId,
-            planetId: planet.id,
-            shipId: ShipIdSchema.parse(planet.id + "-" + i),
-            ship: { ownerPlayerId: playerId, type: "COLONY_SHIP", planetId: planet.id },
-          }))
-        const a = contenders(first),
-          c = contenders(last)
-        const [single] = contenders(solo)
-        Assert.isDefined(single)
-        const moving = { ...single, shipId: ShipIdSchema.parse("departing") }
-        const invalid: TurnState["claims"] = [
-          ...contenders(owned),
-          moving,
-          { ...single, shipId: ShipIdSchema.parse("wrong-type"), ship: { ...single.ship, type: "TRANSPORT" } },
-          { ...single, shipId: ShipIdSchema.parse("wrong-owner"), ship: { ...single.ship, ownerPlayerId: rival.id } },
-          { ...single, shipId: ShipIdSchema.parse("at-star"), ship: { ...single.ship, planetId: null } },
-          { ...single, planetId: createPlanetStub({ id: "absent" }).id },
-        ]
-        const start: TravelBody = { kind: "planet", id: solo.id, name: "B", x: 0, y: 0, coordinates: "10:10:05" }
-        const route = quoteTravel(start, { ...start, kind: "star", id: "far", x: 4 }, SHIP_TEMPLATES.COLONY_SHIP, [])
+        const planets = ["A", "B", "C"].map((id) => createPlanetStub({ id }))
+        const contenders = [players, players.slice(0, 1), players]
+        const claims = contenders.flatMap((group, p) =>
+          group.map(({ id: playerId }, i) => {
+            const planet = planets[p]
+            Assert.isDefined(planet)
+            const ship = ShipSchema.parse({
+              id: planet.id + "-" + i,
+              type: "COLONY_SHIP",
+              ownerPlayerId: playerId,
+              planetId: planet.id,
+              starId: null,
+              trip: null,
+            })
+            const order = acceptedOrder(playerId, 4, p * 100 + i + 1, { type: "colonization", shipId: ship.id })
+            return { ship, order, planet }
+          }),
+        )
         const state = createTurnStateStub({
           turn: 4,
           players,
-          planets: [last, owned, solo, first],
-          claims: [...c, single, ...invalid, ...a],
-          shipMoves: [{ cargoIds: [], shipId: moving.shipId, playerId: moving.playerId, route, completedTurns: 0 }],
+          planets,
+          ships: claims.map((c) => c.ship),
+          orders: claims.map((c) => c.order),
         })
         const oracle = createSeededRng(seed),
           rng = createSeededRng(seed),
           replay = createSeededRng(seed)
-        const expected = [
-          a[oracle.int(Range.integer({ min: 0, max: count - 1 }))],
-          single,
-          c[oracle.int(Range.integer({ min: 0, max: count - 1 }))],
-        ]
+        const draw = (): number => oracle.int(Range.integer({ min: 0, max: count - 1 }))
+        const winnerIndices = [draw(), 0, draw()]
+        const expected = planets.map((planet, i) => {
+          const candidates = claims.filter((c) => c.planet.id === planet.id)
+          const index = winnerIndices[i]
+          Assert.isDefined(index)
+          const winner = candidates[index]
+          Assert.isDefined(winner)
+          return winner
+        })
         // Act
-        const resolved = resolveTurn(state, rng)
+        const result = resolveTurn(state, rng)
         const reversed = resolveTurn(
-          { ...structuredClone(state), claims: state.claims.toReversed(), planets: state.planets.toReversed() },
+          {
+            ...structuredClone(state),
+            orders: state.orders.toReversed(),
+            players: players.toReversed(),
+            ships: state.ships.toReversed(),
+            planets: planets.toReversed(),
+          },
           replay,
         )
         // Assert
-        expect(resolved.claimedPlanets).toStrictEqual(
-          expected.map((winner) => {
-            Assert.isDefined(winner)
-            return { planetId: winner.planetId, shipId: winner.shipId, playerId: winner.playerId }
-          }),
+        expect(result.settledPlanets).toStrictEqual(expected.map((c) => ({ planetId: c.planet.id, playerId: c.order.playerId })))
+        expect(result.consumedShips).toStrictEqual(
+          expected.map((c) => ({ planetId: c.planet.id, playerId: c.order.playerId, shipId: c.ship.id })),
         )
-        expect(resolved.buildingsToPlace).toStrictEqual(
-          [first, solo, last].map((p) => ({ planetId: p.id, type: "COMMAND_CENTER", site: 0 })),
+        expect(result.buildingsToPlace).toStrictEqual(
+          expected.map((c) => ({ id: c.order.id, planetId: c.planet.id, type: "COMMAND_CENTER", site: 0 })),
         )
         expect(rng.getState()).toStrictEqual(oracle.getState())
         expect(replay.getState()).toStrictEqual(oracle.getState())
-        expect(reversed).toStrictEqual(resolved)
+        expect(reversed).toStrictEqual(result)
       }),
     )
   })
@@ -95,7 +95,7 @@ describe("resolveTurn", () => {
         // Arrange
         const state = createTurnStateStub({
           turn,
-          players: [{ id: typedParse(PlayerIdSchema, playerId) }],
+          players: [{ id: typedParse(PlayerIdSchema, playerId), balance: "1000" }],
           planets: [createPlanetStub({ id: planetId, ownerPlayerId: playerId })],
         })
         const before = structuredClone(state)
@@ -141,14 +141,17 @@ describe("resolveTurn", () => {
         const unowned = createPlanetStub({ id: "unowned" })
         const state = createTurnStateStub({
           turn: 3,
-          players: [{ id: first }, { id: second }],
+          players: [
+            { id: first, balance: "1000" },
+            { id: second, balance: "1000" },
+          ],
           planets: [other, unowned, home, colony],
           buildings: [
-            { type: BuildingType.TRADE_CENTER, planetId: home.id },
-            { type: BuildingType.COMMAND_CENTER, planetId: home.id },
-            { type: BuildingType.TRADE_CENTER, planetId: unowned.id },
-            ...Array.from({ length: extraCenters }, () => ({ type: BuildingType.TRADE_CENTER, planetId: colony.id })),
-            ...Array.from({ length: otherCenters }, () => ({ type: BuildingType.TRADE_CENTER, planetId: other.id })),
+            createBuildingStub({ type: BuildingType.TRADE_CENTER, planetId: home.id }),
+            createBuildingStub({ type: BuildingType.COMMAND_CENTER, planetId: home.id }),
+            createBuildingStub({ type: BuildingType.TRADE_CENTER, planetId: unowned.id }),
+            ...Array.from({ length: extraCenters }, () => createBuildingStub({ type: BuildingType.TRADE_CENTER, planetId: colony.id })),
+            ...Array.from({ length: otherCenters }, () => createBuildingStub({ type: BuildingType.TRADE_CENTER, planetId: other.id })),
           ],
         })
         const snapshot = structuredClone(state)
@@ -172,76 +175,36 @@ describe("resolveTurn", () => {
 
   it("TR-0005 When the turn resolves, construct each still-submitted building once at its chosen hex and charge its owner once. It first provides its capability on the next turn.", () => {
     assert(
-      property(
-        integer({ min: 1, max: 200 }),
-        integer({ min: 2, max: 9 }),
-        integer(),
-        uuid({ version: 4 }),
-        uuid({ version: 4 }),
-        (quote, site, seed, firstId, secondId) => {
-          // Arrange
-          const first = typedParse(PlayerIdSchema, firstId)
-          const second = typedParse(PlayerIdSchema, secondId)
-          const home = createPlanetStub({ id: "home", ownerPlayerId: first, area: site + 1 })
-          const colony = createPlanetStub({ id: "colony", ownerPlayerId: second, area: site + 2 })
-          const orders = [
-            { playerId: first, planetId: home.id, site, type: BuildingType.TRADE_CENTER, cost: quote },
-            { playerId: second, planetId: colony.id, site: site + 1, type: BuildingType.TRADE_CENTER, cost: quote + 1 },
-          ]
-          const state = createTurnStateStub({
-            turn: 3,
-            players: [{ id: first }, { id: second }],
-            planets: [home, colony],
-            buildings: [
-              { type: BuildingType.COMMAND_CENTER, planetId: home.id },
-              { type: BuildingType.TRADE_CENTER, planetId: home.id },
-              { type: BuildingType.COMMAND_CENTER, planetId: colony.id },
-            ],
-            constructionOrders: orders,
-          })
-          const before = structuredClone(state)
-          // Act
-          const resolved = resolveTurn(state, createSeededRng(seed))
-          const replay = resolveTurn(before, createSeededRng(seed))
-          const next = resolveTurn(
-            {
-              ...state,
-              turn: 4,
-              shipMoves: [],
-              shipbuildOrders: [],
-              constructionOrders: [],
-              buildings: [...state.buildings, ...resolved.buildingsToPlace],
-            },
-            createSeededRng(seed),
-          )
-          // Assert
-          expect(resolved.buildingsToPlace).toStrictEqual([
-            { planetId: home.id, site, type: "TRADE_CENTER" },
-            { planetId: colony.id, site: site + 1, type: "TRADE_CENTER" },
-          ])
-          expect(resolved.creditChanges).toStrictEqual(
-            new Map([
-              [first, String(10 - quote)],
-              [second, String(-(quote + 1))],
-            ]),
-          )
-          expect(next.creditChanges).toStrictEqual(
-            new Map([
-              [first, "20"],
-              [second, "10"],
-            ]),
-          )
-          expect(next.buildingsToPlace).toStrictEqual([])
-          expect(replay).toStrictEqual(resolved)
-          expect(state).toStrictEqual(before)
-        },
-      ),
+      property(integer({ min: 1, max: 9 }), integer(), (site, seed) => {
+        // Arrange
+        const playerId = PlayerIdSchema.parse("00000000-0000-4000-8000-000000000001")
+        const planet = createPlanetStub({ ownerPlayerId: playerId, area: site + 1 })
+        const center = createBuildingStub({ planetId: planet.id })
+        const order = acceptedOrder(playerId, 3, 1, { type: "construction", buildingId: center.id, site, buildingType: "TRADE_CENTER" })
+        const state = createTurnStateStub({
+          turn: 3,
+          players: [{ id: playerId, balance: "100" }],
+          planets: [planet],
+          buildings: [center],
+          orders: [order],
+        })
+        const before = structuredClone(state)
+        // Act
+        const result = resolveTurn(state, createSeededRng(seed))
+        const next = resolveTurn({ ...state, turn: 4, buildings: [center, ...result.buildingsToPlace] }, createSeededRng(seed))
+        // Assert
+        expect(result.buildingsToPlace).toStrictEqual([{ id: order.id, type: "TRADE_CENTER", planetId: planet.id, site }])
+        expect(result.creditChanges.get(playerId)).toBe("-30")
+        expect(next.creditChanges.get(playerId)).toBe("10")
+        expect(next.buildingsToPlace).toStrictEqual([])
+        expect(state).toStrictEqual(before)
+      }),
     )
   })
 
   it("TR-0006 When a turn resolves a submitted move, charge the full price once and travel the first segment during that turn. Each subsequent turn travels up to the departure speed on the same direct route and stops at the destination on the final segment.", () => {
     assert(
-      property(integer({ min: 1, max: 60 }), integer({ min: 1, max: 12 }), integer(), (tenths, thrust, seed) => {
+      property(integer({ min: 1, max: 60 }), integer(), (tenths, seed) => {
         // Arrange
         const playerId = typedParse(PlayerIdSchema, "9985190a-8097-4981-a5df-a83e06acbd53")
         const shipId = ShipIdSchema.parse("T-01")
@@ -254,7 +217,7 @@ describe("resolveTurn", () => {
           x: origin.x + tenths / 10,
           y: origin.y + 0.25,
         }
-        const route = quoteTravel(origin, destination, { thrust, emptyMass: 4, cargoSize: 4 }, [])
+        const route = quoteTravel(origin, destination, SHIP_TEMPLATES.TRANSPORT, [])
         const enRoute = Array.from({ length: route.turns - 1 }, (_, step) => ({
           shipId,
           station: null,
@@ -265,9 +228,8 @@ describe("resolveTurn", () => {
         let traveled = 0
         for (let step = 0; step < route.turns; step++) {
           const state = createTurnStateStub({
-            turn: step + 1,
-            players: [{ id: playerId }],
-            shipMoves: [{ cargoIds: [], playerId, shipId, route, completedTurns: step }],
+            players: [{ id: playerId, balance: "1000" }],
+            ...arrangeJourneys(step + 1, [{ cargoIds: [], playerId, shipId, route, completedTurns: step }]),
           })
           const before = structuredClone(state)
           // Act
@@ -293,7 +255,7 @@ describe("resolveTurn", () => {
 
   it("TR-0008 When a valid shipbuild resolves, charge its owner once and station one individually selectable empty ship of the ordered type at that yard’s planet. The ship first accepts an order on the next turn.", () => {
     assert(
-      property(integer({ min: 1, max: 100 }), integer({ min: 1, max: 75 }), integer(), (turn, cost, seed) => {
+      property(integer({ min: 1, max: 100 }), integer(), (turn, seed) => {
         // Arrange
         const alice = PlayerIdSchema.parse("00000000-0000-4000-8000-000000000001")
         const bob = PlayerIdSchema.parse("00000000-0000-4000-8000-000000000002")
@@ -315,31 +277,27 @@ describe("resolveTurn", () => {
           playerId,
           type,
         }))
-        const shipbuildOrders = yards.map(({ yard, playerId, type }, i) => ({
-          yardId: yard.id,
-          playerId,
-          planetId: yard.planetId,
-          type,
-          cost: cost + i,
-        }))
+        const orders = yards.map(({ yard, playerId, type }, i) =>
+          acceptedOrder(playerId, turn, i + 1, { type: "shipbuilding", buildingId: yard.id, shipType: type }),
+        )
         const state = createTurnStateStub({
           turn,
-          players: [{ id: bob }, { id: alice }],
-          shipbuildOrders,
+          players: [
+            { id: bob, balance: "1000" },
+            { id: alice, balance: "1000" },
+          ],
+          orders,
           planets: [home, colony, rival],
           buildings: yards.map(({ yard }) => yard),
         })
         // Act
         const result = resolveTurn(state, createSeededRng(seed))
-        const own = resolveTurn(
-          { ...state, shipbuildOrders: shipbuildOrders.filter((o) => o.playerId === alice).toReversed() },
-          createSeededRng(seed),
-        )
+        const own = resolveTurn({ ...state, orders: orders.filter((o) => o.playerId === alice).toReversed() }, createSeededRng(seed))
         // Assert
         expect(result.creditChanges).toStrictEqual(
           new Map([
-            [alice, String(-2 * cost - 3)],
-            [bob, String(-cost)],
+            [alice, "-40"],
+            [bob, "-35"],
           ]),
         )
         expect(result.shipsToLaunch).toStrictEqual([
@@ -348,11 +306,12 @@ describe("resolveTurn", () => {
           { id: `C-2-${turn}-1`, ownerPlayerId: bob, type: "COLONY_SHIP", planetId: rival.id },
         ])
         expect(own.shipsToLaunch).toStrictEqual(result.shipsToLaunch.slice(0, 2))
+        const lateYard = orders.at(-1)
+        Assert.isDefined(lateYard)
+        const single = resolveTurn({ ...state, orders: [lateYard] }, createSeededRng(seed))
+        expect(single.shipsToLaunch).toStrictEqual([result.shipsToLaunch[1]])
         expect(
-          resolveTurn(
-            { ...state, players: state.players.toReversed(), shipbuildOrders: shipbuildOrders.toReversed() },
-            createSeededRng(seed),
-          ),
+          resolveTurn({ ...state, players: state.players.toReversed(), orders: orders.toReversed() }, createSeededRng(seed)),
         ).toStrictEqual(result)
       }),
     )
@@ -367,7 +326,7 @@ describe("resolveTurn", () => {
         const origin: TravelBody = { kind: "planet", id: "home", name: "Home", coordinates: "40:20:10", x, y }
         const destination: TravelBody = { ...origin, kind: "star", id: "target", name: "Target", coordinates: "40:30", x: x + 10 }
         const light = quoteTravel(origin, destination, SHIP_TEMPLATES.SCOUT, [])
-        const loaded = quoteTravel(origin, destination, SHIP_TEMPLATES.SCOUT, [0.75])
+        const loaded = quoteTravel(origin, destination, SHIP_TEMPLATES.SCOUT, [1])
         const mid = createPlanetStub({ id: "mid", x: x + 6, y: y + 1.5 })
         const overlap = createPlanetStub({ id: "overlap", x: x + 8, y: y + 1.5 })
         const pointEdge = createPlanetStub({ id: "point-edge", x: x - 1.5, y })
@@ -376,8 +335,8 @@ describe("resolveTurn", () => {
         const early = createPlanetStub({ id: "early", x: x + 2, y: y + 1.5 })
         const other = createPlanetStub({ id: "other", x: x + 40, y: y + 20 })
         const routeB = quoteTravel(
-          { ...origin, x: x + 40, y: y + 20 },
-          { ...destination, x: x + 42, y: y + 20 },
+          { ...origin, id: "remote", x: x + 40, y: y + 20 },
+          { ...destination, id: "remote-target", x: x + 42, y: y + 20 },
           SHIP_TEMPLATES.COLONY_SHIP,
           [],
         )
@@ -385,23 +344,30 @@ describe("resolveTurn", () => {
           second = ShipIdSchema.parse("C-02"),
           third = ShipIdSchema.parse("S-03")
         const state = createTurnStateStub({
-          turn: 2,
-          players: [{ id: alice }, { id: bob }],
-          planets: [early, mid, overlap, far, past, other],
-          shipMoves: [
-            { cargoIds: [], playerId: alice, shipId, route: light, completedTurns: 0 },
-            { cargoIds: [], playerId: bob, shipId: second, route: routeB, completedTurns: 0 },
-            { cargoIds: [], playerId: alice, shipId: third, route: light, completedTurns: 1 },
+          players: [
+            { id: alice, balance: "1000" },
+            { id: bob, balance: "1000" },
           ],
+          planets: [early, mid, overlap, far, past, other],
+          ...arrangeJourneys(2, [
+            { type: "SCOUT", cargoIds: [], playerId: alice, shipId, route: light, completedTurns: 0 },
+            { type: "COLONY_SHIP", cargoIds: [], playerId: bob, shipId: second, route: routeB, completedTurns: 0 },
+            { type: "SCOUT", cargoIds: [], playerId: alice, shipId: third, route: light, completedTurns: 1 },
+          ]),
         })
         // Act
         const result = resolveTurn(state, createSeededRng(seed))
         const slow = resolveTurn(
-          { ...state, shipMoves: [{ cargoIds: [], shipId, playerId: alice, route: loaded, completedTurns: 0 }] },
+          {
+            ...state,
+            ...arrangeJourneys(2, [
+              { type: "SCOUT", cargoIds: [ItemIdSchema.parse("metal")], shipId, playerId: alice, route: loaded, completedTurns: 0 },
+            ]),
+          },
           createSeededRng(seed),
         )
         const arrival = resolveTurn(
-          { ...state, shipMoves: [{ cargoIds: [], playerId: alice, shipId, route: light, completedTurns: 1 }] },
+          { ...state, ...arrangeJourneys(2, [{ type: "SCOUT", cargoIds: [], playerId: alice, shipId, route: light, completedTurns: 1 }]) },
           createSeededRng(seed),
         )
         // Assert
@@ -419,7 +385,7 @@ describe("resolveTurn", () => {
           {
             ...state,
             planets: [pointEdge, early],
-            shipMoves: [{ cargoIds: [], playerId: alice, shipId, route: colocated, completedTurns: 0 }],
+            ...arrangeJourneys(2, [{ cargoIds: [], playerId: alice, shipId, route: colocated, completedTurns: 0 }]),
           },
           createSeededRng(seed),
         )
@@ -436,9 +402,9 @@ describe("resolveTurn", () => {
         const home = createPlanetStub({ id: "home", ownerPlayerId: player })
         const state = createTurnStateStub({
           turn: 1,
-          players: [{ id: player }],
+          players: [{ id: player, balance: "1000" }],
           planets: [home],
-          buildings: [{ type: BuildingType.TRADE_CENTER, planetId: home.id }],
+          buildings: [createBuildingStub({ type: BuildingType.TRADE_CENTER, planetId: home.id })],
         })
         const rng = createSeededRng(seed)
         const before = rng.getState()
@@ -451,5 +417,124 @@ describe("resolveTurn", () => {
         expect(rng.getState()).toStrictEqual(before)
       }),
     )
+  })
+
+  it("TR-0010 When a claim succeeds, assign the winner as the planet’s sole owner and place one command center on its center hex. Its owner can first use the command center during the following turn.", () => {
+    // Arrange
+    const playerId = PlayerIdSchema.parse("00000000-0000-4000-8000-000000000001")
+    const planet = createPlanetStub({ area: 3 })
+    const ship = ShipSchema.parse({ id: "C", ownerPlayerId: playerId, type: "COLONY_SHIP", starId: null, planetId: planet.id, trip: null })
+    const claim = acceptedOrder(playerId, 3, 1, { type: "colonization", shipId: ship.id })
+    const center = createBuildingStub({ planetId: planet.id, id: claim.id })
+    const build = acceptedOrder(playerId, 3, 2, { type: "construction", buildingId: center.id, site: 1, buildingType: "MINE" })
+    const state = createTurnStateStub({
+      turn: 3,
+      players: [{ id: playerId, balance: "15" }],
+      orders: [build, claim],
+      planets: [planet],
+      ships: [ship],
+    })
+    // Act
+    const settled = resolveTurn(state, createSeededRng())
+    const next = resolveTurn(
+      {
+        ...state,
+        turn: 4,
+        planets: [{ ...planet, ownerPlayerId: playerId }],
+        buildings: settled.buildingsToPlace,
+        ships: [],
+        orders: [{ ...build, turn: 4 }],
+      },
+      createSeededRng(),
+    )
+    // Assert
+    expect(settled.settledPlanets).toStrictEqual([{ planetId: planet.id, playerId }])
+    expect(settled.consumedShips).toStrictEqual([{ planetId: planet.id, playerId, shipId: ship.id }])
+    expect(settled.buildingsToPlace).toStrictEqual([center])
+    expect(settled.creditChanges.size).toBe(0)
+    expect(next.buildingsToPlace).toStrictEqual([{ id: build.id, type: "MINE", planetId: planet.id, site: 1 }])
+    expect(next.creditChanges.get(playerId)).toBe("-15")
+  })
+
+  it("TR-0023 Resolve contested planets in planet ID order before contested public items in item ID order. Replaying the same closed turn with the same generator state yields the same awards and next generator state.", () => {
+    assert(
+      property(integer(), (seed) => {
+        // Arrange
+        const players = ["00000000-0000-4000-8000-000000000001", "00000000-0000-4000-8000-000000000002"].map((id) => ({
+          id: PlayerIdSchema.parse(id),
+          balance: "0",
+        }))
+        const [homePlayer] = players
+        Assert.isDefined(homePlayer)
+        const home = createPlanetStub({ ownerPlayerId: homePlayer.id }),
+          frontier = createPlanetStub()
+        const metal = createLocatedMetalStub("public", home.id, homePlayer.id, { ownerPlayerId: null })
+        const ships = players.flatMap(({ id }, i) => [
+          ShipSchema.parse({ type: "COLONY_SHIP", id: "C" + i, ownerPlayerId: id, planetId: frontier.id, starId: null, trip: null }),
+          ShipSchema.parse({ type: "TRANSPORT", id: "T" + (2 - i), ownerPlayerId: id, planetId: home.id, starId: null, trip: null }),
+        ])
+        const claims = ships
+          .filter((ship) => ship.type === "COLONY_SHIP")
+          .map((ship, i) => acceptedOrder(ship.ownerPlayerId, 2, i + 1, { type: "colonization", shipId: ship.id }))
+        const pickups = ships
+          .filter((ship) => ship.type === "TRANSPORT")
+          .map((ship, i) => acceptedOrder(ship.ownerPlayerId, 2, i + 3, { type: "load", shipId: ship.id, itemIds: [metal.id] }))
+        const orders = [...claims, ...pickups]
+        const oracle = createSeededRng(seed),
+          rng = createSeededRng(seed),
+          replay = createSeededRng(seed)
+        const winner = players[oracle.int(Range.integer({ min: 0, max: 1 }))]
+        const carrier = ships.filter((s) => s.type === "TRANSPORT").toSorted((a, b) => a.id.localeCompare(b.id))[
+          oracle.int(Range.integer({ min: 0, max: 1 }))
+        ]
+        Assert.isDefined(carrier)
+        const state = createTurnStateStub({ turn: 2, players, planets: [home, frontier], ships, orders, items: [metal] })
+        // Act
+        const result = resolveTurn(state, rng)
+        const reverse = resolveTurn(
+          { ...state, players: players.toReversed(), ships: ships.toReversed(), orders: orders.toReversed() },
+          replay,
+        )
+        // Assert
+        expect(result.settledPlanets[0]?.playerId).toBe(winner?.id)
+        expect(result.inventoryEffects).toMatchObject([
+          { type: "transferItem", itemId: metal.id, to: { kind: "cargo", shipId: carrier.id }, ownerPlayerId: carrier.ownerPlayerId },
+        ])
+        expect(reverse).toStrictEqual(result)
+        expect(rng.getState()).toStrictEqual(oracle.getState())
+        expect(replay.getState()).toStrictEqual(oracle.getState())
+      }),
+    )
+  })
+
+  it("TR-0024 When a turn closes, count Sun deliveries through that turn, including its new deliveries, against the swarm target. Resolve the match ending even if no orders were submitted.", () => {
+    // Arrange
+    const playerId = PlayerIdSchema.parse("00000000-0000-4000-8000-000000000001")
+    const home = createPlanetStub()
+    const ship = ShipSchema.parse({ id: "S", ownerPlayerId: playerId, type: "SCOUT", starId: SUN_ID, planetId: null, trip: null })
+    const old = createLocatedMetalStub("old", home.id, playerId, {
+      location: { kind: "sun" },
+      ownerPlayerId: null,
+      delivery: { turn: 10, playerId },
+    })
+    const future = createLocatedMetalStub("future", home.id, playerId, {
+      ...old,
+      id: ItemIdSchema.parse("future"),
+      delivery: { turn: 101, playerId },
+    })
+    const metal = createLocatedMetalStub("cargo", home.id, playerId, { location: { kind: "cargo", shipId: ship.id } })
+    const unload = acceptedOrder(playerId, 100, 1, { type: "unload", shipId: ship.id, itemIds: [metal.id], output: "public" })
+    const state = createTurnStateStub({
+      turn: 100,
+      swarmTarget: 2,
+      players: [{ id: playerId, balance: "0" }],
+      ships: [ship],
+      items: [old, future, metal],
+    })
+    // Act & Assert
+    expect(resolveTurn({ ...state, turn: 99 }, createSeededRng()).outcome).toBeNull()
+    expect(resolveTurn(state, createSeededRng()).outcome).toBe("LOSS")
+    expect(resolveTurn({ ...state, swarmTarget: 1 }, createSeededRng()).outcome).toBe("SUCCESS")
+    expect(resolveTurn({ ...state, orders: [unload] }, createSeededRng()).outcome).toBe("SUCCESS")
   })
 })

@@ -19,7 +19,14 @@ const yard = createBuildingStub({ planetId: home.id, type: "REFINERY", site: 2 }
 const a = ShipSchema.parse({ id: "A", type: "TRANSPORT", ownerPlayerId: alice, planetId: home.id, starId: null, trip: null })
 const b = { ...a, id: ShipSchema.shape.id.parse("B"), ownerPlayerId: bob }
 const warehouse = { kind: "warehouse", planetId: home.id } as const
-const base = createTurnStateStub({ turn: 3, players: [{ id: alice }, { id: bob }], planets: [home] })
+const base = createTurnStateStub({
+  turn: 3,
+  players: [
+    { id: alice, balance: "100" },
+    { id: bob, balance: "100" },
+  ],
+  planets: [home],
+})
 function accepted(playerId: typeof alice, payload: Order, ordinal = 1): AcceptedOrder {
   return {
     gameId: base.gameId,
@@ -61,7 +68,7 @@ describe("warehouse settlement", () => {
           [z, a],
         ] as const
         // Act
-        const result = resolveTurn({ ...base, logistics }, rng)
+        const result = resolveTurn({ ...base, ...logistics }, rng)
         // Assert
         expect(result.inventoryEffects).toStrictEqual(
           expected.map(([item, ship]) => ({
@@ -79,7 +86,9 @@ describe("warehouse settlement", () => {
             {
               ...base,
               players: base.players.toReversed(),
-              logistics: { ...logistics, orders: orders.toReversed(), items: items.toReversed() },
+              ...logistics,
+              orders: orders.toReversed(),
+              items: items.toReversed(),
             },
             createSeededRng(seed),
           ),
@@ -98,9 +107,9 @@ describe("warehouse settlement", () => {
     const rng = createSeededRng()
     const before = rng.getState()
     // Act
-    const now = resolveTurn({ ...base, logistics }, rng)
+    const now = resolveTurn({ ...base, ...logistics }, rng)
     const next = resolveTurn(
-      { ...base, turn: 4, logistics: { ...logistics, items: [{ ...metal, ownerPlayerId: null }], orders: [{ ...pickup, turn: 4 }] } },
+      { ...base, turn: 4, ...logistics, items: [{ ...metal, ownerPlayerId: null }], orders: [{ ...pickup, turn: 4 }] },
       rng,
     )
     // Assert
@@ -127,15 +136,13 @@ describe("warehouse settlement", () => {
     const unload = accepted(bob, { type: "unload", shipId: b.id, itemIds: [metal.id], output: "owner" })
     const logistics = { items: [metal], ships: [b], orders: [unload], buildings: [] }
     // Act
-    const colony = resolveTurn({ ...base, logistics }, createSeededRng())
+    const colony = resolveTurn({ ...base, ...logistics }, createSeededRng())
     const sun = resolveTurn(
       {
         ...base,
-        logistics: {
-          ...logistics,
-          ships: [{ ...b, planetId: null, starId: SUN_ID }],
-          orders: [accepted(bob, { type: "unload", shipId: b.id, itemIds: [metal.id], output: "public" })],
-        },
+        ...logistics,
+        ships: [{ ...b, planetId: null, starId: SUN_ID }],
+        orders: [accepted(bob, { type: "unload", shipId: b.id, itemIds: [metal.id], output: "public" })],
       },
       createSeededRng(),
     )
@@ -168,7 +175,7 @@ describe("warehouse settlement", () => {
     })
     const logistics = { items: metals, ships: [], buildings: [yard], orders: [order] }
     // Act
-    const [refining] = resolveTurn({ ...base, logistics }, createSeededRng()).inventoryEffects
+    const [refining] = resolveTurn({ ...base, ...logistics }, createSeededRng()).inventoryEffects
     // Assert
     Assert.isTrue(refining?.type === "refineItems")
     expect(refining.itemIds).toStrictEqual(selected.map((m) => m.id))
@@ -201,10 +208,7 @@ describe("warehouse settlement", () => {
     const haulHistory = [{ turn: 2, playerId: alice, distance: 3 }]
     const items = ["m1", "m2", "m3", "m4"].map((id) => createLocatedMetalStub(id, home.id, alice, { haulHistory }))
     const order = accepted(alice, { type: "refining", buildingId: yard.id, itemIds: items.map((item) => item.id), output: "owner" })
-    const [refining] = resolveTurn(
-      { ...base, logistics: { items, ships: [], orders: [order], buildings: [yard] } },
-      createSeededRng(),
-    ).inventoryEffects
+    const [refining] = resolveTurn({ ...base, items, ships: [], orders: [order], buildings: [yard] }, createSeededRng()).inventoryEffects
     Assert.isTrue(refining?.type === "refineItems")
     const deliveryTrip = {
       origin: { kind: "planet" as const, id: home.id, name: "Home", coordinates: "0", x: 0, y: 0 },
@@ -219,7 +223,10 @@ describe("warehouse settlement", () => {
       {
         ...base,
         turn: 4,
-        shipMoves: [{ shipId: b.id, playerId: bob, cargoIds: [refining.item.id], completedTurns: 0, route: deliveryTrip }],
+        ships: [b],
+        bodies: [deliveryTrip.origin, deliveryTrip.destination],
+        items: [{ ...refining.item, ownerPlayerId: bob, location: { kind: "cargo", shipId: b.id } }],
+        orders: [{ ...accepted(bob, { type: "movement", shipId: b.id, destination: { kind: "star", id: SUN_ID } }), turn: 4 }],
       },
       createSeededRng(),
     )

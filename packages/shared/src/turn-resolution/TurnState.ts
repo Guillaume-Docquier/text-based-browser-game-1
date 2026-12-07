@@ -1,33 +1,14 @@
-import type { GameId } from "#shared/domain/games/GameId.ts"
 import type { AcceptedOrder } from "#shared/domain/orders/Order.ts"
+import type { OrderFacts } from "#shared/domain/orders/orderRules.ts"
 import type { PlayerId } from "#shared/domain/players/PlayerId.ts"
-import type { Building } from "#shared/domain/world/buildings/Building.ts"
-import type { ConstructionOrder } from "#shared/domain/world/buildings/ConstructionOrder.ts"
-import type { ShipbuildOrder } from "#shared/domain/world/buildings/ShipbuildOrder.ts"
-import type { ItemId } from "#shared/domain/world/Item.ts"
+import type { BuildingId } from "#shared/domain/world/buildings/Building.ts"
 import type { Planet } from "#shared/domain/world/planets/Planet.ts"
-import type { ClaimOrder } from "#shared/domain/world/ships/ClaimOrder.ts"
-import type { Ship, ShipId } from "#shared/domain/world/ships/Ship.ts"
-import type { TravelRoute } from "#shared/domain/world/ships/travel.ts"
-import type { LocatedItem, OutputOwnership } from "#shared/domain/world/warehouse.ts"
+import type { OutputOwnership } from "#shared/domain/world/warehouse.ts"
 
-export type TurnState = Readonly<{
-  gameId: GameId
-  turn: number
-  players: ReadonlyArray<{ readonly id: PlayerId }>
-  shipbuildOrders: ReadonlyArray<Pick<ShipbuildOrder, "yardId" | "type" | "cost" | "planetId"> & { playerId: PlayerId }>
-  claims: ReadonlyArray<
-    Pick<ClaimOrder, "shipId" | "planetId"> & { playerId: PlayerId; ship: Pick<Ship, "type" | "ownerPlayerId" | "planetId"> }
-  >
-  shipMoves: ReadonlyArray<{ cargoIds: readonly ItemId[]; shipId: ShipId; playerId: PlayerId; route: TravelRoute; completedTurns: number }>
-  constructionOrders: ReadonlyArray<Pick<ConstructionOrder, "planetId" | "site" | "type" | "cost"> & { playerId: PlayerId }>
-  logistics: {
-    items: readonly LocatedItem[]
-    ships: readonly Ship[]
-    buildings: readonly Building[]
-    orders: readonly AcceptedOrder[]
-  }
-  mines: ReadonlyArray<Pick<Building, "planetId" | "site"> & { output: OutputOwnership }>
-  buildings: ReadonlyArray<Pick<Building, "type" | "planetId">>
-  planets: ReadonlyArray<Pick<Planet, "id" | "name" | "ownerPlayerId" | "x" | "y" | "metalProduction" | "remainingMetalDeposit">>
-}>
+export type TurnState = Pick<OrderFacts, "gameId" | "turn" | "buildings" | "ships" | "items" | "bodies"> & {
+  readonly players: ReadonlyArray<{ id: PlayerId; balance: string }>
+  readonly planets: ReadonlyArray<Pick<Planet, "id" | "area" | "ownerPlayerId" | "x" | "y" | "metalProduction" | "remainingMetalDeposit">>
+  readonly orders: readonly AcceptedOrder[]
+  readonly settings: { readonly mineOutputs: ReadonlyArray<{ mineId: BuildingId; output: OutputOwnership }> }
+  readonly swarmTarget: number
+}

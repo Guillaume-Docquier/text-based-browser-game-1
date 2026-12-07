@@ -1,4 +1,5 @@
 import { branded } from "@guillaume-docquier/tools-ts"
+import type { BuildingDefinitions } from "#shared/domain/world/buildings/buildingDefinitions.ts"
 import { ItemType, type ItemId } from "#shared/domain/world/Item.ts"
 import type { PlanetId } from "#shared/domain/world/planets/PlanetId.ts"
 import { outputOwner, type LocatedItem } from "#shared/domain/world/warehouse.ts"
@@ -6,17 +7,23 @@ import type { TurnState } from "./TurnState.ts"
 
 type MetalBatch = { planetId: PlanetId; remainingMetalDeposit: number; items: Array<Extract<LocatedItem, { type: "METAL" }>> }
 
-export function extractMetal({ mines, planets, turn }: Pick<TurnState, "mines" | "planets" | "turn">): MetalBatch[] {
+export function extractMetal(
+  { buildings, settings, planets, turn }: Pick<TurnState, "buildings" | "settings" | "planets" | "turn">,
+  definitions: BuildingDefinitions,
+): MetalBatch[] {
+  const mines = buildings.filter((building) => definitions[building.type].extractsMetal)
+  const outputs = new Map(settings.mineOutputs.map((setting) => [setting.mineId, setting.output]))
   const minesByPlanet = Map.groupBy(mines, (mine) => mine.planetId)
   const batches: MetalBatch[] = []
-  for (const planet of planets) {
+  for (const planet of planets.toSorted((a, b) => a.id.localeCompare(b.id))) {
     const local = minesByPlanet.get(planet.id)
     if (local === undefined || planet.ownerPlayerId === null) {
       continue
     }
     let remaining = planet.remainingMetalDeposit
     const items: MetalBatch["items"] = []
-    for (const { site, output } of local.toSorted((a, b) => a.site - b.site)) {
+    for (const { site, id } of local.toSorted((a, b) => a.site - b.site)) {
+      const output = outputs.get(id) ?? "owner"
       const amount = Math.min(remaining, planet.metalProduction)
       for (let unit = 1; unit <= amount; unit++) {
         items.push({

@@ -1,6 +1,6 @@
 # `resolveTurn` requirements
 
-Next ID number: 0022
+Next ID number: 0025
 
 ## Prefixes
 
@@ -33,3 +33,6 @@ Next ID number: 0022
 | TR-0019 | When several items share a trip, each records its own actual LY independently of shipment size, other cargo or previous history. At refinement an alloy begins its own history and its source histories are retained as they were.                                  |
 | TR-0020 | When a valid refinement resolves, consume only the recipe's distinct selected owned metals and create one identifiable alloy with the chosen owner. Inputs delivered or mined during N and alloy produced during N first become eligible for another action on N+1. |
 | TR-0021 | When a ship carries an alloy after refinement, append its actual LY only to that alloy’s own history. Its component histories stay as recorded at refinement.                                                                                                       |
+| TR-0022 | An uncontested accepted order settles with its previewed price and effects. Adding, removing or reordering compatible orders preserves those effects and the identities of ships and buildings created by that order.                                               |
+| TR-0023 | Resolve contested planets in planet ID order before contested public items in item ID order. Replaying the same closed turn with the same generator state yields the same awards and next generator state.                                                          |
+| TR-0024 | When a turn closes, count Sun deliveries through that turn, including its new deliveries, against the swarm target. Resolve the match ending even if no orders were submitted.                                                                                      |

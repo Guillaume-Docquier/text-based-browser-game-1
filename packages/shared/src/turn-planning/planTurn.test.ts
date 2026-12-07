@@ -10,7 +10,9 @@ import { createPlanetStub } from "#shared/domain/world/planets/Planet.stub.ts"
 import { ShipIdSchema, SHIP_TEMPLATES } from "#shared/domain/world/ships/Ship.ts"
 import { quoteTravel, type TravelBody } from "#shared/domain/world/ships/travel.ts"
 import { createLocatedMetalStub } from "#shared/domain/world/warehouse.stub.ts"
-import { advanceShips } from "#shared/turn-resolution/advanceShips.ts"
+import { createSeededRng } from "#shared/testing/createSeededRng.ts"
+import { resolveTurn } from "#shared/turn-resolution/resolveTurn.ts"
+import { acceptedOrder, createTurnStateStub } from "#shared/turn-resolution/TurnState.stub.ts"
 import { planTurn } from "./planTurn.ts"
 
 function scenario(): {
@@ -71,6 +73,89 @@ function permutations<T>(values: readonly T[]): T[][] {
 }
 
 describe("turn planning", () => {
+  it("should meet TR-0022 An uncontested accepted order settles with its previewed price and effects. Adding, removing or reordering compatible orders preserves those effects and the identities of ships and buildings created by that order.", () => {
+    // Arrange
+    const { facts, home, frontier, hauler, orders } = scenario()
+    const { playerId } = facts
+    const refinery = createBuildingStub({ type: "REFINERY", planetId: home.id, site: 4 })
+    const loadShip = { ...hauler, id: ShipIdSchema.parse("load") }
+    const unloadShip = { ...hauler, id: ShipIdSchema.parse("unload") }
+    const metal = (id: string): ReturnType<typeof createLocatedMetalStub> => createLocatedMetalStub(id, home.id, playerId)
+    const outbound = { ...metal("deliver"), location: { kind: "cargo", shipId: unloadShip.id } as const }
+    const pickup = { ...metal("pickup"), ownerPlayerId: null },
+      release = metal("release")
+    const inputs = ["a", "b", "c", "d"].map(metal)
+    const state = createTurnStateStub({
+      ...facts,
+      planets: [home, frontier],
+      players: [{ id: playerId, balance: facts.balance }],
+      buildings: [...facts.buildings, refinery],
+      ships: [...facts.ships, loadShip, unloadShip],
+      items: [...facts.items, outbound, pickup, release, ...inputs],
+    })
+    const inventory = (
+      [
+        { type: "load", shipId: loadShip.id, itemIds: [pickup.id] },
+        { type: "unload", shipId: unloadShip.id, output: "public", itemIds: [outbound.id] },
+        { type: "release", planetId: home.id, itemIds: [release.id] },
+        { type: "refining", buildingId: refinery.id, output: "owner", itemIds: inputs.map((item) => item.id).toReversed() },
+      ] satisfies Order[]
+    ).map((payload, i) => acceptedOrder(playerId, facts.turn, 5 + i, payload))
+    const all = [...orders, ...inventory]
+    const playerFacts = { ...state, playerId, balance: facts.balance }
+    // Act
+    const expected = resolveTurn({ ...state, orders: all }, createSeededRng())
+    const previews = planTurn(playerFacts, all).accepted
+    // Assert
+    for (const permutation of permutations(orders)) {
+      expect(resolveTurn({ ...state, orders: [...inventory.toReversed(), ...permutation] }, createSeededRng())).toStrictEqual(expected)
+    }
+    expect(expected.creditChanges.get(playerId)).toBe("-55.25")
+    expect(previews).toHaveLength(8)
+    for (const entry of previews) {
+      const solo = resolveTurn({ ...state, orders: [entry.order] }, createSeededRng())
+      const preview = planTurn(playerFacts, []).evaluate(entry.order.payload)
+      expect(preview).toStrictEqual(Result.Success({ reservations: entry.reservations, effects: entry.effects }))
+      expect(solo.creditChanges.get(playerId)).toBe(String(10 - entry.reservations.cost))
+      const effects = entry.effects
+      const charges = effects.filter((e) => e.type === "chargeCredits")
+      expect(charges.reduce((sum, e) => sum + e.amount, 0)).toBe(entry.reservations.cost)
+      expect(charges.every((e) => e.playerId === playerId)).toBe(true)
+      expect(solo.inventoryEffects).toStrictEqual(effects.filter((e) => ["transferItem", "refineItems"].includes(e.type)))
+      expect(solo.shipUpdates).toStrictEqual(
+        effects
+          .filter((e) => e.type === "depart")
+          .map(({ shipId, segment: { trip, station, segmentDistance } }) => ({ shipId, trip, station, segmentDistance })),
+      )
+      expect(solo.buildingsToPlace).toStrictEqual(
+        effects
+          .filter((e) => e.type === "placeBuilding")
+          .map((e) => ({ id: entry.order.id, type: e.buildingType, planetId: e.planetId, site: e.site })),
+      )
+      expect(solo.shipsToLaunch).toMatchObject(
+        effects.filter((e) => e.type === "launchShip").map((e) => ({ type: e.shipType, ownerPlayerId: e.playerId, planetId: e.planetId })),
+      )
+      expect(solo.settledPlanets).toStrictEqual(
+        effects.filter((e) => e.type === "settlePlanet").map((e) => ({ planetId: e.planetId, playerId: e.playerId })),
+      )
+      expect(solo.consumedShips).toStrictEqual(
+        effects.filter((e) => e.type === "consumeShip").map((e) => ({ shipId: e.shipId, playerId, planetId: e.claim.planetId })),
+      )
+      for (const key of [
+        "inventoryEffects",
+        "shipUpdates",
+        "buildingsToPlace",
+        "shipsToLaunch",
+        "settledPlanets",
+        "consumedShips",
+      ] as const) {
+        for (const applied of solo[key]) {
+          expect(expected[key]).toContainEqual(applied)
+        }
+      }
+    }
+  })
+
   it("should meet PLAN-0001 Compatible submissions produce the same reservations and effects in every order", () => {
     // Arrange
     const { facts, orders } = scenario()
@@ -154,7 +239,7 @@ describe("turn planning", () => {
 
   it("should meet PLAN-0004 Ship-first and destination-first movement preview the loaded first segment used by settlement", () => {
     // Arrange
-    const { facts, hauler, destination, origin } = scenario()
+    const { facts, hauler, destination, origin, home, frontier, orders } = scenario()
     const plan = planTurn({ ...facts, balance: "10.25" }, [])
     const speed = Math.sqrt(64 / 6)
     const route = { origin, destination, speed, turns: 4, distance: 10.25, cost: 10.25 }
@@ -164,10 +249,17 @@ describe("turn planning", () => {
     Assert.isDefined(choice)
     const order = { type: "movement", shipId: hauler.id, destination: choice } as const
     const evaluated = plan.evaluate(order)
-    const resolved = advanceShips({
-      planets: [],
-      shipMoves: [{ shipId: hauler.id, playerId: facts.playerId, completedTurns: 0, route, cargoIds: [] }],
-    })
+    const movement = orders.find((o) => o.payload.type === "movement")
+    Assert.isDefined(movement)
+    const resolved = resolveTurn(
+      createTurnStateStub({
+        ...facts,
+        planets: [home, frontier],
+        players: [{ id: facts.playerId, balance: "10.25" }],
+        orders: [{ ...movement, payload: order }],
+      }),
+      createSeededRng(),
+    )
     // Assert
     expect(choice).toStrictEqual({ kind: "star", id: destination.id })
     const submission = { gameId: facts.gameId, turn: facts.turn, payload: order }
@@ -215,7 +307,7 @@ describe("turn planning", () => {
       Result.Success({
         reservations: { cost: 15, buildingId: trade.id },
         effects: [
-          { type: "launchShip", planetId: home.id, shipType: "SCOUT", playerId: facts.playerId },
+          { type: "launchShip", buildingId: trade.id, planetId: home.id, shipType: "SCOUT", playerId: facts.playerId },
           { type: "chargeCredits", amount: 15, playerId: facts.playerId },
         ],
       }),

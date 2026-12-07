@@ -1,8 +1,8 @@
 import { Assert, Result } from "@guillaume-docquier/tools-ts"
-import { availableCredits, canAfford } from "#shared/domain/games/credits.ts"
+import { availableCredits } from "#shared/domain/games/credits.ts"
 import type { InventoryChoices, InventorySelection } from "#shared/domain/orders/inventoryRules.ts"
 import type { AcceptedOrder, Order } from "#shared/domain/orders/Order.ts"
-import { OrderRules, reservationConflict, type OrderFacts, type OrderPreview, type OrderProblem } from "#shared/domain/orders/orderRules.ts"
+import { OrderRules, type OrderFacts, type OrderPreview, type OrderProblem } from "#shared/domain/orders/orderRules.ts"
 import type { BuildingId } from "#shared/domain/world/buildings/Building.ts"
 import { BUILDING_DEFINITIONS, type BuildingAction } from "#shared/domain/world/buildings/buildingDefinitions.ts"
 import type { PlanetId } from "#shared/domain/world/planets/PlanetId.ts"
@@ -43,16 +43,7 @@ export function planTurn(facts: OrderFacts, orders: readonly AcceptedOrder[], de
   const available = availableCredits(facts.balance, reserved)
 
   function evaluate(order: Order): Result<OrderPreview, OrderProblem> {
-    const result = rules.evaluate(order)
-    if (Result.isFailure(result)) {
-      return result
-    }
-    const required = result.value.reservations
-    const conflict = reservationConflict(required, reserved)
-    if (conflict !== undefined) {
-      return Result.Failure(conflict)
-    }
-    return canAfford(available, required.cost) ? result : Result.Failure("INSUFFICIENT_CREDITS")
+    return rules.evaluate(order, available, reserved)
   }
 
   function eligible(order: Order): boolean {
