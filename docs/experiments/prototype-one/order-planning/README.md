@@ -1,6 +1,6 @@
 # Prototype 1 follow-up · Implementation tasks
 
-Task 32 is active on `codex/prototype-one-experiment`. The [architecture](ARCHITECTURE.md) defines the target. The [first spike](../PROGRESS.md) records the playable baseline. The follow-up starts from `6850a651`.
+Task 33 is active on `codex/prototype-one-experiment`. The [architecture](ARCHITECTURE.md) defines the target. The [first spike](../PROGRESS.md) records the playable baseline. The follow-up starts from `6850a651`.
 
 | Task                                                                                       | Outcome                                                                           | Depends on      |
 | ------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------- | --------------- |
@@ -23,16 +23,16 @@ Breaking changes to prototype APIs and storage are acceptable. When the schema n
 
 For each task, record its implementation commits, the reviewed and verified commits, and a short result or evidence link. Include any open finding, the orchestrator's decision and its reason. The orchestrator accepts a task after reviewing the evidence for its criteria, then starts the next task in order.
 
-| Task | Status   | Implementation                                  | Review     | Verification                                        | Decision                  |
-| ---- | -------- | ----------------------------------------------- | ---------- | --------------------------------------------------- | ------------------------- |
-| 27   | Accepted | `671da715`                                      | `671da715` | [Task 27 evidence](#27--shared-planning)            | All five criteria cleared |
-| 28   | Accepted | [Task 28 commits](#28--warehouse-ownership)     | `87dfd841` | [Task 28 evidence](#28--warehouse-ownership)        | All five criteria cleared |
-| 29   | Accepted | [Task 29 commits](#29--private-planning-state)  | `d848ab1c` | [Task 29 evidence](#29--private-planning-state)     | All six criteria cleared  |
-| 30   | Accepted | [Task 30 commits](#30--turn-resolution)         | `7476b256` | [Checkpoint after task 30](#first-local-checkpoint) | Accepted after repairs    |
-| 31   | Accepted | [Task 31 commits](#31--planet-view-and-credits) | `85c23383` | [Task 31 evidence](#31--planet-view-and-credits)    | Accepted after UI review  |
-| 32   | Active   | [Task 32 progress](#32--map-and-ship-previews)  | Pending    | Independent candidate review pending                | —                         |
-| 33   | Pending  | —                                               | —          | —                                                   | —                         |
-| 34   | Pending  | —                                               | —          | —                                                   | —                         |
+| Task | Status   | Implementation                                  | Review     | Verification                                        | Decision                                  |
+| ---- | -------- | ----------------------------------------------- | ---------- | --------------------------------------------------- | ----------------------------------------- |
+| 27   | Accepted | `671da715`                                      | `671da715` | [Task 27 evidence](#27--shared-planning)            | All five criteria cleared                 |
+| 28   | Accepted | [Task 28 commits](#28--warehouse-ownership)     | `87dfd841` | [Task 28 evidence](#28--warehouse-ownership)        | All five criteria cleared                 |
+| 29   | Accepted | [Task 29 commits](#29--private-planning-state)  | `d848ab1c` | [Task 29 evidence](#29--private-planning-state)     | All six criteria cleared                  |
+| 30   | Accepted | [Task 30 commits](#30--turn-resolution)         | `7476b256` | [Checkpoint after task 30](#first-local-checkpoint) | Accepted after repairs                    |
+| 31   | Accepted | [Task 31 commits](#31--planet-view-and-credits) | `85c23383` | [Task 31 evidence](#31--planet-view-and-credits)    | Accepted after UI review                  |
+| 32   | Accepted | [Task 32 commits](#32--map-and-ship-previews)   | `262ec6dc` | [Task 32 evidence](#32--map-and-ship-previews)      | Accepted after map and navigation repairs |
+| 33   | Active   | [Task 33 progress](#33--logistics-interactions) | Pending    | Independent candidate review pending                | —                                         |
+| 34   | Pending  | —                                               | —          | —                                                   | —                                         |
 
 ### 27 · Shared planning
 
@@ -70,7 +70,15 @@ Desktop geometry matched main. At 390 px, populated hangar and warehouse regions
 
 ### 32 · Map and ship previews
 
-`map_layers` owns map overlays, `ship_planners` owns ship planning controls, and `map_review` owns independent review. Commits `66c30309`, `d5ff447e`, `c61706ed` and `8b164895` cover route overlays, departure and claim previews, narrow-screen labels and navigation. Independent review of the final candidate is pending.
+Accepted source commit `8b1648954af2bbc5b6857f70f3954dd499bbe609` after review at `262ec6dc`, which added only the run record. Implementation commits `66c30309`, `d5ff447e`, `c61706ed` and `8b164895` cover route overlays, departure and claim previews, narrow-screen labels and destination-first navigation.
+
+Browser verification exercised ship-first and destination-first planning. Both quoted a nine-turn trip at exactly 32.67507821094381 credits and showed the same first-turn endpoint that settlement produced. A same-system trip took one turn. Trying destinations caused no network reads. In the multiplayer claim, the losing colony ship stayed in place and the winning player could construct on the settled colony the following turn.
+
+The final native run passed eight cases and captured 17 screenshots. The screenshots included full-scale maps and narrow editors with the 14 px label adjustment. Inspection of an underway ship showed its current position and remaining turns.
+
+### 33 · Logistics interactions
+
+`logistics_editors` owns inventory editors, `inventory_views` owns inventory presentation, and `logistics_review` owns independent review. Commit `247bc01b` connects the editors to private drafts. Inventory presentation is in `bbfd21a5`. Independent review of the final candidate is pending.
 
 ### Verification checkpoints
 
