@@ -28,7 +28,7 @@ const base: TurnState = {
   shipbuildOrders: [],
 }
 describe("mine extraction", () => {
-  it("should meet TR-0011 When a turn resolves, each eligible mine extracts up to its planetâ€™s metal production from the shared remaining deposit. Total extraction cannot exceed the remaining deposit or make it negative.", () => {
+  it("should meet TR-0011 When a turn resolves, each eligible mine extracts up to its planet’s metal production from the shared remaining deposit. Total extraction cannot exceed the remaining deposit or make it negative.", () => {
     assert(
       property(
         integer({ min: 1, max: 20 }),

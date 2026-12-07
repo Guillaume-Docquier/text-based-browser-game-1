@@ -196,7 +196,7 @@ describe("warehouse settlement", () => {
     })
   })
 
-  it("should meet TR-0021 When a ship carries an alloy after refinement, append its actual LY only to that alloyâ€™s own history. Its component histories stay as recorded at refinement.", () => {
+  it("should meet TR-0021 When a ship carries an alloy after refinement, append its actual LY only to that alloy’s own history. Its component histories stay as recorded at refinement.", () => {
     // Arrange
     const haulHistory = [{ turn: 2, playerId: alice, distance: 3 }]
     const items = ["m1", "m2", "m3", "m4"].map((id) => createLocatedMetalStub(id, home.id, alice, { haulHistory }))

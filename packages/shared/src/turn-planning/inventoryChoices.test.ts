@@ -164,7 +164,7 @@ describe("warehouse planning", () => {
     expect(full.evaluate({ ...transfer, itemIds: [personal.id] })).toStrictEqual(Result.Failure("ITEM_COUNT"))
   })
 
-  it("should meet TR-0016 When a load resolves, move only the awarded items from the warehouse to the ship, preserving identity and history. Increase departure mass only by those itemsâ€™ mass, so the next trip uses the new speed.", () => {
+  it("should meet TR-0016 When a load resolves, move only the awarded items from the warehouse to the ship, preserving identity and history. Increase departure mass only by those items’ mass, so the next trip uses the new speed.", () => {
     // Arrange
     const cargoMetal = { ...sample, location: cargo }
     const order = { type: "movement", shipId: ship.id, destination: { kind: "star", id: SUN_ID } } as const
