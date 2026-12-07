@@ -28,6 +28,10 @@ about: Describe a change to Cosmic Empires and how to verify it.
 
 - [ ]
 
+## Mockups
+
+<!-- Share mockups with a description of what each represent, the intended UX and what is illustrative vs required to implement. -->
+
 ## Technical Guidance
 
 <!-- Share implementation details, architecture constraints, relevant technical debt, or findings from a spike. -->
