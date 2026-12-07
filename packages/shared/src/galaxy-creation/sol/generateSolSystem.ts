@@ -1,11 +1,12 @@
 import type { Rng, XY } from "@guillaume-docquier/tools-ts"
+import { IntegerSchema, typedParse } from "@guillaume-docquier/tools-ts/schemas"
 import type { Galaxy } from "#shared/domain/world/Galaxy.ts"
 import { PlanetBiome } from "#shared/domain/world/planets/PlanetBiome.ts"
 import { PlanetPreset } from "#shared/domain/world/planets/PlanetPreset.ts"
 import { PlanetSize } from "#shared/domain/world/planets/PlanetSize.ts"
 import { StarPreset } from "#shared/domain/world/stars/StarPreset.ts"
 import { generatePlanetAttributes } from "../attributes/generatePlanetAttributes.ts"
-import { toStarCoordinates } from "../attributes/toStarCoordinates.ts"
+import { STAR_ORBIT_AU, toBodyCoordinates } from "../attributes/toBodyCoordinates.ts"
 import { planetTopologyGenerator } from "../topology/planetTopologyGenerator.ts"
 
 const SOL_PLANETS = [
@@ -20,14 +21,14 @@ const SOL_PLANETS = [
 ] as const
 
 export function generateSolSystem(galaxy: Galaxy, sol: XY, rng: Rng): Galaxy {
-  const starCoordinates = toStarCoordinates(sol)
+  const starCoordinates = toBodyCoordinates(sol, STAR_ORBIT_AU)
   const planetCount = galaxy.systems.reduce((sum, system) => sum + system.planets.length, 0)
   const planets = SOL_PLANETS.map((definition, index) =>
     generatePlanetAttributes({
       definition,
-      planet: planetTopologyGenerator(sol, definition.orbit, rng),
+      planet: planetTopologyGenerator(sol, typedParse(IntegerSchema, definition.orbit), rng),
       planetNumber: planetCount + index + 1,
-      starCoordinates,
+      starPosition: sol,
       rng,
     }),
   )

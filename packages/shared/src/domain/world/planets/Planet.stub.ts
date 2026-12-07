@@ -17,7 +17,7 @@ export function createPlanetStub({
     id,
     ownerPlayerId,
     name,
-    coordinates: "0:0:0",
+    coordinates: "00:00:01",
     x: 0,
     y: 0,
     biome: PlanetBiome.OCEANIC,

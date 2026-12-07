@@ -1,5 +1,5 @@
 import type { XY } from "@guillaume-docquier/tools-ts"
-import { toStarCoordinates } from "#shared/galaxy-creation/attributes/toStarCoordinates.ts"
+import { STAR_ORBIT_AU, toBodyCoordinates } from "#shared/galaxy-creation/attributes/toBodyCoordinates.ts"
 import type { GalaxyTopology } from "./galaxyTopologyGenerator.ts"
 
 function cellCenters(size: number, origin: number, reach: number): number[] {
@@ -9,11 +9,11 @@ function cellCenters(size: number, origin: number, reach: number): number[] {
 }
 
 export function freeCells(galaxy: GalaxyTopology, center: XY, reach: number): XY[] {
-  const occupied = new Set(galaxy.systems.map(({ star }) => toStarCoordinates(star)))
+  const occupied = new Set(galaxy.systems.map(({ star }) => toBodyCoordinates(star, STAR_ORBIT_AU)))
   const rows = cellCenters(galaxy.height, center.y, reach)
   return cellCenters(galaxy.width, center.x, reach)
     .flatMap((x) => rows.map((y) => ({ x, y })))
-    .filter((point) => !occupied.has(toStarCoordinates(point)))
+    .filter((point) => !occupied.has(toBodyCoordinates(point, STAR_ORBIT_AU)))
 }
 
 export function nearestStarDistance(point: XY, galaxy: GalaxyTopology): number {
