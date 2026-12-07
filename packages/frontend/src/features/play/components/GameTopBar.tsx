@@ -3,6 +3,7 @@ import { type ReactElement, useEffect, useState } from "react"
 import { Alert, AlertDescription, AlertTitle } from "@/components/alert.tsx"
 import { Button } from "@/components/button.tsx"
 import { useUpdateReadinessAction } from "@/features/play/actions/useUpdateReadinessAction.ts"
+import { CreditBalance } from "@/features/play/components/CreditBalance.tsx"
 import { TurnButton } from "@/features/play/components/TurnButton.tsx"
 import { TurnStatusBadge } from "@/features/play/components/TurnStatusBadge.tsx"
 import { usePlayGameContext } from "@/features/play/PlayContext.tsx"
@@ -10,10 +11,10 @@ import { useRefreshClientData } from "@/lib/api/useRefreshClientData.ts"
 import { useLogger } from "@/lib/LoggerContext.tsx"
 
 export function GameTopBar(): ReactElement {
-  const { gameDetails, turnState } = usePlayGameContext()
+  const { gameDetails, playerView, turnState } = usePlayGameContext()
   return (
     <header className="shrink-0 border-b border-border/70 bg-background/80 px-4 sm:px-6">
-      <div className="grid min-w-0 grid-cols-1 items-center gap-x-4 sm:h-[calc(6rem-1px)] sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
+      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 sm:h-[calc(6rem-1px)] sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
         <div className="min-w-0 space-y-1 py-3 sm:py-0">
           <div className="text-xs font-medium tracking-[0.2em] text-muted-foreground uppercase">Game #{gameDetails.id}</div>
           <div className="flex min-w-0 flex-wrap items-center gap-2">
@@ -23,8 +24,11 @@ export function GameTopBar(): ReactElement {
             <TurnStatusBadge status={turnState.turnStatus} />
           </div>
         </div>
-        <div className="min-w-0 justify-self-center self-stretch">
+        <div className="col-span-2 row-start-2 min-w-0 justify-self-center self-stretch sm:col-span-1 sm:col-start-2 sm:row-start-1">
           <TurnControl />
+        </div>
+        <div className="col-start-2 row-start-1 min-w-0 justify-self-end sm:col-start-3">
+          <CreditBalance available={playerView.player.credits} total={playerView.player.credits} />
         </div>
       </div>
     </header>

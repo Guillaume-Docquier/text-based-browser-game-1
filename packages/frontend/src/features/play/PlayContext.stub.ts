@@ -3,6 +3,7 @@ import { GameIdSchema } from "shared/domain/games/GameId.ts"
 import { GameStatus } from "shared/domain/games/GameStatus.ts"
 import { createPlayerStub } from "shared/domain/players/Player.stub.ts"
 import { TurnStatus } from "shared/domain/turns/TurnStatus.ts"
+import { STARTING_CREDITS } from "shared/turn-planning/credits/Credits.ts"
 import type { PlayGameData } from "./PlayContext.tsx"
 
 export function createPlayGameContextStub({ galaxy = { systems: [] } }: { galaxy?: Galaxy } = {}): PlayGameData {
@@ -25,7 +26,7 @@ export function createPlayGameContextStub({ galaxy = { systems: [] } }: { galaxy
     },
     playerView: {
       gameId,
-      player: { id: player.id, color: player.color },
+      player: { id: player.id, color: player.color, credits: STARTING_CREDITS },
       opponents: {},
       galaxy,
       turn: 1,

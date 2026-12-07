@@ -1,5 +1,5 @@
 {
-  "id": "e8920c54-657f-4aef-b817-06438e7df0a7",
+  "id": "1996f60b-a054-4cf4-b7e5-926ae36468a2",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -341,6 +341,12 @@
           "typeSchema": "public",
           "primaryKey": false,
           "notNull": true
+        },
+        "credits": {
+          "name": "credits",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
         },
         "is_ready": {
           "name": "is_ready",
