@@ -2,6 +2,7 @@ import { Assert, Range } from "@guillaume-docquier/tools-ts"
 import { typedParse } from "@guillaume-docquier/tools-ts/schemas"
 import { assert, integer, property, uuid } from "fast-check"
 import { describe, expect, it } from "vitest"
+import { GameIdSchema } from "#shared/domain/games/GameId.ts"
 import { PlayerIdSchema } from "#shared/domain/players/PlayerId.ts"
 import { createBuildingStub } from "#shared/domain/world/buildings/Building.stub.ts"
 import { BuildingType } from "#shared/domain/world/buildings/Building.ts"
@@ -288,7 +289,10 @@ describe("resolveTurn", () => {
           ],
           orders,
           planets: [home, colony, rival],
-          buildings: yards.map(({ yard }) => yard),
+          buildings: [
+            ...yards.map(({ yard }) => yard).toReversed(),
+            createBuildingStub({ type: "COMMAND_CENTER", planetId: home.id, site: 0, id: "00000000-0000-4000-8000-000000000000" }),
+          ],
         })
         // Act
         const result = resolveTurn(state, createSeededRng(seed))
@@ -311,7 +315,10 @@ describe("resolveTurn", () => {
         const single = resolveTurn({ ...state, orders: [lateYard] }, createSeededRng(seed))
         expect(single.shipsToLaunch).toStrictEqual([result.shipsToLaunch[1]])
         expect(
-          resolveTurn({ ...state, players: state.players.toReversed(), orders: orders.toReversed() }, createSeededRng(seed)),
+          resolveTurn(
+            { ...state, buildings: state.buildings.toReversed(), players: state.players.toReversed(), orders: orders.toReversed() },
+            createSeededRng(seed),
+          ),
         ).toStrictEqual(result)
       }),
     )
@@ -512,29 +519,91 @@ describe("resolveTurn", () => {
     const playerId = PlayerIdSchema.parse("00000000-0000-4000-8000-000000000001")
     const home = createPlanetStub()
     const ship = ShipSchema.parse({ id: "S", ownerPlayerId: playerId, type: "SCOUT", starId: SUN_ID, planetId: null, trip: null })
-    const old = createLocatedMetalStub("old", home.id, playerId, {
-      location: { kind: "sun" },
-      ownerPlayerId: null,
-      delivery: { turn: 10, playerId },
-    })
-    const future = createLocatedMetalStub("future", home.id, playerId, {
-      ...old,
-      id: ItemIdSchema.parse("future"),
-      delivery: { turn: 101, playerId },
-    })
+    const saved = (id: string, turn: number): ReturnType<typeof createLocatedMetalStub> =>
+      createLocatedMetalStub(id, home.id, playerId, {
+        location: { kind: "sun" },
+        ownerPlayerId: null,
+        delivery: { turn, playerId },
+      })
+    const historical = [saved("prior-1", 10), saved("prior-2", 99), saved("current", 100), saved("future", 101)]
+    const undated = createLocatedMetalStub("undated", home.id, playerId, { location: { kind: "sun" }, ownerPlayerId: null })
     const metal = createLocatedMetalStub("cargo", home.id, playerId, { location: { kind: "cargo", shipId: ship.id } })
     const unload = acceptedOrder(playerId, 100, 1, { type: "unload", shipId: ship.id, itemIds: [metal.id], output: "public" })
     const state = createTurnStateStub({
       turn: 100,
-      swarmTarget: 2,
+      swarmTarget: 4,
       players: [{ id: playerId, balance: "0" }],
       ships: [ship],
-      items: [old, future, metal],
+      items: [...historical, undated, metal],
     })
     // Act & Assert
     expect(resolveTurn({ ...state, turn: 99 }, createSeededRng()).outcome).toBeNull()
     expect(resolveTurn(state, createSeededRng()).outcome).toBe("LOSS")
-    expect(resolveTurn({ ...state, swarmTarget: 1 }, createSeededRng()).outcome).toBe("SUCCESS")
+    expect(resolveTurn({ ...state, swarmTarget: 3 }, createSeededRng()).outcome).toBe("SUCCESS")
     expect(resolveTurn({ ...state, orders: [unload] }, createSeededRng()).outcome).toBe("SUCCESS")
+    expect(resolveTurn({ ...state, swarmTarget: 5, orders: [unload] }, createSeededRng()).outcome).toBe("LOSS")
+  })
+
+  it("TR-0025 Only instructions for the resolving game and turn can change the world.", () => {
+    // Arrange
+    const playerId = PlayerIdSchema.parse("00000000-0000-4000-8000-000000000001")
+    const planet = createPlanetStub({ ownerPlayerId: playerId, area: 4 })
+    const yard = createBuildingStub({ type: "SHIPYARD", planetId: planet.id })
+    const valid = acceptedOrder(playerId, 8, 3, { type: "shipbuilding", buildingId: yard.id, shipType: "SCOUT" })
+    const older = acceptedOrder(playerId, 7, 1, { type: "shipbuilding", buildingId: yard.id, shipType: "TRANSPORT" })
+    const foreign = {
+      ...acceptedOrder(playerId, 8, 2, { type: "shipbuilding", buildingId: yard.id, shipType: "COLONY_SHIP" }),
+      gameId: GameIdSchema.parse(2),
+    }
+    const state = createTurnStateStub({
+      turn: 8,
+      players: [{ id: playerId, balance: "50" }],
+      planets: [planet],
+      buildings: [yard],
+      orders: [foreign, valid, older],
+    })
+    // Act
+    const result = resolveTurn(state, createSeededRng())
+    // Assert
+    expect(result.shipsToLaunch).toStrictEqual([{ id: "S-1-8-1", ownerPlayerId: playerId, type: "SCOUT", planetId: planet.id }])
+    expect(result.creditChanges.get(playerId)).toBe("-15")
+  })
+
+  it("TR-0026 When supplied instructions conflict, process them in accepted order ID order against the player's remaining turn-start credits and reservations. A skipped instruction uses neither.", () => {
+    // Arrange
+    const playerId = PlayerIdSchema.parse("00000000-0000-4000-8000-000000000001")
+    const planet = createPlanetStub({ ownerPlayerId: playerId, area: 3 })
+    const yard = (site: number): ReturnType<typeof createBuildingStub> =>
+      createBuildingStub({ type: "SHIPYARD", id: "00000000-0000-4000-8000-00000000000" + site, planetId: planet.id, site })
+    const first = yard(1),
+      second = yard(2)
+    const orders = [
+      acceptedOrder(playerId, 8, 1, { type: "shipbuilding", buildingId: first.id, shipType: "SCOUT" }),
+      acceptedOrder(playerId, 8, 2, { type: "shipbuilding", buildingId: first.id, shipType: "SCOUT" }),
+      acceptedOrder(playerId, 8, 3, { type: "shipbuilding", buildingId: second.id, shipType: "TRANSPORT" }),
+      acceptedOrder(playerId, 8, 4, { type: "shipbuilding", buildingId: second.id, shipType: "SCOUT" }),
+    ]
+    const state = createTurnStateStub({
+      turn: 8,
+      players: [{ id: playerId, balance: "30" }],
+      planets: [planet],
+      buildings: [first, second],
+      orders,
+    })
+    // Act
+    const result = resolveTurn(state, createSeededRng())
+    const reversed = resolveTurn({ ...state, orders: orders.toReversed() }, createSeededRng())
+    // Assert
+    expect(result.shipsToLaunch).toStrictEqual(
+      [1, 2].map((ordinal) => ({ id: "S-1-8-" + ordinal, ownerPlayerId: playerId, type: "SCOUT", planetId: planet.id })),
+    )
+    expect(result.creditChanges.get(playerId)).toBe("-30")
+    expect(reversed).toStrictEqual(result)
+    const lowerBalance = resolveTurn(
+      { ...state, players: [{ id: playerId, balance: "29.999" }], orders: orders.toReversed() },
+      createSeededRng(),
+    )
+    expect(lowerBalance.shipsToLaunch).toStrictEqual(result.shipsToLaunch.slice(0, 1))
+    expect(lowerBalance.creditChanges.get(playerId)).toBe("-15")
   })
 })

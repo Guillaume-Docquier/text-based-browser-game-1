@@ -100,11 +100,25 @@ describe("mine extraction", () => {
         const state = { ...base, turn, ...miningSites([mine]), planets: [p, other] }
         // Act
         const solo = resolveTurn(state, createSeededRng(seed)).metalBatches
-        const mixed = resolveTurn({ ...state, planets: [other, p], ...miningSites([hidden, mine]) }, createSeededRng(seed)).metalBatches
+        const mines = miningSites([hidden, mine])
+        const publicMine = mines.settings.mineOutputs.filter((setting) => setting.output === "public")
+        const command = createBuildingStub({ type: "COMMAND_CENTER", planetId: p.id, site: 0 })
+        const mixedState = {
+          ...state,
+          planets: [p, other],
+          buildings: [command, ...mines.buildings],
+          settings: { mineOutputs: publicMine },
+        }
+        const mixed = resolveTurn(mixedState, createSeededRng(seed)).metalBatches
         // Assert
         const [batch] = solo
         Assert.isDefined(batch)
-        expect(mixed.find((b) => b.planetId === p.id)).toStrictEqual(batch)
+        expect(mixed.map((b) => b.planetId)).toStrictEqual([other.id, p.id])
+        expect(mixed[0]?.items.map((item) => [item.ownerPlayerId, item.producerPlayerId])).toStrictEqual([
+          [bob, bob],
+          [bob, bob],
+        ])
+        expect(mixed[1]).toStrictEqual(batch)
         expect(batch.items).toStrictEqual(
           Array.from({ length: rate }, (_, i) => ({
             id: `M-visible-2-${turn}-${i + 1}`,

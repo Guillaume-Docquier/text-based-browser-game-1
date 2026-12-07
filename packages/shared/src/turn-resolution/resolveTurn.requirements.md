@@ -1,6 +1,6 @@
 # `resolveTurn` requirements
 
-Next ID number: 0025
+Next ID number: 0027
 
 ## Prefixes
 
@@ -36,3 +36,5 @@ Next ID number: 0025
 | TR-0022 | An uncontested accepted order settles with its previewed price and effects. Adding, removing or reordering compatible orders preserves those effects and the identities of ships and buildings created by that order.                                               |
 | TR-0023 | Resolve contested planets in planet ID order before contested public items in item ID order. Replaying the same closed turn with the same generator state yields the same awards and next generator state.                                                          |
 | TR-0024 | When a turn closes, count Sun deliveries through that turn, including its new deliveries, against the swarm target. Resolve the match ending even if no orders were submitted.                                                                                      |
+| TR-0025 | Only instructions for the resolving game and turn can change the world.                                                                                                                                                                                             |
+| TR-0026 | When supplied instructions conflict, process them in accepted order ID order against the player's remaining turn-start credits and reservations. A skipped instruction uses neither.                                                                                |
