@@ -4,24 +4,20 @@ import { createApiStub } from "#api/createApi.stub.ts"
 import { ApiServer } from "#testing/ApiServer.ts"
 import { createIntegrationTestDb } from "#testing/createIntegrationTestDb.ts"
 import { aboard } from "#testing/loadTransports.ts"
+import { readAcceptedOrders } from "#testing/readAcceptedOrders.ts"
 import { advanceTestTurn } from "#testing/scoutPlanet.ts"
 import { stockColony } from "#testing/stockColony.ts"
 import { createTurnProcessorStub } from "#turn-processing/TurnProcessor.stub.ts"
-import { LoadItemsErrorResponses } from "./loadItems.error.ts"
-import { MoveShipErrorResponses } from "./moveShip.error.ts"
-import { ReleaseItemsErrorResponses } from "./releaseItems.error.ts"
+import { OrderErrorResponses } from "./planningOrder.error.ts"
 describe("load cargo", () => {
   it("should meet LOAD-0001 At a colony, a stationed ship can load public warehouse items and items its player owns. The player gains ownership of each awarded public item.", async () => {
     // Arrange
     await using db = await createIntegrationTestDb()
     using server = new ApiServer(await createApiStub({ db }))
     const { turnProcessor: worker } = await createTurnProcessorStub({ db })
-    const { owner, visitor, gameId, target, homeShip, guestShip, warehouse, turn, players, visitorHome } = await stockColony(server, worker)
-    const common = { action: "submit" as const, gameId, turn, planetId: target.id },
-      ownerLoad = { ...common, shipId: homeShip.id },
-      guestLoad = { ...common, shipId: guestShip.id }
-    const submit = owner.client.gameplay.loadItems.mutate,
-      visit = visitor.client.gameplay.loadItems.mutate,
+    const { owner, visitor, gameId, homeShip, guestShip, warehouse, turn, players, visitorHome } = await stockColony(server, worker)
+    const submit = owner.client.gameplay.submitOrder.mutate,
+      visit = visitor.client.gameplay.submitOrder.mutate,
       read = owner.client.gameplay.getPlayerView.query
     const [a, b] = warehouse.items.filter((item) => item.ownerPlayerId !== null),
       [c, d] = warehouse.items.filter((item) => item.ownerPlayerId === null)
@@ -30,13 +26,16 @@ describe("load cargo", () => {
     Assert.isDefined(c)
     Assert.isDefined(d)
     // Act & Assert
-    await expect(visit({ ...guestLoad, itemIds: [c.id, a.id] })).rejects.toMatchErrorResponse(LoadItemsErrorResponses.SELECTION_UNAVAILABLE)
-    await expect(visit({ ...ownerLoad, itemIds: [c.id] })).rejects.toMatchErrorResponse(LoadItemsErrorResponses.SELECTION_UNAVAILABLE)
-    await expect(submit({ ...ownerLoad, planetId: visitorHome.id, itemIds: [a.id] })).rejects.toMatchErrorResponse(
-      LoadItemsErrorResponses.SELECTION_UNAVAILABLE,
+    await expect(
+      visit({ gameId, turn, payload: { type: "load", shipId: guestShip.id, itemIds: [c.id, a.id] } }),
+    ).rejects.toMatchErrorResponse(OrderErrorResponses.ITEM_UNAVAILABLE)
+    await expect(visit({ gameId, turn, payload: { type: "load", shipId: homeShip.id, itemIds: [c.id] } })).rejects.toMatchErrorResponse(
+      OrderErrorResponses.INVENTORY_UNAVAILABLE,
     )
-    await submit({ ...ownerLoad, itemIds: [a.id, d.id] })
-    await visit({ ...guestLoad, itemIds: [c.id] })
+    const remote = { type: "load" as const, shipId: homeShip.id, itemIds: [a.id], planetId: visitorHome.id }
+    await expect(submit({ gameId, turn, payload: remote })).rejects.toMatchObject({ data: { code: "BAD_REQUEST" } })
+    await submit({ gameId, turn, payload: { type: "load", shipId: homeShip.id, itemIds: [a.id, d.id] } })
+    await visit({ gameId, turn, payload: { type: "load", shipId: guestShip.id, itemIds: [c.id] } })
     await advanceTestTurn(gameId, turn, players, worker)
     const next = await read({ gameId })
     expect(next.ships.find((s) => s.id === homeShip.id)?.cargo).toStrictEqual(
@@ -50,10 +49,8 @@ describe("load cargo", () => {
     await using db = await createIntegrationTestDb()
     using server = new ApiServer(await createApiStub({ db }))
     const { turnProcessor: worker } = await createTurnProcessorStub({ db })
-    const { owner, visitor, gameId, target, homeShip, warehouse, turn } = await stockColony(server, worker)
-    const common = { action: "submit" as const, gameId, turn, planetId: target.id },
-      ownerLoad = { ...common, shipId: homeShip.id }
-    const submit = owner.client.gameplay.loadItems.mutate,
+    const { owner, visitor, gameId, homeShip, warehouse, turn } = await stockColony(server, worker)
+    const submit = owner.client.gameplay.submitOrder.mutate,
       read = owner.client.gameplay.getPlayerView.query
     const [a, b] = warehouse.items.filter((item) => item.ownerPlayerId !== null),
       [c, d] = warehouse.items.filter((item) => item.ownerPlayerId === null)
@@ -70,16 +67,17 @@ describe("load cargo", () => {
         .slice(0, 5)
         .map((i) => i.id),
     ]) {
-      await expect(submit({ ...ownerLoad, itemIds: ids })).rejects.toMatchErrorResponse(LoadItemsErrorResponses.SELECTION_UNAVAILABLE)
+      await expect(submit({ gameId, turn, payload: { type: "load", shipId: homeShip.id, itemIds: ids } })).rejects.toMatchErrorResponse(
+        OrderErrorResponses.ITEM_COUNT,
+      )
     }
-    await submit({ ...ownerLoad, itemIds: [d.id, a.id] })
+    await submit({ gameId, turn, payload: { type: "load", shipId: homeShip.id, itemIds: [d.id, a.id] } })
     const state = await read({ gameId })
-    expect(state.loadOrders).toStrictEqual([
+    expect((await readAcceptedOrders(owner.client, { gameId, turn }, "load")).map(({ payload }) => payload)).toStrictEqual([
       {
-        id: expect.any(String),
+        type: "load",
         shipId: homeShip.id,
-        planetId: target.id,
-        itemIds: [a.id, d.id].toSorted(),
+        itemIds: [d.id, a.id],
       },
     ])
     expect(state.ships.find((s) => s.id === homeShip.id)).toMatchObject({ occupiedSlots: 0, cargoSize: 4, cargo: [] })
@@ -92,11 +90,8 @@ describe("load cargo", () => {
     using server = new ApiServer(await createApiStub({ db }))
     const { turnProcessor: worker } = await createTurnProcessorStub({ db })
     const { owner, visitor, gameId, target, homeShip, guestShip, warehouse, turn, players, visitorHome } = await stockColony(server, worker)
-    const common = { action: "submit" as const, gameId, turn, planetId: target.id },
-      ownerLoad = { ...common, shipId: homeShip.id },
-      guestLoad = { ...common, shipId: guestShip.id }
-    const submit = owner.client.gameplay.loadItems.mutate,
-      visit = visitor.client.gameplay.loadItems.mutate,
+    const submit = owner.client.gameplay.submitOrder.mutate,
+      visit = visitor.client.gameplay.submitOrder.mutate,
       read = owner.client.gameplay.getPlayerView.query
     const [a, b] = warehouse.items.filter((item) => item.ownerPlayerId !== null),
       [c, d] = warehouse.items.filter((item) => item.ownerPlayerId === null)
@@ -105,25 +100,27 @@ describe("load cargo", () => {
     Assert.isDefined(c)
     Assert.isDefined(d)
     // Act & Assert
-    const release = owner.client.gameplay.releaseItems.mutate
-    await release({ ...common, itemIds: [a.id] })
-    await expect(submit({ ...ownerLoad, itemIds: [b.id, a.id] })).rejects.toMatchErrorResponse(
-      LoadItemsErrorResponses.SELECTION_UNAVAILABLE,
-    )
-    await submit({ ...ownerLoad, itemIds: [b.id] })
-    await expect(release({ ...common, itemIds: [b.id] })).rejects.toMatchErrorResponse(ReleaseItemsErrorResponses.SELECTION_UNAVAILABLE)
-    await expect(visit({ ...guestLoad, itemIds: [a.id] })).rejects.toMatchErrorResponse(LoadItemsErrorResponses.SELECTION_UNAVAILABLE)
+    const release = owner.client.gameplay.submitOrder.mutate
+    await release({ gameId, turn, payload: { type: "release", planetId: target.id, itemIds: [a.id] } })
     await expect(
-      owner.client.gameplay.moveShip.mutate({
-        action: "submit",
+      submit({ gameId, turn, payload: { type: "load", shipId: homeShip.id, itemIds: [b.id, a.id] } }),
+    ).rejects.toMatchErrorResponse(OrderErrorResponses.ITEM_RESERVED)
+    await submit({ gameId, turn, payload: { type: "load", shipId: homeShip.id, itemIds: [b.id] } })
+    await expect(
+      release({ gameId, turn, payload: { type: "release", planetId: target.id, itemIds: [b.id] } }),
+    ).rejects.toMatchErrorResponse(OrderErrorResponses.ITEM_RESERVED)
+    await expect(visit({ gameId, turn, payload: { type: "load", shipId: guestShip.id, itemIds: [a.id] } })).rejects.toMatchErrorResponse(
+      OrderErrorResponses.ITEM_UNAVAILABLE,
+    )
+    await expect(
+      owner.client.gameplay.submitOrder.mutate({
         gameId,
         turn,
-        shipId: homeShip.id,
-        destination: { kind: "planet", id: visitorHome.id },
+        payload: { type: "movement", shipId: homeShip.id, destination: { kind: "planet", id: visitorHome.id } },
       }),
-    ).rejects.toMatchErrorResponse(MoveShipErrorResponses.SHIP_UNAVAILABLE)
+    ).rejects.toMatchErrorResponse(OrderErrorResponses.SHIP_RESERVED)
     await advanceTestTurn(gameId, turn, players, worker)
-    await visit({ ...guestLoad, turn: turn + 1, itemIds: [a.id] })
+    await visit({ gameId, turn: turn + 1, payload: { type: "load", shipId: guestShip.id, itemIds: [a.id] } })
     const next = await read({ gameId })
     expect(next.ships.find((s) => s.id === homeShip.id)?.cargo).toStrictEqual([aboard(b, homeShip)])
     expect(
@@ -136,12 +133,9 @@ describe("load cargo", () => {
     await using db = await createIntegrationTestDb()
     using server = new ApiServer(await createApiStub({ db }))
     const { turnProcessor: worker } = await createTurnProcessorStub({ db })
-    const { owner, visitor, gameId, target, homeShip, guestShip, warehouse, turn } = await stockColony(server, worker)
-    const common = { action: "submit" as const, gameId, turn, planetId: target.id },
-      ownerLoad = { ...common, shipId: homeShip.id },
-      guestLoad = { ...common, shipId: guestShip.id }
-    const submit = owner.client.gameplay.loadItems.mutate,
-      visit = visitor.client.gameplay.loadItems.mutate,
+    const { owner, visitor, gameId, homeShip, guestShip, warehouse, turn } = await stockColony(server, worker)
+    const submit = owner.client.gameplay.submitOrder.mutate,
+      visit = visitor.client.gameplay.submitOrder.mutate,
       read = owner.client.gameplay.getPlayerView.query
     const [a, b] = warehouse.items.filter((item) => item.ownerPlayerId !== null),
       [c, d] = warehouse.items.filter((item) => item.ownerPlayerId === null)
@@ -150,20 +144,22 @@ describe("load cargo", () => {
     Assert.isDefined(c)
     Assert.isDefined(d)
     // Act & Assert
-    await submit({ ...ownerLoad, itemIds: [a.id, c.id] })
-    await visit({ ...guestLoad, itemIds: [c.id] })
-    const [order] = (await read({ gameId })).loadOrders
+    await submit({ gameId, turn, payload: { type: "load", shipId: homeShip.id, itemIds: [a.id, c.id] } })
+    await visit({ gameId, turn, payload: { type: "load", shipId: guestShip.id, itemIds: [c.id] } })
+    const [order] = await readAcceptedOrders(owner.client, { gameId, turn }, "load")
     Assert.isDefined(order)
-    const cancel = { gameId, turn, action: "cancel" as const, orderId: order.id }
-    await expect(visit(cancel)).rejects.toMatchErrorResponse(LoadItemsErrorResponses.ORDER_NOT_FOUND)
+    const cancel = { gameId, turn, orderId: order.id }
+    await expect(visitor.client.gameplay.cancelOrder.mutate(cancel)).rejects.toMatchErrorResponse(OrderErrorResponses.ORDER_NOT_FOUND)
     await owner.client.gameplay.updateReadiness.mutate({ gameId, turn, isReady: true })
-    await submit(cancel)
+    await owner.client.gameplay.cancelOrder.mutate(cancel)
     const canceled = await read({ gameId })
-    expect(canceled.loadOrders).toStrictEqual([])
+    expect(await readAcceptedOrders(owner.client, { gameId, turn }, "load")).toStrictEqual([])
     expect(canceled.ships.find((s) => s.id === homeShip.id)).toMatchObject({ currentSpeed: 4, occupiedSlots: 0, cargo: [] })
-    await submit({ ...ownerLoad, itemIds: [b.id] })
+    await submit({ gameId, turn, payload: { type: "load", shipId: homeShip.id, itemIds: [b.id] } })
     await visitor.client.gameplay.updateReadiness.mutate({ gameId, turn, isReady: true })
-    await expect(visit({ ...guestLoad, itemIds: [d.id] })).rejects.toMatchErrorResponse(LoadItemsErrorResponses.TURN_NOT_OPEN)
+    await expect(visit({ gameId, turn, payload: { type: "load", shipId: guestShip.id, itemIds: [d.id] } })).rejects.toMatchErrorResponse(
+      OrderErrorResponses.TURN_NOT_OPEN,
+    )
     expect(await worker.processNextDueTurn()).toBe("processed")
     const next = await read({ gameId })
     expect(next.ships.find((s) => s.id === homeShip.id)?.cargo).toStrictEqual([aboard(b, homeShip)])
@@ -176,11 +172,8 @@ describe("load cargo", () => {
     using server = new ApiServer(await createApiStub({ db }))
     const { turnProcessor: worker } = await createTurnProcessorStub({ db })
     const { owner, visitor, gameId, target, homeShip, guestShip, warehouse, turn, players, visitorHome } = await stockColony(server, worker)
-    const common = { action: "submit" as const, gameId, turn, planetId: target.id },
-      ownerLoad = { ...common, shipId: homeShip.id },
-      guestLoad = { ...common, shipId: guestShip.id }
-    const submit = owner.client.gameplay.loadItems.mutate,
-      visit = visitor.client.gameplay.loadItems.mutate,
+    const submit = owner.client.gameplay.submitOrder.mutate,
+      visit = visitor.client.gameplay.submitOrder.mutate,
       read = owner.client.gameplay.getPlayerView.query
     const [a, b] = warehouse.items.filter((item) => item.ownerPlayerId !== null),
       [c, d] = warehouse.items.filter((item) => item.ownerPlayerId === null)
@@ -189,8 +182,8 @@ describe("load cargo", () => {
     Assert.isDefined(c)
     Assert.isDefined(d)
     // Act & Assert
-    await submit({ ...ownerLoad, itemIds: [a.id, c.id] })
-    await visit({ ...guestLoad, itemIds: [c.id, d.id] })
+    await submit({ gameId, turn, payload: { type: "load", shipId: homeShip.id, itemIds: [a.id, c.id] } })
+    await visit({ gameId, turn, payload: { type: "load", shipId: guestShip.id, itemIds: [c.id, d.id] } })
     await advanceTestTurn(gameId, turn, players, worker)
     const next = await read({ gameId }),
       own = next.ships.find((s) => s.id === homeShip.id),
@@ -209,14 +202,13 @@ describe("load cargo", () => {
     for (const ship of [own, guest]) {
       expect(ship.currentSpeed).toBe(Math.sqrt(64 / (4 + ship.cargo.length)))
     }
-    await owner.client.gameplay.moveShip.mutate({
-      action: "submit",
+    await owner.client.gameplay.submitOrder.mutate({
       gameId,
       turn: turn + 1,
-      shipId: own.id,
-      destination: { kind: "planet", id: visitorHome.id },
+      payload: { type: "movement", shipId: own.id, destination: { kind: "planet", id: visitorHome.id } },
     })
-    const route = (await read({ gameId })).ships.find((s) => s.id === own.id)?.order?.route
+    await advanceTestTurn(gameId, turn + 1, players, worker)
+    const route = (await read({ gameId })).ships.find((s) => s.id === own.id)?.trip?.route
     Assert.isDefined(route)
     expect(route.speed).toBe(own.currentSpeed)
     expect(route.turns).toBe(Math.ceil(route.distance / own.currentSpeed))

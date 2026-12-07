@@ -15,6 +15,8 @@ import { StartGameError, StartGameErrorResponses } from "#api/games/startGame.er
 import { ControlledClock } from "#lib/ControlledClock.ts"
 import { ApiServer } from "#testing/ApiServer.ts"
 import { createIntegrationTestDb } from "#testing/createIntegrationTestDb.ts"
+import { readAcceptedOrders } from "#testing/readAcceptedOrders.ts"
+import { readTurnPlan } from "#testing/readTurnPlan.ts"
 import { readTurnState } from "#testing/readTurnState.ts"
 
 describe("games.router", () => {
@@ -146,7 +148,7 @@ describe("games.router", () => {
           const homes = view.galaxy.systems.flatMap((s) => s.planets).filter((p) => p.ownerPlayerId === view.player.id)
           expect(homes).toHaveLength(1)
           const own = view.ships.filter((ship) => ship.ownerPlayerId === view.player.id)
-          expect(own).toStrictEqual([expect.objectContaining({ type: "TRANSPORT", planetId: homes[0]?.id, cargo: [], order: null })])
+          expect(own).toStrictEqual([expect.objectContaining({ type: "TRANSPORT", planetId: homes[0]?.id, cargo: [] })])
           const [ship] = own
           Assert.isDefined(ship)
           ids.add(ship.id)
@@ -174,9 +176,13 @@ describe("games.router", () => {
         const home = view.ships.find((s) => s.ownerPlayerId === view.player.id)
         const yard = view.buildings.filter((b) => b.planetId === home?.planetId).find((b) => b.type === "SHIPYARD")
         Assert.isDefined(yard)
-        await participant.client.gameplay.shipbuild.mutate({ gameId, turn: 1, action: "submit", yardId: yard.id, type: "SCOUT" })
+        await participant.client.gameplay.submitOrder.mutate({
+          gameId,
+          turn: 1,
+          payload: { type: "shipbuilding", buildingId: yard.id, shipType: "SCOUT" },
+        })
         const planned = await participant.client.gameplay.getPlayerView.query({ gameId })
-        expect(planned.shipbuildOrders).toHaveLength(1)
+        expect(await readAcceptedOrders(participant.client, { gameId, turn: 1 }, "shipbuilding")).toHaveLength(1)
         expect(planned.ships.map((s) => s.type)).not.toContain("SCOUT")
       }
     })
@@ -194,13 +200,12 @@ describe("games.router", () => {
       const initial = await alice.client.gameplay.getPlayerView.query({ gameId })
       const yard = initial.buildings.find((b) => b.type === "SHIPYARD")
       Assert.isDefined(yard)
-      await alice.client.gameplay.construction.mutate({
+      const center = initial.buildings.filter((b) => b.planetId === yard.planetId).find((b) => b.type === "COMMAND_CENTER")
+      Assert.isDefined(center)
+      await alice.client.gameplay.submitOrder.mutate({
         gameId,
         turn: 1,
-        action: "submit",
-        type: "SHIPYARD",
-        planetId: yard.planetId,
-        site: 3,
+        payload: { type: "construction", buildingType: "SHIPYARD", buildingId: center.id, site: 3 },
       })
       const planned = await alice.client.gameplay.getPlayerView.query({ gameId })
       // Assert
@@ -209,10 +214,10 @@ describe("games.router", () => {
         [1, "TRADE_CENTER"],
         [2, "SHIPYARD"],
       ])
-      expect(planned.constructionOrders).toStrictEqual([
-        expect.objectContaining({ planetId: yard.planetId, site: 3, type: "SHIPYARD", cost: 40 }),
+      expect((await readAcceptedOrders(alice.client, { gameId, turn: 1 }, "construction")).map(({ payload }) => payload)).toStrictEqual([
+        { type: "construction", buildingId: center.id, site: 3, buildingType: "SHIPYARD" },
       ])
-      expect(planned.availableCredits).toBe("60")
+      expect((await readTurnPlan(alice.client, planned)).available).toBe("60")
     })
 
     it("should meet STRT-0003 When a match starts, each home has one operating trade center on the first free surface hex alongside its command center.", async () => {

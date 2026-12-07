@@ -5,10 +5,13 @@ import { it, describe, expect } from "vitest"
 import { createApiStub } from "#api/createApi.stub.ts"
 import { ApiServer } from "#testing/ApiServer.ts"
 import { createIntegrationTestDb } from "#testing/createIntegrationTestDb.ts"
+import { readAcceptedOrders } from "#testing/readAcceptedOrders.ts"
+import { readPrivatePlanningState } from "#testing/readPrivatePlanningState.ts"
+import { readTurnPlan } from "#testing/readTurnPlan.ts"
 import { advanceTestTurn } from "#testing/scoutPlanet.ts"
 import { createTurnProcessorStub } from "#turn-processing/TurnProcessor.stub.ts"
+import { OrderErrorResponses } from "./planningOrder.error.ts"
 import type { PlayerView } from "./PlayerView.ts"
-import { ShipbuildErrorResponses } from "./shipbuild.error.ts"
 
 describe("shipyard production", () => {
   it("should meet YARD-0005 When the owner selects an eligible shipyard, Colony ship is a distinct 35-credit option alongside Transport and Scout. The build uses the same private preview, reservation, cancellation and resolved empty ship placement.", async () => {
@@ -19,20 +22,20 @@ describe("shipyard production", () => {
     const { turnProcessor } = await createTurnProcessorStub({ db })
     const read = async (): Promise<PlayerView> => await alice.client.gameplay.getPlayerView.query({ gameId })
     const before = await bob.client.gameplay.getPlayerView.query({ gameId })
-    const order = { ...submit, type: "COLONY_SHIP" as const }
+    const order = { ...submit, payload: { ...submit.payload, shipType: "COLONY_SHIP" as const } }
     // Act & Assert
-    await alice.client.gameplay.shipbuild.mutate(order)
+    await alice.client.gameplay.submitOrder.mutate(order)
     const reserved = await read()
-    expect(reserved.availableCredits).toBe("65")
-    const [plan] = reserved.shipbuildOrders
+    expect((await readTurnPlan(alice.client, reserved)).available).toBe("65")
+    const [plan] = await readAcceptedOrders(alice.client, { gameId, turn: 1 }, "shipbuilding")
     Assert.isDefined(plan)
-    expect(plan).toMatchObject({ yardId: yard.id, planetId: yard.planetId, type: "COLONY_SHIP", cost: 35 })
+    expect(plan.payload).toStrictEqual({ type: "shipbuilding", buildingId: yard.id, shipType: "COLONY_SHIP" })
     expect(await bob.client.gameplay.getPlayerView.query({ gameId })).toStrictEqual(before)
-    await alice.client.gameplay.shipbuild.mutate({ gameId, turn: 1, action: "cancel", orderId: plan.id })
+    await alice.client.gameplay.cancelOrder.mutate({ gameId, turn: 1, orderId: plan.id })
     const restored = await read()
-    expect(restored.shipbuildOrders).toStrictEqual([])
-    expect(restored.availableCredits).toBe("100")
-    await alice.client.gameplay.shipbuild.mutate(order)
+    expect(await readAcceptedOrders(alice.client, { gameId, turn: 1 }, "shipbuilding")).toStrictEqual([])
+    expect((await readTurnPlan(alice.client, restored)).available).toBe("100")
+    await alice.client.gameplay.submitOrder.mutate(order)
     await advanceTestTurn(gameId, 1, [alice, bob], turnProcessor)
     const settled = await read()
     expect(settled.player.creditBalanceExact).toBe("75")
@@ -44,7 +47,6 @@ describe("shipyard production", () => {
         cargo: [],
         occupiedSlots: 0,
         currentSpeed: 4,
-        order: null,
       }),
     ])
   })
@@ -56,7 +58,7 @@ describe("shipyard production", () => {
     const { alice, bob, gameId, yard, submit } = await startPair(server)
     const { turnProcessor } = await createTurnProcessorStub({ db })
     const read = async (): Promise<PlayerView> => await alice.client.gameplay.getPlayerView.query({ gameId })
-    await alice.client.gameplay.shipbuild.mutate({ ...submit, type: "COLONY_SHIP" })
+    await alice.client.gameplay.submitOrder.mutate({ ...submit, payload: { ...submit.payload, shipType: "COLONY_SHIP" } })
     await advanceTestTurn(gameId, 1, [alice, bob], turnProcessor)
     const departure = await read()
     const ship = departure.ships.find((s) => s.type === "COLONY_SHIP")
@@ -66,12 +68,10 @@ describe("shipyard production", () => {
     Assert.isDefined(ship)
     Assert.isDefined(target)
     // Act
-    await alice.client.gameplay.moveShip.mutate({
+    await alice.client.gameplay.submitOrder.mutate({
       gameId,
       turn: 2,
-      shipId: ship.id,
-      action: "submit",
-      destination: { kind: "planet", id: target.id },
+      payload: { type: "movement", shipId: ship.id, destination: { kind: "planet", id: target.id } },
     })
     await advanceTestTurn(gameId, 2, [alice, bob], turnProcessor)
     const arrival = await read()
@@ -81,7 +81,7 @@ describe("shipyard production", () => {
       ownerPlayerId: departure.player.id,
       planetId: target.id,
       starId: null,
-      order: null,
+
       trip: null,
       cargo: [],
       occupiedSlots: 0,
@@ -99,22 +99,22 @@ describe("shipyard production", () => {
     using server = new ApiServer(await createApiStub({ db }))
     const { alice, bob, gameId, yard, submit } = await startPair(server)
     const { turnProcessor } = await createTurnProcessorStub({ db })
-    const build = alice.client.gameplay.shipbuild.mutate
-    const scout = { ...submit, type: "SCOUT" as const }
+    const build = alice.client.gameplay.submitOrder.mutate
+    const scout = { ...submit, payload: { ...submit.payload, shipType: "SCOUT" as const } }
     const read = async (): Promise<PlayerView> => await alice.client.gameplay.getPlayerView.query({ gameId })
     const before = await bob.client.gameplay.getPlayerView.query({ gameId })
     // Act & Assert
     await build(scout)
     const reserved = await read()
-    const [order] = reserved.shipbuildOrders
+    const [order] = await readAcceptedOrders(alice.client, { gameId, turn: 1 }, "shipbuilding")
     Assert.isDefined(order)
-    expect(order).toMatchObject({ type: "SCOUT", planetId: yard.planetId, yardId: yard.id, cost: 15 })
-    expect(reserved.availableCredits).toBe("85")
+    expect(order.payload).toStrictEqual({ type: "shipbuilding", buildingId: yard.id, shipType: "SCOUT" })
+    expect((await readTurnPlan(alice.client, reserved)).available).toBe("85")
     expect(await bob.client.gameplay.getPlayerView.query({ gameId })).toStrictEqual(before)
-    await build({ gameId, turn: 1, action: "cancel", orderId: order.id })
+    await alice.client.gameplay.cancelOrder.mutate({ gameId, turn: 1, orderId: order.id })
     const restored = await read()
-    expect(restored.availableCredits).toBe("100")
-    expect(restored.shipbuildOrders).toStrictEqual([])
+    expect((await readTurnPlan(alice.client, restored)).available).toBe("100")
+    expect(await readAcceptedOrders(alice.client, { gameId, turn: 1 }, "shipbuilding")).toStrictEqual([])
     await build(scout)
     await advanceTestTurn(gameId, 1, [alice, bob], turnProcessor)
     const next = await read()
@@ -127,7 +127,6 @@ describe("shipyard production", () => {
         cargo: [],
         occupiedSlots: 0,
         currentSpeed: 8,
-        order: null,
       }),
     ])
   })
@@ -139,17 +138,17 @@ describe("shipyard production", () => {
     const { alice, bob, gameId, yard, submit } = await startPair(server)
     const before = await bob.client.gameplay.getPlayerView.query({ gameId })
     // Act
-    await alice.client.gameplay.shipbuild.mutate(submit)
+    await alice.client.gameplay.submitOrder.mutate(submit)
     const mine = await alice.client.gameplay.getPlayerView.query({ gameId })
     // Assert
-    expect(mine.shipbuildOrders).toStrictEqual([
-      { id: expect.any(String), yardId: yard.id, planetId: yard.planetId, type: "TRANSPORT", cost: 25 },
+    expect((await readAcceptedOrders(alice.client, { gameId, turn: 1 }, "shipbuilding")).map(({ payload }) => payload)).toStrictEqual([
+      { type: "shipbuilding", buildingId: yard.id, shipType: "TRANSPORT" },
     ])
-    expect(mine.availableCredits).toBe("75")
+    expect((await readTurnPlan(alice.client, mine)).available).toBe("75")
     expect(mine.player.creditBalance).toBe(100)
     expect(mine.ships.filter((s) => s.ownerPlayerId === mine.player.id)).toHaveLength(1)
-    await expect(alice.client.gameplay.shipbuild.mutate(submit)).rejects.toMatchErrorResponse(ShipbuildErrorResponses.YARD_RESERVED)
-    await expect(bob.client.gameplay.shipbuild.mutate(submit)).rejects.toMatchErrorResponse(ShipbuildErrorResponses.NO_SHIPYARD)
+    await expect(alice.client.gameplay.submitOrder.mutate(submit)).rejects.toMatchErrorResponse(OrderErrorResponses.BUILDING_RESERVED)
+    await expect(bob.client.gameplay.submitOrder.mutate(submit)).rejects.toMatchErrorResponse(OrderErrorResponses.BUILDING_UNAVAILABLE)
     expect(await bob.client.gameplay.getPlayerView.query({ gameId })).toStrictEqual(before)
   })
 
@@ -157,27 +156,29 @@ describe("shipyard production", () => {
     // Arrange
     await using db = await createIntegrationTestDb()
     using server = new ApiServer(await createApiStub({ db }))
-    const { alice, bob, gameId, yard, submit } = await startPair(server)
+    const { alice, bob, gameId, yard, center, submit } = await startPair(server)
     const { turnProcessor: worker } = await createTurnProcessorStub({ db })
-    const construct = alice.client.gameplay.construction.mutate
+    const construct = alice.client.gameplay.submitOrder.mutate
     const read = async (): Promise<PlayerView> => await alice.client.gameplay.getPlayerView.query({ gameId })
     const initialShips = new Set((await read()).ships.map((ship) => ship.id))
     const next = async (turn: number): Promise<void> => await advanceTestTurn(gameId, turn, [alice, bob], worker)
-    await construct({ gameId, turn: 1, planetId: yard.planetId, site: 3, type: "SHIPYARD", action: "submit" })
+    await construct({ gameId, turn: 1, payload: { type: "construction", buildingId: center.id, buildingType: "SHIPYARD", site: 3 } })
     expect((await read()).buildings.filter((b) => b.planetId === yard.planetId).filter((b) => b.type === "SHIPYARD")).toHaveLength(1)
     await next(1)
     const yard2 = (await read()).buildings.filter((b) => b.planetId === yard.planetId).find((b) => b.site === 3)
     Assert.isDefined(yard2)
-    const build = alice.client.gameplay.shipbuild.mutate
+    const build = alice.client.gameplay.submitOrder.mutate
     // Act & Assert
     await build({ ...submit, turn: 2 })
-    await construct({ gameId, turn: 2, planetId: yard.planetId, site: 4, type: "TRADE_CENTER", action: "submit" })
-    await expect(build({ ...submit, turn: 2, yardId: yard2.id })).rejects.toMatchErrorResponse(ShipbuildErrorResponses.INSUFFICIENT_CREDITS)
-    expect((await read()).availableCredits).toBe("15")
-    const [cc] = (await read()).constructionOrders
+    await construct({ gameId, turn: 2, payload: { type: "construction", buildingId: center.id, buildingType: "TRADE_CENTER", site: 4 } })
+    await expect(build({ ...submit, turn: 2, payload: { ...submit.payload, buildingId: yard2.id } })).rejects.toMatchErrorResponse(
+      OrderErrorResponses.INSUFFICIENT_CREDITS,
+    )
+    expect((await readTurnPlan(alice.client, await read())).available).toBe("15")
+    const [cc] = await readAcceptedOrders(alice.client, { gameId, turn: 2 }, "construction")
     Assert.isDefined(cc)
-    await alice.client.gameplay.construction.mutate({ gameId, turn: 2, action: "cancel", orderId: cc.id })
-    await build({ ...submit, turn: 2, yardId: yard2.id })
+    await alice.client.gameplay.cancelOrder.mutate({ gameId, turn: 2, orderId: cc.id })
+    await build({ ...submit, turn: 2, payload: { ...submit.payload, buildingId: yard2.id } })
     await next(2)
     const result = await read()
     expect(result.player.creditBalance).toBe(30)
@@ -188,7 +189,7 @@ describe("shipyard production", () => {
         type: "TRANSPORT",
         planetId: yard.planetId,
         cargo: [],
-        order: null,
+
         thrust: 64,
         emptyMass: 4,
         cargoSize: 4,
@@ -196,12 +197,10 @@ describe("shipyard production", () => {
     }
     const [ship] = built
     Assert.isDefined(ship)
-    await alice.client.gameplay.moveShip.mutate({
+    await alice.client.gameplay.submitOrder.mutate({
       gameId,
       turn: 3,
-      action: "submit",
-      shipId: ship.id,
-      destination: { kind: "star", id: SUN_ID },
+      payload: { type: "movement", shipId: ship.id, destination: { kind: "star", id: SUN_ID } },
     })
   })
 
@@ -209,43 +208,46 @@ describe("shipyard production", () => {
     // Arrange
     await using db = await createIntegrationTestDb()
     using server = new ApiServer(await createApiStub({ db }))
-    const { alice, bob, gameId, yard, submit } = await startPair(server)
+    const { alice, bob, gameId, yard, center, submit } = await startPair(server)
     const { turnProcessor: worker } = await createTurnProcessorStub({ db })
     const read = async (): Promise<PlayerView> => await alice.client.gameplay.getPlayerView.query({ gameId })
-    const construct = alice.client.gameplay.construction.mutate
-    await construct({ gameId, turn: 1, planetId: yard.planetId, site: 3, type: "SHIPYARD", action: "submit" })
+    const construct = alice.client.gameplay.submitOrder.mutate
+    await construct({ gameId, turn: 1, payload: { type: "construction", buildingId: center.id, buildingType: "SHIPYARD", site: 3 } })
     await advanceTestTurn(gameId, 1, [alice, bob], worker)
     await advanceTestTurn(gameId, 2, [alice, bob], worker)
     const yard2 = (await read()).buildings.filter((b) => b.planetId === yard.planetId).find((b) => b.site === 3)
     Assert.isDefined(yard2)
-    const build = alice.client.gameplay.shipbuild.mutate
+    const build = alice.client.gameplay.submitOrder.mutate
     await build({ ...submit, turn: 3 })
-    await build({ ...submit, turn: 3, yardId: yard2.id })
-    await construct({ gameId, turn: 3, planetId: yard.planetId, site: 4, type: "TRADE_CENTER", action: "submit" })
-    const before = await read()
-    expect(before.availableCredits).toBe("0")
-    const order = before.shipbuildOrders.find((o) => o.yardId === yard.id)
+    await build({ ...submit, turn: 3, payload: { ...submit.payload, buildingId: yard2.id } })
+    await construct({ gameId, turn: 3, payload: { type: "construction", buildingId: center.id, buildingType: "TRADE_CENTER", site: 4 } })
+    const before = await readPrivatePlanningState(alice.client, { gameId, turn: 3 })
+    expect((await readTurnPlan(alice.client, await read())).available).toBe("0")
+    const order = (await readAcceptedOrders(alice.client, { gameId, turn: 3 }, "shipbuilding")).find(
+      (entry) => entry.payload.buildingId === yard.id,
+    )
     Assert.isDefined(order)
     // Act
-    const cancel = { gameId, turn: 3, action: "cancel" as const, orderId: order.id }
-    await expect(bob.client.gameplay.shipbuild.mutate(cancel)).rejects.toMatchErrorResponse(ShipbuildErrorResponses.ORDER_NOT_FOUND)
+    const cancel = { gameId, turn: 3, orderId: order.id }
+    await expect(bob.client.gameplay.cancelOrder.mutate(cancel)).rejects.toMatchErrorResponse(OrderErrorResponses.ORDER_NOT_FOUND)
     await alice.client.gameplay.updateReadiness.mutate({ gameId, turn: 3, isReady: true })
-    await build(cancel)
-    const released = await read()
+    await alice.client.gameplay.cancelOrder.mutate(cancel)
+    const released = await readPrivatePlanningState(alice.client, { gameId, turn: 3 })
+    expect((await readTurnPlan(alice.client, await read())).available).toBe("25")
     await build({ ...submit, turn: 3 })
-    const replacement = (await read()).shipbuildOrders.find((o) => o.yardId === yard.id)
+    const replacement = (await readAcceptedOrders(alice.client, { gameId, turn: 3 }, "shipbuilding")).find(
+      (o) => o.payload.buildingId === yard.id,
+    )
     Assert.isDefined(replacement)
-    await build({ ...cancel, orderId: replacement.id })
+    await alice.client.gameplay.cancelOrder.mutate({ ...cancel, orderId: replacement.id })
     await bob.client.gameplay.updateReadiness.mutate({ gameId, turn: 3, isReady: true })
-    await expect(build({ ...submit, turn: 3 })).rejects.toMatchErrorResponse(ShipbuildErrorResponses.TURN_NOT_OPEN)
-    await expect(build(cancel)).rejects.toMatchErrorResponse(ShipbuildErrorResponses.TURN_NOT_OPEN)
+    await expect(build({ ...submit, turn: 3 })).rejects.toMatchErrorResponse(OrderErrorResponses.TURN_NOT_OPEN)
+    await expect(alice.client.gameplay.cancelOrder.mutate(cancel)).rejects.toMatchErrorResponse(OrderErrorResponses.TURN_NOT_OPEN)
     expect(await worker.processNextDueTurn()).toBe("processed")
     // Assert
-    expect(released.availableCredits).toBe("25")
-    expect(released.shipbuildOrders).toStrictEqual(before.shipbuildOrders.filter((o) => o.yardId !== yard.id))
-    expect(released.constructionOrders).toStrictEqual(before.constructionOrders)
+    expect(released.orders).toStrictEqual(before.orders.filter((o) => o.id !== order.id))
     const after = await read()
-    expect(after.shipbuildOrders).toStrictEqual([])
+    expect(await readAcceptedOrders(alice.client, { gameId, turn: 4 }, "shipbuilding")).toStrictEqual([])
     expect(after.ships.filter((s) => s.ownerPlayerId === after.player.id)).toHaveLength(2)
     expect(after.player.creditBalance).toBe(35)
     expect(after.buildings).toContainEqual(expect.objectContaining({ planetId: yard.planetId, site: 4, type: "TRADE_CENTER" }))
@@ -265,5 +267,14 @@ async function startPair(server: ApiServer) {
   const home = view.galaxy.systems.flatMap((s) => s.planets).find((p) => p.ownerPlayerId === view.player.id)
   const yard = view.buildings.find((b) => b.type === "SHIPYARD" && b.planetId === home?.id)
   Assert.isDefined(yard)
-  return { alice, bob, gameId, yard, submit: { action: "submit" as const, gameId, turn: 1, yardId: yard.id, type: "TRANSPORT" as const } }
+  const center = view.buildings.find((b) => b.planetId === yard.planetId && b.type === "COMMAND_CENTER")
+  Assert.isDefined(center)
+  return {
+    alice,
+    bob,
+    gameId,
+    yard,
+    center,
+    submit: { gameId, turn: 1, payload: { type: "shipbuilding" as const, buildingId: yard.id, shipType: "TRANSPORT" as const } },
+  }
 }

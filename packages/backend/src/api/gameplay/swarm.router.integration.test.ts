@@ -9,6 +9,7 @@ import { ApiServer } from "#testing/ApiServer.ts"
 import { createIntegrationTestDb } from "#testing/createIntegrationTestDb.ts"
 import { establishMine } from "#testing/establishMine.ts"
 import { loadTransports } from "#testing/loadTransports.ts"
+import { readAcceptedOrders } from "#testing/readAcceptedOrders.ts"
 import { advanceTestTurn, flyTo } from "#testing/scoutPlanet.ts"
 import { createTurnProcessorStub } from "#turn-processing/TurnProcessor.stub.ts"
 import type { PlayerView } from "./PlayerView.ts"
@@ -33,21 +34,25 @@ describe("Dyson swarm", () => {
       await using db = await createIntegrationTestDb()
       using server = new ApiServer(await createApiStub({ db }))
       const { turnProcessor: worker } = await createTurnProcessorStub({ db })
-      const { owner, visitor, gameId, target } = await establishMine(server, worker)
+      const { owner, visitor, gameId, target, center } = await establishMine(server, worker)
       const players = [owner, visitor],
         route = { gameId, players, worker }
       const colony = { kind: "planet" as const, id: target.id },
-        sun = { kind: "star" as const, id: SUN_ID },
-        common = { gameId, action: "submit" as const }
+        sun = { kind: "star" as const, id: SUN_ID }
       const read = owner.client.gameplay.getPlayerView.query
-      await owner.client.gameplay.construction.mutate({ ...common, turn: 5, planetId: target.id, site: 2, type: "REFINERY" })
+
+      await owner.client.gameplay.submitOrder.mutate({
+        gameId,
+        turn: 5,
+        payload: { type: "construction", buildingId: center.id, buildingType: "REFINERY", site: 2 },
+      })
       await flyTo({ ...route, owner, destination: colony })
       let turn = await flyTo({ ...route, owner: visitor, destination: colony })
       const shipment = await refineForFinalShipment({ ...route, owner }, target.id, turn)
       const { local, guest, owned, alloy, metal } = shipment
       turn = shipment.turn
-      await owner.client.gameplay.loadItems.mutate({ ...common, turn, planetId: target.id, shipId: local.id, itemIds: owned })
-      await visitor.client.gameplay.loadItems.mutate({ ...common, turn, planetId: target.id, shipId: guest.id, itemIds: [alloy.id] })
+      await owner.client.gameplay.submitOrder.mutate({ gameId, turn, payload: { type: "load", shipId: local.id, itemIds: owned } })
+      await visitor.client.gameplay.submitOrder.mutate({ gameId, turn, payload: { type: "load", shipId: guest.id, itemIds: [alloy.id] } })
       await advanceTestTurn(gameId, turn++, players, worker)
       turn = await flyTo({ ...route, owner, destination: sun })
       const staged = await read({ gameId })
@@ -56,26 +61,26 @@ describe("Dyson swarm", () => {
         [local.ownerPlayerId]: { production: 0, refining: 0, transport: { numerator: "0", denominator: "1" } },
         [guest.ownerPlayerId]: { production: 0, refining: 0, transport: { numerator: "0", denominator: "1" } },
       })
-      await owner.client.gameplay.unloadItems.mutate({
-        ...common,
+      await owner.client.gameplay.submitOrder.mutate({
+        gameId,
         turn,
-        shipId: local.id,
-        destination: sun,
-        output: "public",
-        itemIds: owned,
+        payload: { type: "unload", shipId: local.id, itemIds: owned, output: "public" },
       })
       await advanceTestTurn(gameId, turn++, players, worker)
       await flyTo({ ...route, owner: visitor, destination: sun })
       turn = await flyTo({ ...route, owner, destination: colony })
-      await owner.client.gameplay.loadItems.mutate({ ...common, turn, planetId: target.id, shipId: local.id, itemIds: [metal.id] })
+      await owner.client.gameplay.submitOrder.mutate({ gameId, turn, payload: { type: "load", shipId: local.id, itemIds: [metal.id] } })
       await advanceTestTurn(gameId, turn++, players, worker)
       turn = await flyTo({ ...route, owner, destination: sun })
-      const last = { ...common, turn, destination: sun, output: "public" as const }
       // Act
-      await visitor.client.gameplay.unloadItems.mutate({ ...last, shipId: guest.id, itemIds: [alloy.id] })
-      const [planned] = (await visitor.client.gameplay.getPlayerView.query({ gameId })).unloadOrders
+      await visitor.client.gameplay.submitOrder.mutate({
+        gameId,
+        turn,
+        payload: { type: "unload", shipId: guest.id, itemIds: [alloy.id], output: "public" },
+      })
+      const [planned] = await readAcceptedOrders(visitor.client, { gameId, turn }, "unload")
       Assert.isDefined(planned)
-      await visitor.client.gameplay.unloadItems.mutate({ gameId, turn, action: "cancel", orderId: planned.id })
+      await visitor.client.gameplay.cancelOrder.mutate({ gameId, turn, orderId: planned.id })
       const canceled = await read({ gameId })
       expect(canceled.swarm).toStrictEqual({ progress: 18, target: 24 })
       expect(canceled.scores[local.ownerPlayerId]?.refining).toBe(6)
@@ -86,7 +91,11 @@ describe("Dyson swarm", () => {
       }
       for (const shipper of order) {
         const { client, shipId, itemId } = shipments[shipper]
-        await client.gameplay.unloadItems.mutate({ ...last, shipId, itemIds: [itemId] })
+        await client.gameplay.submitOrder.mutate({
+          gameId,
+          turn,
+          payload: { type: "unload", shipId, itemIds: [itemId], output: "public" },
+        })
       }
       expect((await read({ gameId })).swarm).toStrictEqual({ progress: 18, target: 24 })
       await advanceTestTurn(gameId, turn, players, worker)
@@ -114,9 +123,9 @@ describe("Dyson swarm", () => {
       await expect(owner.client.gameplay.updateReadiness.mutate({ gameId, turn, isReady: true })).rejects.toMatchObject({
         data: { code: "CONFLICT" },
       })
-      await expect(
-        visitor.client.gameplay.unloadItems.mutate({ gameId, turn, action: "cancel", orderId: planned.id }),
-      ).rejects.toMatchObject({ data: { code: "CONFLICT" } })
+      await expect(visitor.client.gameplay.cancelOrder.mutate({ gameId, turn, orderId: planned.id })).rejects.toMatchObject({
+        data: { code: "CONFLICT" },
+      })
       expect((await read({ gameId })).swarm).toStrictEqual({ progress: 25, target: 24 })
     },
     75000,
@@ -165,14 +174,10 @@ describe("Dyson swarm", () => {
       [guestShip.ownerPlayerId]: { production: 0, refining: 0, transport: { numerator: "0", denominator: "1" } },
     }
     // Act & Assert
-    await visitor.client.gameplay.unloadItems.mutate({
-      action: "submit",
+    await visitor.client.gameplay.submitOrder.mutate({
       gameId,
       turn,
-      destination,
-      shipId: guestShip.id,
-      output: "public",
-      itemIds: [c.id, d.id],
+      payload: { type: "unload", shipId: guestShip.id, itemIds: [c.id, d.id], output: "public" },
     })
     expect((await owner.client.gameplay.getPlayerView.query({ gameId })).scores).toStrictEqual(zero)
     await advanceTestTurn(gameId, turn, players, worker)
@@ -201,36 +206,21 @@ describe("Dyson swarm", () => {
     const colony = { kind: "planet" as const, id: target.id }
     await flyTo({ ...route, owner, destination: { kind: "star", id: ownStar.star.id } })
     let turn = await flyTo({ ...route, owner, destination: colony })
-    await owner.client.gameplay.unloadItems.mutate({
-      action: "submit",
+    await owner.client.gameplay.submitOrder.mutate({
       gameId,
       turn,
-      shipId: homeShip.id,
-      destination: colony,
-      output: "public",
-      itemIds: [a.id],
+      payload: { type: "unload", shipId: homeShip.id, itemIds: [a.id], output: "public" },
     })
     await advanceTestTurn(gameId, turn++, players, worker)
-    await visitor.client.gameplay.loadItems.mutate({
-      action: "submit",
-      gameId,
-      turn,
-      shipId: guestShip.id,
-      planetId: target.id,
-      itemIds: [a.id],
-    })
+    await visitor.client.gameplay.submitOrder.mutate({ gameId, turn, payload: { type: "load", shipId: guestShip.id, itemIds: [a.id] } })
     await advanceTestTurn(gameId, turn++, players, worker)
     const sun = { kind: "star" as const, id: SUN_ID }
     turn = await flyTo({ ...route, owner: visitor, destination: sun })
     // Act
-    await visitor.client.gameplay.unloadItems.mutate({
-      action: "submit",
+    await visitor.client.gameplay.submitOrder.mutate({
       gameId,
       turn,
-      shipId: guestShip.id,
-      destination: sun,
-      output: "public",
-      itemIds: [a.id, c.id],
+      payload: { type: "unload", shipId: guestShip.id, itemIds: [a.id, c.id], output: "public" },
     })
     await advanceTestTurn(gameId, turn, players, worker)
     // Assert
@@ -287,14 +277,10 @@ async function refineForFinalShipment(
       metals = (await warehouse()).items.filter((item) => item.ownerPlayerId !== null).filter((i) => i.type === "METAL")
       Assert.isTrue(turn < 40)
     }
-    await owner.client.gameplay.refineItems.mutate({
+    await owner.client.gameplay.submitOrder.mutate({
       gameId,
-      action: "submit",
       turn,
-      refineryId: refinery.id,
-      planetId,
-      itemIds: metals.slice(0, 4).map((i) => i.id),
-      output,
+      payload: { type: "refining", buildingId: refinery.id, itemIds: metals.slice(0, 4).map((i) => i.id), output },
     })
     await advanceTestTurn(gameId, turn++, players, worker)
   }

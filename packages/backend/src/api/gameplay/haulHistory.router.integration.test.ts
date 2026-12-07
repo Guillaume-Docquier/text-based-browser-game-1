@@ -21,7 +21,6 @@ describe("visible haul history", () => {
       other = visitor.client.gameplay.getPlayerView.query
     const source = { kind: "planet" as const, id: target.id },
       sun = { kind: "star" as const, id: SUN_ID }
-    const common = { gameId, action: "submit" as const }
     // Act & Assert
     const nearby = (await read({ gameId })).galaxy.systems.find((s) => s.planets.some((p) => p.id === target.id))?.star
     Assert.isDefined(nearby)
@@ -35,13 +34,10 @@ describe("visible haul history", () => {
       2 * Math.hypot(nearby.x - target.x, nearby.y - target.y),
       10,
     )
-    await visitor.client.gameplay.unloadItems.mutate({
-      ...common,
+    await visitor.client.gameplay.submitOrder.mutate({
+      gameId,
       turn: back,
-      shipId: guestShip.id,
-      destination: source,
-      output: "owner",
-      itemIds: [c.id, d.id],
+      payload: { type: "unload", shipId: guestShip.id, itemIds: [c.id, d.id], output: "owner" },
     })
     await advanceTestTurn(gameId, back, players, worker)
     expect(
@@ -49,7 +45,11 @@ describe("visible haul history", () => {
         .find((p) => p.planetId === target.id)
         ?.items.filter((item) => item.ownerPlayerId !== null),
     ).toContainEqual({ ...carried, location: { kind: "warehouse", planetId: target.id }, ownerPlayerId: homeShip.ownerPlayerId })
-    await owner.client.gameplay.loadItems.mutate({ ...common, turn: back + 1, shipId: homeShip.id, planetId: target.id, itemIds: [c.id] })
+    await owner.client.gameplay.submitOrder.mutate({
+      gameId,
+      turn: back + 1,
+      payload: { type: "load", shipId: homeShip.id, itemIds: [c.id] },
+    })
     await advanceTestTurn(gameId, back + 1, players, worker)
     expect((await other({ gameId })).ships.find((s) => s.id === homeShip.id)?.cargo).toContainEqual(aboard(carried, homeShip))
     const arrived = await flyTo({ gameId, players, worker, owner, destination: sun })
@@ -70,13 +70,10 @@ describe("visible haul history", () => {
       ownerPlayerId: homeShip.ownerPlayerId,
       haulHistory: carried.haulHistory,
     })
-    await owner.client.gameplay.unloadItems.mutate({
-      ...common,
+    await owner.client.gameplay.submitOrder.mutate({
+      gameId,
       turn: arrived,
-      shipId: homeShip.id,
-      destination: sun,
-      output: "public",
-      itemIds: [c.id],
+      payload: { type: "unload", shipId: homeShip.id, itemIds: [c.id], output: "public" },
     })
     await advanceTestTurn(gameId, arrived, players, worker)
     expect((await other({ gameId })).warehouses.sun.items).toStrictEqual([

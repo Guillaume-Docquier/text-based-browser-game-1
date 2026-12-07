@@ -17,13 +17,14 @@ describe("player observations", () => {
     const { traveler, resident, residentHome, gameId, worker } = await approachColony(server, db)
     const before = await traveler.client.gameplay.getPlayerView.query({ gameId })
     expect(planet(before, residentHome.id)?.observation).toBe("unknown")
-    await resident.client.gameplay.construction.mutate({
+    const center = (await resident.client.gameplay.getPlayerView.query({ gameId })).buildings
+      .filter((building) => building.planetId === residentHome.id)
+      .find((building) => building.type === "COMMAND_CENTER")
+    Assert.isDefined(center)
+    await resident.client.gameplay.submitOrder.mutate({
       gameId,
       turn: 6,
-      action: "submit",
-      planetId: residentHome.id,
-      type: "TRADE_CENTER",
-      site: 3,
+      payload: { type: "construction", buildingId: center.id, buildingType: "TRADE_CENTER", site: 3 },
     })
     // Act
     await advanceTestTurn(gameId, 6, [traveler, resident], worker)
@@ -123,7 +124,15 @@ describe("player observations", () => {
     expect(initial.buildings.filter((b) => b.planetId === bobHome.id)).toStrictEqual([])
     await flyTo({ ...args, destination: toBob })
     const turn = await flyTo({ ...args, destination: { kind: "planet", id: aliceHome.id } })
-    await bob.client.gameplay.construction.mutate({ gameId, turn, action: "submit", planetId: bobHome.id, type: "TRADE_CENTER", site: 3 })
+    const center = (await bob.client.gameplay.getPlayerView.query({ gameId })).buildings
+      .filter((building) => building.planetId === bobHome.id)
+      .find((building) => building.type === "COMMAND_CENTER")
+    Assert.isDefined(center)
+    await bob.client.gameplay.submitOrder.mutate({
+      gameId,
+      turn,
+      payload: { type: "construction", buildingId: center.id, buildingType: "TRADE_CENTER", site: 3 },
+    })
     await advanceTestTurn(gameId, turn, args.players, worker)
     const stale = await alice.client.gameplay.getPlayerView.query({ gameId })
     expect(planet(stale, bobHome.id)?.observation).toBe("remembered")
@@ -151,7 +160,6 @@ describe("player observations", () => {
     expect(seen.ships.find((s) => s.ownerPlayerId === bobHome.ownerPlayerId)).toMatchObject({
       planetId: bobHome.id,
       cargo: [],
-      order: null,
     })
     expect(away.ships.filter((s) => s.ownerPlayerId === bobHome.ownerPlayerId)).toStrictEqual([])
     expect(planet(away, bobHome.id)?.observation).toBe("remembered")
@@ -168,16 +176,14 @@ describe("player observations", () => {
     const owner = await alice.client.gameplay.getPlayerView.query({ gameId })
     const ship = owner.ships.find((s) => s.ownerPlayerId === owner.player.id)
     Assert.isDefined(ship)
-    await alice.client.gameplay.moveShip.mutate({
+    await alice.client.gameplay.submitOrder.mutate({
       gameId,
       turn,
-      action: "submit",
-      shipId: ship.id,
-      destination: { kind: "planet", id: aliceHome.id },
+      payload: { type: "movement", shipId: ship.id, destination: { kind: "planet", id: aliceHome.id } },
     })
     const observer = await bob.client.gameplay.getPlayerView.query({ gameId })
     // Assert
-    expect(observer.ships.find((s) => s.id === ship.id)).toMatchObject({ starId: SUN_ID, cargo: [], order: null, trip: null })
+    expect(observer.ships.find((s) => s.id === ship.id)).toMatchObject({ starId: SUN_ID, cargo: [], trip: null })
     const sol = observer.galaxy.systems.find((s) => s.star.id === SUN_ID)
     expect(sol?.star.name).toBe("Sun")
     expect(observer.warehouses.sun).toStrictEqual({ items: [] })
@@ -197,12 +203,10 @@ async function approachColony(server: ApiServer, db: Awaited<ReturnType<typeof c
   const target = view.galaxy.systems.find((s) => s.star.coordinates === "46:57")
   Assert.isDefined(ship)
   Assert.isDefined(target)
-  await traveler.client.gameplay.moveShip.mutate({
+  await traveler.client.gameplay.submitOrder.mutate({
     gameId,
     turn: 1,
-    shipId: ship.id,
-    action: "submit",
-    destination: { kind: "star", id: target.star.id },
+    payload: { type: "movement", shipId: ship.id, destination: { kind: "star", id: target.star.id } },
   })
   const { turnProcessor: worker } = await createTurnProcessorStub({ db })
   for (let turn = 1; turn <= 5; turn++) {

@@ -52,5 +52,5 @@ export async function establishMine(server: ApiServer, worker: TurnProcessor) {
   const built = await owner.client.gameplay.getPlayerView.query({ gameId })
   const mine = built.buildings.find((b) => b.planetId === target.id && b.type === "MINE")
   Assert.isDefined(mine)
-  return { owner, visitor, gameId, mine, target, visitorHome }
+  return { owner, visitor, gameId, center, mine, target, visitorHome }
 }

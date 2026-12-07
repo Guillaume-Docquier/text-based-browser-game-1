@@ -4,6 +4,7 @@ import { createApiStub } from "#api/createApi.stub.ts"
 import { ApiServer } from "#testing/ApiServer.ts"
 import { createIntegrationTestDb } from "#testing/createIntegrationTestDb.ts"
 import { establishMine } from "#testing/establishMine.ts"
+import { readPrivatePlanningState } from "#testing/readPrivatePlanningState.ts"
 import { advanceTestTurn, flyTo } from "#testing/scoutPlanet.ts"
 import { createTurnProcessorStub } from "#turn-processing/TurnProcessor.stub.ts"
 import { SetMineOutputErrorResponses } from "./setMineOutput.error.ts"
@@ -14,17 +15,24 @@ describe("mine output and warehouses", () => {
     await using db = await createIntegrationTestDb()
     using server = new ApiServer(await createApiStub({ db }))
     const { turnProcessor: worker } = await createTurnProcessorStub({ db })
-    const { owner, visitor, gameId, mine, target } = await establishMine(server, worker)
+    const { owner, visitor, gameId, mine, target, center } = await establishMine(server, worker)
     const read = owner.client.gameplay.getPlayerView.query
     const change = owner.client.gameplay.setMineOutput.mutate
     const setting = { gameId, mineId: mine.id, turn: 5, output: "public" as const }
     const initial = await read({ gameId })
-    expect(initial.mineOutputs).toStrictEqual([{ mineId: mine.id, output: "owner" }])
+
+    expect((await readPrivatePlanningState(owner.client, { gameId, turn: 5 })).settings.mineOutputs).toStrictEqual([
+      { mineId: mine.id, output: "owner" },
+    ])
     expect(initial.warehouses.colonies.find((p) => p.planetId === target.id)).toMatchObject({ items: [] })
     // Act & Assert
     await owner.client.gameplay.updateReadiness.mutate({ gameId, turn: 5, isReady: true })
     await change(setting)
-    await owner.client.gameplay.construction.mutate({ gameId, turn: 5, action: "submit", planetId: target.id, type: "MINE", site: 2 })
+    await owner.client.gameplay.submitOrder.mutate({
+      gameId,
+      turn: 5,
+      payload: { type: "construction", buildingId: center.id, buildingType: "MINE", site: 2 },
+    })
     await visitor.client.gameplay.updateReadiness.mutate({ gameId, turn: 5, isReady: true })
     await expect(change({ ...setting, output: "owner" })).rejects.toMatchErrorResponse(SetMineOutputErrorResponses.TURN_NOT_OPEN)
     expect(await worker.processNextDueTurn()).toBe("processed")
@@ -33,7 +41,10 @@ describe("mine output and warehouses", () => {
     Assert.isDefined(first)
     expect(first.items.filter((item) => item.ownerPlayerId === null)).toHaveLength(2)
     expect(first.items.filter((item) => item.ownerPlayerId !== null)).toStrictEqual([])
-    expect(next.mineOutputs).toContainEqual({ mineId: mine.id, output: "public" })
+    expect((await readPrivatePlanningState(owner.client, { gameId, turn: 6 })).settings.mineOutputs).toContainEqual({
+      mineId: mine.id,
+      output: "public",
+    })
     await change({ ...setting, turn: 6, output: "owner" })
     await advanceTestTurn(gameId, 6, [owner, visitor], worker)
     const result = await read({ gameId })
@@ -83,14 +94,22 @@ describe("mine output and warehouses", () => {
     const turn = await flyTo({ owner: visitor, players: [owner, visitor], gameId, worker, destination: { kind: "planet", id: target.id } })
     const visible = await visitor.client.gameplay.getPlayerView.query({ gameId })
     expect(visible.buildings.find((b) => b.id === mine.id)).toStrictEqual({ id: mine.id, site: 1, type: "MINE", planetId: target.id })
-    expect(visible.mineOutputs).toStrictEqual([])
+    expect((await readPrivatePlanningState(visitor.client, { gameId, turn })).settings.mineOutputs).toStrictEqual([])
     await expect(
       visitor.client.gameplay.setMineOutput.mutate({ gameId, turn, mineId: mine.id, output: "owner" }),
     ).rejects.toMatchErrorResponse(SetMineOutputErrorResponses.MINE_UNAVAILABLE)
-    await flyTo({ owner: visitor, players: [owner, visitor], gameId, worker, destination: { kind: "planet", id: visitorHome.id } })
+    const returnTurn = await flyTo({
+      owner: visitor,
+      players: [owner, visitor],
+      gameId,
+      worker,
+      destination: { kind: "planet", id: visitorHome.id },
+    })
     const remembered = await visitor.client.gameplay.getPlayerView.query({ gameId })
     expect(remembered.buildings.find((b) => b.id === mine.id)).toStrictEqual(visible.buildings.find((b) => b.id === mine.id))
-    expect(remembered.mineOutputs).toStrictEqual([])
-    expect((await owner.client.gameplay.getPlayerView.query({ gameId })).mineOutputs).toStrictEqual([{ mineId: mine.id, output: "public" }])
+    expect((await readPrivatePlanningState(visitor.client, { gameId, turn: returnTurn })).settings.mineOutputs).toStrictEqual([])
+    expect((await readPrivatePlanningState(owner.client, { gameId, turn: returnTurn })).settings.mineOutputs).toStrictEqual([
+      { mineId: mine.id, output: "public" },
+    ])
   })
 })

@@ -208,7 +208,6 @@ describe("gameplay.router", () => {
       // Assert
       expect(getPlayerViewResult).toStrictEqual<typeof getPlayerViewResult>({
         gameId: createdGameId,
-        availableCredits: "100",
         player: { id: branded(player.account.id), color: PlayerColor.TURQUOISE, creditBalance: 100, creditBalanceExact: "100" },
         opponents: {},
         ships: [expect.objectContaining({ type: "TRANSPORT", ownerPlayerId: getPlayerViewResult.player.id })],
@@ -217,14 +216,6 @@ describe("gameplay.router", () => {
         ending: null,
         swarm: { progress: 0, target: 12 },
         warehouses: { colonies: [{ planetId: expect.any(String), items: [] }], sun: { items: [] } },
-        mineOutputs: [],
-        unloadOrders: [],
-        loadOrders: [],
-        refineOrders: [],
-        releaseOrders: [],
-        claimOrders: [],
-        shipbuildOrders: [],
-        constructionOrders: [],
         buildings: expect.arrayContaining([
           expect.objectContaining({ type: "COMMAND_CENTER", site: 0 }),
           expect.objectContaining({ type: "TRADE_CENTER", site: 1 }),
