@@ -47,13 +47,30 @@ describe("PlanetPage", () => {
         "Area",
         "Metal production per mine per turn",
         "Remaining metal deposit",
+        "Passive credit income",
       ])
       expect(
         attributes
           .getByRole("definition")
           .all()
           .map((value) => value.element().textContent),
-      ).toStrictEqual(["45:16:05", "Current vision", "Alice", "Metallic", "Small", "5 slots", "2", "14"])
+      ).toStrictEqual(["45:16:05", "Current vision", "Alice", "Metallic", "Small", "5 slots", "2", "14", "0 credits per turn"])
+    })
+    const bounds = (region: string): DOMRect => page.getByRole("region", { name: region, exact: true }).element().getBoundingClientRect()
+    await page.mark("Read the three planet panels above the hangar and warehouse on a desktop", async () => {
+      await page.viewport(1440, 900)
+      expect(bounds("Planet attributes").right).toBeLessThanOrEqual(bounds("Planet surface").left)
+      expect(bounds("Planet surface").right).toBeLessThanOrEqual(bounds("Area details").left)
+      expect(bounds("Area details").bottom).toBeLessThanOrEqual(bounds("Hangar").top)
+      expect(bounds("Hangar").right).toBeLessThanOrEqual(bounds("Warehouse").left)
+    })
+    await page.mark("Read each section at full width on a narrow screen", async () => {
+      await page.viewport(390, 844)
+      expect(bounds("Planet attributes").bottom).toBeLessThanOrEqual(bounds("Planet surface").top)
+      expect(bounds("Planet surface").bottom).toBeLessThanOrEqual(bounds("Area details").top)
+      expect(bounds("Area details").bottom).toBeLessThanOrEqual(bounds("Hangar").top)
+      expect(bounds("Hangar").bottom).toBeLessThanOrEqual(bounds("Warehouse").top)
+      expect(bounds("Planet surface").right).toBeLessThanOrEqual(390)
     })
   })
 })

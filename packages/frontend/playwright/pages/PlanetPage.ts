@@ -5,7 +5,7 @@ import { GamePage } from "./GamePage.ts"
 import { ShipsPage } from "./ShipsPage.ts"
 
 type SurfaceBuilding = "Command center" | "Trade center" | "Shipyard" | "Refinery" | "Mine"
-type SurfaceSiteName = `${"Center hex" | `Hex ${number}`}, ${"Empty" | SurfaceBuilding | `Planned ${Lowercase<SurfaceBuilding>}`}`
+type SurfaceSiteName = `Hex ${number}, ${"Empty" | SurfaceBuilding | `${"Draft" | "Planned"} ${Lowercase<SurfaceBuilding>}`}`
 type ShipFact = "Owner" | "Location" | "Type" | "Thrust" | "Empty mass" | "Cargo capacity" | "Current speed" | "Cargo"
 type PlanetAttribute =
   | "Coordinates"

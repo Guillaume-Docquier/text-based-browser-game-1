@@ -43,6 +43,7 @@ test("SURF-0005 When an owner constructs a mine for 15 credits, it occupies the 
 
 async function verifyMineProduction(planet: PlanetPage, alias: string): Promise<void> {
   await test.step("Build a mine and inspect it before its first extraction", async () => {
+    await planet.selectSite("Hex 1, Command center")
     await planet.chooseMine()
     await planet.selectSite("Hex 2, Empty")
     await expect(planet.construction).toContainText("Mine on Hex 2 · 15 credits")
@@ -188,6 +189,7 @@ async function verifyRefineryAndDelivery(planet: PlanetPage, alias: string): Pro
   await test.step("Refine four selected metals and inspect the finished alloy", async () => {
     const list = await planet.openPlanets(),
       colony = await list.openCoordinate(colonyAddress)
+    await colony.selectSite("Hex 1, Command center")
     await colony.chooseRefinery()
     await colony.selectSite("Hex 3, Empty")
     await expect(colony.construction).toContainText("25 credits")

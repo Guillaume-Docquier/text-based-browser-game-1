@@ -9,7 +9,7 @@ test("SURF-0003 When a planning turn is open, the owner of a planet at turn star
     const galaxy = await details.startGame()
     await galaxy.openStarSystem(galaxy.ownStar(0))
     const home = await galaxy.openPlanetProfile(galaxy.ownedPlanet(0))
-    await home.selectSite("Center hex, Command center")
+    await home.selectSite("Hex 1, Command center")
     await expect(home.construction.getByRole("option", { name: /Command center/ })).toHaveCount(0)
     return home
   })
@@ -17,6 +17,7 @@ test("SURF-0003 When a planning turn is open, the owner of a planet at turn star
     await planet.chooseTradeCenter()
     await planet.selectSite("Hex 4, Empty")
     await expect(planet.construction).toContainText("Trade center on Hex 4 · 30 credits")
+    await expect(planet.site("Hex 4, Draft trade center")).toBeVisible()
     await planet.submitConstruction()
     await expect(planet.construction).toContainText("70 credits available")
     await expect(planet.site("Hex 4, Planned trade center")).toHaveAttribute("aria-pressed", "true")

@@ -2,8 +2,8 @@ import type { GameDetails, Planet, StarSystem } from "@api-types"
 import { Assert } from "@guillaume-docquier/tools-ts"
 import { Link } from "@tanstack/react-router"
 import { ArrowLeft } from "lucide-react"
-import type { ReactElement } from "react"
-import { grantsAction } from "shared/domain/world/buildings/buildingDefinitions.ts"
+import type { ReactElement, ReactNode } from "react"
+import { BUILDING_DEFINITIONS } from "shared/domain/world/buildings/buildingDefinitions.ts"
 import type { PlanetId } from "shared/domain/world/planets/PlanetId.ts"
 import { SUN_ID } from "shared/domain/world/Sol.ts"
 import type { LocatedItem } from "shared/domain/world/warehouse.ts"
@@ -35,59 +35,72 @@ export function PlanetPage({ planetId }: { planetId: PlanetId }): ReactElement {
   const { system, planet } = target
   const systemName = system.star.id === SUN_ID ? "Sol" : system.star.name
 
-  const canBuild = playerView.ending === null && planet.observation === "current" && planet.ownerPlayerId === playerView.player.id
-  const artwork = planetArtwork(planet, system.star.id)
-  return (
-    <article aria-labelledby="planet-name" className="flex min-w-0 flex-1 flex-col gap-5 overflow-y-auto p-4 sm:p-6">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <h1 id="planet-name" className="font-heading text-3xl font-semibold">
-          {planet.name}
-        </h1>
-        <div className="flex flex-wrap gap-2">
-          {playerView.ending === null && (
-            <Link
-              to="/games/$gameId/play/ships"
-              params={{ gameId: gameDetails.id }}
-              search={{ bodyKind: "planet", bodyId: planet.id }}
-              className={buttonVariants({ variant: "outline", size: "sm" })}
-            >
-              Move here
-            </Link>
-          )}
+  const owned = planet.observation === "current" && planet.ownerPlayerId === playerView.player.id && playerView.turn !== null
+  const surfaceProps = {
+    planet,
+    artwork: planetArtwork(planet, system.star.id),
+    navigation: (
+      <nav aria-label="Planet navigation" className="flex flex-wrap gap-2">
+        <Link
+          to="/games/$gameId/play/galaxy"
+          params={{ gameId: gameDetails.id }}
+          search={{ starId: system.star.id }}
+          className={buttonVariants({ variant: "ghost", size: "sm" })}
+        >
+          <ArrowLeft /> Return to {systemName}
+        </Link>
+        {playerView.ending === null && (
           <Link
-            to="/games/$gameId/play/galaxy"
+            to="/games/$gameId/play/ships"
             params={{ gameId: gameDetails.id }}
-            search={{ starId: system.star.id }}
+            search={{ bodyKind: "planet", bodyId: planet.id }}
             className={buttonVariants({ variant: "outline", size: "sm" })}
           >
-            <ArrowLeft /> Return to {systemName}
+            Move here
           </Link>
-        </div>
-      </header>
-      <div className="grid flex-1 content-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(16rem,22rem)]">
-        <ObservedSurface planet={planet} artwork={artwork} canBuild={canBuild} />
-
-        <div className="flex flex-col gap-4">
-          <StationedShips
-            key={planet.id}
-            body={{ kind: "planet", ...planet }}
-            ships={playerView.ships}
-            players={gameDetails.players}
-            moveFor={
-              playerView.ending !== null
-                ? undefined
-                : {
-                    gameId: gameDetails.id,
-                    playerId: playerView.player.id,
-                    claimOrders: planning.claimOrders,
-                    loadOrders: planning.loadOrders,
-                    unloadOrders: planning.unloadOrders,
-                  }
-            }
-          />
-          <PlanetFacts planet={planet} ownerName={planetOwnerName(planet, gameDetails.players)} />
+        )}
+      </nav>
+    ),
+  }
+  return (
+    <article aria-labelledby="planet-name" className="@container flex min-w-0 flex-1 flex-col overflow-auto bg-background">
+      <div className="grid grow gap-px bg-border @3xl:grid-cols-[minmax(0,2fr)_minmax(0,5fr)_minmax(0,2fr)]">
+        <PlanetFacts planet={planet} ownerName={planetOwnerName(planet, gameDetails.players)} />
+        {owned ? (
+          <ColonySurface key={planet.id} {...surfaceProps} />
+        ) : (
+          <PlanetSurface key={planet.id} {...surfaceProps} projection={planning} buildings={playerView.buildings} />
+        )}
+      </div>
+      <div className="grid min-h-32 basis-1/3 gap-px border-t bg-border @xl:grid-cols-2">
+        <section aria-label="Hangar" className="min-w-0 space-y-3 bg-background p-5">
+          <h2 className="font-heading text-lg font-semibold">Hangar</h2>
+          {playerView.ships.some((ship) => ship.planetId === planet.id) ? (
+            <StationedShips
+              key={planet.id}
+              body={{ kind: "planet", ...planet }}
+              ships={playerView.ships}
+              players={gameDetails.players}
+              moveFor={
+                playerView.ending !== null
+                  ? undefined
+                  : {
+                      gameId: gameDetails.id,
+                      playerId: playerView.player.id,
+                      claimOrders: planning.claimOrders,
+                      loadOrders: planning.loadOrders,
+                      unloadOrders: planning.unloadOrders,
+                    }
+              }
+            />
+          ) : (
+            <p className="text-sm text-muted-foreground">No visible ships stationed here.</p>
+          )}
+        </section>
+        <section aria-label="Warehouse" className="min-w-0 space-y-3 bg-background p-5">
+          <h2 className="font-heading text-lg font-semibold">Warehouse</h2>
           <PlanetWarehouse planet={planet} />
-        </div>
+        </section>
       </div>
     </article>
   )
@@ -115,19 +128,20 @@ function ColonyRelease({ planet, items }: { planet: Planet; items: readonly Loca
   )
 }
 
-function ColonySurface({ planet, artwork }: { planet: Exclude<Planet, { observation: "unknown" }>; artwork: string }): ReactElement {
+function ColonySurface({ planet, artwork, navigation }: { planet: Planet; artwork: string; navigation: ReactNode }): ReactElement {
   const { playerView, canTakeAction, gameDetails, planning, privatePlanning } = usePlayGameContext()
   const refine = useOrderAction()
   const stored = playerView.warehouses.colonies.find((c) => c.planetId === planet.id)?.items ?? []
-  const shipbuild = useOrderAction()
   const mine = useSetMineOutput()
-  const construction = useOrderAction()
+  const buildingOrder = useOrderAction()
   Assert.isTrue(playerView.turn !== null)
   const target = { gameId: playerView.gameId, turn: playerView.turn }
   return (
     <PlanetSurface
       planet={planet}
       artwork={artwork}
+      navigation={navigation}
+      projection={planning}
       buildings={playerView.buildings}
       refining={{
         players: gameDetails.players,
@@ -159,41 +173,30 @@ function ColonySurface({ planet, artwork }: { planet: Exclude<Planet, { observat
           mine.mutate({ ...target, mineId, output })
         },
       }}
-      shipbuilding={{
-        orders: planning.shipbuildOrders,
-        open: canTakeAction,
-        pending: shipbuild.isPending,
-        available: planning.available,
-        error: shipbuild.error?.message,
-        submit: (yardId, type) => {
-          shipbuild.submit({ type: "shipbuilding", buildingId: yardId, shipType: type })
-        },
-        cancel: (orderId) => {
-          shipbuild.cancel(orderId)
-        },
-      }}
-      planning={{
-        playerId: playerView.player.id,
-        turn: playerView.turn,
-        available: planning.available,
-        orders: planning.constructionOrders,
-        open: canTakeAction,
-        pending: construction.isPending,
-        error: construction.error?.message,
-        submit: (site, type) => {
-          const builder = playerView.buildings.find((building) => building.planetId === planet.id && grantsAction(building, "construction"))
-          Assert.isDefined(builder)
-          construction.submit({ type: "construction", buildingId: builder.id, buildingType: type, site })
-        },
-        cancel: (orderId) => {
-          construction.cancel(orderId)
-        },
-      }}
+      {...(planning.turnPlan !== undefined &&
+        playerView.ending === null && {
+          planning: {
+            rules: planning.turnPlan,
+            turn: playerView.turn,
+            open: canTakeAction,
+            pending: buildingOrder.isPending,
+            error: buildingOrder.error?.message,
+            submit: buildingOrder.submit,
+            cancel: buildingOrder.cancel,
+          },
+        })}
     />
   )
 }
 
 function PlanetFacts({ planet, ownerName }: { planet: Planet; ownerName: string }): ReactElement {
+  const { playerView, planning } = usePlayGameContext()
+  const passiveIncome = playerView.buildings
+    .filter((building) => building.planetId === planet.id)
+    .reduce(
+      (sum, building) => sum + (planning.turnPlan?.buildingDefinition(building.type) ?? BUILDING_DEFINITIONS[building.type]).income,
+      0,
+    )
   const facts = [
     ["Coordinates", planet.coordinates],
     ["Observation", observationLabel(planet)],
@@ -203,16 +206,17 @@ function PlanetFacts({ planet, ownerName }: { planet: Planet; ownerName: string 
     ["Area", planet.area === null ? "Unknown" : `${planet.area.toLocaleString()} slots`],
     ["Metal production per mine per turn", planet.metalProduction ?? "Unknown"],
     ["Remaining metal deposit", planet.remainingMetalDeposit ?? "Unknown"],
+    ["Passive credit income", planet.observation === "unknown" ? "Unknown" : `${passiveIncome} credits per turn`],
   ] as const
 
   return (
-    <section aria-labelledby="planet-attributes" className="w-full rounded-xl border border-border/70 bg-card px-5 py-4">
-      <h2 id="planet-attributes" className="font-heading text-lg font-semibold">
-        Planet attributes
-      </h2>
-      <dl className="mt-2 divide-y divide-border/60">
+    <section aria-label="Planet attributes" className="min-w-0 bg-background p-5 wrap-anywhere">
+      <h1 id="planet-name" className="font-heading text-2xl font-semibold">
+        {planet.name}
+      </h1>
+      <dl className="mt-5 divide-y border-t">
         {facts.map(([label, value]) => (
-          <div key={label} className="flex items-baseline justify-between gap-4 py-2.5">
+          <div key={label} className="flex flex-wrap items-baseline justify-between gap-x-2 py-2.5">
             <dt className="text-sm text-muted-foreground">{label}</dt>
             <dd className="break-words text-right text-sm font-medium tabular-nums">{value}</dd>
           </div>
@@ -250,28 +254,11 @@ function planetOwnerName(planet: Planet, players: GameDetails["players"]): strin
 
   return ownerName
 }
-function ObservedSurface({ planet, artwork, canBuild }: { planet: Planet; artwork: string; canBuild: boolean }): ReactElement {
-  const { playerView } = usePlayGameContext()
-  return planet.observation === "unknown" ? (
-    <section aria-label="Planet surface" className="rounded-xl border border-border/70 bg-card p-5">
-      <div className="flex items-center gap-3">
-        <img src={artwork} alt={planet.name} className="size-10" />
-        <h2 className="font-heading text-lg font-semibold">Planet surface</h2>
-      </div>
-      <p className="mt-4 text-sm text-muted-foreground">Surface and buildings unknown</p>
-    </section>
-  ) : canBuild ? (
-    <ColonySurface key={planet.id} planet={planet} artwork={artwork} />
-  ) : (
-    <PlanetSurface key={planet.id} planet={planet} artwork={artwork} buildings={playerView.buildings} />
-  )
-}
-
 function PlanetWarehouse({ planet }: { planet: Planet }): ReactElement | null {
   const { playerView, gameDetails } = usePlayGameContext()
   const warehouse = playerView.warehouses.colonies.find((colony) => colony.planetId === planet.id)
   if (warehouse === undefined) {
-    return null
+    return <p className="text-sm text-muted-foreground">No warehouse inventory in view.</p>
   }
   const canRelease =
     playerView.ending === null &&

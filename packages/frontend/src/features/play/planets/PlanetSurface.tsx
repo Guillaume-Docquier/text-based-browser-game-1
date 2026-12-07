@@ -1,221 +1,243 @@
 import type { Planet, PlayerView, PrivatePlanningState } from "@api-types"
-import { type ReactElement, useState } from "react"
-import { BuildingType } from "shared/domain/world/buildings/Building.ts"
-import type { BuildingId } from "shared/domain/world/buildings/Building.ts"
-import { BUILDING_DEFINITIONS, grantsAction } from "shared/domain/world/buildings/buildingDefinitions.ts"
-import { constructionProblem, hasOwnedCommandCenter } from "shared/domain/world/buildings/ConstructionOrder.ts"
-import { planetSurface } from "shared/domain/world/planets/planetSurface.ts"
+import { type ReactElement, type ReactNode, useState } from "react"
+import type { Building, BuildingId } from "shared/domain/world/buildings/Building.ts"
+import { BUILDING_DEFINITIONS, type BuildingAction } from "shared/domain/world/buildings/buildingDefinitions.ts"
 import { OutputOwnershipSchema, type OutputOwnership } from "shared/domain/world/warehouse.ts"
-import commandCenterArt from "@/assets/buildings/command-center.png"
-import mineArt from "@/assets/buildings/mine.png"
-import refineryArt from "@/assets/buildings/refinery.png"
-import shipyardArt from "@/assets/buildings/shipyard.png"
-import tradeCenterArt from "@/assets/buildings/trade-center.png"
+import { PLANET_BIOME_COLORS } from "../galaxy/star-system/planetBiomeColors.ts"
 import { observationLabel } from "../observationLabel.ts"
-import { CONSTRUCTION_NAMES, ConstructionPanel, type ConstructionPlanning } from "./ConstructionPanel.tsx"
+import type { PlayerPlanning } from "../planPlayerView.ts"
+import { buildingDescription, BUILDING_APPEARANCE } from "./buildingPresentation.ts"
+import { ConstructionPanel, type AcceptedBuildingOrder, type BuildingPlanning } from "./ConstructionPanel.tsx"
 import { RefineryPanel, type RefineryPlanning } from "./RefineryPanel.tsx"
-import { ShipyardPanel, type ShipbuildingPlanning } from "./ShipyardPanel.tsx"
+import { ShipyardPanel } from "./ShipyardPanel.tsx"
+import { siteDescription, SurfaceGrid, type SiteBuilding } from "./SurfaceGrid.tsx"
 
-const BUILDING_APPEARANCE = {
-  [BuildingType.REFINERY]: { name: CONSTRUCTION_NAMES.REFINERY, art: refineryArt },
-  [BuildingType.MINE]: { name: CONSTRUCTION_NAMES.MINE, art: mineArt },
-  [BuildingType.SHIPYARD]: { name: CONSTRUCTION_NAMES.SHIPYARD, art: shipyardArt },
-  [BuildingType.COMMAND_CENTER]: { name: "Command center", art: commandCenterArt },
-  [BuildingType.TRADE_CENTER]: { name: CONSTRUCTION_NAMES.TRADE_CENTER, art: tradeCenterArt },
-} satisfies Record<BuildingType, { name: string; art: string }>
-
-const RADIUS = 40
-const HEX_WIDTH = Math.sqrt(3) * RADIUS
-const HEX_OUTLINE = "0,-38 33,-19 33,19 0,38 -33,19 -33,-19"
+type MinePlanning = {
+  outputs: PrivatePlanningState["settings"]["mineOutputs"]
+  open: boolean
+  pending: boolean
+  error: string | undefined
+  set: (mineId: BuildingId, output: OutputOwnership) => void
+}
+type SurfaceProps = {
+  planet: Planet
+  artwork: string
+  navigation?: ReactNode
+  buildings: PlayerView["buildings"]
+  projection?: PlayerPlanning
+  refining?: RefineryPlanning
+  mining?: MinePlanning
+  planning?: BuildingPlanning
+}
 
 export function PlanetSurface({
   planet,
   artwork,
   buildings,
-  shipbuilding,
+  navigation,
+  projection,
   planning,
   mining,
   refining,
-}: {
-  planet: Exclude<Planet, { observation: "unknown" }>
-  artwork: string
-  buildings: PlayerView["buildings"]
-  refining?: RefineryPlanning
-  mining?: {
-    outputs: PrivatePlanningState["settings"]["mineOutputs"]
-    open: boolean
-    pending: boolean
-    error: string | undefined
-    set: (mineId: BuildingId, output: OutputOwnership) => void
+}: SurfaceProps): ReactElement {
+  const [pinned, setPinned] = useState<number>()
+  const [preview, setPreview] = useState<number>()
+  const [source, setSource] = useState<BuildingId>()
+  const displayed = pinned ?? preview
+  const rules = planning?.rules ?? projection?.turnPlan
+  const settled = buildings.filter((building) => building.planetId === planet.id)
+  const sites = new Map<number, SiteBuilding>(settled.map((building) => [building.site, { type: building.type, status: "Built" }]))
+  for (const entry of rules?.accepted ?? []) {
+    for (const effect of entry.effects) {
+      if (effect.type === "placeBuilding" && effect.planetId === planet.id) {
+        sites.set(effect.site, { type: effect.buildingType, status: "Planned" })
+      }
+    }
   }
-  shipbuilding?: ShipbuildingPlanning
-  planning?: ConstructionPlanning | undefined
-}): ReactElement {
-  const [selectedSite, setSelectedSite] = useState(0)
-  const occupied = new Map(buildings.filter((building) => building.planetId === planet.id).map((building) => [building.site, building]))
-  const sites = planetSurface(planet.area).map(({ site, q, r }) => ({
-    site,
-    x: HEX_WIDTH * (q + r / 2),
-    y: RADIUS * 1.5 * r,
-  }))
-  const halfWidth = Math.max(HEX_WIDTH * 1.5, ...sites.map(({ x }) => Math.abs(x) + HEX_WIDTH / 2 + 5))
-  const halfHeight = Math.max(RADIUS * 2, ...sites.map(({ y }) => Math.abs(y) + RADIUS + 5))
-  const selectedBuilding = occupied.get(selectedSite)
-  const selectedType = selectedBuilding?.type
-  const definition = selectedType === undefined ? undefined : BUILDING_DEFINITIONS[selectedType]
-  const refiningAction = definition?.actions.find((action) => action.type === "refining")
-  const order = planning?.orders.find((candidate) => candidate.planetId === planet.id)
-
+  for (const effect of projection?.draft?.effects ?? []) {
+    if (effect.type === "placeBuilding" && effect.planetId === planet.id) {
+      sites.set(effect.site, { type: effect.buildingType, status: "Draft" })
+    }
+  }
+  const building = settled.find((candidate) => candidate.site === displayed)
+  const appearance = displayed === undefined ? undefined : sites.get(displayed)
+  const definition =
+    appearance === undefined ? undefined : (rules?.buildingDefinition(appearance.type) ?? BUILDING_DEFINITIONS[appearance.type])
+  const acceptedAtSite = rules?.accepted.find(
+    ({ reservations }) => reservations.site?.planetId === planet.id && reservations.site.site === pinned,
+  )
+  const builders = settled.filter(
+    (candidate) => rules?.buildingActions(candidate.id).some((action) => action.type === "construction") === true,
+  )
+  const builder =
+    building ??
+    settled.find((candidate) => candidate.id === acceptedAtSite?.reservations.buildingId) ??
+    builders.find((candidate) => candidate.id === source) ??
+    builders[0]
+  const accepted = builder === undefined ? undefined : rules?.accepted.find(({ reservations }) => reservations.buildingId === builder.id)
+  const editorKey = `${planning?.turn}-${builder?.id}-${accepted?.order.id ?? "draft"}-${planning?.open}`
+  const biomeColor = planet.biome === null ? "var(--muted)" : PLANET_BIOME_COLORS[planet.biome]
   return (
-    <section aria-label="Planet surface" className="flex min-w-0 flex-col overflow-hidden rounded-xl border border-border/70 bg-[#080e18]">
-      <header className="flex items-center gap-3 border-b border-border/60 px-4 py-2">
-        <img alt={planet.name} src={artwork} className="size-10 object-contain" />
-        <h2 className="font-heading text-lg font-semibold">Planet surface</h2>
-        {planet.observation === "remembered" && <p className="text-sm text-muted-foreground">{observationLabel(planet)}</p>}
-      </header>
-      <svg
-        role="group"
-        aria-label="Surface hexes"
-        viewBox={`${-halfWidth} ${-halfHeight} ${2 * halfWidth} ${2 * halfHeight}`}
-        className="my-auto h-56 w-full sm:h-72"
+    <>
+      <section
+        aria-label="Planet surface"
+        className="flex min-h-80 min-w-0 flex-col gap-3 p-3"
+        style={{ background: `radial-gradient(ellipse, color-mix(in srgb, ${biomeColor} 18%, var(--background)), var(--background))` }}
       >
-        {sites.map(({ site, x, y }) => {
-          const type = occupied.get(site)?.type
-          const planned = order?.site === site
-          const displayType = planned ? order.type : type
-          const appearance = displayType === undefined ? undefined : BUILDING_APPEARANCE[displayType]
-          const isSelected = site === selectedSite
-          return (
-            <g
-              key={site}
-              transform={`translate(${x} ${y})`}
-              role="button"
-              tabIndex={0}
-              aria-pressed={isSelected}
-              aria-label={`${siteName(site)}, ${planned ? `Planned ${BUILDING_APPEARANCE[order.type].name.toLowerCase()}` : (appearance?.name ?? "Empty")}`}
-              className="group/hex cursor-pointer outline-none"
-              onClick={() => {
-                setSelectedSite(site)
-              }}
-              onKeyDown={(event) => {
-                if (event.key === "Enter" || event.key === " ") {
-                  event.preventDefault()
-                  setSelectedSite(site)
-                }
-              }}
-            >
-              <polygon
-                points={HEX_OUTLINE}
-                fill={appearance === undefined ? "#142333" : "#27384a"}
-                stroke={isSelected ? "#7dd3fc" : "#50647a"}
-                strokeWidth={isSelected ? 3 : 1.5}
-                strokeDasharray={planned ? "5 3" : undefined}
-                className="group-hover/hex:stroke-sky-200 group-focus-visible/hex:stroke-white group-focus-visible/hex:stroke-[4]"
-              />
-              {appearance === undefined ? (
-                <text textAnchor="middle" dominantBaseline="central" fill="#a2b4c6" fontSize="15" className="pointer-events-none">
-                  {site + 1}
-                </text>
-              ) : (
-                <image
-                  href={appearance.art}
-                  opacity={planned ? 0.5 : 1}
-                  x="-25"
-                  y="-26"
-                  width="50"
-                  height="50"
-                  aria-label={appearance.name}
-                  className="pointer-events-none"
-                />
-              )}
-            </g>
-          )
-        })}
-      </svg>
-      <p role="status" aria-label="Selected site" className="border-t border-border/60 px-4 py-3 text-sm">
-        <span className="font-semibold">{siteName(selectedSite)}</span>
-        <span className="px-2 text-muted-foreground" aria-hidden="true">
-          ·
-        </span>
-        {order?.site === selectedSite
-          ? `Planned ${BUILDING_APPEARANCE[order.type].name.toLowerCase()}`
-          : selectedType === undefined
-            ? "Empty"
-            : BUILDING_APPEARANCE[selectedType].name}
-        {definition !== undefined && definition.income > 0 && (
-          <span className="ml-3 text-muted-foreground">{definition.income} credits per turn</span>
-        )}
-      </p>
-      {selectedBuilding !== undefined && refiningAction !== undefined && refining !== undefined && (
-        <RefineryPanel
-          key={`${selectedBuilding.id}-${planning?.turn}-${refining.orders.find((o) => o.buildingId === selectedBuilding.id)?.id ?? "draft"}`}
-          plan={refining}
-          recipe={refiningAction.recipe}
-          id={selectedBuilding.id}
-          site={selectedSite}
-        />
-      )}
-      {selectedBuilding !== undefined && definition?.extractsMetal === true && (
-        <section aria-label="Mine" className="space-y-2 border-t border-border/60 px-4 py-3">
-          <h3 className="font-heading font-semibold">Mine · {siteName(selectedSite)}</h3>
-          <p>
-            Capacity {planet.metalProduction} metal per turn ·{" "}
-            {planet.remainingMetalDeposit === 0 ? "Deposit exhausted" : `${planet.remainingMetalDeposit} remaining in deposit`}
-          </p>
-          {mining !== undefined && (
-            <label className="flex flex-wrap items-center gap-3 text-sm">
-              Mine output
-              <select
-                className="rounded border border-border bg-background px-2 py-1.5"
-                disabled={!mining.open || mining.pending}
-                value={mining.outputs.find((o) => o.mineId === selectedBuilding.id)?.output ?? "owner"}
-                onChange={(event) => {
-                  mining.set(selectedBuilding.id, OutputOwnershipSchema.parse(event.target.value))
-                }}
-              >
-                <option value="owner">Owned</option>
-                <option value="public">Public</option>
-              </select>
-            </label>
-          )}
-          {mining?.error !== undefined && <p role="alert">{mining.error}</p>}
-        </section>
-      )}
-      {selectedBuilding !== undefined && grantsAction(selectedBuilding, "shipbuilding") && shipbuilding !== undefined && (
-        <ShipyardPanel
-          key={`${selectedBuilding.id}-${planning?.turn}-${shipbuilding.orders.find((candidate) => candidate.yardId === selectedBuilding.id)?.id ?? "draft"}`}
-          yard={selectedBuilding}
-          planet={planet}
-          plan={shipbuilding}
-        />
-      )}
-      {planning !== undefined &&
-        selectedType !== BuildingType.SHIPYARD &&
-        selectedType !== BuildingType.REFINERY &&
-        selectedType !== BuildingType.MINE &&
-        hasOwnedCommandCenter(planet, planning.playerId, buildings) && (
-          <ConstructionPanel
-            key={`${planning.turn}-${order?.id ?? "draft"}`}
-            plan={planning}
-            site={selectedSite}
-            problemFor={(type) =>
-              constructionProblem({
-                type,
-                planet,
-                playerId: planning.playerId,
-                buildings,
-                orders: planning.orders,
-                available: planning.available,
-                site: selectedSite,
-              })
-            }
-            order={order}
+        {navigation}
+        <header className="flex items-center gap-2 px-1">
+          <img src={artwork} alt={planet.name} className="size-9 object-contain" />
+          <h2 className="font-heading text-lg font-semibold">Planet surface</h2>
+          {planet.observation === "remembered" && <span className="text-sm text-muted-foreground">{observationLabel(planet)}</span>}
+        </header>
+        {planet.observation === "unknown" ? (
+          <p className="m-auto text-sm text-muted-foreground">Surface and buildings unknown</p>
+        ) : (
+          <SurfaceGrid
+            count={planet.area}
+            buildings={sites}
+            pinned={pinned}
+            onInspect={setPreview}
+            onSelect={(site) => {
+              const selected = settled.find((candidate) => candidate.site === site)
+              if (selected !== undefined) {
+                setSource(builders.find((candidate) => candidate.id === selected.id)?.id)
+              }
+              setPreview(undefined)
+              setPinned(pinned === site ? undefined : site)
+            }}
           />
         )}
-    </section>
+      </section>
+      <section aria-label="Area details" aria-live="polite" className="min-h-24 min-w-0 space-y-4 bg-background p-5 wrap-anywhere">
+        {displayed !== undefined && planet.observation !== "unknown" && (
+          <>
+            <div role="status" aria-label="Selected site">
+              <h2 className="font-heading text-xl font-semibold">Hex {displayed + 1}</h2>
+              <p className="mt-1 text-sm">{siteDescription(appearance)}</p>
+              {definition !== undefined && <p className="mt-1 text-sm text-muted-foreground">{buildingDescription(definition)}</p>}
+            </div>
+            {building !== undefined && definition?.extractsMetal === true && (
+              <MineDetails id={building.id} site={displayed} planet={planet} mining={pinned === undefined ? undefined : mining} />
+            )}
+            {pinned !== undefined && planning !== undefined && builder !== undefined && (
+              <BuildingControls
+                key={editorKey}
+                builder={builder}
+                planet={planet}
+                plan={planning}
+                target={building === undefined ? displayed : undefined}
+                accepted={accepted}
+                refining={refining}
+              />
+            )}
+          </>
+        )}
+      </section>
+    </>
   )
 }
 
-function siteName(site: number): string {
-  return site === 0 ? "Center hex" : `Hex ${site + 1}`
+function BuildingControls({
+  builder,
+  planet,
+  plan,
+  target,
+  accepted,
+  refining,
+}: {
+  builder: Building
+  planet: Planet
+  plan: BuildingPlanning
+  target: number | undefined
+  accepted: AcceptedBuildingOrder | undefined
+  refining: RefineryPlanning | undefined
+}): ReactElement {
+  const [selected, setSelected] = useState<BuildingAction["type"]>()
+  const grants =
+    accepted === undefined
+      ? plan.rules.buildingActions(builder.id)
+      : plan.rules.buildingDefinition(builder.type).actions.filter((action) => action.type === accepted.order.payload.type)
+  const available = target === undefined ? grants : grants.filter((action) => action.type === "construction")
+  const action = available.length === 1 ? available[0] : available.find((choice) => choice.type === selected)
+  return (
+    <>
+      {available.length > 1 && (
+        <label className="grid gap-1 text-sm">
+          Building action
+          <select
+            value={selected ?? ""}
+            className="rounded border bg-background px-2 py-1.5"
+            onChange={(event) => {
+              setSelected(available.find((choice) => choice.type === event.target.value)?.type)
+            }}
+          >
+            <option value="">Choose an action</option>
+            {available.map((choice) => (
+              <option key={choice.type} value={choice.type}>
+                {ACTION_NAMES[choice.type]}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      {action?.type === "construction" && (
+        <ConstructionPanel builder={builder} action={action} plan={plan} accepted={accepted} target={target} />
+      )}
+      {action?.type === "shipbuilding" && <ShipyardPanel yard={builder} action={action} planet={planet} plan={plan} accepted={accepted} />}
+      {action?.type === "refining" && refining !== undefined && (
+        <RefineryPanel
+          buildingName={BUILDING_APPEARANCE[builder.type].name}
+          id={builder.id}
+          site={builder.site}
+          plan={refining}
+          recipe={action.recipe}
+        />
+      )}
+    </>
+  )
+}
+
+const ACTION_NAMES = { construction: "Construction", shipbuilding: "Shipbuilding", refining: "Refining" } satisfies Record<
+  BuildingAction["type"],
+  string
+>
+
+function MineDetails({
+  id,
+  site,
+  planet,
+  mining,
+}: {
+  id: BuildingId
+  site: number
+  planet: Exclude<Planet, { observation: "unknown" }>
+  mining: MinePlanning | undefined
+}): ReactElement {
+  return (
+    <section aria-label="Mine" className="space-y-2 border-t pt-3 text-sm">
+      <h3 className="font-heading font-semibold">Mine · Hex {site + 1}</h3>
+      <p>
+        Capacity {planet.metalProduction} metal per turn ·{" "}
+        {planet.remainingMetalDeposit === 0 ? "Deposit exhausted" : `${planet.remainingMetalDeposit} remaining in deposit`}
+      </p>
+      {mining !== undefined && (
+        <label className="grid gap-1">
+          Mine output
+          <select
+            className="min-w-0 rounded border bg-background px-2 py-1.5"
+            disabled={!mining.open || mining.pending}
+            value={mining.outputs.find((o) => o.mineId === id)?.output ?? "owner"}
+            onChange={(event) => {
+              mining.set(id, OutputOwnershipSchema.parse(event.target.value))
+            }}
+          >
+            <option value="owner">Owned</option>
+            <option value="public">Public</option>
+          </select>
+        </label>
+      )}
+      {mining?.error !== undefined && <p role="alert">{mining.error}</p>}
+    </section>
+  )
 }

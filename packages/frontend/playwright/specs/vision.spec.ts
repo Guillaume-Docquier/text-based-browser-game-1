@@ -28,7 +28,7 @@ test("VIEW-0001 When a player opens a map, list, planet, ship or inspector, its 
     const target = await list.openCoordinate(targetAddress)
     await expect(target.attribute("Observation")).toHaveText("Current vision")
     await expect(target.attribute("Remaining metal deposit")).toHaveText("19")
-    await expect(target.site("Center hex, Empty")).toBeVisible()
+    await expect(target.site("Hex 1, Empty")).toBeVisible()
     const returning = await target.moveSelectedShip()
     await returning.enterDestination(homeAddress)
     await settleTrip(returning)
@@ -40,7 +40,7 @@ test("VIEW-0001 When a player opens a map, list, planet, ship or inspector, its 
     await target.reload()
     await expect(target.attribute("Observation")).toHaveText(/Last observed · Turn \d+/)
     await expect(target.attribute("Remaining metal deposit")).toHaveText("19")
-    await expect(target.site("Center hex, Empty")).toBeVisible()
+    await expect(target.site("Hex 1, Empty")).toBeVisible()
   })
 })
 

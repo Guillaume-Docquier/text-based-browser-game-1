@@ -81,7 +81,7 @@ test("FLET-0005 When a colony ship is stationed at turn start, its owner can mov
     const list = await fleet.openPlanets()
     const settled = await list.openCoordinate(destination)
     await expect(settled.attribute("Owner")).toHaveText(alice.alias)
-    await settled.selectSite("Center hex, Command center")
+    await settled.selectSite("Hex 1, Command center")
     await expect(settled.construction).toBeVisible()
     await expect(settled.ships).toHaveCount(0)
   })

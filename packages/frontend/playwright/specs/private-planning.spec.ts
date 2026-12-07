@@ -14,6 +14,7 @@ test.describe("Competing orders in two tabs", () => {
     const first = await galaxy.openPlanetProfile(galaxy.ownedPlanet(0))
     const otherTab = await alice.page.context().newPage()
     const second = await first.openInTab(otherTab)
+    await second.selectSite("Hex 1, Command center")
     await expect(second.construction).toContainText("100 credits available")
 
     let worldReads = 0

@@ -32,7 +32,7 @@ test("a transport surveys an unseen planet between two turn endpoints", async ({
     await expect(seen.heading).toHaveText("planet 247692")
     await expect(seen.attribute("Observation")).toHaveText("Last observed · Turn 3")
     await expect(seen.attribute("Remaining metal deposit")).toHaveText("0")
-    await expect(seen.site("Center hex, Empty")).toBeVisible()
+    await expect(seen.site("Hex 1, Empty")).toBeVisible()
     await seen.reload()
     await expect(seen.attribute("Observation")).toHaveText("Last observed · Turn 3")
   })

@@ -7,6 +7,7 @@ test("SURF-0006 When a refinery is built for 25 credits, it occupies its permane
   const galaxy = await game.startGame()
   await galaxy.openStarSystem(galaxy.ownStar(0))
   const planet = await galaxy.openPlanetProfile(galaxy.ownedPlanet(0))
+  await planet.selectSite("Hex 1, Command center")
   await planet.chooseRefinery()
   await planet.selectSite("Hex 4, Empty")
   await planet.submitConstruction()

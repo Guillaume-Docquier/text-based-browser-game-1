@@ -84,7 +84,7 @@ test("SURF-0002 When a player inspects a trade center, its dedicated art and inc
     await home.selectSite("Hex 2, Trade center")
     await expect(home.selectedSite).toHaveText(/Trade center.*10 credits per turn/)
     await expect(home.siteArtwork("Hex 2, Trade center")).toHaveAttribute("href", /trade-center/)
-    await expect(home.siteArtwork("Center hex, Command center")).toHaveAttribute("href", /command-center/)
+    await expect(home.siteArtwork("Hex 1, Command center")).toHaveAttribute("href", /command-center/)
     await expect(home.credits).toHaveText("100")
     return home
   })
@@ -111,15 +111,16 @@ test("PV-0005 When a player opens their home planet, they can distinguish the co
   await test.step("Inspect the command center and a different empty site", async () => {
     await expect(planet.attribute("Owner")).toHaveText(alice.alias)
     await expect(planet.attribute("Metal production per mine per turn")).toHaveText("0")
-    await expect(planet.site("Center hex, Command center")).toBeVisible()
-    await expect(planet.selectedSite).toHaveText(/Center hex.*Command center/)
+    await expect(planet.site("Hex 1, Command center")).toBeVisible()
+    await planet.selectSite("Hex 1, Command center")
+    await expect(planet.selectedSite).toHaveText(/Hex 1.*Command center/)
     await planet.selectSite("Hex 4, Empty")
     await expect(planet.selectedSite).toHaveText(/Hex 4.*Empty/)
   })
 
   await test.step("Reopen the same occupied and empty sites after reload", async () => {
     await planet.reload()
-    await expect(planet.site("Center hex, Command center")).toBeVisible()
+    await expect(planet.site("Hex 1, Command center")).toBeVisible()
     await planet.selectSite("Hex 4, Empty")
     await expect(planet.site("Hex 4, Empty")).toHaveAttribute("aria-pressed", "true")
     await expect(planet.attribute("Owner")).toHaveText(alice.alias)

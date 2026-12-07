@@ -25,11 +25,13 @@ export function RefineryPanel({
   id,
   site,
   recipe,
+  buildingName = "Refinery",
 }: {
   plan: RefineryPlanning
   id: BuildingId
   site: number
   recipe: RefiningRecipe
+  buildingName?: string
 }): ReactElement {
   const [preferredOutput, setOutput] = useState<OutputOwnership>("owner")
   const order = plan.orders.find((o) => o.buildingId === id)
@@ -40,8 +42,10 @@ export function RefineryPanel({
   const inputsLabel = inputName.toLowerCase() + (inputCount === 1 ? "" : "s")
   const { selected, toggle } = useItemSelection(metals.map((m) => m.id))
   return (
-    <section aria-label="Refinery" className="space-y-3 px-4 py-3 text-sm">
-      <h3 className="font-heading font-semibold">Refinery · Hex {site + 1}</h3>
+    <section aria-label={buildingName === "Refinery" ? buildingName : `${buildingName} refining`} className="space-y-3 px-4 py-3 text-sm">
+      <h3 className="font-heading font-semibold">
+        {buildingName} · Hex {site + 1}
+      </h3>
       {order === undefined ? (
         <fieldset disabled={!plan.open || plan.pending} className="space-y-2">
           <legend>

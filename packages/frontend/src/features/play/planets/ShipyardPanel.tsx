@@ -1,58 +1,73 @@
 import type { Planet } from "@api-types"
 import { type ReactElement, useState } from "react"
-import type { Building, BuildingId } from "shared/domain/world/buildings/Building.ts"
-import { BUILDING_DEFINITIONS } from "shared/domain/world/buildings/buildingDefinitions.ts"
-import { shipbuildProblem, SHIPBUILD_COST, type ShipbuildOrder } from "shared/domain/world/buildings/ShipbuildOrder.ts"
+import type { Building } from "shared/domain/world/buildings/Building.ts"
+import type { BuildingAction } from "shared/domain/world/buildings/buildingDefinitions.ts"
+import { SHIPBUILD_COST } from "shared/domain/world/buildings/ShipbuildOrder.ts"
 import { type ShipType, ShipSchema, SHIP_NAMES } from "shared/domain/world/ships/Ship.ts"
 import { Button } from "@/components/button.tsx"
 import { formatCredits } from "@/lib/formatCredits.ts"
+import { useOrderDraft } from "../PlayContext.tsx"
+import { BUILDING_APPEARANCE } from "./buildingPresentation.ts"
+import type { AcceptedBuildingOrder, BuildingPlanning } from "./ConstructionPanel.tsx"
 
-export type ShipbuildingPlanning = {
-  orders: ShipbuildOrder[]
-  open: boolean
-  pending: boolean
-  available: string
-  error: string | undefined
-  submit: (yardId: BuildingId, type: ShipType) => void
-  cancel: (orderId: string) => void
-}
 export function ShipyardPanel({
   yard,
   planet,
   plan,
+  action,
+  accepted,
 }: {
   yard: Building
   planet: Pick<Planet, "name" | "coordinates">
-  plan: ShipbuildingPlanning
+  plan: BuildingPlanning
+  action: Extract<BuildingAction, { type: "shipbuilding" }>
+  accepted: AcceptedBuildingOrder | undefined
 }): ReactElement {
   const [type, setType] = useState<ShipType>()
-  const order = plan.orders.find((candidate) => candidate.yardId === yard.id)
-  const problem = type === undefined ? undefined : shipbuildProblem(yard.id, plan.orders, plan.available, type)
+  const name = BUILDING_APPEARANCE[yard.type].name
+  const publish = useOrderDraft()
+  const order = accepted?.order.payload
+  const eligible = plan.rules.shipbuildingChoices(yard.id)
   const disabled = !plan.open || plan.pending
-  const production = BUILDING_DEFINITIONS[yard.type].actions.find((action) => action.type === "shipbuilding")
   return (
-    <section aria-label="Shipyard production" className="space-y-3 border-t border-border/60 px-4 py-3 text-sm">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h3 className="font-heading text-base font-semibold">Shipyard production</h3>
-        <span>{formatCredits(plan.available)} credits available</span>
-      </div>
+    <section aria-label={`${name} production`} className="space-y-3 border-t pt-3 text-sm">
+      <h3 className="font-heading font-semibold">Ship production</h3>
+      <p className="text-muted-foreground">{formatCredits(plan.rules.available)} credits available</p>
       <p>
-        Shipyard on Hex {yard.site + 1} · {planet.name} · {planet.coordinates}
+        {name} on Hex {yard.site + 1} · {planet.name} · {planet.coordinates}
       </p>
-      {order === undefined ? (
+      {order?.type === "shipbuilding" && accepted !== undefined ? (
         <>
-          <label className="flex flex-wrap items-center gap-3">
+          <p>
+            <strong>Planned {SHIP_NAMES[order.shipType].toLowerCase()}</strong> · {accepted.reservations.cost} credits reserved
+          </p>
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={disabled}
+            onClick={() => {
+              plan.cancel(accepted.order.id)
+            }}
+          >
+            Cancel shipbuild
+          </Button>
+        </>
+      ) : (
+        <>
+          <label className="grid gap-1">
             Ship to build
             <select
               value={type ?? ""}
               disabled={disabled}
-              className="rounded border border-border bg-background px-2 py-1.5"
+              className="min-w-0 rounded border bg-background px-2 py-1.5"
               onChange={(event) => {
-                setType(ShipSchema.shape.type.safeParse(event.target.value).data)
+                const choice = ShipSchema.shape.type.safeParse(event.target.value).data
+                setType(choice)
+                publish(choice === undefined ? undefined : { type: "shipbuilding", buildingId: yard.id, shipType: choice })
               }}
             >
               <option value="">Choose a ship</option>
-              {production?.shipTypes.map((option) => (
+              {action.shipTypes.map((option) => (
                 <option key={option} value={option}>
                   {SHIP_NAMES[option]} · {SHIPBUILD_COST[option]} credits
                 </option>
@@ -60,41 +75,30 @@ export function ShipyardPanel({
             </select>
           </label>
           {type !== undefined && (
-            <div className="flex flex-wrap items-center gap-3">
-              <span>
+            <>
+              <p>
                 {SHIP_NAMES[type]} · {SHIPBUILD_COST[type]} credits
-              </span>
-              {problem === "INSUFFICIENT_CREDITS" && <span>Insufficient available credits.</span>}
+              </p>
+              {!eligible.includes(type) && <p>Insufficient available credits.</p>}
               <Button
                 size="sm"
-                disabled={disabled || problem !== undefined}
+                disabled={disabled || !eligible.includes(type)}
                 onClick={() => {
-                  plan.submit(yard.id, type)
+                  plan.submit({ type: "shipbuilding", buildingId: yard.id, shipType: type })
                 }}
               >
                 Build ship
               </Button>
-            </div>
+            </>
           )}
         </>
-      ) : (
-        <div className="flex flex-wrap items-center gap-3">
-          <strong>Planned {SHIP_NAMES[order.type].toLowerCase()}</strong>
-          <span>{order.cost} credits reserved</span>
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={disabled}
-            onClick={() => {
-              plan.cancel(order.id)
-            }}
-          >
-            Cancel shipbuild
-          </Button>
-        </div>
       )}
       {!plan.open && <p>Planning closed</p>}
-      {plan.error !== undefined && <p role="alert">{plan.error}</p>}
+      {plan.error !== undefined && (
+        <p role="alert" className="text-destructive">
+          {plan.error}
+        </p>
+      )}
     </section>
   )
 }
