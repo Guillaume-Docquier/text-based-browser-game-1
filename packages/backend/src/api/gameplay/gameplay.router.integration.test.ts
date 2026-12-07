@@ -7,9 +7,10 @@ import { createApiStub } from "#api/createApi.stub.ts"
 import { GetPlayerViewError, GetPlayerViewErrorResponses } from "#api/gameplay/getPlayerView.error.ts"
 import { UpdateReadinessError, UpdateReadinessErrorResponses } from "#api/gameplay/updateReadiness.error.ts"
 import { ControlledClock } from "#lib/ControlledClock.ts"
-import type { NotificationHandlers, NotificationListener } from "#lib/db/PostgresNotificationListener.ts"
+import type { NotificationHandlers } from "#lib/db/PostgresNotificationListener.ts"
 import { ApiServer } from "#testing/ApiServer.ts"
 import { createIntegrationTestDb } from "#testing/createIntegrationTestDb.ts"
+import { interceptNotifications } from "#testing/interceptNotifications.ts"
 import { readTurnState, subscribeToTurnState } from "#testing/readTurnState.ts"
 import { flyTo } from "#testing/scoutPlanet.ts"
 import { createTurnProcessorStub } from "#turn-processing/TurnProcessor.stub.ts"
@@ -38,13 +39,10 @@ describe("gameplay.router", () => {
   it("should refresh subscribers after notifications resume with a change missed during the gap", async () => {
     // Arrange
     const registeredNotificationHandlers = Promise.withResolvers<NotificationHandlers>()
-    const notificationListener: NotificationListener = {
-      listen: (_channel, handlers) => {
-        registeredNotificationHandlers.resolve(handlers)
-      },
-    }
-
     await using db = await createIntegrationTestDb()
+    const notificationListener = interceptNotifications(db.notificationListener, "turn_state_changed", (_channel, handlers) =>
+      registeredNotificationHandlers.resolve(handlers),
+    )
     using apiServer = new ApiServer(await createApiStub({ db, notificationListener }))
     const alice = await apiServer.createClient({ authenticated: true })
     const bob = await apiServer.createClient({ authenticated: true })

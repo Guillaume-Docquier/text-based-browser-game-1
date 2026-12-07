@@ -9,6 +9,7 @@ import { createDb } from "#lib/db/createDb.ts"
 import { ApiServer } from "#testing/ApiServer.ts"
 import { createConcurrencyTestDb } from "#testing/createConcurrencyTestDb.ts"
 import { createPostgresPoolDisposal } from "#testing/createPostgresPoolDisposal.ts"
+import { interceptNotifications } from "#testing/interceptNotifications.ts"
 import { subscribeToTurnState } from "#testing/readTurnState.ts"
 
 describe("Turn State notifications", () => {
@@ -20,20 +21,18 @@ describe("Turn State notifications", () => {
     const notifications = new EventEmitter()
     const services = await createApiStub({
       db,
-      notificationListener: {
-        listen(channel, handlers) {
-          db.notificationListener.listen(channel, {
-            onReady() {
-              handlers.onReady()
-              listenerReady.resolve(undefined)
-            },
-            onPayload(payload) {
-              handlers.onPayload(payload)
-              notifications.emit("delivered", payload)
-            },
-          })
-        },
-      },
+      notificationListener: interceptNotifications(db.notificationListener, "turn_state_changed", (channel, handlers) => {
+        db.notificationListener.listen(channel, {
+          onReady() {
+            handlers.onReady()
+            listenerReady.resolve(undefined)
+          },
+          onPayload(payload) {
+            handlers.onPayload(payload)
+            notifications.emit("delivered", payload)
+          },
+        })
+      }),
     })
     using server = new ApiServer(services)
     const alice = await server.createClient({ authenticated: true })

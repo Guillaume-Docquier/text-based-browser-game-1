@@ -24,7 +24,5 @@ export type PlanetSize = Planet["size"]
 
 export type FinishOnboardingRequest = TrpcRouterInput["accounts"]["finishOnboarding"]
 
-export type LoadOrder = PlayerView["loadOrders"][number]
-export type UnloadOrder = PlayerView["unloadOrders"][number]
-export type RefineOrder = PlayerView["refineOrders"][number]
-export type ReleaseOrder = PlayerView["releaseOrders"][number]
+export type PrivatePlanningState =
+  TrpcRouterOutput["gameplay"]["privatePlanningState"] extends AsyncIterable<infer Snapshot> ? Snapshot : never

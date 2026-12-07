@@ -1,71 +1,41 @@
+import { AcceptedOrderSchema, SubmitOrderSchema } from "shared/domain/orders/Order.ts"
 import { PlayerViewSchema } from "#api/gameplay/PlayerView.ts"
 import { TurnStateStreamSchema } from "#api/gameplay/TurnState.ts"
 import { UpdateReadinessErrorResponses } from "#api/gameplay/updateReadiness.error.ts"
 import { NO_OUTPUT, type Trpc, toTrpcOutput } from "#api/trpc.ts"
-import { ClaimPlanetCommandSchema } from "./claimPlanet.command.ts"
-import { ClaimPlanetErrorResponses } from "./claimPlanet.error.ts"
-import type { ClaimPlanetUseCase } from "./claimPlanet.useCase.ts"
-import { ConstructionCommandSchema } from "./construction.command.ts"
-import { ConstructionErrorResponses } from "./construction.error.ts"
-import type { ConstructionUseCase } from "./construction.useCase.ts"
 import { GetPlayerViewErrorResponses } from "./getPlayerView.error.ts"
 import { GetPlayerViewQuerySchema } from "./getPlayerView.query.ts"
 import type { GetPlayerViewUseCase } from "./getPlayerView.useCase.ts"
+import type { GetPrivatePlanningStateUseCase } from "./getPrivatePlanningState.useCase.ts"
 import { GetTurnStateErrorResponses } from "./getTurnState.error.ts"
 import { GetTurnStateQuerySchema } from "./getTurnState.query.ts"
 import type { GetTurnStateUseCase } from "./getTurnState.useCase.ts"
-import { LoadItemsCommandSchema } from "./loadItems.command.ts"
-import { LoadItemsErrorResponses } from "./loadItems.error.ts"
-import type { LoadItemsUseCase } from "./loadItems.useCase.ts"
-import { MoveShipCommandSchema } from "./moveShip.command.ts"
-import { MoveShipErrorResponses } from "./moveShip.error.ts"
-import type { MoveShipUseCase } from "./moveShip.useCase.ts"
-import { RefineItemsCommandSchema } from "./refineItems.command.ts"
-import { RefineItemsErrorResponses } from "./refineItems.error.ts"
-import type { RefineItemsUseCase } from "./refineItems.useCase.ts"
-import { ReleaseItemsCommandSchema } from "./releaseItems.command.ts"
-import { ReleaseItemsErrorResponses } from "./releaseItems.error.ts"
-import type { ReleaseItemsUseCase } from "./releaseItems.useCase.ts"
+import { CancelOrderSchema } from "./planningOrder.command.ts"
+import { OrderErrorResponses } from "./planningOrder.error.ts"
+import type { PlanningOrdersUseCase } from "./planningOrders.useCase.ts"
+import { PlanningTurnSchema, PrivatePlanningStateStreamSchema } from "./PrivatePlanningState.ts"
 import { SetMineOutputCommandSchema } from "./setMineOutput.command.ts"
 import { SetMineOutputErrorResponses } from "./setMineOutput.error.ts"
 import type { SetMineOutputUseCase } from "./setMineOutput.useCase.ts"
-import { ShipbuildCommandSchema } from "./shipbuild.command.ts"
-import { ShipbuildErrorResponses } from "./shipbuild.error.ts"
-import type { ShipbuildUseCase } from "./shipbuild.useCase.ts"
-import { UnloadItemsCommandSchema } from "./unloadItems.command.ts"
-import { UnloadItemsErrorResponses } from "./unloadItems.error.ts"
-import type { UnloadItemsUseCase } from "./unloadItems.useCase.ts"
 import { UpdateReadinessCommandSchema } from "./updateReadiness.command.ts"
 import type { UpdateReadinessUseCase } from "./updateReadiness.useCase.ts"
 
 // oxlint-disable-next-line typescript/explicit-function-return-type -- Let trpc inference do the work
 export function createGameplayRouter({
   trpc,
+  planningOrdersUseCase,
+  getPrivatePlanningStateUseCase,
   getPlayerViewUseCase,
   getTurnStateUseCase,
   updateReadinessUseCase,
-  shipbuildUseCase,
-  constructionUseCase,
-  moveShipUseCase,
   setMineOutputUseCase,
-  claimPlanetUseCase,
-  refineItemsUseCase,
-  releaseItemsUseCase,
-  loadItemsUseCase,
-  unloadItemsUseCase,
 }: {
   trpc: Trpc
+  planningOrdersUseCase: PlanningOrdersUseCase
+  getPrivatePlanningStateUseCase: GetPrivatePlanningStateUseCase
   getPlayerViewUseCase: GetPlayerViewUseCase
   getTurnStateUseCase: GetTurnStateUseCase
   setMineOutputUseCase: SetMineOutputUseCase
-  claimPlanetUseCase: ClaimPlanetUseCase
-  refineItemsUseCase: RefineItemsUseCase
-  releaseItemsUseCase: ReleaseItemsUseCase
-  loadItemsUseCase: LoadItemsUseCase
-  unloadItemsUseCase: UnloadItemsUseCase
-  moveShipUseCase: MoveShipUseCase
-  shipbuildUseCase: ShipbuildUseCase
-  constructionUseCase: ConstructionUseCase
   updateReadinessUseCase: UpdateReadinessUseCase
 }) {
   return trpc.router({
@@ -76,59 +46,26 @@ export function createGameplayRouter({
         async ({ input, ctx: { playerId } }) =>
           await toTrpcOutput(setMineOutputUseCase.execute(input, { playerId }), SetMineOutputErrorResponses),
       ),
-    claimPlanet: trpc.inGameProcedure
-      .input(ClaimPlanetCommandSchema)
+    submitOrder: trpc.inGameProcedure
+      .input(SubmitOrderSchema)
+      .output(AcceptedOrderSchema)
+      .mutation(
+        async ({ input, ctx: { playerId } }) => await toTrpcOutput(planningOrdersUseCase.submit(input, { playerId }), OrderErrorResponses),
+      ),
+    cancelOrder: trpc.inGameProcedure
+      .input(CancelOrderSchema)
       .output(NO_OUTPUT)
       .mutation(
-        async ({ input, ctx: { playerId } }) =>
-          await toTrpcOutput(claimPlanetUseCase.execute(input, { playerId }), ClaimPlanetErrorResponses),
+        async ({ input, ctx: { playerId } }) => await toTrpcOutput(planningOrdersUseCase.cancel(input, { playerId }), OrderErrorResponses),
       ),
-    refineItems: trpc.inGameProcedure
-      .input(RefineItemsCommandSchema)
-      .output(NO_OUTPUT)
-      .mutation(
-        async ({ input, ctx: { playerId } }) =>
-          await toTrpcOutput(refineItemsUseCase.execute(input, { playerId }), RefineItemsErrorResponses),
-      ),
-    releaseItems: trpc.inGameProcedure
-      .input(ReleaseItemsCommandSchema)
-      .output(NO_OUTPUT)
-      .mutation(
-        async ({ input, ctx: { playerId } }) =>
-          await toTrpcOutput(releaseItemsUseCase.execute(input, { playerId }), ReleaseItemsErrorResponses),
-      ),
-    loadItems: trpc.inGameProcedure
-      .input(LoadItemsCommandSchema)
-      .output(NO_OUTPUT)
-      .mutation(
-        async ({ input, ctx: { playerId } }) => await toTrpcOutput(loadItemsUseCase.execute(input, { playerId }), LoadItemsErrorResponses),
-      ),
-    unloadItems: trpc.inGameProcedure
-      .input(UnloadItemsCommandSchema)
-      .output(NO_OUTPUT)
-      .mutation(
-        async ({ input, ctx: { playerId } }) =>
-          await toTrpcOutput(unloadItemsUseCase.execute(input, { playerId }), UnloadItemsErrorResponses),
-      ),
-    moveShip: trpc.inGameProcedure
-      .input(MoveShipCommandSchema)
-      .output(NO_OUTPUT)
-      .mutation(
-        async ({ input, ctx: { playerId } }) => await toTrpcOutput(moveShipUseCase.execute(input, { playerId }), MoveShipErrorResponses),
-      ),
-    shipbuild: trpc.inGameProcedure
-      .input(ShipbuildCommandSchema)
-      .output(NO_OUTPUT)
-      .mutation(
-        async ({ input, ctx: { playerId } }) => await toTrpcOutput(shipbuildUseCase.execute(input, { playerId }), ShipbuildErrorResponses),
-      ),
-    construction: trpc.inGameProcedure
-      .input(ConstructionCommandSchema)
-      .output(NO_OUTPUT)
-      .mutation(
-        async ({ input, ctx: { playerId } }) =>
-          await toTrpcOutput(constructionUseCase.execute(input, { playerId }), ConstructionErrorResponses),
-      ),
+    privatePlanningState: trpc.inGameProcedure
+      .input(PlanningTurnSchema)
+      .output(PrivatePlanningStateStreamSchema)
+      .subscription(async function* ({ input, ctx: { playerId }, signal }) {
+        for await (const snapshot of getPrivatePlanningStateUseCase.subscribe({ ...input, playerId }, signal)) {
+          yield await toTrpcOutput(snapshot, GetTurnStateErrorResponses)
+        }
+      }),
     updateReadiness: trpc.inGameProcedure
       .input(UpdateReadinessCommandSchema)
       .output(NO_OUTPUT)
@@ -141,7 +78,7 @@ export function createGameplayRouter({
       .input(GetTurnStateQuerySchema)
       .output(TurnStateStreamSchema)
       .subscription(async function* ({ input, signal }) {
-        for await (const snapshot of getTurnStateUseCase.execute(input, signal)) {
+        for await (const snapshot of getTurnStateUseCase.subscribe(input.gameId, signal)) {
           yield await toTrpcOutput(snapshot, GetTurnStateErrorResponses)
         }
       }),

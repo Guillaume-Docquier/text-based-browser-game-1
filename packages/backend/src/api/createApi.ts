@@ -9,19 +9,14 @@ import type { AccountsRepository } from "#api/accounts/accounts.repository.ts"
 import { createAccountsRouter } from "#api/accounts/accounts.router.ts"
 import { FinishOnboardingUseCase } from "#api/accounts/finishOnboarding.useCase.ts"
 import type { AuthService } from "#api/auth/auth.service.ts"
-import { ClaimPlanetUseCase } from "#api/gameplay/claimPlanet.useCase.ts"
-import { ConstructionUseCase } from "#api/gameplay/construction.useCase.ts"
 import type { GameplayRepository } from "#api/gameplay/gameplay.repository.ts"
 import { createGameplayRouter } from "#api/gameplay/gameplay.router.ts"
 import { GetPlayerViewUseCase } from "#api/gameplay/getPlayerView.useCase.ts"
+import { GetPrivatePlanningStateUseCase } from "#api/gameplay/getPrivatePlanningState.useCase.ts"
 import { GetTurnStateUseCase } from "#api/gameplay/getTurnState.useCase.ts"
-import { LoadItemsUseCase } from "#api/gameplay/loadItems.useCase.ts"
-import { MoveShipUseCase } from "#api/gameplay/moveShip.useCase.ts"
-import { RefineItemsUseCase } from "#api/gameplay/refineItems.useCase.ts"
-import { ReleaseItemsUseCase } from "#api/gameplay/releaseItems.useCase.ts"
+import { PlanningOrdersUseCase } from "#api/gameplay/planningOrders.useCase.ts"
+import { PlanningAudienceSchema } from "#api/gameplay/PrivatePlanningState.ts"
 import { SetMineOutputUseCase } from "#api/gameplay/setMineOutput.useCase.ts"
-import { ShipbuildUseCase } from "#api/gameplay/shipbuild.useCase.ts"
-import { UnloadItemsUseCase } from "#api/gameplay/unloadItems.useCase.ts"
 import { UpdateReadinessUseCase } from "#api/gameplay/updateReadiness.useCase.ts"
 import { CreateGameUseCase } from "#api/games/createGame.useCase.ts"
 import type { GamesRepository } from "#api/games/games.repository.ts"
@@ -61,17 +56,11 @@ export async function createApi({
     joinGameUseCase: new JoinGameUseCase(applicationServices),
     leaveGameUseCase: new LeaveGameUseCase(applicationServices),
     getPlayerViewUseCase: new GetPlayerViewUseCase(applicationServices),
+    getPrivatePlanningStateUseCase: new GetPrivatePlanningStateUseCase(applicationServices),
+    planningOrdersUseCase: new PlanningOrdersUseCase(applicationServices),
     getTurnStateUseCase: new GetTurnStateUseCase(applicationServices),
     startGameUseCase: new StartGameUseCase(applicationServices),
     setMineOutputUseCase: new SetMineOutputUseCase(applicationServices),
-    claimPlanetUseCase: new ClaimPlanetUseCase(applicationServices),
-    refineItemsUseCase: new RefineItemsUseCase(applicationServices),
-    releaseItemsUseCase: new ReleaseItemsUseCase(applicationServices),
-    loadItemsUseCase: new LoadItemsUseCase(applicationServices),
-    unloadItemsUseCase: new UnloadItemsUseCase(applicationServices),
-    moveShipUseCase: new MoveShipUseCase(applicationServices),
-    shipbuildUseCase: new ShipbuildUseCase(applicationServices),
-    constructionUseCase: new ConstructionUseCase(applicationServices),
     updateReadinessUseCase: new UpdateReadinessUseCase(applicationServices),
   }
 
@@ -82,6 +71,16 @@ export async function createApi({
     },
     onReady: () => {
       useCases.getTurnStateUseCase.listenerReady()
+    },
+  })
+
+  notificationListener.listen("private_planning_changed", {
+    onPayload: (payload) => {
+      const audience = PlanningAudienceSchema.parse(JSON.parse(payload))
+      void useCases.getPrivatePlanningStateUseCase.refresh(audience)
+    },
+    onReady: () => {
+      useCases.getPrivatePlanningStateUseCase.listenerReady()
     },
   })
 
@@ -118,17 +117,11 @@ function createTrpcRouter({
   leaveGameUseCase: LeaveGameUseCase
   gamesRepository: GamesRepository
   getPlayerViewUseCase: GetPlayerViewUseCase
+  getPrivatePlanningStateUseCase: GetPrivatePlanningStateUseCase
+  planningOrdersUseCase: PlanningOrdersUseCase
   getTurnStateUseCase: GetTurnStateUseCase
   startGameUseCase: StartGameUseCase
   setMineOutputUseCase: SetMineOutputUseCase
-  claimPlanetUseCase: ClaimPlanetUseCase
-  refineItemsUseCase: RefineItemsUseCase
-  releaseItemsUseCase: ReleaseItemsUseCase
-  loadItemsUseCase: LoadItemsUseCase
-  unloadItemsUseCase: UnloadItemsUseCase
-  moveShipUseCase: MoveShipUseCase
-  shipbuildUseCase: ShipbuildUseCase
-  constructionUseCase: ConstructionUseCase
   updateReadinessUseCase: UpdateReadinessUseCase
   logger: Logger
 }) {
