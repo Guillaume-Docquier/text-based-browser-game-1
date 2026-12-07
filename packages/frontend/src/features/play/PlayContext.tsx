@@ -1,16 +1,19 @@
-import type { GameDetails, PlayerView, TurnState } from "@api-types"
+import type { GameDetails, PlayerView, PrivatePlanningState, TurnState } from "@api-types"
 import { Assert } from "@guillaume-docquier/tools-ts"
 import { createContext, type PropsWithChildren, type ReactElement, useContext, useEffect, useState } from "react"
 import { GameStatus } from "shared/domain/games/GameStatus.ts"
 import { TurnStatus } from "shared/domain/turns/TurnStatus.ts"
+import { planPlayerView, type PlayerPlanning } from "./planPlayerView.ts"
 
 export type PlayGameData = {
   gameDetails: GameDetails
   turnState: TurnState
   playerView: PlayerView
+  privatePlanning: PrivatePlanningState | undefined
 }
 
 type PlayGameContextValue = PlayGameData & {
+  planning: PlayerPlanning
   canTakeAction: boolean
   isCurrentPlayerReady: boolean
 }
@@ -27,9 +30,17 @@ export const usePlayGameContext = (): PlayGameContextValue => {
   return context
 }
 
-export function PlayGameContextProvider({ gameDetails, turnState, playerView, children }: PropsWithChildren<PlayGameData>): ReactElement {
+export function PlayGameContextProvider({
+  gameDetails,
+  turnState,
+  playerView,
+  privatePlanning,
+  children,
+}: PropsWithChildren<PlayGameData>): ReactElement {
+  const planning = planPlayerView(playerView, privatePlanning?.orders ?? [])
   const beforeDeadline = useBeforeDeadline(turnState.turnEndsAt)
   const canTakeAction =
+    privatePlanning !== undefined &&
     playerView.ending === null &&
     gameDetails.status === GameStatus.IN_PROGRESS &&
     turnState.turnStatus === TurnStatus.COLLECTING_ACTIONS &&
@@ -38,7 +49,15 @@ export function PlayGameContextProvider({ gameDetails, turnState, playerView, ch
   const isCurrentPlayerReady = turnState.readinessByPlayerId[playerView.player.id]
   Assert.isDefined(isCurrentPlayerReady)
 
-  const value = { gameDetails, turnState, playerView, canTakeAction, isCurrentPlayerReady }
+  const value = {
+    gameDetails,
+    turnState,
+    playerView,
+    privatePlanning,
+    planning,
+    canTakeAction,
+    isCurrentPlayerReady,
+  }
   return <PlayContext.Provider value={value}>{children}</PlayContext.Provider>
 }
 

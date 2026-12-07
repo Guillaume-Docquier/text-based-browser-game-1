@@ -1,9 +1,9 @@
-import type { UnloadOrder } from "@api-types"
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { useState, type ReactElement } from "react"
 import { createPlayerStub } from "shared/domain/players/Player.stub.ts"
 import { ItemSchema } from "shared/domain/world/Item.ts"
 import { ShipIdSchema } from "shared/domain/world/ships/Ship.ts"
+import type { UnloadOrder } from "../planPlayerView.ts"
 import { UnloadPanel } from "./ShipUnload.tsx"
 const owner = createPlayerStub({ alias: "Nova" })
 const a = ItemSchema.parse({
@@ -49,7 +49,6 @@ function Planning(): ReactElement {
         setOrder({
           id: crypto.randomUUID(),
           shipId: ShipIdSchema.parse("T-01"),
-          destination: { kind: "planet", id: a.originPlanetId },
           itemIds,
           output,
         })

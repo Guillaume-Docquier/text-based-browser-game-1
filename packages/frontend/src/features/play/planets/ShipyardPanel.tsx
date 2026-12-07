@@ -1,14 +1,14 @@
-import type { PlayerView, Planet } from "@api-types"
+import type { Planet } from "@api-types"
 import { type ReactElement, useState } from "react"
 import type { Building, BuildingId } from "shared/domain/world/buildings/Building.ts"
 import { BUILDING_DEFINITIONS } from "shared/domain/world/buildings/buildingDefinitions.ts"
-import { shipbuildProblem, SHIPBUILD_COST } from "shared/domain/world/buildings/ShipbuildOrder.ts"
+import { shipbuildProblem, SHIPBUILD_COST, type ShipbuildOrder } from "shared/domain/world/buildings/ShipbuildOrder.ts"
 import { type ShipType, ShipSchema, SHIP_NAMES } from "shared/domain/world/ships/Ship.ts"
 import { Button } from "@/components/button.tsx"
 import { formatCredits } from "@/lib/formatCredits.ts"
 
 export type ShipbuildingPlanning = {
-  orders: PlayerView["shipbuildOrders"]
+  orders: ShipbuildOrder[]
   open: boolean
   pending: boolean
   available: string

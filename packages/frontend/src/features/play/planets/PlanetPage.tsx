@@ -3,18 +3,15 @@ import { Assert } from "@guillaume-docquier/tools-ts"
 import { Link } from "@tanstack/react-router"
 import { ArrowLeft } from "lucide-react"
 import type { ReactElement } from "react"
+import { grantsAction } from "shared/domain/world/buildings/buildingDefinitions.ts"
 import type { PlanetId } from "shared/domain/world/planets/PlanetId.ts"
 import { SUN_ID } from "shared/domain/world/Sol.ts"
 import type { LocatedItem } from "shared/domain/world/warehouse.ts"
 import { buttonVariants } from "@/components/button.tsx"
 import { planetArtwork } from "@/features/play/galaxy/star-system/planetArtwork.ts"
 import { usePlayGameContext } from "@/features/play/PlayContext.tsx"
-import { useConstruction } from "@/lib/api/useConstruction.ts"
-import { useRefineItems } from "@/lib/api/useRefineItems.ts"
-import { useReleaseItems } from "@/lib/api/useReleaseItems.ts"
 import { useSetMineOutput } from "@/lib/api/useSetMineOutput.ts"
-import { useShipbuild } from "@/lib/api/useShipbuild.ts"
-import { inventoryChoices } from "../inventoryChoices.ts"
+import { useOrderAction } from "../actions/useOrderAction.ts"
 import { observationLabel } from "../observationLabel.ts"
 import { StationedShips } from "../ships/StationedShips.tsx"
 import { PlanetSurface } from "./PlanetSurface.tsx"
@@ -22,7 +19,7 @@ import { ReleasePanel } from "./ReleasePanel.tsx"
 import { Warehouse } from "./Warehouse.tsx"
 
 export function PlanetPage({ planetId }: { planetId: PlanetId }): ReactElement {
-  const { gameDetails, playerView } = usePlayGameContext()
+  const { gameDetails, playerView, planning } = usePlayGameContext()
   const target = findPlanet(playerView.galaxy.systems, planetId)
   if (target === undefined) {
     return (
@@ -82,9 +79,9 @@ export function PlanetPage({ planetId }: { planetId: PlanetId }): ReactElement {
                 : {
                     gameId: gameDetails.id,
                     playerId: playerView.player.id,
-                    claimOrders: playerView.claimOrders,
-                    loadOrders: playerView.loadOrders,
-                    unloadOrders: playerView.unloadOrders,
+                    claimOrders: planning.claimOrders,
+                    loadOrders: planning.loadOrders,
+                    unloadOrders: planning.unloadOrders,
                   }
             }
           />
@@ -97,36 +94,34 @@ export function PlanetPage({ planetId }: { planetId: PlanetId }): ReactElement {
 }
 
 function ColonyRelease({ planet, items }: { planet: Planet; items: readonly LocatedItem[] }): ReactElement {
-  const { playerView, canTakeAction } = usePlayGameContext()
-  const release = useReleaseItems(playerView.gameId)
-  Assert.isTrue(playerView.turn !== null)
-  const target = { gameId: playerView.gameId, turn: playerView.turn }
+  const { canTakeAction, planning } = usePlayGameContext()
+  const release = useOrderAction()
   return (
     <ReleasePanel
       colony={`${planet.name} · ${planet.coordinates}`}
       items={items}
-      eligibleItemIds={inventoryChoices(playerView, { type: "release", planetId: planet.id }).itemIds}
-      orders={playerView.releaseOrders.filter((order) => order.planetId === planet.id)}
+      eligibleItemIds={planning.inventoryChoices({ type: "release", planetId: planet.id }).itemIds}
+      orders={planning.releaseOrders.filter((order) => order.planetId === planet.id)}
       open={canTakeAction}
       pending={release.isPending}
       error={release.error?.message}
       submit={(itemIds, onSuccess) => {
-        release.mutate({ ...target, action: "submit", planetId: planet.id, itemIds }, { onSuccess })
+        release.submit({ type: "release", planetId: planet.id, itemIds }, onSuccess)
       }}
       cancel={(orderId) => {
-        release.mutate({ ...target, action: "cancel", orderId })
+        release.cancel(orderId)
       }}
     />
   )
 }
 
 function ColonySurface({ planet, artwork }: { planet: Exclude<Planet, { observation: "unknown" }>; artwork: string }): ReactElement {
-  const { playerView, canTakeAction, gameDetails } = usePlayGameContext()
-  const refine = useRefineItems(playerView.gameId)
+  const { playerView, canTakeAction, gameDetails, planning, privatePlanning } = usePlayGameContext()
+  const refine = useOrderAction()
   const stored = playerView.warehouses.colonies.find((c) => c.planetId === planet.id)?.items ?? []
-  const shipbuild = useShipbuild(playerView.gameId)
-  const mine = useSetMineOutput(playerView.gameId)
-  const construction = useConstruction(playerView.gameId)
+  const shipbuild = useOrderAction()
+  const mine = useSetMineOutput()
+  const construction = useOrderAction()
   Assert.isTrue(playerView.turn !== null)
   const target = { gameId: playerView.gameId, turn: playerView.turn }
   return (
@@ -137,26 +132,26 @@ function ColonySurface({ planet, artwork }: { planet: Exclude<Planet, { observat
       refining={{
         players: gameDetails.players,
         choicesFor: (buildingId) => {
-          const choices = inventoryChoices(playerView, { type: "refining", buildingId })
+          const choices = planning.inventoryChoices({ type: "refining", buildingId })
           return {
             inputCount: choices.limit,
             outputs: choices.outputs,
             metals: stored.filter((item) => item.type === "METAL").filter((item) => choices.itemIds.includes(item.id)),
           }
         },
-        orders: playerView.refineOrders,
+        orders: planning.refineOrders,
         open: canTakeAction,
         pending: refine.isPending,
         error: refine.error?.message,
         submit: (refineryId, itemIds, output) => {
-          refine.mutate({ ...target, action: "submit", planetId: planet.id, refineryId, itemIds, output })
+          refine.submit({ type: "refining", buildingId: refineryId, itemIds, output })
         },
         cancel: (orderId) => {
-          refine.mutate({ ...target, action: "cancel", orderId })
+          refine.cancel(orderId)
         },
       }}
       mining={{
-        outputs: playerView.mineOutputs,
+        outputs: privatePlanning?.settings.mineOutputs ?? [],
         open: canTakeAction,
         pending: mine.isPending,
         error: mine.error?.message,
@@ -165,31 +160,33 @@ function ColonySurface({ planet, artwork }: { planet: Exclude<Planet, { observat
         },
       }}
       shipbuilding={{
-        orders: playerView.shipbuildOrders,
+        orders: planning.shipbuildOrders,
         open: canTakeAction,
         pending: shipbuild.isPending,
-        available: playerView.availableCredits,
+        available: planning.available,
         error: shipbuild.error?.message,
         submit: (yardId, type) => {
-          shipbuild.mutate({ ...target, action: "submit", yardId, type })
+          shipbuild.submit({ type: "shipbuilding", buildingId: yardId, shipType: type })
         },
         cancel: (orderId) => {
-          shipbuild.mutate({ ...target, action: "cancel", orderId })
+          shipbuild.cancel(orderId)
         },
       }}
       planning={{
         playerId: playerView.player.id,
         turn: playerView.turn,
-        available: playerView.availableCredits,
-        orders: playerView.constructionOrders,
+        available: planning.available,
+        orders: planning.constructionOrders,
         open: canTakeAction,
         pending: construction.isPending,
         error: construction.error?.message,
         submit: (site, type) => {
-          construction.mutate({ ...target, action: "submit", planetId: planet.id, type, site })
+          const builder = playerView.buildings.find((building) => building.planetId === planet.id && grantsAction(building, "construction"))
+          Assert.isDefined(builder)
+          construction.submit({ type: "construction", buildingId: builder.id, buildingType: type, site })
         },
         cancel: (orderId) => {
-          construction.mutate({ ...target, action: "cancel", orderId })
+          construction.cancel(orderId)
         },
       }}
     />

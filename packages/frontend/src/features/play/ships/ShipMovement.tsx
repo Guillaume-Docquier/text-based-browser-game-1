@@ -2,8 +2,8 @@ import { useState, type ReactElement } from "react"
 import { SHIP_NAMES } from "shared/domain/world/ships/Ship.ts"
 import type { TravelBody } from "shared/domain/world/ships/travel.ts"
 import { usePlayGameContext } from "@/features/play/PlayContext.tsx"
-import { useMoveShip } from "@/lib/api/useMoveShip.ts"
 import { formatCredits } from "@/lib/formatCredits.ts"
+import { useOrderAction } from "../actions/useOrderAction.ts"
 import { CargoManifest } from "./CargoManifest.tsx"
 import { shipStation, type VisibleShip } from "./fleetNavigation.ts"
 import { MovePlanner, type MoveDraft } from "./MovePlanner.tsx"
@@ -20,14 +20,14 @@ export function ShipMovement({
   bodies: TravelBody[]
   initialDestination: TravelBody | undefined
 }): ReactElement {
-  const { playerView, gameDetails } = usePlayGameContext()
-  const mutation = useMoveShip(playerView.gameId)
+  const { playerView, gameDetails, planning } = usePlayGameContext()
+  const mutation = useOrderAction()
   const [address, setAddress] = useState(initialDestination?.coordinates ?? "")
   const origin = shipStation(ship, bodies)
   const open = playerView.ending === null
   return (
     <article aria-label={`${SHIP_NAMES[ship.type]} ${ship.id}`} className="space-y-4 rounded-xl border border-border/70 bg-card p-5">
-      <ShipHeader ship={ship} availableCredits={playerView.availableCredits} />
+      <ShipHeader ship={ship} availableCredits={planning.available} />
       <CargoManifest cargo={ship.cargo} players={gameDetails.players} />
       {open && <ShipCargoActions ship={ship} origin={origin} />}
       {ship.trip !== null ? (
@@ -50,8 +50,8 @@ function ShipCargoActions({ ship, origin }: { ship: VisibleShip; origin: TravelB
 }
 function StationPlanning(props: MoveDraft): ReactElement {
   const { ship } = props
-  const { playerView, canTakeAction } = usePlayGameContext()
-  const actions = [...playerView.claimOrders, ...playerView.loadOrders, ...playerView.unloadOrders]
+  const { canTakeAction, planning } = usePlayGameContext()
+  const actions = [...planning.claimOrders, ...planning.loadOrders, ...planning.unloadOrders]
   return (
     <>
       {ship.type === "COLONY_SHIP" && ship.planetId !== null && <ShipClaim shipId={ship.id} planetId={ship.planetId} />}

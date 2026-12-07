@@ -16,7 +16,7 @@ export type ConstructionPlanning = {
   playerId: PlayerView["player"]["id"]
   turn: number
   available: string
-  orders: PlayerView["constructionOrders"]
+  orders: ConstructionOrder[]
   open: boolean
   pending: boolean
   error: string | undefined

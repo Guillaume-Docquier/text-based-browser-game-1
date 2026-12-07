@@ -18,7 +18,6 @@ const transport: PlayerView["ships"][number] = {
   starId: null,
   trip: null,
   cargo: [],
-  order: null,
 }
 const visitor: PlayerView["ships"][number] = { ...transport, id: ShipIdSchema.parse("T-010"), ownerPlayerId: guest.id }
 const colonyShip = { ...transport, id: ShipIdSchema.parse("C-01"), ...inspectShip(ShipType.COLONY_SHIP, []) }

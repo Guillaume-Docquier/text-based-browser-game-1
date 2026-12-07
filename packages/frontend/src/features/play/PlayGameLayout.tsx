@@ -1,17 +1,25 @@
+import type { PrivatePlanningState } from "@api-types"
 import { Outlet } from "@tanstack/react-router"
+import { useState } from "react"
 import type { ReactElement } from "react"
 import type { GameId } from "shared/domain/games/GameId.ts"
+import { TurnStatus } from "shared/domain/turns/TurnStatus.ts"
 import { Alert, AlertDescription, AlertTitle } from "@/components/alert.tsx"
 import { Button } from "@/components/button.tsx"
 import { PageHeader } from "@/features/PageHeader.tsx"
 import { GameLayout, GameLayoutSkeleton } from "@/features/play/components/GameLayout.tsx"
-import { PlayGameContextProvider } from "@/features/play/PlayContext.tsx"
+import { PlayGameContextProvider, type PlayGameData } from "@/features/play/PlayContext.tsx"
 import { useGameDetailsQuery } from "@/lib/api/useGameDetailsQuery.ts"
 import { usePlayerViewQuery } from "@/lib/api/usePlayerViewQuery.ts"
+import { usePrivatePlanningSubscription } from "@/lib/api/usePrivatePlanningSubscription.ts"
 import { useTurnStateSubscription } from "@/lib/api/useTurnStateSubscription.ts"
 import { useLogger } from "@/lib/LoggerContext.tsx"
 
 export function PlayGameLayout({ gameId }: { gameId: GameId }): ReactElement {
+  return <GameSession key={gameId} gameId={gameId} />
+}
+
+function GameSession({ gameId }: { gameId: GameId }): ReactElement {
   const logger = useLogger()
   const gameDetailsQuery = useGameDetailsQuery(gameId)
   const turnStateSubscription = useTurnStateSubscription(gameId)
@@ -61,9 +69,41 @@ export function PlayGameLayout({ gameId }: { gameId: GameId }): ReactElement {
     return <GameLayoutSkeleton />
   }
 
+  const data = { gameDetails: gameDetailsQuery.data, playerView: playerViewQuery.data, turnState: turnStateSubscription.data }
+  const { playerView, turnState } = data
+  if (playerView.gameId !== gameId) {
+    return <GameLayoutSkeleton />
+  }
+  if (
+    playerView.turn === null ||
+    playerView.turn !== turnState.turn ||
+    playerView.ending !== null ||
+    turnState.turnStatus === TurnStatus.COMPLETED
+  ) {
+    return <GameContent {...data} privatePlanning={undefined} />
+  }
+
+  return <PlanningSession key={`${playerView.player.id}-${playerView.turn}`} {...data} turn={playerView.turn} />
+}
+
+function PlanningSession(data: Omit<PlayGameData, "privatePlanning"> & { turn: number }): ReactElement {
+  const { gameId, player } = data.playerView
+  const [snapshot, setSnapshot] = useState<PrivatePlanningState>()
+  const subscription = usePrivatePlanningSubscription({ gameId, turn: data.turn }, (incoming) => {
+    if (incoming.gameId === gameId && incoming.playerId === player.id && incoming.turn === data.turn) {
+      setSnapshot(incoming)
+    }
+  })
+  if (subscription.status === "error") {
+    return <GameLoadError message={subscription.error.message} onRetry={subscription.reset} />
+  }
+  return snapshot === undefined ? <GameLayoutSkeleton /> : <GameContent {...data} privatePlanning={snapshot} />
+}
+
+function GameContent(data: PlayGameData): ReactElement {
   return (
-    <PlayGameContextProvider gameDetails={gameDetailsQuery.data} playerView={playerViewQuery.data} turnState={turnStateSubscription.data}>
-      <GameLayout gameId={gameId}>
+    <PlayGameContextProvider {...data}>
+      <GameLayout gameId={data.gameDetails.id}>
         <Outlet />
       </GameLayout>
     </PlayGameContextProvider>

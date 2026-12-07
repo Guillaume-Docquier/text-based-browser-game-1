@@ -1,4 +1,4 @@
-import type { LoadOrder, PlayerView } from "@api-types"
+import type { PlayerView } from "@api-types"
 import type { ReactElement } from "react"
 import { itemName, makerOf, type ItemId } from "shared/domain/world/Item.ts"
 import type { PlanetId } from "shared/domain/world/planets/PlanetId.ts"
@@ -6,13 +6,13 @@ import { SHIP_NAMES, type ShipId } from "shared/domain/world/ships/Ship.ts"
 import type { LocatedItem } from "shared/domain/world/warehouse.ts"
 import { Button } from "@/components/button.tsx"
 import { usePlayGameContext } from "@/features/play/PlayContext.tsx"
-import { useLoadItems } from "@/lib/api/useLoadItems.ts"
-import { inventoryChoices } from "../inventoryChoices.ts"
+import { useOrderAction } from "../actions/useOrderAction.ts"
+import type { LoadOrder } from "../planPlayerView.ts"
 import { useItemSelection } from "../useItemSelection.ts"
 
 export function ShipLoad({ shipId, planetId }: { shipId: ShipId; planetId: PlanetId }): ReactElement | null {
-  const { playerView, gameDetails, canTakeAction } = usePlayGameContext(),
-    mutation = useLoadItems(playerView.gameId)
+  const { playerView, gameDetails, canTakeAction, planning } = usePlayGameContext(),
+    mutation = useOrderAction()
   const ship = stationedLoader(playerView, shipId, planetId)
   const colony = playerView.warehouses.colonies.find((c) => c.planetId === planetId)
   if (ship === undefined || colony === undefined) {
@@ -21,10 +21,9 @@ export function ShipLoad({ shipId, planetId }: { shipId: ShipId; planetId: Plane
   if (playerView.turn === null || ship.cargoSize === 0) {
     return null
   }
-  const competing = [...playerView.unloadOrders, ...playerView.claimOrders]
-  const order = playerView.loadOrders.find((o) => o.shipId === shipId),
-    target = { gameId: playerView.gameId, turn: playerView.turn }
-  const choices = order?.itemIds ?? inventoryChoices(playerView, { type: "load", shipId }).itemIds
+  const competing = [...planning.unloadOrders, ...planning.claimOrders]
+  const order = planning.loadOrders.find((o) => o.shipId === shipId)
+  const choices = order?.itemIds ?? planning.inventoryChoices({ type: "load", shipId }).itemIds
   const options = colony.items
     .filter((item) => choices.includes(item.id))
     .map((item) => ({
@@ -39,14 +38,14 @@ export function ShipLoad({ shipId, planetId }: { shipId: ShipId; planetId: Plane
       used={ship.cargo.length}
       options={options}
       order={order}
-      open={canTakeAction && ship.order === null && !competing.some((order) => order.shipId === shipId)}
+      open={canTakeAction && !planning.moves.has(ship.id) && !competing.some((order) => order.shipId === shipId)}
       pending={mutation.isPending}
       error={mutation.error?.message}
       submit={(itemIds) => {
-        mutation.mutate({ ...target, action: "submit", shipId, planetId, itemIds })
+        mutation.submit({ type: "load", shipId, itemIds })
       }}
       cancel={(orderId) => {
-        mutation.mutate({ ...target, action: "cancel", orderId })
+        mutation.cancel(orderId)
       }}
     />
   )

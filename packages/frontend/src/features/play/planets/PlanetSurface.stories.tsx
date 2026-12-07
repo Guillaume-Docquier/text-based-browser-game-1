@@ -1,4 +1,4 @@
-import type { PlayerView, RefineOrder } from "@api-types"
+import type { PrivatePlanningState } from "@api-types"
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { useState, type ReactElement } from "react"
 import { availableCredits } from "shared/domain/games/credits.ts"
@@ -11,6 +11,7 @@ import { ItemSchema } from "shared/domain/world/Item.ts"
 import { ALLOY_RECIPE } from "shared/domain/world/refiningRecipe.ts"
 import oceanicArt from "@/assets/planets/oceanic-small.png"
 import { observedPlanetStub } from "../observation.stub.ts"
+import type { RefineOrder } from "../planPlayerView.ts"
 import { PlanetSurface } from "./PlanetSurface.tsx"
 
 const planet = observedPlanetStub({ id: "home", name: "Atlas", area: 9 })
@@ -36,7 +37,7 @@ export const EmptySurface: Story = { args: { buildings: [] } }
 
 function OwnerPlanning(): ReactElement {
   const [refining, setRefining] = useState<RefineOrder[]>([])
-  const [outputs, setOutputs] = useState<PlayerView["mineOutputs"]>([])
+  const [outputs, setOutputs] = useState<PrivatePlanningState["settings"]["mineOutputs"]>([])
   const [owner] = useState(() => createPlayerStub())
   const [shipbuilds, setShipbuilds] = useState<ShipbuildOrder[]>([])
   const [orders, setOrders] = useState<ConstructionOrder[]>([])
@@ -67,7 +68,7 @@ function OwnerPlanning(): ReactElement {
         pending: false,
         error: undefined,
         submit: (refineryId, itemIds, output) => {
-          setRefining([{ id: crypto.randomUUID(), refineryId, itemIds, output, planetId: planet.id }])
+          setRefining([{ id: crypto.randomUUID(), buildingId: refineryId, itemIds, output }])
         },
         cancel: () => {
           setRefining([])

@@ -1,4 +1,4 @@
-import type { GameDetails, RefineOrder } from "@api-types"
+import type { GameDetails } from "@api-types"
 import type { ReactElement } from "react"
 import { useState } from "react"
 import type { BuildingId } from "shared/domain/world/buildings/Building.ts"
@@ -6,6 +6,7 @@ import { itemName, type Metal, type ItemId } from "shared/domain/world/Item.ts"
 import type { RefiningRecipe } from "shared/domain/world/refiningRecipe.ts"
 import { OutputOwnershipSchema, type OutputOwnership } from "shared/domain/world/warehouse.ts"
 import { Button } from "@/components/button.tsx"
+import type { RefineOrder } from "../planPlayerView.ts"
 import { useItemSelection } from "../useItemSelection.ts"
 import { HaulHistory } from "./HaulHistory.tsx"
 
@@ -31,7 +32,7 @@ export function RefineryPanel({
   recipe: RefiningRecipe
 }): ReactElement {
   const [preferredOutput, setOutput] = useState<OutputOwnership>("owner")
-  const order = plan.orders.find((o) => o.refineryId === id)
+  const order = plan.orders.find((o) => o.buildingId === id)
   const { metals, inputCount, outputs } = plan.choicesFor(id)
   const output = outputs.includes(preferredOutput) ? preferredOutput : outputs[0]
   const inputName = itemName(recipe.input)

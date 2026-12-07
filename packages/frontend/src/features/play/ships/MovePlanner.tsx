@@ -3,7 +3,7 @@ import { canAfford } from "shared/domain/games/credits.ts"
 import type { TravelBody, TravelRoute } from "shared/domain/world/ships/travel.ts"
 import { Button } from "@/components/button.tsx"
 import { usePlayGameContext } from "@/features/play/PlayContext.tsx"
-import type { useMoveShip } from "@/lib/api/useMoveShip.ts"
+import type { useOrderAction } from "../actions/useOrderAction.ts"
 import { destinationAtAddress, travelDraft, type VisibleShip } from "./fleetNavigation.ts"
 import { RouteFacts } from "./TravelDetails.tsx"
 export type MoveDraft = {
@@ -13,18 +13,19 @@ export type MoveDraft = {
   origin: TravelBody | undefined
   bodies: TravelBody[]
   initialDestination: TravelBody | undefined
-  mutation: ReturnType<typeof useMoveShip>
+  mutation: ReturnType<typeof useOrderAction>
 }
 export function MovePlanner(props: MoveDraft): ReactElement {
   const { ship, address, setAddress, mutation } = props
-  const { playerView, canTakeAction } = usePlayGameContext()
+  const { canTakeAction, planning } = usePlayGameContext()
   const disabled = !canTakeAction || mutation.isPending
   const { destination, ambiguous } = destinationAtAddress(props)
   const draft = travelDraft(ship, props.origin, destination, ambiguous)
-  const route = ship.order?.route ?? draft.route
+  const order = planning.moves.get(ship.id)
+  const route = order?.route ?? draft.route
   return (
     <>
-      {ship.order === null && (
+      {order === undefined && (
         <>
           <DestinationInput address={address} setAddress={setAddress} disabled={disabled} />
           {address !== "" && draft.message !== undefined && <p className="text-sm text-muted-foreground">{draft.message}</p>}
@@ -39,7 +40,7 @@ export function MovePlanner(props: MoveDraft): ReactElement {
             setAddress("")
           }}
           disabled={disabled}
-          available={playerView.availableCredits}
+          available={planning.available}
         />
       )}
     </>
@@ -60,32 +61,28 @@ function MoveRoute({
   disabled: boolean
   available: string
 }): ReactElement {
-  const { playerView } = usePlayGameContext()
-  const target = playerView.turn === null ? null : { gameId: playerView.gameId, turn: playerView.turn }
+  const { planning } = usePlayGameContext()
+  const order = planning.moves.get(ship.id)
   const affordable = canAfford(available, route.cost)
   function submit(): void {
-    if (target === null) {
-      return
-    }
-    mutation.mutate({
-      ...target,
-      action: "submit",
+    mutation.submit({
+      type: "movement",
       shipId: ship.id,
       destination: { kind: route.destination.kind, id: route.destination.id },
     })
   }
   function cancel(): void {
-    if (ship.order === null || target === null) {
+    if (order === undefined) {
       return
     }
-    mutation.mutate({ ...target, action: "cancel", orderId: ship.order.id }, { onSuccess: clearAddress })
+    mutation.cancel(order.id, clearAddress)
   }
-  const title = ship.order === null ? "Move preview" : "Planned move"
+  const title = order === undefined ? "Move preview" : "Planned move"
   return (
     <section aria-label={title}>
       <h3 className="font-heading text-lg font-semibold">{title}</h3>
       <RouteFacts route={route} />
-      {ship.order === null ? (
+      {order === undefined ? (
         <SubmitMove disabled={disabled} affordable={affordable} onSubmit={submit} />
       ) : (
         <Button className="mt-3" variant="outline" disabled={disabled} onClick={cancel}>

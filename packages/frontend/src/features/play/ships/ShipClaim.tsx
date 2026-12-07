@@ -5,11 +5,11 @@ import { canClaimPlanet, type ClaimOrder } from "shared/domain/world/ships/Claim
 import { SHIP_NAMES, type ShipId } from "shared/domain/world/ships/Ship.ts"
 import { Button } from "@/components/button.tsx"
 import { usePlayGameContext } from "@/features/play/PlayContext.tsx"
-import { useClaimPlanet } from "@/lib/api/useClaimPlanet.ts"
+import { useOrderAction } from "../actions/useOrderAction.ts"
 
 export function ShipClaim({ shipId, planetId }: { shipId: ShipId; planetId: PlanetId }): ReactElement | null {
-  const { playerView, canTakeAction } = usePlayGameContext()
-  const mutation = useClaimPlanet(playerView.gameId)
+  const { playerView, canTakeAction, planning } = usePlayGameContext()
+  const mutation = useOrderAction()
   const ship = playerView.ships.find((s) => s.id === shipId)
   const planet = playerView.galaxy.systems.flatMap((s) => s.planets).find((p) => p.id === planetId)
   if (playerView.turn === null || ship === undefined || planet?.observation !== "current") {
@@ -18,22 +18,21 @@ export function ShipClaim({ shipId, planetId }: { shipId: ShipId; planetId: Plan
   if (!canClaimPlanet(ship, planet, playerView.player.id)) {
     return null
   }
-  const ownOrder = playerView.claimOrders.find((c) => c.shipId === shipId)
-  const target = { gameId: playerView.gameId, turn: playerView.turn }
+  const ownOrder = planning.claimOrders.find((c) => c.shipId === shipId)
   return (
     <ClaimPanel
       ship={ship}
       planet={planet}
       order={ownOrder}
-      reserved={ship.order !== null || playerView.claimOrders.some((c) => c.planetId === planetId && c.shipId !== shipId)}
+      reserved={planning.moves.has(ship.id) || planning.claimOrders.some((c) => c.planetId === planetId && c.shipId !== shipId)}
       open={canTakeAction}
       pending={mutation.isPending}
       error={mutation.error?.message}
       submit={() => {
-        mutation.mutate({ ...target, action: "submit", shipId, planetId })
+        mutation.submit({ type: "colonization", shipId })
       }}
       cancel={(orderId) => {
-        mutation.mutate({ ...target, action: "cancel", orderId })
+        mutation.cancel(orderId)
       }}
     />
   )

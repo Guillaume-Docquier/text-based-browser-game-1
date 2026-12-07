@@ -1,8 +1,8 @@
-import type { ReleaseOrder } from "@api-types"
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { useState, type ReactElement } from "react"
 import { createPlayerStub } from "shared/domain/players/Player.stub.ts"
 import { ItemSchema } from "shared/domain/world/Item.ts"
+import type { ReleaseOrder } from "../planPlayerView.ts"
 import { ReleasePanel } from "./ReleasePanel.tsx"
 const producer = createPlayerStub()
 const item = ItemSchema.parse({

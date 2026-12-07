@@ -1,4 +1,3 @@
-import type { UnloadOrder } from "@api-types"
 import { useState, type ReactElement } from "react"
 import type { Item, ItemId } from "shared/domain/world/Item.ts"
 import { itemName, makerOf } from "shared/domain/world/Item.ts"
@@ -7,8 +6,8 @@ import type { BodyRef } from "shared/domain/world/ships/travel.ts"
 import { OutputOwnershipSchema, type OutputOwnership } from "shared/domain/world/warehouse.ts"
 import { Button } from "@/components/button.tsx"
 import { usePlayGameContext } from "@/features/play/PlayContext.tsx"
-import { useUnloadItems } from "@/lib/api/useUnloadItems.ts"
-import { inventoryChoices } from "../inventoryChoices.ts"
+import { useOrderAction } from "../actions/useOrderAction.ts"
+import type { UnloadOrder } from "../planPlayerView.ts"
 import { useItemSelection } from "../useItemSelection.ts"
 
 export function ShipUnload({
@@ -18,8 +17,8 @@ export function ShipUnload({
   shipId: ShipId
   body: BodyRef & { name: string; coordinates: string }
 }): ReactElement | null {
-  const { playerView, canTakeAction, gameDetails } = usePlayGameContext(),
-    mutation = useUnloadItems(playerView.gameId)
+  const { playerView, canTakeAction, gameDetails, planning } = usePlayGameContext(),
+    mutation = useOrderAction()
   const ship = playerView.ships.find((s) => s.id === shipId && s.ownerPlayerId === playerView.player.id)
   if (playerView.turn === null || ship === undefined || ship.cargo.length === 0) {
     return null
@@ -27,10 +26,9 @@ export function ShipUnload({
   if ((body.kind === "planet" ? ship.planetId : ship.starId) !== body.id) {
     return null
   }
-  const order = playerView.unloadOrders.find((o) => o.shipId === ship.id)
-  const choices = inventoryChoices(playerView, { type: "unload", shipId })
+  const order = planning.unloadOrders.find((o) => o.shipId === ship.id)
+  const choices = planning.inventoryChoices({ type: "unload", shipId })
   const outputs = order === undefined ? choices.outputs : [order.output]
-  const target = { gameId: playerView.gameId, turn: playerView.turn }
   return (
     <UnloadPanel
       key={`${shipId}-${playerView.turn}-${order?.id ?? "draft"}`}
@@ -46,10 +44,10 @@ export function ShipUnload({
       pending={mutation.isPending}
       error={mutation.error?.message}
       submit={(itemIds, output) => {
-        mutation.mutate({ ...target, action: "submit", shipId, itemIds, output, destination: { kind: body.kind, id: body.id } })
+        mutation.submit({ type: "unload", shipId, itemIds, output })
       }}
       cancel={(orderId) => {
-        mutation.mutate({ ...target, action: "cancel", orderId })
+        mutation.cancel(orderId)
       }}
     />
   )

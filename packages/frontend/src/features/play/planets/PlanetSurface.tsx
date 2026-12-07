@@ -1,4 +1,4 @@
-import type { Planet, PlayerView } from "@api-types"
+import type { Planet, PlayerView, PrivatePlanningState } from "@api-types"
 import { type ReactElement, useState } from "react"
 import { BuildingType } from "shared/domain/world/buildings/Building.ts"
 import type { BuildingId } from "shared/domain/world/buildings/Building.ts"
@@ -42,7 +42,7 @@ export function PlanetSurface({
   buildings: PlayerView["buildings"]
   refining?: RefineryPlanning
   mining?: {
-    outputs: PlayerView["mineOutputs"]
+    outputs: PrivatePlanningState["settings"]["mineOutputs"]
     open: boolean
     pending: boolean
     error: string | undefined
@@ -148,7 +148,7 @@ export function PlanetSurface({
       </p>
       {selectedBuilding !== undefined && refiningAction !== undefined && refining !== undefined && (
         <RefineryPanel
-          key={`${selectedBuilding.id}-${planning?.turn}-${refining.orders.find((o) => o.refineryId === selectedBuilding.id)?.id ?? "draft"}`}
+          key={`${selectedBuilding.id}-${planning?.turn}-${refining.orders.find((o) => o.buildingId === selectedBuilding.id)?.id ?? "draft"}`}
           plan={refining}
           recipe={refiningAction.recipe}
           id={selectedBuilding.id}

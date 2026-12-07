@@ -1,9 +1,9 @@
-import type { LoadOrder } from "@api-types"
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { useState, type ReactElement } from "react"
 import { createPlayerStub } from "shared/domain/players/Player.stub.ts"
 import { ShipIdSchema } from "shared/domain/world/ships/Ship.ts"
 import { LocatedItemSchema } from "shared/domain/world/warehouse.ts"
+import type { LoadOrder } from "../planPlayerView.ts"
 import { LoadPanel } from "./ShipLoad.tsx"
 const producer = createPlayerStub()
 const a = LocatedItemSchema.parse({
@@ -50,7 +50,6 @@ function Planning(): ReactElement {
         setOrder({
           id: crypto.randomUUID(),
           shipId: ShipIdSchema.parse("T-01"),
-          planetId: a.originPlanetId,
           itemIds: ids,
         })
       }}

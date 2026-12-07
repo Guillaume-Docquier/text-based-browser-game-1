@@ -1,7 +1,7 @@
-import type { ReleaseOrder } from "@api-types"
 import { useState, type ReactElement } from "react"
 import { itemName, type Item, type ItemId } from "shared/domain/world/Item.ts"
 import { Button } from "@/components/button.tsx"
+import type { ReleaseOrder } from "../planPlayerView.ts"
 
 export type ReleasePanelProps = {
   colony: string

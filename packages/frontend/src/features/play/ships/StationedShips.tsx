@@ -5,6 +5,7 @@ import { useState, type ReactElement } from "react"
 import { SHIP_NAMES, type ShipId } from "shared/domain/world/ships/Ship.ts"
 import type { TravelBody } from "shared/domain/world/ships/travel.ts"
 import { Button, buttonVariants } from "@/components/button.tsx"
+import type { PlayerPlanning } from "../planPlayerView.ts"
 import { CargoManifest } from "./CargoManifest.tsx"
 import { ShipClaim } from "./ShipClaim.tsx"
 import { ShipLoad } from "./ShipLoad.tsx"
@@ -36,9 +37,9 @@ export function StationedShips({
   moveFor?: {
     gameId: GameDetails["id"]
     playerId: PlayerView["player"]["id"]
-    claimOrders?: PlayerView["claimOrders"]
-    loadOrders?: PlayerView["loadOrders"]
-    unloadOrders?: PlayerView["unloadOrders"]
+    claimOrders?: PlayerPlanning["claimOrders"]
+    loadOrders?: PlayerPlanning["loadOrders"]
+    unloadOrders?: PlayerPlanning["unloadOrders"]
   }
   players: GameDetails["players"]
 }): ReactElement | null {

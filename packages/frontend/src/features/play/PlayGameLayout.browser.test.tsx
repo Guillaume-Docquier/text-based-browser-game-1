@@ -36,7 +36,10 @@ describe("PlayGameLayout", () => {
       nextWorld.resolve(3)
       await expect.element(lockIn).toBeEnabled()
     })
-    await page.mark("Lock in and receive the updated readiness without loading the world", async () => {
+    await page.mark("Lock in on turn 3 after a delayed turn 2 snapshot", async () => {
+      state.liveTurn = 2
+      sendSnapshot()
+      state.liveTurn = 3
       await lockIn.click()
       await expect.element(cancel).toBeEnabled()
       expect(state.readinessRequest).toStrictEqual({ 0: { gameId: playerView.gameId, turn: 3, isReady: true } })
@@ -125,6 +128,18 @@ function serveGameUpdates(
     },
   }
   worker.use(
+    sse<{ connected: string; message: string }>("*/trpc/gameplay.privatePlanningState", ({ client }) => {
+      client.send({ event: "connected", data: "{}" })
+      client.send({
+        data: JSON.stringify({
+          gameId: playerView.gameId,
+          playerId: playerView.player.id,
+          turn: state.liveTurn,
+          orders: [],
+          settings: { mineOutputs: [] },
+        }),
+      })
+    }),
     sse<{ connected: string; message: string }>("*/trpc/gameplay.turnState", ({ client }) => {
       state.connections++
       disconnect = (): void => {

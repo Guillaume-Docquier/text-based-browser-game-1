@@ -199,7 +199,7 @@ function SystemInventory({
   selectedSystem: StarSystem | undefined
   showLegacySwarm: boolean
 }): ReactElement {
-  const { gameDetails, playerView } = usePlayGameContext()
+  const { gameDetails, playerView, planning } = usePlayGameContext()
   return (
     <>
       {selectedSystem === undefined && showLegacySwarm && (
@@ -231,7 +231,7 @@ function SystemInventory({
             moveFor={
               playerView.ending !== null
                 ? undefined
-                : { gameId: gameDetails.id, playerId: playerView.player.id, unloadOrders: playerView.unloadOrders }
+                : { gameId: gameDetails.id, playerId: playerView.player.id, unloadOrders: planning.unloadOrders }
             }
           />
         </div>
