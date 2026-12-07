@@ -9,7 +9,7 @@ const area = (number: number): Locator => page.getByRole("button", { name: `Area
 describe("Planet view", () => {
   it("should number the surface clockwise", async () => {
     await Interactive.run()
-    await page.mark("Inspect the planet and its empty sites", async () => {
+    await page.mark("Inspect the planet and its surface sites", async () => {
       await expect.element(page.getByText("Owned by Mira")).toBeVisible()
       await expect.element(page.getByText("8 / turn")).toBeVisible()
       await expect.element(page.getByText("1240 metal")).toBeVisible()
@@ -20,13 +20,15 @@ describe("Planet view", () => {
         [9, 3, 4, 13],
         [10, 11, 12],
       ]
+      await expect.element(area(1)).toHaveAccessibleDescription("Command center")
+      await expect.element(area(2)).toHaveTextContent("+")
       const center = area(1).element().getBoundingClientRect()
       const step = center.y - area(2).element().getBoundingClientRect().y
       expect(step).toBeGreaterThan(0)
       for (const [x, column] of columns.entries()) {
         for (const [y, number] of column.entries()) {
           const site = area(number)
-          expect(site.element().textContent).toBe("+")
+
           const rect = site.element().getBoundingClientRect()
           expect((rect.x - center.x) / step).toBeCloseTo(((x - 2) * Math.sqrt(3)) / 2, 1)
           expect((rect.y - center.y) / step).toBeCloseTo(y - (column.length - 1) / 2, 1)
@@ -65,6 +67,8 @@ describe("Planet view", () => {
       await expect.element(area(3)).toHaveAttribute("aria-pressed", "false")
       await expect.element(area(1)).toHaveAttribute("aria-pressed", "true")
       await expect.element(details.getByRole("heading", { name: "Area 1" })).toBeVisible()
+      await expect.element(details.getByText("Command center")).toBeVisible()
+      await expect.element(details.getByText("Allows 1 construction per turn.")).toBeVisible()
       await area(1).click()
       await expect.element(area(1)).toHaveAttribute("aria-pressed", "false")
       await expect.element(details).toBeEmptyDOMElement()
@@ -78,6 +82,7 @@ describe("Planet view", () => {
     await expect.element(page.getByText("Unclaimed")).toBeVisible()
     await expect.element(page.getByText("0 / turn")).toBeVisible()
     await expect.element(page.getByText("0 metal")).toBeVisible()
+    await expect.element(area(1)).toHaveAccessibleDescription("Empty area")
     expect(page.getByRole("button", { name: /^Area / }).all()).toHaveLength(2)
   })
 })

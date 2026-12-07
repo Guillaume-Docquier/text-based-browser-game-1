@@ -1,16 +1,19 @@
-import type { Planet } from "@api-types"
+import type { Building, Planet } from "@api-types"
 import { ArrowLeft } from "lucide-react"
 import { type ReactElement, useState } from "react"
 import { Button } from "@/components/button.tsx"
 import { PLANET_BIOME_COLORS } from "@/features/play/galaxy/star-system/planetBiomeColors.ts"
+import { BUILDING_PRESENTATION } from "./buildingPresentation.ts"
 import { metalProduction, remainingDeposit } from "./planetMetal.ts"
 
-type PlanetViewProps = { planet: Planet; ownerName: string | undefined; onBack: () => void }
+type PlanetViewProps = { planet: Planet; buildings: readonly Building[]; ownerName: string | undefined; onBack: () => void }
 
-export function PlanetView({ planet, ownerName, onBack }: PlanetViewProps): ReactElement {
+export function PlanetView({ planet, buildings, ownerName, onBack }: PlanetViewProps): ReactElement {
   const [pinned, setPinned] = useState<number>()
   const [preview, setPreview] = useState<number>()
   const displayed = pinned ?? preview
+  const buildingsByArea = new Map<number, Building>(buildings.map((building) => [building.area, building]))
+  const displayedBuilding = displayed === undefined ? undefined : buildingsByArea.get(displayed)
 
   return (
     <section aria-label="Planet view" className="@container flex min-w-0 flex-1 flex-col overflow-auto bg-background">
@@ -29,6 +32,7 @@ export function PlanetView({ planet, ownerName, onBack }: PlanetViewProps): Reac
           </Button>
           <SurfaceGrid
             count={planet.area}
+            buildingsByArea={buildingsByArea}
             selected={pinned}
             onPreview={setPreview}
             onSelect={(area) => {
@@ -41,7 +45,12 @@ export function PlanetView({ planet, ownerName, onBack }: PlanetViewProps): Reac
           {displayed !== undefined && (
             <>
               <h2 className="font-heading text-xl font-semibold">Area {displayed}</h2>
-              <p className="mt-1 text-sm text-muted-foreground">Empty area</p>
+              <p className="mt-1 text-sm">
+                {displayedBuilding !== undefined ? BUILDING_PRESENTATION[displayedBuilding.type].name : "Empty area"}
+              </p>
+              {displayedBuilding !== undefined && (
+                <p className="mt-1 text-sm text-muted-foreground">{BUILDING_PRESENTATION[displayedBuilding.type].description}</p>
+              )}
             </>
           )}
         </section>
@@ -113,11 +122,13 @@ const HEXAGON = "polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%)"
 
 function SurfaceGrid({
   count,
+  buildingsByArea,
   selected,
   onPreview,
   onSelect,
 }: {
   count: number
+  buildingsByArea: ReadonlyMap<number, Building>
   selected: number | undefined
   onPreview: (area: number | undefined) => void
   onSelect: (area: number) => void
@@ -127,11 +138,14 @@ function SurfaceGrid({
       <div className="relative aspect-square w-[min(100cqw,100cqh)]">
         {POSITIONS.slice(0, count).map(([column, halfRow], index) => {
           const area = index + 1
+          const building = buildingsByArea.get(area)
+          const presentation = building === undefined ? undefined : BUILDING_PRESENTATION[building.type]
           return (
             <button
               key={area}
               type="button"
               aria-label={`Area ${area}`}
+              aria-description={presentation?.name ?? "Empty area"}
               aria-pressed={selected === area}
               onMouseEnter={() => {
                 onPreview(area)
@@ -149,7 +163,7 @@ function SurfaceGrid({
                 style={{ clipPath: HEXAGON }}
                 className="absolute inset-px grid place-items-center bg-card text-2xl font-light text-muted-foreground group-hover:text-foreground group-focus-visible:inset-1 group-aria-pressed:inset-0.5 group-aria-pressed:bg-primary group-aria-pressed:text-primary-foreground"
               >
-                +
+                {presentation !== undefined ? <img src={presentation.art} alt="" className="h-[86%] w-[80%] object-contain" /> : "+"}
               </span>
             </button>
           )
