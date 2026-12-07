@@ -30,7 +30,9 @@ export function ShipsPage({
         <h1 className="font-heading text-3xl font-semibold">Ships</h1>
         {playerView.ending === null && destination !== undefined && <p className="font-medium">Move here · {bodyLabel(destination)}</p>}
         <FleetPicker mine={mine} selected={selectedId} selectShip={selectShip} />
-        {selected !== undefined && <ShipMovement key={selected.id} ship={selected} bodies={bodies} initialDestination={destination} />}
+        {selected !== undefined && (
+          <ShipMovement key={`${selected.id}-${playerView.turn}`} ship={selected} bodies={bodies} initialDestination={destination} />
+        )}
         <ShipSightings sightings={sightings} bodies={bodies} />
       </div>
     </section>

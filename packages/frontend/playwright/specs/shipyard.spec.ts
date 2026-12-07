@@ -38,4 +38,12 @@ test("SURF-0004 When a player inspects a built ship, the same shared type templa
       await expect(home.shipDetail("Cargo")).toHaveText("Empty")
     }
   })
+  await test.step("Keep the shipyard selected and clear its unsubmitted choice on the next turn", async () => {
+    await home.chooseScout()
+    await expect(home.shipTypeChoice).toHaveValue("SCOUT")
+    await home.toggleLockIn()
+    await expect(home.credits).toHaveText("95", { timeout: 30_000 })
+    await expect(home.site("Hex 3, Shipyard")).toHaveAttribute("aria-pressed", "true")
+    await expect(home.shipTypeChoice).toHaveValue("")
+  })
 })

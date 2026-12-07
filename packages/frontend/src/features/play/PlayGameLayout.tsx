@@ -1,6 +1,4 @@
-import type { PrivatePlanningState } from "@api-types"
 import { Outlet } from "@tanstack/react-router"
-import { useState } from "react"
 import type { ReactElement } from "react"
 import type { GameId } from "shared/domain/games/GameId.ts"
 import { TurnStatus } from "shared/domain/turns/TurnStatus.ts"
@@ -70,39 +68,24 @@ function GameSession({ gameId }: { gameId: GameId }): ReactElement {
   }
 
   const data = { gameDetails: gameDetailsQuery.data, playerView: playerViewQuery.data, turnState: turnStateSubscription.data }
-  const { playerView, turnState } = data
-  if (playerView.gameId !== gameId) {
+  if (data.playerView.gameId !== gameId) {
     return <GameLayoutSkeleton />
   }
-  if (
-    playerView.turn === null ||
-    playerView.turn !== turnState.turn ||
-    playerView.ending !== null ||
-    turnState.turnStatus === TurnStatus.COMPLETED
-  ) {
-    return <GameContent {...data} privatePlanning={undefined} />
-  }
-
-  return <PlanningSession key={`${playerView.player.id}-${playerView.turn}`} {...data} turn={playerView.turn} />
+  return <PlayerSession key={data.playerView.player.id} {...data} />
 }
 
-function PlanningSession(data: Omit<PlayGameData, "privatePlanning"> & { turn: number }): ReactElement {
-  const { gameId, player } = data.playerView
-  const [snapshot, setSnapshot] = useState<PrivatePlanningState>()
-  const subscription = usePrivatePlanningSubscription({ gameId, turn: data.turn }, (incoming) => {
-    if (incoming.gameId === gameId && incoming.playerId === player.id && incoming.turn === data.turn) {
-      setSnapshot(incoming)
-    }
-  })
-  if (subscription.status === "error") {
+function PlayerSession(data: Omit<PlayGameData, "privatePlanning">): ReactElement {
+  const { playerView, turnState } = data
+  const turn =
+    playerView.turn === turnState.turn && playerView.ending === null && turnState.turnStatus !== TurnStatus.COMPLETED
+      ? playerView.turn
+      : null
+  const subscription = usePrivatePlanningSubscription(playerView.gameId, playerView.player.id, turn)
+  if (turn !== null && subscription.status === "error") {
     return <GameLoadError message={subscription.error.message} onRetry={subscription.reset} />
   }
-  return snapshot === undefined ? <GameLayoutSkeleton /> : <GameContent {...data} privatePlanning={snapshot} />
-}
-
-function GameContent(data: PlayGameData): ReactElement {
   return (
-    <PlayGameContextProvider {...data}>
+    <PlayGameContextProvider {...data} privatePlanning={subscription.data}>
       <GameLayout gameId={data.gameDetails.id}>
         <Outlet />
       </GameLayout>
