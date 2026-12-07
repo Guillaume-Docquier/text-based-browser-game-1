@@ -46,8 +46,10 @@ function OwnerPlanning(): ReactElement {
       planet={{ ...planet, ownerPlayerId: owner.id }}
       refining={{
         players: [owner],
-        metalsFor: () =>
-          Array.from({ length: ALLOY_RECIPE.inputCount }, (_, i) =>
+        choicesFor: () => ({
+          inputCount: ALLOY_RECIPE.inputCount,
+          outputs: ["owner", "public"],
+          metals: Array.from({ length: ALLOY_RECIPE.inputCount }, (_, i) =>
             ItemSchema.parse({
               type: "METAL",
               id: "example-" + i,
@@ -59,6 +61,7 @@ function OwnerPlanning(): ReactElement {
               haulHistory: [],
             }),
           ).filter((i) => i.type === "METAL"),
+        }),
         orders: refining,
         open: true,
         pending: false,

@@ -3,16 +3,14 @@ import type { ReactElement } from "react"
 import { useState } from "react"
 import type { BuildingId } from "shared/domain/world/buildings/Building.ts"
 import { itemName, type Metal, type ItemId } from "shared/domain/world/Item.ts"
-import { ALLOY_RECIPE } from "shared/domain/world/refiningRecipe.ts"
+import type { RefiningRecipe } from "shared/domain/world/refiningRecipe.ts"
 import { OutputOwnershipSchema, type OutputOwnership } from "shared/domain/world/warehouse.ts"
 import { Button } from "@/components/button.tsx"
 import { useItemSelection } from "../useItemSelection.ts"
 import { HaulHistory } from "./HaulHistory.tsx"
-const inputName = itemName(ALLOY_RECIPE.input)
-const outputName = itemName(ALLOY_RECIPE.output)
 
 export type RefineryPlanning = {
-  metalsFor: (id: BuildingId) => readonly Metal[]
+  choicesFor: (id: BuildingId) => { metals: readonly Metal[]; inputCount: number; outputs: readonly OutputOwnership[] }
   orders: readonly RefineOrder[]
   players: GameDetails["players"]
   open: boolean
@@ -21,10 +19,24 @@ export type RefineryPlanning = {
   submit: (id: BuildingId, ids: ItemId[], output: OutputOwnership) => void
   cancel: (id: string) => void
 }
-export function RefineryPanel({ plan, id, site }: { plan: RefineryPlanning; id: BuildingId; site: number }): ReactElement {
-  const [output, setOutput] = useState<OutputOwnership>("owner")
+export function RefineryPanel({
+  plan,
+  id,
+  site,
+  recipe,
+}: {
+  plan: RefineryPlanning
+  id: BuildingId
+  site: number
+  recipe: RefiningRecipe
+}): ReactElement {
+  const [preferredOutput, setOutput] = useState<OutputOwnership>("owner")
   const order = plan.orders.find((o) => o.refineryId === id)
-  const metals = plan.metalsFor(id)
+  const { metals, inputCount, outputs } = plan.choicesFor(id)
+  const output = outputs.includes(preferredOutput) ? preferredOutput : outputs[0]
+  const inputName = itemName(recipe.input)
+  const outputName = itemName(recipe.output)
+  const inputsLabel = inputName.toLowerCase() + (inputCount === 1 ? "" : "s")
   const { selected, toggle } = useItemSelection(metals.map((m) => m.id))
   return (
     <section aria-label="Refinery" className="space-y-3 px-4 py-3 text-sm">
@@ -32,7 +44,7 @@ export function RefineryPanel({ plan, id, site }: { plan: RefineryPlanning; id: 
       {order === undefined ? (
         <fieldset disabled={!plan.open || plan.pending} className="space-y-2">
           <legend>
-            Choose {ALLOY_RECIPE.inputCount} {inputName.toLowerCase()}s you own in this warehouse
+            Choose {inputCount} {inputsLabel} you own in this warehouse
           </legend>
           {metals.map((m) => (
             <div key={m.id}>
@@ -41,7 +53,7 @@ export function RefineryPanel({ plan, id, site }: { plan: RefineryPlanning; id: 
                   type="checkbox"
                   aria-label={`Refine ${inputName} ${m.id}`}
                   checked={selected.includes(m.id)}
-                  disabled={selected.length === ALLOY_RECIPE.inputCount && !selected.includes(m.id)}
+                  disabled={selected.length >= inputCount && !selected.includes(m.id)}
                   onChange={(e) => {
                     toggle(m.id, e.target.checked)
                   }}
@@ -64,44 +76,59 @@ export function RefineryPanel({ plan, id, site }: { plan: RefineryPlanning; id: 
                 setOutput(OutputOwnershipSchema.parse(e.target.value))
               }}
             >
-              <option value="owner">Owned</option>
-              <option value="public">Public</option>
+              {outputs.map((option) => (
+                <option key={option} value={option}>
+                  {option === "public" ? "Public" : "Owned"}
+                </option>
+              ))}
             </select>
           </label>
           <p>
-            {selected.length} of {ALLOY_RECIPE.inputCount} {inputName.toLowerCase()}s selected
+            {selected.length} of {inputCount} {inputsLabel} selected
           </p>
           <Button
             size="sm"
-            disabled={selected.length !== ALLOY_RECIPE.inputCount}
+            disabled={selected.length !== inputCount || output === undefined}
             onClick={() => {
-              plan.submit(id, selected, output)
+              if (output !== undefined) {
+                plan.submit(id, selected, output)
+              }
             }}
           >
             Refine into {outputName.toLowerCase()}
           </Button>
         </fieldset>
       ) : (
-        <PlannedRefinement order={order} site={site} plan={plan} />
+        <PlannedRefinement order={order} site={site} plan={plan} recipe={recipe} />
       )}
       {plan.error !== undefined && <p role="alert">{plan.error}</p>}
     </section>
   )
 }
 
-function PlannedRefinement({ order, site, plan }: { order: RefineOrder; site: number; plan: RefineryPlanning }): ReactElement {
+function PlannedRefinement({
+  order,
+  site,
+  plan,
+  recipe,
+}: {
+  order: RefineOrder
+  site: number
+  plan: RefineryPlanning
+  recipe: RefiningRecipe
+}): ReactElement {
   return (
     <section aria-label="Planned refinement" className="space-y-2">
       <h4>Planned refinement · Hex {site + 1}</h4>
       <ul>
         {order.itemIds.map((i) => (
           <li className="break-all" key={i}>
-            {inputName} {i}
+            {itemName(recipe.input)} {i}
           </li>
         ))}
       </ul>
       <p>
-        {outputName} output · {order.output === "public" ? "Public" : "Owned"}
+        {itemName(recipe.output)} output · {order.output === "public" ? "Public" : "Owned"}
       </p>
       <Button
         size="sm"

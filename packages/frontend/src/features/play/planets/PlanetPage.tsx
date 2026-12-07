@@ -136,9 +136,13 @@ function ColonySurface({ planet, artwork }: { planet: Exclude<Planet, { observat
       buildings={playerView.buildings}
       refining={{
         players: gameDetails.players,
-        metalsFor: (buildingId) => {
+        choicesFor: (buildingId) => {
           const choices = inventoryChoices(playerView, { type: "refining", buildingId })
-          return stored.filter((item) => item.type === "METAL").filter((item) => choices.itemIds.includes(item.id))
+          return {
+            inputCount: choices.limit,
+            outputs: choices.outputs,
+            metals: stored.filter((item) => item.type === "METAL").filter((item) => choices.itemIds.includes(item.id)),
+          }
         },
         orders: playerView.refineOrders,
         open: canTakeAction,

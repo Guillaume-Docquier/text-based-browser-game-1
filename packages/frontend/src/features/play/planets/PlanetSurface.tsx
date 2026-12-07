@@ -63,6 +63,7 @@ export function PlanetSurface({
   const selectedBuilding = occupied.get(selectedSite)
   const selectedType = selectedBuilding?.type
   const definition = selectedType === undefined ? undefined : BUILDING_DEFINITIONS[selectedType]
+  const refiningAction = definition?.actions.find((action) => action.type === "refining")
   const order = planning?.orders.find((candidate) => candidate.planetId === planet.id)
 
   return (
@@ -145,10 +146,11 @@ export function PlanetSurface({
           <span className="ml-3 text-muted-foreground">{definition.income} credits per turn</span>
         )}
       </p>
-      {selectedBuilding !== undefined && grantsAction(selectedBuilding, "refining") && refining !== undefined && (
+      {selectedBuilding !== undefined && refiningAction !== undefined && refining !== undefined && (
         <RefineryPanel
           key={`${selectedBuilding.id}-${planning?.turn}-${refining.orders.find((o) => o.refineryId === selectedBuilding.id)?.id ?? "draft"}`}
           plan={refining}
+          recipe={refiningAction.recipe}
           id={selectedBuilding.id}
           site={selectedSite}
         />
