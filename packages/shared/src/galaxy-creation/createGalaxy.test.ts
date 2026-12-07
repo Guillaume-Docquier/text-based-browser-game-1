@@ -923,18 +923,19 @@ describe("createGalaxy", () => {
     )
   })
 
-  it("GC-CORD-0011 A star’s coordinates have the form `SECTOR:SYSTEM`.", () => {
+  it("GC-CORD-0011 A star's coordinates have the form `SECTOR:SYSTEM:00`. The final component identifies the star at orbit zero.", () => {
     assert(
       property(integer(), (seed) => {
         // Arrange
+        const playerIds = sample(playerId, { seed, numRuns: 2 })
         const rng = createSeededRng(seed)
 
         // Act
-        const galaxy = createGalaxy({ galaxyCreationSettings: GalaxyCreationSettings, playerIds: [], rng })
+        const galaxy = createGalaxy({ galaxyCreationSettings: GalaxyCreationSettings, playerIds, rng })
 
         // Assert
         for (const { star } of galaxy.systems) {
-          expect(star).toStrictEqual(expect.objectContaining({ coordinates: expect.stringMatching(/^\d{2}:\d{2}$/) }))
+          expect(star.coordinates, `star ${star.id}`).toMatch(/^\d{2}:\d{2}:00$/)
         }
       }),
       galaxySeedCases,
@@ -1267,23 +1268,22 @@ describe("createGalaxy", () => {
     )
   })
 
-  it("GC-CORD-0027 The `ORBIT` component is a two-digit decimal number from `00` through `50`, inclusive, with a leading zero for values below 10.", () => {
+  it("GC-CORD-0027 A planet's `ORBIT` component is a two-digit decimal number from `01` through `50`, inclusive, with a leading zero for values below 10.", () => {
     assert(
       property(integer(), (seed) => {
         // Arrange
+        const playerIds = sample(playerId, { seed, numRuns: 2 })
         const rng = createSeededRng(seed)
 
         // Act
-        const galaxy = createGalaxy({ galaxyCreationSettings: GalaxyCreationSettings, playerIds: [], rng })
+        const galaxy = createGalaxy({ galaxyCreationSettings: GalaxyCreationSettings, playerIds, rng })
 
         // Assert
-        for (const planet of planetsOf(galaxy)) {
-          const orbit = planet.coordinates.split(":")[2]
-          expect({ planetId: planet.id, coordinates: planet.coordinates, orbit }).toStrictEqual(
-            expect.objectContaining({
-              orbit: expect.stringMatching(/^(?:[0-4]\d|50)$/),
-            }),
-          )
+        for (const { planets } of galaxy.systems) {
+          for (const planet of planets) {
+            const orbit = planet.coordinates.split(":")[2]
+            expect(orbit, `planet ${planet.id} at ${planet.coordinates}`).toMatch(/^(?:0[1-9]|[1-4]\d|50)$/)
+          }
         }
       }),
       galaxySeedCases,

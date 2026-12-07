@@ -9,7 +9,7 @@ export function createStarStub({ id = v4(), ...overrides }: Partial<UnbrandedPro
     preset: StarPreset.NONE,
     id,
     name: `star-${id}`,
-    coordinates: "0:0",
+    coordinates: "00:00:00",
     x: 0,
     y: 0,
     ...overrides,

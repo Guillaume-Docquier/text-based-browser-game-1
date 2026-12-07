@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { toStarCoordinates } from "#shared/galaxy-creation/attributes/toStarCoordinates.ts"
+import { toBodyCoordinates } from "#shared/galaxy-creation/attributes/toBodyCoordinates.ts"
 import { systemTopologyGenerator } from "#shared/galaxy-creation/topology/systemTopologyGenerator.ts"
 import { createSeededRng } from "#shared/testing/createSeededRng.ts"
 import { addMissingHomeSystems } from "./addMissingHomeSystems.ts"
@@ -15,7 +15,7 @@ describe("addMissingHomeSystems", () => {
 
     // Assert
     expect(result.systems).toHaveLength(16)
-    expect(new Set(result.systems.map(({ star }) => toStarCoordinates(star))).size).toBe(16)
+    expect(new Set(result.systems.map(({ star }) => toBodyCoordinates(star, 0))).size).toBe(16)
   })
 
   it.each([2, 4])("should count both distance limits and add only missing systems nearby for %i players", (count) => {
@@ -30,7 +30,7 @@ describe("addMissingHomeSystems", () => {
     // Assert
     expect(result.systems.slice(0, 4)).toStrictEqual(systems)
     expect(result.systems).toHaveLength(count + 2)
-    expect(new Set(result.systems.map(({ star }) => toStarCoordinates(star))).size).toBe(count + 2)
+    expect(new Set(result.systems.map(({ star }) => toBodyCoordinates(star, 0))).size).toBe(count + 2)
     for (const { star } of result.systems.slice(4)) {
       const distance = Math.hypot(star.x - 50.5, star.y - 50.5)
       expect(distance).toBeGreaterThanOrEqual(10)

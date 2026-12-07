@@ -1,4 +1,4 @@
-import { Assert, Range, type Rng } from "@guillaume-docquier/tools-ts"
+import { Assert, Range, type Rng, type XY } from "@guillaume-docquier/tools-ts"
 import { typedParse } from "@guillaume-docquier/tools-ts/schemas"
 import { v5 } from "uuid"
 import { NO_METAL, NonNegativeIntegerSchema, type Planet } from "#shared/domain/world/planets/Planet.ts"
@@ -7,9 +7,8 @@ import { PlanetIdSchema } from "#shared/domain/world/planets/PlanetId.ts"
 import { PlanetNameSchema } from "#shared/domain/world/planets/PlanetName.ts"
 import { PlanetPreset } from "#shared/domain/world/planets/PlanetPreset.ts"
 import { PlanetSize } from "#shared/domain/world/planets/PlanetSize.ts"
-import type { StarCoordinates } from "#shared/domain/world/stars/StarCoordinates.ts"
 import { generateName } from "#shared/galaxy-creation/attributes/generateName.ts"
-import { toPlanetCoordinates } from "#shared/galaxy-creation/attributes/toPlanetCoordinates.ts"
+import { toBodyCoordinates } from "#shared/galaxy-creation/attributes/toBodyCoordinates.ts"
 import type { PlanetTopology } from "#shared/galaxy-creation/topology/planetTopologyGenerator.ts"
 
 const PLANET_BIOMES = Object.values(PlanetBiome)
@@ -50,13 +49,13 @@ export function generatePlanetAttributes({
   planet,
   planetNumber,
   definition,
-  starCoordinates,
+  starPosition,
   rng,
 }: {
   planet: PlanetTopology
   definition?: Pick<Planet, "biome" | "size" | "preset"> & { name: string }
   planetNumber: number
-  starCoordinates: StarCoordinates
+  starPosition: XY
   rng: Rng
 }): Planet {
   const biome = definition?.biome ?? PLANET_BIOMES[rng.int(BIOME_INDEX_RANGE)]
@@ -76,6 +75,6 @@ export function generatePlanetAttributes({
     y: planet.y,
     id: typedParse(PlanetIdSchema, v5(`planet:${planetNumber}`, v5.URL)),
     ownerPlayerId: null,
-    coordinates: toPlanetCoordinates({ starCoordinates, orbitDistanceAU: planet.orbitDistanceAU }),
+    coordinates: toBodyCoordinates(starPosition, planet.orbitDistanceAU),
   }
 }
