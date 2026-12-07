@@ -1,4 +1,5 @@
 import { allowedComments } from "./allowed-comments.ts"
+import { moduleRootFiles } from "./module-root-files.ts"
 import { noRenamedImports } from "./no-renamed-imports.ts"
 
 export default {
@@ -7,6 +8,7 @@ export default {
   },
   rules: {
     "allowed-comments": allowedComments,
+    "module-root-files": moduleRootFiles,
     "no-renamed-imports": noRenamedImports,
   },
 }

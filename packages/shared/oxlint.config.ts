@@ -1,17 +1,21 @@
-import { defineConfig, type OxlintConfig } from "oxlint"
+import { defineConfig, type OxlintConfig, type OxlintOverride } from "oxlint"
 import baseConfig from "../../oxlint.config.ts"
-import { Boundaries } from "./boundaries.ts"
+import { Boundaries, restrictedModules } from "./boundaries.ts"
 
 export default defineConfig({
   extends: [baseConfig],
   ignorePatterns: baseConfig.ignorePatterns,
   settings: Boundaries.settings,
   rules: Boundaries.rules,
-  overrides: [
+  overrides: restrictedModules.flatMap(({ pattern, rootFiles, suite, prefix }): OxlintOverride[] => [
     {
-      files: ["src/galaxy-creation/createGalaxy.test.ts"],
-      plugins: ["vitest"],
-      rules: { "vitest/valid-title": ["error", { mustMatch: { it: "^GC-(?:[A-Z]{2,4}-)?[0-9]{4} .+" } }] },
+      files: [`${pattern}/*`],
+      rules: { "cosmic-empires/module-root-files": ["error", ...rootFiles, suite] },
     },
-  ],
+    {
+      files: [`${pattern}/${suite}`],
+      plugins: ["vitest"],
+      rules: { "vitest/valid-title": ["error", { mustMatch: { it: `^${prefix}-(?:[A-Z]{2,4}-)?[0-9]{4} .+` } }] },
+    },
+  ]),
 } satisfies OxlintConfig)

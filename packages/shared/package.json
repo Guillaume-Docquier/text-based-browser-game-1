@@ -9,11 +9,14 @@
   "exports": {
     "./domain/*": "./src/domain/*",
     "./galaxy-creation/*": "./src/galaxy-creation/*",
+    "./turn-planning/*": "./src/turn-planning/*",
     "./turn-resolution/*": "./src/turn-resolution/*",
     "./testing/*": "./src/testing/*"
   },
   "scripts": {
     "mutation:galaxy-creation": "cd src/galaxy-creation && stryker run .stryker/stryker.config.json",
+    "mutation:turn-planning": "cd src/turn-planning && stryker run .stryker/stryker.config.json",
+    "mutation:turn-resolution": "cd src/turn-resolution && stryker run .stryker/stryker.config.json",
     "test": "vitest run",
     "test:coverage": "pnpm test --coverage",
     "typecheck": "tsc -b"
