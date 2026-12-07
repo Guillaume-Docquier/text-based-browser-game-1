@@ -4,20 +4,23 @@ import type { Building, BuildingId, BuildingType } from "../world/buildings/Buil
 import { BUILDING_DEFINITIONS, type BuildingDefinitions } from "../world/buildings/buildingDefinitions.ts"
 import { CONSTRUCTION_COST } from "../world/buildings/ConstructionOrder.ts"
 import { SHIPBUILD_COST } from "../world/buildings/ShipbuildOrder.ts"
+import type { ItemId } from "../world/Item.ts"
 import type { Planet } from "../world/planets/Planet.ts"
 import type { PlanetId } from "../world/planets/PlanetId.ts"
 import { isFreeSite } from "../world/planets/planetSurface.ts"
 import { canClaimPlanet } from "../world/ships/ClaimOrder.ts"
 import { SHIP_TEMPLATES, type Ship, type ShipId, type ShipType } from "../world/ships/Ship.ts"
 import { quoteTravel, travelSegment, type BodyRef, type TravelBody, type TravelRoute } from "../world/ships/travel.ts"
+import type { InventoryEffect, LocatedItem } from "../world/warehouse.ts"
+import { InventoryRules, type InventoryProblem } from "./inventoryRules.ts"
 import type { AcceptedOrder, Order } from "./Order.ts"
 
-export type EvaluatedOrder = Extract<Order, { type: "movement" | "colonization" | "construction" | "shipbuilding" }>
 export type OrderFacts = Pick<AcceptedOrder, "gameId" | "turn" | "playerId"> & {
   readonly balance: string
   readonly planets: ReadonlyArray<Pick<Planet, "id" | "area" | "ownerPlayerId">>
   readonly buildings: readonly Building[]
-  readonly ships: ReadonlyArray<Ship & { readonly cargoMasses: readonly number[] }>
+  readonly ships: readonly Ship[]
+  readonly items: readonly LocatedItem[]
   readonly bodies: readonly TravelBody[]
 }
 
@@ -27,19 +30,24 @@ export type Reservations = {
   shipId?: ShipId
   buildingId?: BuildingId
   site?: Site
+  itemIds?: readonly ItemId[]
+  slots?: number
 }
 
 type PlanetClaim = { type: "planet"; planetId: PlanetId }
-export type OrderEffect = (
-  | { type: "chargeCredits"; playerId: PlayerId; amount: number }
-  | { type: "depart"; shipId: ShipId; route: TravelRoute; segment: ReturnType<typeof travelSegment> }
-  | { type: "placeBuilding"; buildingType: BuildingType; planetId: PlanetId; site: number }
-  | { type: "launchShip"; playerId: PlayerId; planetId: PlanetId; shipType: ShipType }
-  | { type: "consumeShip"; shipId: ShipId }
-  | { type: "settlePlanet"; planetId: PlanetId; playerId: PlayerId }
-) & { claim?: PlanetClaim }
+export type OrderEffect =
+  | InventoryEffect
+  | ((
+      | { type: "chargeCredits"; playerId: PlayerId; amount: number }
+      | { type: "depart"; shipId: ShipId; route: TravelRoute; segment: ReturnType<typeof travelSegment> }
+      | { type: "placeBuilding"; buildingType: BuildingType; planetId: PlanetId; site: number }
+      | { type: "launchShip"; playerId: PlayerId; planetId: PlanetId; shipType: ShipType }
+      | { type: "consumeShip"; shipId: ShipId }
+      | { type: "settlePlanet"; planetId: PlanetId; playerId: PlayerId }
+    ) & { claim?: PlanetClaim })
 export type OrderPreview = { reservations: Reservations; effects: OrderEffect[] }
 export type OrderProblem =
+  | InventoryProblem
   | "SHIP_UNAVAILABLE"
   | "BUILDING_UNAVAILABLE"
   | "CHOICE_UNAVAILABLE"
@@ -59,6 +67,7 @@ function preview(reservations: Reservations, playerId: PlayerId, ...effects: Ord
 }
 
 export class OrderRules {
+  public readonly inventory: InventoryRules
   private readonly facts: OrderFacts
   private readonly definitions: BuildingDefinitions
   private readonly planets: ReadonlyMap<PlanetId, OrderFacts["planets"][number]>
@@ -67,6 +76,7 @@ export class OrderRules {
   private readonly bodies: ReadonlyMap<string, TravelBody>
 
   public constructor(facts: OrderFacts, definitions = BUILDING_DEFINITIONS) {
+    this.inventory = new InventoryRules(facts, definitions)
     this.facts = facts
     this.definitions = definitions
     this.planets = new Map(facts.planets.map((planet) => [planet.id, planet]))
@@ -80,9 +90,14 @@ export class OrderRules {
     return building !== undefined && this.planets.get(building.planetId)?.ownerPlayerId === this.facts.playerId ? building : undefined
   }
 
-  public evaluate(order: EvaluatedOrder): Result<OrderPreview, OrderProblem> {
+  public evaluate(order: Order): Result<OrderPreview, OrderProblem> {
     const playerId = this.facts.playerId
     switch (order.type) {
+      case "load":
+      case "unload":
+      case "release":
+      case "refining":
+        return this.inventory.evaluate(order)
       case "movement": {
         const ship = this.ships.get(order.shipId)
         if (ship === undefined || ship.ownerPlayerId !== playerId || ship.trip !== null) {
@@ -102,7 +117,7 @@ export class OrderRules {
         if (destination === undefined || destination === origin) {
           return Result.Failure("DESTINATION_UNAVAILABLE")
         }
-        const route = quoteTravel(origin, destination, SHIP_TEMPLATES[ship.type], ship.cargoMasses)
+        const route = quoteTravel(origin, destination, SHIP_TEMPLATES[ship.type], this.inventory.cargoMasses(ship.id))
         return preview({ cost: route.cost, shipId: ship.id }, playerId, {
           type: "depart",
           shipId: ship.id,
@@ -173,4 +188,21 @@ export class OrderRules {
 
 function bodyKey(body: BodyRef): string {
   return body.kind + ":" + body.id
+}
+
+export function reservationConflict(required: Reservations, reserved: readonly Reservations[]): OrderProblem | undefined {
+  if (required.shipId !== undefined && reserved.some((entry) => entry.shipId === required.shipId)) {
+    return "SHIP_RESERVED"
+  }
+  if (required.buildingId !== undefined && reserved.some((entry) => entry.buildingId === required.buildingId)) {
+    return "BUILDING_RESERVED"
+  }
+  const site = required.site
+  if (site !== undefined && reserved.some((entry) => entry.site?.planetId === site.planetId && entry.site.site === site.site)) {
+    return "SITE_RESERVED"
+  }
+  if (required.itemIds?.some((id) => reserved.some((entry) => entry.itemIds?.includes(id) === true)) === true) {
+    return "ITEM_RESERVED"
+  }
+  return undefined
 }

@@ -5,13 +5,12 @@ import { PlayerIdSchema } from "../players/PlayerId.ts"
 import { BuildingIdSchema, ConstructibleTypeSchema } from "../world/buildings/Building.ts"
 import { ItemIdSchema } from "../world/Item.ts"
 import { PlanetIdSchema } from "../world/planets/PlanetId.ts"
-import { ALLOY_RECIPE } from "../world/refiningRecipe.ts"
 import { ShipIdSchema, ShipType } from "../world/ships/Ship.ts"
 import { BodyRefSchema } from "../world/ships/travel.ts"
+import { OutputOwnershipSchema } from "../world/warehouse.ts"
 
 export type OrderId = Branded<"OrderId", string>
 export const OrderIdSchema = z.uuid().transform(branded<OrderId>)
-export const OutputOwnershipSchema = z.enum(["owner", "public"])
 const items = z.array(ItemIdSchema).min(1)
 
 export const OrderSchema = z.discriminatedUnion("type", [
@@ -30,7 +29,7 @@ export const OrderSchema = z.discriminatedUnion("type", [
   z.strictObject({
     type: z.literal("refining"),
     buildingId: BuildingIdSchema,
-    itemIds: z.array(ItemIdSchema).length(ALLOY_RECIPE.inputCount),
+    itemIds: items,
     output: OutputOwnershipSchema,
   }),
 ])

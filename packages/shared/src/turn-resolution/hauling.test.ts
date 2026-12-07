@@ -23,14 +23,7 @@ const state: TurnState = {
   claims: [],
   shipbuildOrders: [],
   constructionOrders: [],
-  releaseOrders: [],
-  releaseItems: [],
-  loadOrders: [],
-  loadItems: [],
-  loadShips: [],
-  refining: [],
-  unloadOrders: [],
-  unloadShips: [],
+  logistics: { items: [], orders: [], ships: [], buildings: [] },
 }
 const home: TravelBody = { kind: "planet", id: "home", name: "Home", coordinates: "01:01:01", x: 48, y: 62 },
   away: TravelBody = { kind: "star", id: "away", name: "Away", coordinates: "02:02", x: 52, y: 75 }

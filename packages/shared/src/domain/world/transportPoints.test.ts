@@ -65,7 +65,7 @@ describe("transport points", () => {
     )
   })
 
-  it("should meet HAUL-0002 When a delivered alloy has positive weighted distance, allocate its six transport points in proportion to each hauler’s recorded LY across all four component histories plus four times that hauler’s LY on the alloy itself.", () => {
+  it("should meet HAUL-0002 When a delivered alloy has positive weighted distance, allocate its six transport points in proportion to each hauler’s recorded LY across its component histories plus the hauler's LY on the alloy multiplied by its component count.", () => {
     const pair = tuple(distance, distance)
     const weights = tuple(pair, pair, pair, pair)
     assert(

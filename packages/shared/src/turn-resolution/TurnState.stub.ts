@@ -12,15 +12,8 @@ export function createTurnStateStub(overrides: Partial<TurnState> = {}): TurnSta
     constructionOrders: [],
     claims: [],
     shipMoves: [],
-    refining: [],
+    logistics: { items: [], orders: [], ships: [], buildings: [] },
     mines: [],
-    releaseOrders: [],
-    releaseItems: [],
-    loadOrders: [],
-    loadShips: [],
-    loadItems: [],
-    unloadOrders: [],
-    unloadShips: [],
     ...overrides,
   }
 }

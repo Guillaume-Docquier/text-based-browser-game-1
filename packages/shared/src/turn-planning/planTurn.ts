@@ -1,14 +1,8 @@
 import { Assert, Result } from "@guillaume-docquier/tools-ts"
 import { availableCredits, canAfford } from "#shared/domain/games/credits.ts"
+import type { InventoryChoices, InventorySelection } from "#shared/domain/orders/inventoryRules.ts"
 import type { AcceptedOrder, Order } from "#shared/domain/orders/Order.ts"
-import {
-  OrderRules,
-  type EvaluatedOrder,
-  type OrderFacts,
-  type OrderPreview,
-  type OrderProblem,
-  type Reservations,
-} from "#shared/domain/orders/orderRules.ts"
+import { OrderRules, reservationConflict, type OrderFacts, type OrderPreview, type OrderProblem } from "#shared/domain/orders/orderRules.ts"
 import type { BuildingId } from "#shared/domain/world/buildings/Building.ts"
 import { BUILDING_DEFINITIONS, type BuildingAction } from "#shared/domain/world/buildings/buildingDefinitions.ts"
 import type { PlanetId } from "#shared/domain/world/planets/PlanetId.ts"
@@ -17,14 +11,14 @@ import type { ShipId, ShipType } from "#shared/domain/world/ships/Ship.ts"
 import { bodyRef, type BodyRef } from "#shared/domain/world/ships/travel.ts"
 
 type Construction = Extract<Order, { type: "construction" }>
-export type PlannedOrder = AcceptedOrder & { payload: EvaluatedOrder }
 type ConstructionSelection = Partial<Pick<Construction, "site" | "buildingType">>
 export type TurnPlan = {
-  accepted: ReadonlyArray<OrderPreview & { order: PlannedOrder }>
+  accepted: ReadonlyArray<OrderPreview & { order: AcceptedOrder }>
   available: string
-  evaluate: (order: EvaluatedOrder) => Result<OrderPreview, OrderProblem>
+  evaluate: (order: Order) => Result<OrderPreview, OrderProblem>
+  inventoryChoices: (selection: InventorySelection) => InventoryChoices
   buildingActions: (buildingId: BuildingId) => readonly BuildingAction[]
-  shipActions: (shipId: ShipId) => Array<"movement" | "colonization">
+  shipActions: (shipId: ShipId) => Array<"movement" | "colonization" | "load" | "unload">
   constructionChoices: (
     buildingId: BuildingId,
     selection?: ConstructionSelection,
@@ -35,7 +29,7 @@ export type TurnPlan = {
   colonizationChoices: (planetId?: PlanetId) => ShipId[]
 }
 
-export function planTurn(facts: OrderFacts, orders: readonly PlannedOrder[], definitions = BUILDING_DEFINITIONS): TurnPlan {
+export function planTurn(facts: OrderFacts, orders: readonly AcceptedOrder[], definitions = BUILDING_DEFINITIONS): TurnPlan {
   const rules = new OrderRules(facts, definitions)
   const accepted = orders
     .filter((order) => order.gameId === facts.gameId && order.turn === facts.turn && order.playerId === facts.playerId)
@@ -48,7 +42,7 @@ export function planTurn(facts: OrderFacts, orders: readonly PlannedOrder[], def
   const reserved = accepted.map((entry) => entry.reservations)
   const available = availableCredits(facts.balance, reserved)
 
-  function evaluate(order: EvaluatedOrder): Result<OrderPreview, OrderProblem> {
+  function evaluate(order: Order): Result<OrderPreview, OrderProblem> {
     const result = rules.evaluate(order)
     if (Result.isFailure(result)) {
       return result
@@ -61,7 +55,7 @@ export function planTurn(facts: OrderFacts, orders: readonly PlannedOrder[], def
     return canAfford(available, required.cost) ? result : Result.Failure("INSUFFICIENT_CREDITS")
   }
 
-  function eligible(order: EvaluatedOrder): boolean {
+  function eligible(order: Order): boolean {
     return Result.isSuccess(evaluate(order))
   }
 
@@ -77,14 +71,20 @@ export function planTurn(facts: OrderFacts, orders: readonly PlannedOrder[], def
     accepted,
     available,
     evaluate,
+    inventoryChoices: (selection) => rules.inventory.choices(selection, reserved),
     buildingActions,
     shipActions(shipId: ShipId) {
-      const actions: Array<"movement" | "colonization"> = []
+      const actions: Array<"movement" | "colonization" | "load" | "unload"> = []
       if (facts.bodies.some((destination) => eligible({ type: "movement", shipId, destination }))) {
         actions.push("movement")
       }
       if (eligible({ type: "colonization", shipId })) {
         actions.push("colonization")
+      }
+      for (const type of ["load", "unload"] as const) {
+        if (rules.inventory.choices({ type, shipId }, reserved).itemIds.length > 0) {
+          actions.push(type)
+        }
       }
       return actions
     },
@@ -117,18 +117,4 @@ export function planTurn(facts: OrderFacts, orders: readonly PlannedOrder[], def
         .map((ship) => ship.id)
     },
   }
-}
-
-function reservationConflict(required: Reservations, reserved: readonly Reservations[]): OrderProblem | undefined {
-  if (required.shipId !== undefined && reserved.some((entry) => entry.shipId === required.shipId)) {
-    return "SHIP_RESERVED"
-  }
-  if (required.buildingId !== undefined && reserved.some((entry) => entry.buildingId === required.buildingId)) {
-    return "BUILDING_RESERVED"
-  }
-  const site = required.site
-  if (site !== undefined && reserved.some((entry) => entry.site?.planetId === site.planetId && entry.site.site === site.site)) {
-    return "SITE_RESERVED"
-  }
-  return undefined
 }

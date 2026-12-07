@@ -1,16 +1,17 @@
 import { Assert, Result } from "@guillaume-docquier/tools-ts"
 import { describe, expect, it } from "vitest"
 import { GameIdSchema } from "#shared/domain/games/GameId.ts"
-import { OrderIdSchema, SubmitOrderSchema } from "#shared/domain/orders/Order.ts"
-import type { EvaluatedOrder, OrderFacts } from "#shared/domain/orders/orderRules.ts"
+import { OrderIdSchema, SubmitOrderSchema, type Order, type AcceptedOrder } from "#shared/domain/orders/Order.ts"
+import type { OrderFacts } from "#shared/domain/orders/orderRules.ts"
 import { createPlayerStub } from "#shared/domain/players/Player.stub.ts"
 import { createBuildingStub } from "#shared/domain/world/buildings/Building.stub.ts"
 import { BUILDING_ACTIONS, BUILDING_DEFINITIONS, type BuildingDefinitions } from "#shared/domain/world/buildings/buildingDefinitions.ts"
 import { createPlanetStub } from "#shared/domain/world/planets/Planet.stub.ts"
 import { ShipIdSchema, SHIP_TEMPLATES } from "#shared/domain/world/ships/Ship.ts"
 import { quoteTravel, type TravelBody } from "#shared/domain/world/ships/travel.ts"
+import { createLocatedMetalStub } from "#shared/domain/world/warehouse.stub.ts"
 import { advanceShips } from "#shared/turn-resolution/advanceShips.ts"
-import { planTurn, type PlannedOrder } from "./planTurn.ts"
+import { planTurn } from "./planTurn.ts"
 
 function scenario(): {
   facts: OrderFacts
@@ -23,7 +24,7 @@ function scenario(): {
   hauler: OrderFacts["ships"][number]
   destination: TravelBody
   origin: TravelBody
-  orders: PlannedOrder[]
+  orders: AcceptedOrder[]
 } {
   const playerId = createPlayerStub().id
   const home = createPlanetStub({ id: "home", ownerPlayerId: playerId, area: 5 })
@@ -38,9 +39,8 @@ function scenario(): {
     planetId: home.id,
     starId: null,
     trip: null,
-    cargoMasses: [1, 1],
   } as const
-  const colony = { ...hauler, id: ShipIdSchema.parse("C-1"), type: "COLONY_SHIP", planetId: frontier.id, cargoMasses: [] } as const
+  const colony = { ...hauler, id: ShipIdSchema.parse("C-1"), type: "COLONY_SHIP", planetId: frontier.id } as const
   const origin: TravelBody = { id: home.id, kind: "planet", coordinates: "1:1:0", name: "Home", x: 0, y: 0 }
   const destination: TravelBody = { id: "sun", kind: "star", coordinates: "0:0:0", name: "Sun", x: 10.25, y: 0 }
   const scope = { gameId: GameIdSchema.parse(1), playerId, turn: 4 }
@@ -50,6 +50,7 @@ function scenario(): {
     planets: [home, frontier],
     buildings: [center, yard, trade],
     ships: [hauler, colony],
+    items: ["m1", "m2"].map((id) => createLocatedMetalStub(id, home.id, playerId, { location: { kind: "cargo", shipId: hauler.id } })),
     bodies: [origin, destination, { ...origin, id: frontier.id, x: 50 }],
   }
   const orders = (
@@ -58,7 +59,7 @@ function scenario(): {
       { type: "construction", buildingId: center.id, buildingType: "SHIPYARD", site: 3 },
       { type: "shipbuilding", buildingId: yard.id, shipType: "SCOUT" },
       { type: "colonization", shipId: colony.id },
-    ] satisfies EvaluatedOrder[]
+    ] satisfies Order[]
   ).map((payload, i) => ({ ...scope, payload, id: OrderIdSchema.parse("00000000-0000-4000-8000-00000000000" + (i + 1)) }))
   return { facts, home, frontier, center, yard, trade, hauler, colony, destination, origin, orders }
 }

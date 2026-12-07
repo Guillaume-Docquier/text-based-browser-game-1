@@ -3,23 +3,16 @@ import { addCredits } from "#shared/domain/games/credits.ts"
 import type { PlayerId } from "#shared/domain/players/PlayerId.ts"
 import { type Building, BuildingType } from "#shared/domain/world/buildings/Building.ts"
 import { BUILDING_DEFINITIONS } from "#shared/domain/world/buildings/buildingDefinitions.ts"
-import type { ItemId } from "#shared/domain/world/Item.ts"
 import type { PlanetId } from "#shared/domain/world/planets/PlanetId.ts"
-import { canReleaseItems } from "#shared/domain/world/ReleaseOrder.ts"
 import { canClaimPlanet } from "#shared/domain/world/ships/ClaimOrder.ts"
 import { SHIP_ID_PREFIX, type Ship, type ShipId } from "#shared/domain/world/ships/Ship.ts"
-import { canUnload } from "#shared/domain/world/ships/UnloadOrder.ts"
 import type { TurnState } from "#shared/turn-resolution/TurnState.ts"
 import { advanceShips, type ShipMovement } from "./advanceShips.ts"
 import { extractMetal } from "./extractMetal.ts"
-import { refineMetals } from "./refineMetals.ts"
-import { resolveLoads } from "./resolveLoads.ts"
+import { resolveInventory } from "./resolveInventory.ts"
 
 export type TurnResolution = ShipMovement & {
-  readonly alloys: ReturnType<typeof refineMetals>
-  readonly unloads: TurnState["unloadOrders"]
-  readonly loadedItems: ReturnType<typeof resolveLoads>
-  readonly releasedItemIds: readonly ItemId[]
+  readonly inventoryEffects: ReturnType<typeof resolveInventory>
   readonly metalBatches: ReturnType<typeof extractMetal>
   readonly claimedPlanets: ReadonlyArray<{ planetId: PlanetId; playerId: PlayerId; shipId: ShipId }>
   readonly shipsToLaunch: ReadonlyArray<Pick<Ship, "id" | "ownerPlayerId" | "type" | "planetId">>
@@ -47,12 +40,12 @@ function resolveClaims(state: TurnState, rng: Rng): TurnResolution["claimedPlane
     })
 }
 
-export function resolveTurn(state: TurnState, rng: Rng): TurnResolution {
+export function resolveTurn(state: TurnState, rng: Rng, definitions = BUILDING_DEFINITIONS): TurnResolution {
   const owners = new Map<string, PlayerId | null>(state.planets.map((planet) => [planet.id, planet.ownerPlayerId]))
   const creditChanges = new Map<PlayerId, string>()
   for (const building of state.buildings) {
     const owner = owners.get(building.planetId) ?? null
-    const income = BUILDING_DEFINITIONS[building.type].income
+    const income = definitions[building.type].income
     if (income > 0 && owner !== null) {
       creditChanges.set(owner, addCredits(creditChanges.get(owner) ?? 0, income))
     }
@@ -84,25 +77,9 @@ export function resolveTurn(state: TurnState, rng: Rng): TurnResolution {
   for (const { planetId } of claimedPlanets) {
     buildingsToPlace.push({ planetId, type: BuildingType.COMMAND_CENTER, site: 0 })
   }
-  const releaseItems = new Map(state.releaseItems.map((item) => [item.id, item]))
-  const releasedItemIds = state.releaseOrders
-    .filter((order) =>
-      canReleaseItems(order, { owner: owners.get(order.planetId), turn: state.turn, items: releaseItems, committed: new Set() }),
-    )
-    .flatMap((order) => order.itemIds)
-    .sort()
-  const unloadShips = new Map(state.unloadShips.map((ship) => [ship.id, ship]))
-  const busyShips = new Set([...state.loadOrders, ...state.shipMoves, ...state.claims].map((action) => action.shipId))
-  const unloads = state.unloadOrders.filter((order) => {
-    const ship = unloadShips.get(order.shipId)
-    return !busyShips.has(order.shipId) && canUnload(order, order.playerId, ship, owners.get(order.destination.id))
-  })
   return {
     ...advanceShips(state),
-    alloys: refineMetals(state),
-    unloads,
-    loadedItems: resolveLoads(state, rng),
-    releasedItemIds,
+    inventoryEffects: resolveInventory(state, rng, definitions),
     metalBatches: extractMetal(state),
     claimedPlanets,
     shipsToLaunch,
