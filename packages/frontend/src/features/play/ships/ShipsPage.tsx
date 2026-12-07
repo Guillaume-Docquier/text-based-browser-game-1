@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactElement } from "react"
+import { useEffect, useMemo, type ReactElement } from "react"
 import { SHIP_NAMES } from "shared/domain/world/ships/Ship.ts"
 import type { BodyRef, TravelBody } from "shared/domain/world/ships/travel.ts"
 import { usePlayGameContext } from "@/features/play/PlayContext.tsx"
@@ -18,7 +18,6 @@ export function ShipsPage({
   bodyId: string | undefined
 }): ReactElement {
   const { playerView, planning, privatePlanning } = usePlayGameContext()
-  const [selectedId, setSelectedId] = useState(initialShipId)
   const mine = playerView.ships.filter((ship) => ship.ownerPlayerId === playerView.player.id)
   const sightings = playerView.ships.filter((ship) => ship.ownerPlayerId !== playerView.player.id)
   const bodies = useMemo(() => travelBodies(playerView.galaxy), [playerView.galaxy])
@@ -30,15 +29,18 @@ export function ShipsPage({
       : mine.filter((ship) => {
           const accepted = planning.moves.get(ship.id)?.route.destination
           return (
-            ship.id === selectedId ||
+            ship.id === initialShipId ||
             eligible?.includes(ship.id) === true ||
             (accepted?.id === destination.id && accepted.kind === destination.kind)
           )
         })
-  const selected = fleet.find((ship) => ship.id === selectedId) ?? fleet[0]
-  if (destination !== undefined && privatePlanning !== undefined && selected !== undefined && selectedId !== selected.id) {
-    setSelectedId(selected.id)
-  }
+  const selected = fleet.find((ship) => ship.id === initialShipId) ?? fleet[0]
+  const destinationShip = destination !== undefined && privatePlanning !== undefined ? selected?.id : undefined
+  useEffect(() => {
+    if (destinationShip !== undefined && initialShipId !== destinationShip) {
+      selectShip(destinationShip)
+    }
+  }, [destinationShip, initialShipId, selectShip])
   return (
     <section className="min-w-0 flex-1 overflow-y-auto p-4 sm:p-6">
       <div className="max-w-2xl space-y-4">
