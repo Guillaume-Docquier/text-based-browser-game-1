@@ -1,6 +1,6 @@
 # Prototype 1 follow-up · Implementation tasks
 
-Task 30 is active on `codex/prototype-one-experiment`. The [architecture](ARCHITECTURE.md) defines the target. The [first spike](../PROGRESS.md) records the playable baseline. The follow-up starts from `6850a651`.
+Task 31 is active on `codex/prototype-one-experiment`. The [architecture](ARCHITECTURE.md) defines the target. The [first spike](../PROGRESS.md) records the playable baseline. The follow-up starts from `6850a651`.
 
 | Task                                                                                       | Outcome                                                                           | Depends on      |
 | ------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------- | --------------- |
@@ -23,16 +23,16 @@ Breaking changes to prototype APIs and storage are acceptable. When the schema n
 
 For each task, record its implementation commits, the reviewed and verified commits, and a short result or evidence link. Include any open finding, the orchestrator's decision and its reason. The orchestrator accepts a task after reviewing the evidence for its criteria, then starts the next task in order.
 
-| Task | Status   | Implementation                                 | Review     | Verification                                          | Decision                  |
-| ---- | -------- | ---------------------------------------------- | ---------- | ----------------------------------------------------- | ------------------------- |
-| 27   | Accepted | `671da715`                                     | `671da715` | [Task 27 evidence](#27--shared-planning)              | All five criteria cleared |
-| 28   | Accepted | [Task 28 commits](#28--warehouse-ownership)    | `87dfd841` | [Task 28 evidence](#28--warehouse-ownership)          | All five criteria cleared |
-| 29   | Accepted | [Task 29 commits](#29--private-planning-state) | `d848ab1c` | [Task 29 evidence](#29--private-planning-state)       | All six criteria cleared  |
-| 30   | Active   | [Task 30 progress](#30--turn-resolution)       | Pending    | [Checkpoint after task 30](#verification-checkpoints) | —                         |
-| 31   | Pending  | —                                              | —          | —                                                     | —                         |
-| 32   | Pending  | —                                              | —          | —                                                     | —                         |
-| 33   | Pending  | —                                              | —          | —                                                     | —                         |
-| 34   | Pending  | —                                              | —          | —                                                     | —                         |
+| Task | Status   | Implementation                                   | Review     | Verification                                        | Decision                  |
+| ---- | -------- | ------------------------------------------------ | ---------- | --------------------------------------------------- | ------------------------- |
+| 27   | Accepted | `671da715`                                       | `671da715` | [Task 27 evidence](#27--shared-planning)            | All five criteria cleared |
+| 28   | Accepted | [Task 28 commits](#28--warehouse-ownership)      | `87dfd841` | [Task 28 evidence](#28--warehouse-ownership)        | All five criteria cleared |
+| 29   | Accepted | [Task 29 commits](#29--private-planning-state)   | `d848ab1c` | [Task 29 evidence](#29--private-planning-state)     | All six criteria cleared  |
+| 30   | Accepted | [Task 30 commits](#30--turn-resolution)          | `7476b256` | [Checkpoint after task 30](#first-local-checkpoint) | Accepted after repairs    |
+| 31   | Active   | [Task 31 progress](#31--planet-view-and-credits) | Pending    | Independent candidate UI review pending             | —                         |
+| 32   | Pending  | —                                                | —          | —                                                   | —                         |
+| 33   | Pending  | —                                                | —          | —                                                   | —                         |
+| 34   | Pending  | —                                                | —          | —                                                   | —                         |
 
 ### 27 · Shared planning
 
@@ -52,13 +52,25 @@ The 114 integration tests covered round trips for every order variant. Independe
 
 ### 30 · Turn resolution
 
-`rules_impl` owns shared resolution, `orders_storage` owns the worker, and `resolve_review` owns independent review. Worker persistence and replay changes are in `00be6959`.
+Accepted `7476b256fe3441e4e5a8379ae0efb765fc516334`. Worker persistence and replay are in `00be6959`, and shared order resolution is in `b61c9d0f`. Commit `80bb9f55` added mutation coverage for identity, delivery and reservation boundaries. Commit `7476b256` fixed rollover so an inspected hex remains selected across turns.
 
 - Derive the new ship ID from the eligible shipyard's identity and ordinal at turn start so that adding a compatible launch preserves the ID of the prior launch.
 - Derive each building placement from its own accepted order so another compatible placement preserves its effect.
 - For a known abandoned `PROCESSING` turn, use the established explicit reset and restart with a fresh worker. Commit settlement and the next generator state atomically, once.
 
+Independent verification exercised 720 seeded permutations. PostgreSQL checks canceled in-progress saves, explicitly reset a known abandoned turn and restarted the worker. The repeated settlement and generator update persisted once.
+
+### 31 · Planet view and credits
+
+`planet_port` owns the planet view, `draft_hud` owns draft previews in the credit HUD, and `planet_review` owns independent review. The HUD changes started in `14ad508b`. Independent UI review of the candidate remains pending.
+
 ### Verification checkpoints
 
 - **After 30.** Verify preview and settlement parity, seeded contention and replay, turn progression with zero orders, and atomic persistence on retry and restart. Exercise private plan synchronization and contention at the API and database boundaries. Record backend and shared coverage results, generated migration consistency, and the disposition of surviving or uncovered turn-resolution mutants.
 - **After 34.** Verify all [integrated acceptance scenarios](34-integrated-acceptance.md). Run the local commands in [CI](../../../../.github/workflows/ci.yml) on the candidate commit, including both mutation suites, both generators, the production builds, component tests and Chromium. Compare Git status before and after running the generators. Record the tested commit, results, evidence and any hosted checks still pending.
+
+#### First local checkpoint
+
+The checkpoint at `7476b256` passed 235 tooling tests, 111 frontend component tests, 49 Playwright cases, 185 backend tests including 24 PostgreSQL concurrency cases, and 114 shared tests. Typechecks, lint, format and builds passed. Generated migrations and six galaxy previews matched the checkout. Branch Gitleaks and local CodeQL checks were clean.
+
+The turn-resolution mutation score was 91.18%, with 22 survivors and two unreachable mutants. The galaxy-creation score was 78.70%, with 49 survivors. Dependency audit via `pnpm audit --audit-level high` awaits user approval to send dependency metadata to the npm registry.
