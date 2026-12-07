@@ -4,7 +4,7 @@ import { page, userEvent } from "vitest/browser"
 import { distanceFromMapCenter, starHitArea } from "@/testing/mapGeometry.ts"
 import * as stories from "./GalaxyMap.stories.tsx"
 
-const { Interactive } = composeStories(stories)
+const { Interactive, PlannedDeparture } = composeStories(stories)
 
 async function renderMap(): Promise<void> {
   await page.viewport(900, 800)
@@ -98,6 +98,22 @@ describe("Sol on the galaxy map", () => {
         await expect.element(page.getByRole("status", { name: "Selection" })).toHaveTextContent(expected)
         await expect.element(map).toHaveAttribute("aria-busy", "false")
       }
+    })
+  })
+})
+
+describe("Departure overlays", () => {
+  it("should show the settled ship at departure, the first segment endpoint, and the destination on the galaxy map", async () => {
+    await PlannedDeparture.run()
+    await page.mark("Inspect the accepted departure and a ship already in flight", async () => {
+      const route = page.getByRole("group", { name: "Planned departure for T-1" })
+      await expect.element(route.getByRole("img", { name: "Current position of T-1 at Vega" })).toBeVisible()
+      const endpoint = route.getByRole("img", { name: "End of this turn" })
+      await expect.element(endpoint).toHaveTextContent("Planned · Turn end")
+      const [full, first] = route.element().querySelectorAll("line")
+      expect([full?.getAttribute("x1"), first?.getAttribute("x2"), full?.getAttribute("x2")]).toStrictEqual(["300", "340", "700"])
+      await expect.element(page.getByRole("img", { name: "Current position of S-2" })).toBeVisible()
+      expect(page.getByRole("img", { name: "End of this turn" }).all()).toHaveLength(1)
     })
   })
 })

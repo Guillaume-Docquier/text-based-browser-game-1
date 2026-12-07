@@ -11,11 +11,13 @@ import { usePlayGameContext } from "@/features/play/PlayContext.tsx"
 import { Warehouse } from "../planets/Warehouse.tsx"
 import { StationedShips } from "../ships/StationedShips.tsx"
 import { DysonSwarm } from "./DysonSwarm.tsx"
+import { useMapOrders, type MapOrders } from "./mapOrders.ts"
 import { PlayerScores } from "./PlayerScores.tsx"
 
 export function GalaxyPage({ starId, showLegacySwarm = false }: { starId: StarId | undefined; showLegacySwarm?: boolean }): ReactElement {
   const { gameDetails, playerView } = usePlayGameContext()
   const navigate = useNavigate()
+  const orders = useMapOrders()
   const hasSun = playerView.galaxy.systems.some((system) => system.star.id === SUN_ID)
   const [galaxyResetSignal, setGalaxyResetSignal] = useState(0)
   const [starSystemResetSignal, setStarSystemResetSignal] = useState(0)
@@ -48,6 +50,7 @@ export function GalaxyPage({ starId, showLegacySwarm = false }: { starId: StarId
         <div className="absolute inset-0">
           <div className="size-full" inert={selectedSystem !== undefined}>
             <GalaxyMap
+              orders={orders}
               galaxy={playerView.galaxy}
               currentPlayerId={playerView.player.id}
               resetSignal={galaxyResetSignal}
@@ -58,6 +61,7 @@ export function GalaxyPage({ starId, showLegacySwarm = false }: { starId: StarId
           </div>
           {selectedSystem !== undefined && (
             <SystemLayer
+              orders={orders}
               system={selectedSystem}
               exiting={exit.inProgress}
               resetSignal={starSystemResetSignal}
@@ -241,6 +245,7 @@ function SystemInventory({
 }
 
 function SystemLayer({
+  orders,
   system,
   exiting,
   resetSignal,
@@ -248,6 +253,7 @@ function SystemLayer({
   showGalaxy,
   selectPlanet,
 }: {
+  orders: MapOrders
   system: StarSystem
   exiting: boolean
   resetSignal: number
@@ -265,6 +271,7 @@ function SystemLayer({
         className={`size-full duration-300 ${exiting ? "animate-out zoom-out-95 fill-mode-forwards" : "animate-in fade-in-0 zoom-in-95"}`}
       >
         <StarSystemMap
+          orders={orders}
           system={system}
           players={gameDetails.players}
           resetSignal={resetSignal}

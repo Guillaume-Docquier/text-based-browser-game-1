@@ -3,12 +3,14 @@ import type { KeyboardEvent, MouseEvent, ReactElement } from "react"
 import type { PlayerId } from "shared/domain/players/PlayerId.ts"
 import { SUN_ID } from "shared/domain/world/Sol.ts"
 import { useMapPanZoom } from "@/features/play/galaxy/useMapPanZoom.ts"
+import { MapDepartures } from "./MapDepartures.tsx"
+import { LIGHT_YEAR_SIZE, type MapOrders } from "./mapOrders.ts"
 
 const GALAXY_SIZE = 1_000
 const GALAXY_PADDING = 25
 const GALAXY_MAP_SIZE = GALAXY_SIZE + GALAXY_PADDING * 2
 const GALAXY_VIEWPORT_CENTER = { x: GALAXY_SIZE / 2, y: GALAXY_SIZE / 2 }
-const LIGHT_YEAR_SIZE = 10
+
 const REGION_COUNT_PER_AXIS = 10
 const REGION_SIZE = GALAXY_SIZE / REGION_COUNT_PER_AXIS
 const REGION_ZOOM_PADDING = 2
@@ -24,10 +26,12 @@ const MAJOR_GRID_LINES = Array.from({ length: REGION_COUNT_PER_AXIS + 1 }, (_, i
 
 export function GalaxyMap({
   galaxy,
+  orders,
   currentPlayerId,
   resetSignal,
   onSelectSystem,
 }: {
+  orders?: MapOrders
   galaxy: Galaxy
   currentPlayerId: PlayerId
   resetSignal: number
@@ -115,6 +119,7 @@ export function GalaxyMap({
             onPointerSelect={selectAtPointer}
           />
         ))}
+        {orders !== undefined && <MapDepartures orders={orders} zoom={panZoom.scale} />}
       </g>
     </svg>
   )

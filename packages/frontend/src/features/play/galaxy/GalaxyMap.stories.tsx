@@ -8,6 +8,7 @@ import { createStarSystemStub } from "shared/domain/world/StarSystem.stub.ts"
 import { Button } from "@/components/button.tsx"
 import { observedSystemStub } from "../observation.stub.ts"
 import { GalaxyMap } from "./GalaxyMap.tsx"
+import { arrivalSystem, departureSystem, crossSystemOrders } from "./mapOrders.stub.ts"
 
 const meta = {
   title: "Application/Galaxy Map",
@@ -60,4 +61,9 @@ export const Interactive: Story = {
       </div>
     )
   },
+}
+
+export const PlannedDeparture: Story = {
+  ...Interactive,
+  args: { galaxy: { systems: [departureSystem, arrivalSystem] }, orders: crossSystemOrders },
 }

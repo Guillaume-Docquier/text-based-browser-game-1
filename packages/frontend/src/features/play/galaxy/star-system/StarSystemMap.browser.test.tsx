@@ -7,7 +7,7 @@ import unknownArt from "@/assets/planets/unobserved.svg"
 import { distanceFromMapCenter, starHitArea } from "@/testing/mapGeometry.ts"
 import * as stories from "./StarSystemMap.stories.tsx"
 
-const { Interactive, SolarSystem, GasPlanet } = composeStories(stories)
+const { Interactive, SolarSystem, GasPlanet, DraftArrival, IncomingDeparture } = composeStories(stories)
 
 async function renderMap(): Promise<void> {
   await page.viewport(900, 800)
@@ -135,6 +135,33 @@ describe("Solar and gas planet artwork", () => {
       const unknown = page.getByRole("button", { name: "View Veil details" })
       expect(unknown.element().querySelector("image")?.getAttribute("href")).toBe(unknownArt)
       expect(unknown.element().querySelector("image")?.hasAttribute("data-biome")).toBe(false)
+    })
+  })
+})
+
+describe("Departure overlays", () => {
+  it("should anchor a same-system departure and its one-turn arrival on the displayed star and planet", async () => {
+    await DraftArrival.run()
+    await page.mark("Compare the route endpoints with each body's map position", async () => {
+      const route = page.getByRole("group", { name: "Draft departure for T-1" })
+      await expect.element(route.getByRole("img", { name: "Current position of T-1 at Vega" })).toBeVisible()
+      await expect.element(route.getByRole("img", { name: "End of this turn" })).toHaveTextContent("Draft · Turn end · Arrival")
+      const line = route.element().querySelector("line")
+      const star = starHitArea(page.getByRole("button", { name: "Return to Galaxy from Vega" }).element())
+      const planet = starHitArea(page.getByRole("button", { name: "View Ceres details" }).element())
+      expect(line?.getAttribute("x1")).toBe(star.getAttribute("cx"))
+      expect(line?.getAttribute("x2")).toBe(planet.getAttribute("cx"))
+    })
+  })
+
+  it("should show a distant inbound route to its destination without marking an off-map turn endpoint", async () => {
+    await IncomingDeparture.run()
+    await page.mark("Inspect the destination system before the arriving ship enters it", async () => {
+      const route = page.getByRole("group", { name: "Planned departure for T-1" })
+      await expect.element(route.getByText("Planned · From Vega", { exact: true })).toBeVisible()
+      expect(route.getByRole("img", { name: "End of this turn" }).all()).toHaveLength(0)
+      const line = route.element().querySelector("line")
+      expect([line?.getAttribute("x1"), line?.getAttribute("x2")]).toStrictEqual(["300", "500"])
     })
   })
 })

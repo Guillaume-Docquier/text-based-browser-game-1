@@ -12,6 +12,7 @@ import { GalaxyCreationSettings } from "shared/galaxy-creation/GalaxyCreationSet
 import { createSeededRng } from "shared/testing/createSeededRng.ts"
 import { Button } from "@/components/button.tsx"
 import { unknownPlanetStub, observedSystemStub, observedPlanetStub } from "../../observation.stub.ts"
+import { arrivalSystem, departureSystem, crossSystemOrders, mapOrdersStub } from "../mapOrders.stub.ts"
 import { StarSystemMap } from "./StarSystemMap.tsx"
 
 const player = createPlayerStub()
@@ -96,4 +97,18 @@ export const GasPlanet: Story = {
       ],
     },
   },
+}
+
+const ceres = departureSystem.planets[0]
+Assert.isDefined(ceres)
+export const DraftArrival: Story = {
+  ...Interactive,
+  args: {
+    system: departureSystem,
+    orders: mapOrdersStub({ destination: { kind: "planet", ...ceres }, destinationSystem: departureSystem, status: "Draft" }),
+  },
+}
+export const IncomingDeparture: Story = {
+  ...Interactive,
+  args: { system: arrivalSystem, orders: crossSystemOrders },
 }
