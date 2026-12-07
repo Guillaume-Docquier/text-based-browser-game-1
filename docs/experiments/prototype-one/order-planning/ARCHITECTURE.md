@@ -1,6 +1,6 @@
 # Prototype 1 follow-up · Orders, previews and turn resolution
 
-Design for review on the prototype branch. The [original match rules](../issues/00-prototype-one-epic-and-match-rules.md) describe the playable baseline. This follow-up changes how the game represents orders and warehouse ownership, how play tabs receive updates, and how players see their plans. The [implementation tasks](README.md) continue after increment 26.
+This architecture was implemented and verified on `codex/prototype-one-experiment`. The [original match rules](../issues/00-prototype-one-epic-and-match-rules.md) describe the playable baseline. The follow-up changes how the game represents orders and warehouse ownership, how play tabs receive updates, and how players see their plans. The [run record](README.md) tracks acceptance of increments 27–34.
 
 ## Module boundaries
 

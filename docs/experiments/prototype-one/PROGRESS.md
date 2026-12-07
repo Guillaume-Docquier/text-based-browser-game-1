@@ -2,7 +2,7 @@
 
 [Epic and match rules](issues/00-prototype-one-epic-and-match-rules.md)
 
-The [order planning follow-up](order-planning/README.md) continues after increment 26. Its architecture and tasks are ready for human review.
+The [order planning follow-up](order-planning/README.md) completed increments 27–34 on the prototype branch. See the [integrated verification report](order-planning/34-verification-report.md) for the accepted commit and local results.
 
 Check each increment after verifying its acceptance criteria. Record decisions, problems and verification evidence in the [run log](RUN-LOG.md).
 

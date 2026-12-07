@@ -1,6 +1,6 @@
 # Prototype 1 follow-up · Implementation tasks
 
-Task 34 is active on `codex/prototype-one-experiment`. The [architecture](ARCHITECTURE.md) defines the target. The [first spike](../PROGRESS.md) records the playable baseline. The follow-up starts from `6850a651`.
+Tasks 27–34 are accepted on `codex/prototype-one-experiment`. The [architecture](ARCHITECTURE.md) describes the implementation. The [first spike](../PROGRESS.md) records the playable baseline. The follow-up started from `6850a651`.
 
 | Task                                                                                       | Outcome                                                                           | Depends on      |
 | ------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------- | --------------- |
@@ -23,16 +23,16 @@ Breaking changes to prototype APIs and storage are acceptable. When the schema n
 
 For each task, record its implementation commits, the reviewed and verified commits, and a short result or evidence link. Include any open finding, the orchestrator's decision and its reason. The orchestrator accepts a task after reviewing the evidence for its criteria, then starts the next task in order.
 
-| Task | Status   | Implementation                                   | Review     | Verification                                        | Decision                                  |
-| ---- | -------- | ------------------------------------------------ | ---------- | --------------------------------------------------- | ----------------------------------------- |
-| 27   | Accepted | `671da715`                                       | `671da715` | [Task 27 evidence](#27--shared-planning)            | All five criteria cleared                 |
-| 28   | Accepted | [Task 28 commits](#28--warehouse-ownership)      | `87dfd841` | [Task 28 evidence](#28--warehouse-ownership)        | All five criteria cleared                 |
-| 29   | Accepted | [Task 29 commits](#29--private-planning-state)   | `d848ab1c` | [Task 29 evidence](#29--private-planning-state)     | All six criteria cleared                  |
-| 30   | Accepted | [Task 30 commits](#30--turn-resolution)          | `7476b256` | [Checkpoint after task 30](#first-local-checkpoint) | Accepted after repairs                    |
-| 31   | Accepted | [Task 31 commits](#31--planet-view-and-credits)  | `85c23383` | [Task 31 evidence](#31--planet-view-and-credits)    | Accepted after UI review                  |
-| 32   | Accepted | [Task 32 commits](#32--map-and-ship-previews)    | `262ec6dc` | [Task 32 evidence](#32--map-and-ship-previews)      | Accepted after map and navigation repairs |
-| 33   | Accepted | [Task 33 commits](#33--logistics-interactions)   | `9731ebcb` | [Task 33 evidence](#33--logistics-interactions)     | Accepted after UI review                  |
-| 34   | Active   | [Task 34 progress](#34--integrated-verification) | Pending    | Independent scenarios and final checkpoint pending  | —                                         |
+| Task | Status   | Implementation                                  | Review     | Verification                                                | Decision                                  |
+| ---- | -------- | ----------------------------------------------- | ---------- | ----------------------------------------------------------- | ----------------------------------------- |
+| 27   | Accepted | `671da715`                                      | `671da715` | [Task 27 evidence](#27--shared-planning)                    | All five criteria cleared                 |
+| 28   | Accepted | [Task 28 commits](#28--warehouse-ownership)     | `87dfd841` | [Task 28 evidence](#28--warehouse-ownership)                | All five criteria cleared                 |
+| 29   | Accepted | [Task 29 commits](#29--private-planning-state)  | `d848ab1c` | [Task 29 evidence](#29--private-planning-state)             | All six criteria cleared                  |
+| 30   | Accepted | [Task 30 commits](#30--turn-resolution)         | `7476b256` | [Checkpoint after task 30](#first-local-checkpoint)         | Accepted after repairs                    |
+| 31   | Accepted | [Task 31 commits](#31--planet-view-and-credits) | `85c23383` | [Task 31 evidence](#31--planet-view-and-credits)            | Accepted after UI review                  |
+| 32   | Accepted | [Task 32 commits](#32--map-and-ship-previews)   | `262ec6dc` | [Task 32 evidence](#32--map-and-ship-previews)              | Accepted after map and navigation repairs |
+| 33   | Accepted | [Task 33 commits](#33--logistics-interactions)  | `9731ebcb` | [Task 33 evidence](#33--logistics-interactions)             | Accepted after UI review                  |
+| 34   | Accepted | `bbfd21a5`                                      | `eb5a2af5` | [Integrated verification report](34-verification-report.md) | All criteria cleared                      |
 
 ### 27 · Shared planning
 
@@ -82,14 +82,10 @@ Accepted source commit `bbfd21a5ed5e2be8a48466678b7f256bbc85d16c` after review a
 
 Verification passed nine of nine native cases and seven of seven Chromium cases. The four-tab walkthrough in game 128 exercised a visitor unload to the colony owner, a partial public pickup and the private plan in cargo and warehouse views. The owner saw the delivery at settlement. The Sun showed the settled delivery and its item history.
 
-### 34 · Integrated verification
-
-`rule_experiment` and `verifier` own the independent scenarios, `integrated_review` owns the combined review, and `full_check_34` runs the final local checkpoint on the accepted source candidate. Rule changes for verification run in isolation, with original tuning restored afterward.
-
 ### Verification checkpoints
 
 - **After 30.** Verify preview and settlement parity, seeded contention and replay, turn progression with zero orders, and atomic persistence on retry and restart. Exercise private plan synchronization and contention at the API and database boundaries. Record backend and shared coverage results, generated migration consistency, and the disposition of surviving or uncovered turn-resolution mutants.
-- **After 34.** Verify all [integrated acceptance scenarios](34-integrated-acceptance.md). Run the local commands in [CI](../../../../.github/workflows/ci.yml) on the candidate commit, including both mutation suites, both generators, the production builds, component tests and Chromium. Compare Git status before and after running the generators. Record the tested commit, results, evidence and any hosted checks still pending.
+- **After 34.** The [integrated verification report](34-verification-report.md) records the independent scenario results and final local checks.
 
 The user chose to leave the npm advisory audit unverified at both checkpoints. Dependency metadata was not sent to the npm registry.
 
