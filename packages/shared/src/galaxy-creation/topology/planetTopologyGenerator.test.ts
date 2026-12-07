@@ -1,4 +1,5 @@
 import { Distance, UnitOfDistance, Rng, createGeneratorStub } from "@guillaume-docquier/tools-ts"
+import { IntegerSchema, typedParse } from "@guillaume-docquier/tools-ts/schemas"
 import { describe, expect, it } from "vitest"
 import { planetTopologyGenerator } from "#shared/galaxy-creation/topology/planetTopologyGenerator.ts"
 import { createSeededRng } from "#shared/testing/createSeededRng.ts"
@@ -7,7 +8,7 @@ describe("planetTopologyGenerator", () => {
   it("should generate a deterministic planet at the requested orbit distance", () => {
     // Arrange
     const starPosition = { x: 10, y: -20 }
-    const orbitDistanceAU = 8
+    const orbitDistanceAU = typedParse(IntegerSchema, 8)
     const radiusLightYears = Distance.in(Distance.create(orbitDistanceAU, UnitOfDistance.ASTRONOMICAL_UNITS), UnitOfDistance.LIGHT_YEARS)
 
     // Act
@@ -23,7 +24,7 @@ describe("planetTopologyGenerator", () => {
   it("should place the planet at the angle selected by the rng", () => {
     // Arrange
     const starPosition = { x: 10, y: -20 }
-    const orbitDistanceAU = 8
+    const orbitDistanceAU = typedParse(IntegerSchema, 8)
     const radiusLightYears = Distance.in(Distance.create(orbitDistanceAU, UnitOfDistance.ASTRONOMICAL_UNITS), UnitOfDistance.LIGHT_YEARS)
     const quarterTurnRng = Rng.create(createGeneratorStub(0.25))
 
@@ -38,6 +39,7 @@ describe("planetTopologyGenerator", () => {
   it("should translate the generated planet with its star", () => {
     // Arrange
     const starPosition = { x: 10, y: -20 }
+    const orbitDistanceAU = typedParse(IntegerSchema, 8)
     const translatedStarPosition = { x: 110, y: -95 }
     const translation = {
       x: translatedStarPosition.x - starPosition.x,
@@ -45,8 +47,8 @@ describe("planetTopologyGenerator", () => {
     }
 
     // Act
-    const planet = planetTopologyGenerator(starPosition, 8, createSeededRng())
-    const translatedPlanet = planetTopologyGenerator(translatedStarPosition, 8, createSeededRng())
+    const planet = planetTopologyGenerator(starPosition, orbitDistanceAU, createSeededRng())
+    const translatedPlanet = planetTopologyGenerator(translatedStarPosition, orbitDistanceAU, createSeededRng())
 
     // Assert
     expect(translatedPlanet).toStrictEqual({

@@ -1,4 +1,5 @@
 import { Distance, type Rng, Range, Scalar, UnitOfDistance, type XY } from "@guillaume-docquier/tools-ts"
+import { IntegerSchema, typedParse } from "@guillaume-docquier/tools-ts/schemas"
 import { type PlanetTopology, planetTopologyGenerator } from "#shared/galaxy-creation/topology/planetTopologyGenerator.ts"
 import { type StarTopology, starTopologyGenerator } from "#shared/galaxy-creation/topology/starTopologyGenerator.ts"
 
@@ -9,7 +10,7 @@ export type SystemTopology = {
 
 const ORBIT_SPACING_AU = 5
 const NB_ORBITS = 10
-const POSSIBLE_ORBITS_AU = Array.from({ length: NB_ORBITS }, (_, i) => (i + 1) * ORBIT_SPACING_AU)
+const POSSIBLE_ORBITS_AU = Array.from({ length: NB_ORBITS }, (_, i) => typedParse(IntegerSchema, (i + 1) * ORBIT_SPACING_AU))
 const MAX_ORBIT_LIGHT_YEARS = Distance.in(
   Distance.create(NB_ORBITS * ORBIT_SPACING_AU, UnitOfDistance.ASTRONOMICAL_UNITS),
   UnitOfDistance.LIGHT_YEARS,
