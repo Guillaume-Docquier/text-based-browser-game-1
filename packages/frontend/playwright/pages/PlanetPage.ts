@@ -22,6 +22,11 @@ export class PlanetPage extends GamePage {
   public readonly heading: Locator
   private readonly details: Locator
 
+  public async openInTab(tab: Page): Promise<PlanetPage> {
+    await tab.goto(this.page.url())
+    return new PlanetPage(tab)
+  }
+
   public async moveHere(): Promise<ShipsPage> {
     await this.page.getByRole("link", { name: "Move here", exact: true }).click()
     return new ShipsPage(this.page)

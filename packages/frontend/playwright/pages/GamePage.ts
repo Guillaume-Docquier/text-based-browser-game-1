@@ -1,6 +1,7 @@
 import type { Locator, Page } from "@playwright/test"
 import { BasePage } from "./BasePage.ts"
 import type { GalaxyPage } from "./GalaxyPage.ts"
+import { HomePage } from "./HomePage.ts"
 import type { PlanetsPage } from "./PlanetsPage.ts"
 import type { PlayersPage } from "./PlayersPage.ts"
 
@@ -39,6 +40,11 @@ export abstract class GamePage extends BasePage {
 
   public async toggleLockIn(): Promise<void> {
     await this.turnButton.click()
+  }
+
+  public async returnHome(): Promise<HomePage> {
+    await this.page.getByRole("link", { name: "Return to home" }).click()
+    return new HomePage(this.page)
   }
 
   public async openGalaxy(): Promise<GalaxyPage> {

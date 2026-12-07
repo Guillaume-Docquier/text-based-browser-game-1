@@ -1,5 +1,6 @@
 import type { Locator, Page } from "@playwright/test"
 import { CreateGamePage } from "./CreateGamePage.ts"
+import { GameDetailsPage } from "./GameDetailsPage.ts"
 import { WebsitePage } from "./WebsitePage.ts"
 
 export class GameListingsPage extends WebsitePage {
@@ -28,6 +29,11 @@ export class GameListingsPage extends WebsitePage {
 
   public gameListing(name: string): Locator {
     return this.page.getByRole("link").filter({ has: this.page.getByText(name, { exact: true }) })
+  }
+
+  public async openGame(name: string): Promise<GameDetailsPage> {
+    await this.gameListing(name).click()
+    return new GameDetailsPage(this.page)
   }
 
   public async filterToMyGames(): Promise<void> {
