@@ -15,7 +15,7 @@
 
 ## Screenshots
 
-<!-- Add relevant screenshots when UI is involved -->
+<!-- Attach relevant screenshots directly to the PR when UI is involved -->
 <!-- Write N/A if there is nothing to mention -->
 
 ## Deployment
