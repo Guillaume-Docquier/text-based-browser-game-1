@@ -163,7 +163,7 @@ function SurfaceGrid({
                 style={{ clipPath: HEXAGON }}
                 className="absolute inset-px grid place-items-center bg-card text-2xl font-light text-muted-foreground group-hover:text-foreground group-focus-visible:inset-1 group-aria-pressed:inset-0.5 group-aria-pressed:bg-primary group-aria-pressed:text-primary-foreground"
               >
-                {presentation !== undefined ? <img src={presentation.art} alt="" className="h-[86%] w-[80%] object-contain" /> : "+"}
+                {presentation !== undefined ? <img src={presentation.art} alt="" className="aspect-square w-[63%] object-contain" /> : "+"}
               </span>
             </button>
           )
