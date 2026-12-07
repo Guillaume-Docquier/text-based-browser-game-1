@@ -6,6 +6,7 @@ import type { OrderEffect } from "shared/domain/orders/orderRules.ts"
 import { SHIP_NAMES, type ShipType, type ShipId } from "shared/domain/world/ships/Ship.ts"
 import type { TravelBody } from "shared/domain/world/ships/travel.ts"
 import { Button, buttonVariants } from "@/components/button.tsx"
+import type { InventoryProjection } from "../inventoryProjection.ts"
 import type { PlayerPlanning } from "../planPlayerView.ts"
 import { CargoManifest } from "./CargoManifest.tsx"
 import { ShipClaim } from "./ShipClaim.tsx"
@@ -19,7 +20,9 @@ export function StationedShips({
   moveFor,
   launches,
   consumptions,
+  inventory,
 }: {
+  inventory?: InventoryProjection
   body: Pick<TravelBody, "kind" | "id" | "name" | "coordinates">
   consumptions?: ReadonlyArray<{ shipId: ShipId; status: "Draft" | "Planned" }>
   launches?: ReadonlyArray<Extract<OrderEffect, { type: "launchShip" }> & { status: "Draft" | "Planned" }>
@@ -131,7 +134,10 @@ export function StationedShips({
           {moveFor !== undefined && selected.ownerPlayerId === moveFor.playerId && selected.cargo.length > 0 && (
             <ShipUnload shipId={selected.id} body={body} />
           )}
-          <CargoManifest cargo={selected.cargo} players={players} />
+          <CargoManifest
+            rows={inventory?.({ kind: "cargo", shipId: selected.id }) ?? selected.cargo.map((item) => ({ item }))}
+            players={players}
+          />
           {moveFor !== undefined && selected.ownerPlayerId === moveFor.playerId && selected.planetId !== null && (
             <ShipLoad shipId={selected.id} planetId={selected.planetId} />
           )}

@@ -8,6 +8,7 @@ import { Button } from "@/components/button.tsx"
 import { GalaxyMap } from "@/features/play/galaxy/GalaxyMap.tsx"
 import { StarSystemMap } from "@/features/play/galaxy/star-system/StarSystemMap.tsx"
 import { usePlayGameContext } from "@/features/play/PlayContext.tsx"
+import { useInventoryProjection } from "../inventoryProjection.ts"
 import { Warehouse } from "../planets/Warehouse.tsx"
 import { StationedShips } from "../ships/StationedShips.tsx"
 import { DysonSwarm } from "./DysonSwarm.tsx"
@@ -204,6 +205,7 @@ function SystemInventory({
   showLegacySwarm: boolean
 }): ReactElement {
   const { gameDetails, playerView, planning } = usePlayGameContext()
+  const inventory = useInventoryProjection()
   return (
     <>
       {selectedSystem === undefined && showLegacySwarm && (
@@ -222,7 +224,7 @@ function SystemInventory({
                 finalTurn={playerView.ending?.turn}
                 systems={playerView.galaxy.systems}
                 sun
-                items={playerView.warehouses.sun.items}
+                rows={inventory({ kind: "sun" })}
                 players={gameDetails.players}
               />
             </>
@@ -231,6 +233,7 @@ function SystemInventory({
             key={selectedSystem.star.id}
             body={{ kind: "star", ...selectedSystem.star }}
             ships={playerView.ships}
+            inventory={inventory}
             players={gameDetails.players}
             moveFor={
               playerView.ending !== null

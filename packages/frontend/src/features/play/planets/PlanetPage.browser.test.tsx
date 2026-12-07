@@ -1,17 +1,62 @@
 import { OrderIdSchema } from "shared/domain/orders/Order.ts"
 import { createPlayerStub } from "shared/domain/players/Player.stub.ts"
 import { createBuildingStub } from "shared/domain/world/buildings/Building.stub.ts"
+import { BuildingType } from "shared/domain/world/buildings/Building.ts"
 import { PlanetBiome } from "shared/domain/world/planets/PlanetBiome.ts"
 import { createStarStub } from "shared/domain/world/stars/Star.stub.ts"
 import { describe, expect, it } from "vitest"
-import { page } from "vitest/browser"
+import { page, type Locator } from "vitest/browser"
 import { renderApplicationPage } from "@/testing/renderApplicationPage.tsx"
+import { createInventoryPlayContextStub } from "../inventoryPlayContext.stub.ts"
 import { observedPlanetStub } from "../observation.stub.ts"
 import { createPlayGameContextStub } from "../PlayContext.stub.ts"
 import { PlayGameContextProvider } from "../PlayContext.tsx"
 import { PlanetPage } from "./PlanetPage.tsx"
 
 describe("PlanetPage", () => {
+  it("should mark refinery inputs and projected output only while that refinery's draft is open", async () => {
+    const { data, planet } = createInventoryPlayContextStub()
+    const buildings = [0, 1].map((site) => createBuildingStub({ planetId: planet.id, type: BuildingType.REFINERY, site }))
+    await renderApplicationPage(
+      <PlayGameContextProvider
+        {...data}
+        playerView={{
+          ...data.playerView,
+          galaxy: { systems: [{ star: createStarStub(), planets: [{ ...planet, area: 2 }] }] },
+          buildings,
+        }}
+      >
+        <PlanetPage planetId={planet.id} />
+      </PlayGameContextProvider>,
+    )
+    const warehouse = page.getByRole("region", { name: "Colony warehouse", exact: true })
+    const first = warehouse.getByRole("listitem").filter({ hasText: "Metal first" })
+    const output = warehouse.getByRole("listitem").filter({ hasText: "Incoming alloy" })
+    const choose = (id: string): Locator => page.getByRole("checkbox", { name: "Refine Metal " + id })
+    await page.mark("Mark the first input before there are enough metals for the recipe", async () => {
+      await page.getByRole("button", { name: "Hex 1, Refinery" }).click()
+      await choose("first").click()
+      await expect.element(first.getByText("Draft · Committed to refining at Hex 1")).toBeVisible()
+      await expect.element(output).not.toBeInTheDocument()
+    })
+    await page.mark("Complete the recipe and inspect the public incoming alloy", async () => {
+      for (const id of ["second", "third", "fourth"]) {
+        await choose(id).click()
+      }
+      await page.getByRole("combobox", { name: "Alloy output" }).selectOptions("public")
+      await expect.element(output.getByText("Public", { exact: true })).toBeVisible()
+      await expect.element(output.getByText("Draft · Incoming alloy from refining at Hex 1")).toBeVisible()
+      await expect.element(output.getByText("Unavailable this turn")).toBeVisible()
+      await expect.element(page.getByRole("checkbox", { name: /^Release Alloy/ })).not.toBeInTheDocument()
+    })
+    await page.mark("Open the second refinery and see the same metals available again", async () => {
+      await page.getByRole("button", { name: "Hex 2, Refinery" }).click()
+      await expect.element(output).not.toBeInTheDocument()
+      await expect.element(first.getByText("Available", { exact: true })).toBeVisible()
+      await expect.element(choose("first")).not.toBeChecked()
+    })
+  })
+
   it("should show a first ship launch only in its own hangar", async () => {
     const context = createPlayGameContextStub()
     const playerId = context.playerView.player.id

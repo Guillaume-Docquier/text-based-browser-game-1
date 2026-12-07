@@ -6,11 +6,13 @@ import { refiningPoints } from "shared/domain/world/refiningPoints.ts"
 import { transportPoints } from "shared/domain/world/transportPoints.ts"
 import type { LocatedItem } from "shared/domain/world/warehouse.ts"
 import { formatPointShares } from "../formatPointShares.ts"
+import { inventoryCount, InventoryItemStatus } from "../InventoryItemStatus.tsx"
+import type { InventoryRow } from "../inventoryProjection.ts"
 import { AlloyComponents } from "./AlloyComponents.tsx"
 import { HaulHistory } from "./HaulHistory.tsx"
 
 export function Warehouse({
-  items,
+  rows,
   sun = false,
   players,
   systems,
@@ -18,7 +20,7 @@ export function Warehouse({
 }: {
   finalTurn?: number | null | undefined
   systems: PlayerView["galaxy"]["systems"]
-  items: readonly LocatedItem[]
+  rows: readonly InventoryRow[]
   sun?: boolean
   players: GameDetails["players"]
 }): ReactElement {
@@ -30,14 +32,14 @@ export function Warehouse({
   return (
     <section aria-label={title} className="min-w-0 space-y-3 rounded-xl border border-border/70 bg-card px-5 py-4">
       <h2 className="font-heading text-lg font-semibold">
-        {title} · {items.length}
+        {title} · {inventoryCount(rows)}
       </h2>
-      {items.length === 0 ? (
+      {rows.length === 0 ? (
         <p className="text-sm text-muted-foreground">Empty</p>
       ) : (
         <ul className="mt-1 max-h-60 divide-y divide-border/65 overflow-y-auto">
-          {items.map((item) => (
-            <WarehouseItem key={item.id} item={item} players={players} origins={origins} finalTurn={finalTurn} />
+          {rows.map((row) => (
+            <WarehouseItem key={row.item.id} row={row} players={players} origins={origins} finalTurn={finalTurn} />
           ))}
         </ul>
       )}
@@ -47,11 +49,17 @@ export function Warehouse({
 
 type WarehouseEntry = { item: LocatedItem; players: GameDetails["players"] }
 function WarehouseItem({
-  item,
+  row,
   players,
   origins,
   finalTurn,
-}: WarehouseEntry & { origins: ReadonlyMap<Item["originPlanetId"], string>; finalTurn: number | null }): ReactElement {
+}: {
+  row: InventoryRow
+  players: GameDetails["players"]
+  origins: ReadonlyMap<Item["originPlanetId"], string>
+  finalTurn: number | null
+}): ReactElement {
+  const { item } = row
   const lateDelivery = item.delivery !== undefined && finalTurn !== null && item.delivery.turn > finalTurn
   const awarded = item.delivery !== undefined && !lateDelivery
 
@@ -62,13 +70,7 @@ function WarehouseItem({
           <span>
             {itemName(item.type)} {item.id}
           </span>
-          {item.location.kind === "warehouse" && (
-            <span className="ml-2 text-muted-foreground">
-              {item.ownerPlayerId === null
-                ? "Public"
-                : `Owner · ${players.find((p) => p.id === item.ownerPlayerId)?.alias ?? item.ownerPlayerId}`}
-            </span>
-          )}
+          <InventoryItemStatus row={row} players={players} />
         </summary>
         <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
           <dt>Mass</dt>

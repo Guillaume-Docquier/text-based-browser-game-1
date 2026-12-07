@@ -23,10 +23,12 @@ export type ReleaseOrder = IdentifiedInstruction<"release">
 export function projectedEffects(
   plan: TurnPlan | undefined,
   draft: DraftPreview | undefined,
-): Array<{ effect: OrderEffect; status: "Draft" | "Planned" }> {
+): Array<{ effect: OrderEffect; action: Order["type"]; status: "Draft" | "Planned" }> {
   return [
-    ...(plan?.accepted.flatMap(({ effects }) => effects.map((effect) => ({ effect, status: "Planned" as const }))) ?? []),
-    ...(draft?.effects.map((effect) => ({ effect, status: "Draft" as const })) ?? []),
+    ...(plan?.accepted.flatMap(({ order, effects }) =>
+      effects.map((effect) => ({ effect, action: order.payload.type, status: "Planned" as const })),
+    ) ?? []),
+    ...(draft?.effects.map((effect) => ({ effect, action: draft.order.type, status: "Draft" as const })) ?? []),
   ]
 }
 

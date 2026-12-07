@@ -12,6 +12,7 @@ import { planetArtwork } from "@/features/play/galaxy/star-system/planetArtwork.
 import { usePlayGameContext } from "@/features/play/PlayContext.tsx"
 import { useSetMineOutput } from "@/lib/api/useSetMineOutput.ts"
 import { useOrderAction } from "../actions/useOrderAction.ts"
+import { useInventoryProjection, type InventoryProjection } from "../inventoryProjection.ts"
 import { observationLabel } from "../observationLabel.ts"
 import { projectedEffects } from "../planPlayerView.ts"
 import { StationedShips } from "../ships/StationedShips.tsx"
@@ -21,6 +22,7 @@ import { Warehouse } from "./Warehouse.tsx"
 
 export function PlanetPage({ planetId }: { planetId: PlanetId }): ReactElement {
   const { gameDetails, playerView, planning } = usePlayGameContext()
+  const inventory = useInventoryProjection()
   const target = findPlanet(playerView.galaxy.systems, planetId)
   if (target === undefined) {
     return (
@@ -90,6 +92,7 @@ export function PlanetPage({ planetId }: { planetId: PlanetId }): ReactElement {
               launches={launches}
               consumptions={consumptions}
               ships={playerView.ships}
+              inventory={inventory}
               players={gameDetails.players}
               moveFor={
                 playerView.ending !== null
@@ -109,7 +112,7 @@ export function PlanetPage({ planetId }: { planetId: PlanetId }): ReactElement {
         </section>
         <section aria-label="Warehouse" className="min-w-0 space-y-3 bg-background p-5">
           <h2 className="font-heading text-lg font-semibold">Warehouse</h2>
-          <PlanetWarehouse planet={planet} />
+          <PlanetWarehouse planet={planet} inventory={inventory} />
         </section>
       </div>
     </article>
@@ -263,7 +266,7 @@ function planetOwnerName(planet: Planet, players: GameDetails["players"]): strin
 
   return ownerName
 }
-function PlanetWarehouse({ planet }: { planet: Planet }): ReactElement | null {
+function PlanetWarehouse({ planet, inventory }: { planet: Planet; inventory: InventoryProjection }): ReactElement | null {
   const { playerView, gameDetails } = usePlayGameContext()
   const warehouse = playerView.warehouses.colonies.find((colony) => colony.planetId === planet.id)
   if (warehouse === undefined) {
@@ -275,8 +278,12 @@ function PlanetWarehouse({ planet }: { planet: Planet }): ReactElement | null {
     (planet.ownerPlayerId === playerView.player.id || warehouse.items.some((item) => item.ownerPlayerId === playerView.player.id))
   return (
     <>
+      <Warehouse
+        systems={playerView.galaxy.systems}
+        rows={inventory({ kind: "warehouse", planetId: planet.id })}
+        players={gameDetails.players}
+      />
       {canRelease && <ColonyRelease key={`${playerView.gameId}-${playerView.turn}-${planet.id}`} planet={planet} items={warehouse.items} />}
-      <Warehouse systems={playerView.galaxy.systems} items={warehouse.items} players={gameDetails.players} />
     </>
   )
 }

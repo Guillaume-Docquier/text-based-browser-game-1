@@ -4,6 +4,7 @@ import type { TravelBody } from "shared/domain/world/ships/travel.ts"
 import { usePlayGameContext } from "@/features/play/PlayContext.tsx"
 import { formatCredits } from "@/lib/formatCredits.ts"
 import { useOrderAction } from "../actions/useOrderAction.ts"
+import { useInventoryProjection } from "../inventoryProjection.ts"
 import { CargoManifest } from "./CargoManifest.tsx"
 import { shipStation, type VisibleShip } from "./fleetNavigation.ts"
 import { MovePlanner, type MoveDraft } from "./MovePlanner.tsx"
@@ -28,11 +29,12 @@ export function ShipMovement({
     setAddress("")
   }
   const origin = shipStation(ship, bodies)
+  const inventory = useInventoryProjection()
   const open = playerView.ending === null
   return (
     <article aria-label={`${SHIP_NAMES[ship.type]} ${ship.id}`} className="space-y-4 rounded-xl border border-border/70 bg-card p-5">
       <ShipHeader ship={ship} availableCredits={planning.available} />
-      <CargoManifest cargo={ship.cargo} players={gameDetails.players} />
+      <CargoManifest rows={inventory({ kind: "cargo", shipId: ship.id })} players={gameDetails.players} />
       {open && <ShipCargoActions ship={ship} origin={origin} />}
       {ship.trip !== null ? (
         <UnderwayDetails trip={ship.trip} />

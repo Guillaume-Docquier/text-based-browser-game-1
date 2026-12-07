@@ -110,7 +110,7 @@ function ShipSightings({ sightings, bodies }: { sightings: readonly VisibleShip[
               {SHIP_NAMES[ship.type]} {ship.id}
             </span>
             <span>{sightingLocation(ship, bodies)}</span>
-            <CargoManifest cargo={ship.cargo} players={gameDetails.players} />
+            <CargoManifest rows={ship.cargo.map((item) => ({ item }))} players={gameDetails.players} />
           </li>
         ))}
       </ul>
