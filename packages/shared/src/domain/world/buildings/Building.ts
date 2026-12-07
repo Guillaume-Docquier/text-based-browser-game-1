@@ -2,8 +2,10 @@ import { branded, type Branded, type Enumify } from "@guillaume-docquier/tools-t
 import { z } from "zod"
 import { PlanetIdSchema } from "#shared/domain/world/planets/PlanetId.ts"
 
-export const BuildingType = { COMMAND_CENTER: "COMMAND_CENTER" } as const
 export type BuildingType = Enumify<typeof BuildingType>
+export const BuildingType = {
+  COMMAND_CENTER: "COMMAND_CENTER",
+} as const
 
 type BuildingId = Branded<"BuildingId", string>
 type SurfaceArea = Branded<"SurfaceArea", number>
