@@ -1,6 +1,6 @@
 # Prototype 1 follow-up · Implementation tasks
 
-Task 28 is active on `codex/prototype-one-experiment`. The [architecture](ARCHITECTURE.md) defines the target. The [first spike](../PROGRESS.md) records the playable baseline. The follow-up starts from `6850a651`.
+Task 29 is active on `codex/prototype-one-experiment`. The [architecture](ARCHITECTURE.md) defines the target. The [first spike](../PROGRESS.md) records the playable baseline. The follow-up starts from `6850a651`.
 
 | Task                                                                                       | Outcome                                                                           | Depends on      |
 | ------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------- | --------------- |
@@ -23,16 +23,16 @@ Breaking changes to prototype APIs and storage are acceptable. When the schema n
 
 For each task, record its implementation commits, the reviewed and verified commits, and a short result or evidence link. Include any open finding, the orchestrator's decision and its reason. The orchestrator accepts a task after reviewing the evidence for its criteria, then starts the next task in order.
 
-| Task | Status   | Implementation | Review     | Verification                             | Decision                  |
-| ---- | -------- | -------------- | ---------- | ---------------------------------------- | ------------------------- |
-| 27   | Accepted | `671da715`     | `671da715` | [Task 27 evidence](#27--shared-planning) | All five criteria cleared |
-| 28   | Active   | —              | —          | Alternate-recipe UI recheck pending      | —                         |
-| 29   | Pending  | —              | —          | —                                        | —                         |
-| 30   | Pending  | —              | —          | —                                        | —                         |
-| 31   | Pending  | —              | —          | —                                        | —                         |
-| 32   | Pending  | —              | —          | —                                        | —                         |
-| 33   | Pending  | —              | —          | —                                        | —                         |
-| 34   | Pending  | —              | —          | —                                        | —                         |
+| Task | Status   | Implementation                                  | Review     | Verification                                              | Decision                  |
+| ---- | -------- | ----------------------------------------------- | ---------- | --------------------------------------------------------- | ------------------------- |
+| 27   | Accepted | `671da715`                                      | `671da715` | [Task 27 evidence](#27--shared-planning)                  | All five criteria cleared |
+| 28   | Accepted | [Task 28 commits](#28--warehouse-ownership)     | `87dfd841` | [Task 28 evidence](#28--warehouse-ownership)              | All five criteria cleared |
+| 29   | Active   | [Task 29 progress](#29--private-planning-state) | Pending    | [Clerk browser verification](#29--private-planning-state) | —                         |
+| 30   | Pending  | —                                               | —          | —                                                         | —                         |
+| 31   | Pending  | —                                               | —          | —                                                         | —                         |
+| 32   | Pending  | —                                               | —          | —                                                         | —                         |
+| 33   | Pending  | —                                               | —          | —                                                         | —                         |
+| 34   | Pending  | —                                               | —          | —                                                         | —                         |
 
 ### 27 · Shared planning
 
@@ -40,7 +40,13 @@ Accepted `671da715429f0d74e15a1ea04d431a52959ae9c7`. Independent verification pa
 
 ### 28 · Warehouse ownership
 
-`rules_impl` owns shared logistics rules, `warehouse_impl` owns persistence and API integration, `warehouse_ui` owns the controls, and `warehouse_review` owns independent review.
+Accepted `87dfd841d05358757b6f8295eff2bb2fdb3b6590`. Implementation commits `458a5a1b`, `98a5fda3`, `b1a3280b`, `6e695152`, `d04cab3f` and `87dfd841` cover the controls, ownership persistence, recipe validation, shared rules and test titles.
+
+Verification covered a partial public pickup between two players, delivery from a visiting ship to the colony owner, and two haul legs whose provenance survived refining. Ownership and history survived a full database, API and worker restart, and turn processing resumed. The recorded runs passed 34 shared tests, 29 API tests, five PostgreSQL concurrency tests and three Chromium tests, including the alternate recipe's input count. Requirement titles matched their tests.
+
+### 29 · Private planning state
+
+`orders_storage` owns accepted-order storage, `private_api` owns commands and subscriptions, and `private_front` owns frontend data access. Commits `5ec9c81c`, `300c6130`, `40da2729` and `e1f4856c` cover the API, frontend data access, storage and browser verification so far. Chromium with Clerk exercised multiple tabs and an authenticated account switch. Full independent review is pending. Integrated verification follows task 30.
 
 ### Verification checkpoints
 
