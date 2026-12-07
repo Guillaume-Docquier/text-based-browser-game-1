@@ -1,4 +1,4 @@
-import type { PlayerView } from "@api-types"
+import type { PlayerView, RefineOrder } from "@api-types"
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { useState, type ReactElement } from "react"
 import { availableCredits } from "shared/domain/games/credits.ts"
@@ -6,9 +6,9 @@ import { createPlayerStub } from "shared/domain/players/Player.stub.ts"
 import { createBuildingStub } from "shared/domain/world/buildings/Building.stub.ts"
 import { BuildingType } from "shared/domain/world/buildings/Building.ts"
 import { ConstructionOrderIdSchema, CONSTRUCTION_COST, type ConstructionOrder } from "shared/domain/world/buildings/ConstructionOrder.ts"
-import type { RefineOrder } from "shared/domain/world/buildings/RefineOrder.ts"
 import { SHIPBUILD_COST, type ShipbuildOrder } from "shared/domain/world/buildings/ShipbuildOrder.ts"
 import { ItemSchema } from "shared/domain/world/Item.ts"
+import { ALLOY_RECIPE } from "shared/domain/world/refiningRecipe.ts"
 import oceanicArt from "@/assets/planets/oceanic-small.png"
 import { observedPlanetStub } from "../observation.stub.ts"
 import { PlanetSurface } from "./PlanetSurface.tsx"
@@ -46,24 +46,25 @@ function OwnerPlanning(): ReactElement {
       planet={{ ...planet, ownerPlayerId: owner.id }}
       refining={{
         players: [owner],
-        metals: Array.from({ length: 4 }, (_, i) =>
-          ItemSchema.parse({
-            type: "METAL",
-            id: "example-" + i,
-            mass: 1,
-            producerPlayerId: owner.id,
-            originSite: 5,
-            originPlanetId: planet.id,
-            producedTurn: 1,
-            haulHistory: [],
-          }),
-        ).filter((i) => i.type === "METAL"),
+        metalsFor: () =>
+          Array.from({ length: ALLOY_RECIPE.inputCount }, (_, i) =>
+            ItemSchema.parse({
+              type: "METAL",
+              id: "example-" + i,
+              mass: 1,
+              producerPlayerId: owner.id,
+              originSite: 5,
+              originPlanetId: planet.id,
+              producedTurn: 1,
+              haulHistory: [],
+            }),
+          ).filter((i) => i.type === "METAL"),
         orders: refining,
         open: true,
         pending: false,
         error: undefined,
-        submit: (refineryId, itemIds, pile) => {
-          setRefining([{ id: crypto.randomUUID(), refineryId, itemIds, pile, planetId: planet.id }])
+        submit: (refineryId, itemIds, output) => {
+          setRefining([{ id: crypto.randomUUID(), refineryId, itemIds, output, planetId: planet.id }])
         },
         cancel: () => {
           setRefining([])
@@ -74,8 +75,8 @@ function OwnerPlanning(): ReactElement {
         open: true,
         pending: false,
         error: undefined,
-        set: (mineId, pile) => {
-          setOutputs([{ mineId, pile }])
+        set: (mineId, output) => {
+          setOutputs([{ mineId, output }])
         },
       }}
       shipbuilding={{

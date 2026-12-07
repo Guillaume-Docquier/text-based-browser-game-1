@@ -21,7 +21,6 @@ test("SURF-0006 When a refinery is built for 25 credits, it occupies its permane
   await expect(planet.credits).toHaveText("95", { timeout: 30000 })
   await planet.reload()
   await planet.selectSite("Hex 4, Refinery")
-  await expect(planet.pile("Private drop-off")).toContainText("Empty")
-  await expect(planet.pile("Public pickup")).toContainText("Empty")
+  await expect(planet.warehouse).toContainText("Empty")
   await expect(planet.plannedRefinement).toHaveCount(0)
 })

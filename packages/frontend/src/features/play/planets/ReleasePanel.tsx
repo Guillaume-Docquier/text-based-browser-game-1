@@ -1,11 +1,12 @@
+import type { ReleaseOrder } from "@api-types"
 import { useState, type ReactElement } from "react"
 import { itemName, type Item, type ItemId } from "shared/domain/world/Item.ts"
-import type { ReleaseOrder } from "shared/domain/world/ReleaseOrder.ts"
 import { Button } from "@/components/button.tsx"
 
 export type ReleasePanelProps = {
   colony: string
-  dropOff: readonly Item[]
+  items: readonly Item[]
+  eligibleItemIds: readonly ItemId[]
   orders: readonly ReleaseOrder[]
   open: boolean
   pending: boolean
@@ -14,10 +15,19 @@ export type ReleasePanelProps = {
   cancel: (id: string) => void
 }
 
-export function ReleasePanel({ colony, dropOff, orders, open, pending, error, submit, cancel }: ReleasePanelProps): ReactElement {
+export function ReleasePanel({
+  colony,
+  items,
+  eligibleItemIds,
+  orders,
+  open,
+  pending,
+  error,
+  submit,
+  cancel,
+}: ReleasePanelProps): ReactElement {
   const [draft, setDraft] = useState<ItemId[]>([])
-  const committed = new Set(orders.flatMap((order) => order.itemIds))
-  const available = dropOff.filter((item) => !committed.has(item.id))
+  const available = items.filter((item) => eligibleItemIds.includes(item.id))
   const selected = available.filter((item) => draft.includes(item.id)).map((item) => item.id)
   if (selected.length !== draft.length) {
     setDraft(selected)
@@ -27,7 +37,7 @@ export function ReleasePanel({ colony, dropOff, orders, open, pending, error, su
       <h2 className="font-heading text-lg font-semibold">Release items</h2>
       {available.length > 0 && (
         <fieldset disabled={!open || pending} className="space-y-2">
-          <legend className="mb-2 text-sm">Choose items from private drop-off</legend>
+          <legend className="mb-2 text-sm">Choose owned items to make public</legend>
           {available.map((item) => (
             <label key={item.id} className="flex items-start gap-2 break-all text-sm">
               <input
@@ -51,19 +61,19 @@ export function ReleasePanel({ colony, dropOff, orders, open, pending, error, su
               })
             }}
           >
-            Release to public pickup
+            Make public
           </Button>
         </fieldset>
       )}
-      {available.length === 0 && <p className="text-sm text-muted-foreground">No uncommitted items in private drop-off.</p>}
+      {available.length === 0 && <p className="text-sm text-muted-foreground">No owned items available to release.</p>}
       {orders.map((order) => (
         <section key={order.id} aria-label="Planned release" className="space-y-2 rounded-md border border-border p-3">
           <h3 className="text-sm font-semibold">Planned release</h3>
-          <p className="text-sm">{colony} · Private drop-off → Public pickup</p>
+          <p className="text-sm">{colony} · Owned → Public</p>
           <ul className="space-y-1 break-all text-sm">
             {order.itemIds.map((id) => (
               <li key={id}>
-                {itemName(dropOff.find((i) => i.id === id)?.type ?? "METAL")} {id}
+                {itemName(items.find((i) => i.id === id)?.type ?? "METAL")} {id}
               </li>
             ))}
           </ul>

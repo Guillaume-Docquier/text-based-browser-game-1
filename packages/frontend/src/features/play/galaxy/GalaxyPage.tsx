@@ -8,7 +8,7 @@ import { Button } from "@/components/button.tsx"
 import { GalaxyMap } from "@/features/play/galaxy/GalaxyMap.tsx"
 import { StarSystemMap } from "@/features/play/galaxy/star-system/StarSystemMap.tsx"
 import { usePlayGameContext } from "@/features/play/PlayContext.tsx"
-import { Stockpiles } from "../planets/Stockpiles.tsx"
+import { Warehouse } from "../planets/Warehouse.tsx"
 import { StationedShips } from "../ships/StationedShips.tsx"
 import { DysonSwarm } from "./DysonSwarm.tsx"
 import { PlayerScores } from "./PlayerScores.tsx"
@@ -214,10 +214,11 @@ function SystemInventory({
             <>
               <DysonSwarm ended={playerView.ending !== null} swarm={playerView.swarm} />
               <PlayerScores players={gameDetails.players} scores={playerView.scores} />
-              <Stockpiles
+              <Warehouse
                 finalTurn={playerView.ending?.turn}
                 systems={playerView.galaxy.systems}
-                dropOff={playerView.stockpiles.sun.dropOff}
+                sun
+                items={playerView.warehouses.sun.items}
                 players={gameDetails.players}
               />
             </>

@@ -1,8 +1,8 @@
+import type { ReleaseOrder } from "@api-types"
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { useState, type ReactElement } from "react"
 import { createPlayerStub } from "shared/domain/players/Player.stub.ts"
 import { ItemSchema } from "shared/domain/world/Item.ts"
-import type { ReleaseOrder } from "shared/domain/world/ReleaseOrder.ts"
 import { ReleasePanel } from "./ReleasePanel.tsx"
 const producer = createPlayerStub()
 const item = ItemSchema.parse({
@@ -21,7 +21,8 @@ const meta = {
   component: ReleasePanel,
   args: {
     colony: "Atlas · 42:17:10",
-    dropOff: [item, second],
+    items: [item, second],
+    eligibleItemIds: [item.id, second.id],
     open: true,
     pending: false,
     orders: [],
@@ -37,6 +38,7 @@ function OwnerPanel(): ReactElement {
   return (
     <ReleasePanel
       {...meta.args}
+      eligibleItemIds={meta.args.eligibleItemIds.filter((id) => !orders.some((order) => order.itemIds.includes(id)))}
       orders={orders}
       submit={(itemIds, onSuccess) => {
         setOrders([...orders, { id: crypto.randomUUID(), planetId: item.originPlanetId, itemIds }])

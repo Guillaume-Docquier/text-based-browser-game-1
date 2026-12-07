@@ -1,10 +1,10 @@
-import type { GameDetails } from "@api-types"
+import type { GameDetails, RefineOrder } from "@api-types"
 import type { ReactElement } from "react"
 import { useState } from "react"
 import type { BuildingId } from "shared/domain/world/buildings/Building.ts"
-import type { RefineOrder } from "shared/domain/world/buildings/RefineOrder.ts"
-import { itemName, PileSchema, type Metal, type ItemId, type Pile } from "shared/domain/world/Item.ts"
+import { itemName, type Metal, type ItemId } from "shared/domain/world/Item.ts"
 import { ALLOY_RECIPE } from "shared/domain/world/refiningRecipe.ts"
+import { OutputOwnershipSchema, type OutputOwnership } from "shared/domain/world/warehouse.ts"
 import { Button } from "@/components/button.tsx"
 import { useItemSelection } from "../useItemSelection.ts"
 import { HaulHistory } from "./HaulHistory.tsx"
@@ -12,28 +12,29 @@ const inputName = itemName(ALLOY_RECIPE.input)
 const outputName = itemName(ALLOY_RECIPE.output)
 
 export type RefineryPlanning = {
-  metals: readonly Metal[]
+  metalsFor: (id: BuildingId) => readonly Metal[]
   orders: readonly RefineOrder[]
   players: GameDetails["players"]
   open: boolean
   pending: boolean
   error: string | undefined
-  submit: (id: BuildingId, ids: ItemId[], pile: Pile) => void
+  submit: (id: BuildingId, ids: ItemId[], output: OutputOwnership) => void
   cancel: (id: string) => void
 }
 export function RefineryPanel({ plan, id, site }: { plan: RefineryPlanning; id: BuildingId; site: number }): ReactElement {
-  const [pile, setPile] = useState<Pile>("DROP_OFF")
+  const [output, setOutput] = useState<OutputOwnership>("owner")
   const order = plan.orders.find((o) => o.refineryId === id)
-  const { selected, toggle } = useItemSelection(plan.metals.map((m) => m.id))
+  const metals = plan.metalsFor(id)
+  const { selected, toggle } = useItemSelection(metals.map((m) => m.id))
   return (
     <section aria-label="Refinery" className="space-y-3 px-4 py-3 text-sm">
       <h3 className="font-heading font-semibold">Refinery · Hex {site + 1}</h3>
       {order === undefined ? (
         <fieldset disabled={!plan.open || plan.pending} className="space-y-2">
           <legend>
-            Choose {ALLOY_RECIPE.inputCount} {inputName.toLowerCase()}s from private drop-off
+            Choose {ALLOY_RECIPE.inputCount} {inputName.toLowerCase()}s you own in this warehouse
           </legend>
-          {plan.metals.map((m) => (
+          {metals.map((m) => (
             <div key={m.id}>
               <label className="flex items-start gap-2 break-all">
                 <input
@@ -58,13 +59,13 @@ export function RefineryPanel({ plan, id, site }: { plan: RefineryPlanning; id: 
             {outputName} output{" "}
             <select
               className="rounded border bg-background p-1"
-              value={pile}
+              value={output}
               onChange={(e) => {
-                setPile(PileSchema.parse(e.target.value))
+                setOutput(OutputOwnershipSchema.parse(e.target.value))
               }}
             >
-              <option value="DROP_OFF">Private drop-off</option>
-              <option value="PICKUP">Public pickup</option>
+              <option value="owner">Owned</option>
+              <option value="public">Public</option>
             </select>
           </label>
           <p>
@@ -74,7 +75,7 @@ export function RefineryPanel({ plan, id, site }: { plan: RefineryPlanning; id: 
             size="sm"
             disabled={selected.length !== ALLOY_RECIPE.inputCount}
             onClick={() => {
-              plan.submit(id, selected, pile)
+              plan.submit(id, selected, output)
             }}
           >
             Refine into {outputName.toLowerCase()}
@@ -100,7 +101,7 @@ function PlannedRefinement({ order, site, plan }: { order: RefineOrder; site: nu
         ))}
       </ul>
       <p>
-        {outputName} output · {order.pile === "PICKUP" ? "Public pickup" : "Private drop-off"}
+        {outputName} output · {order.output === "public" ? "Public" : "Owned"}
       </p>
       <Button
         size="sm"

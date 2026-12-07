@@ -3,9 +3,9 @@ import { Assert } from "@guillaume-docquier/tools-ts"
 import { Link } from "@tanstack/react-router"
 import { ArrowLeft } from "lucide-react"
 import type { ReactElement } from "react"
-import type { Item } from "shared/domain/world/Item.ts"
 import type { PlanetId } from "shared/domain/world/planets/PlanetId.ts"
 import { SUN_ID } from "shared/domain/world/Sol.ts"
+import type { LocatedItem } from "shared/domain/world/warehouse.ts"
 import { buttonVariants } from "@/components/button.tsx"
 import { planetArtwork } from "@/features/play/galaxy/star-system/planetArtwork.ts"
 import { usePlayGameContext } from "@/features/play/PlayContext.tsx"
@@ -14,11 +14,12 @@ import { useRefineItems } from "@/lib/api/useRefineItems.ts"
 import { useReleaseItems } from "@/lib/api/useReleaseItems.ts"
 import { useSetMineOutput } from "@/lib/api/useSetMineOutput.ts"
 import { useShipbuild } from "@/lib/api/useShipbuild.ts"
+import { inventoryChoices } from "../inventoryChoices.ts"
 import { observationLabel } from "../observationLabel.ts"
 import { StationedShips } from "../ships/StationedShips.tsx"
 import { PlanetSurface } from "./PlanetSurface.tsx"
 import { ReleasePanel } from "./ReleasePanel.tsx"
-import { Stockpiles } from "./Stockpiles.tsx"
+import { Warehouse } from "./Warehouse.tsx"
 
 export function PlanetPage({ planetId }: { planetId: PlanetId }): ReactElement {
   const { gameDetails, playerView } = usePlayGameContext()
@@ -88,14 +89,14 @@ export function PlanetPage({ planetId }: { planetId: PlanetId }): ReactElement {
             }
           />
           <PlanetFacts planet={planet} ownerName={planetOwnerName(planet, gameDetails.players)} />
-          <PlanetStockpiles planet={planet} canBuild={canBuild} />
+          <PlanetWarehouse planet={planet} />
         </div>
       </div>
     </article>
   )
 }
 
-function ColonyRelease({ planet, dropOff }: { planet: Planet; dropOff: readonly Item[] }): ReactElement {
+function ColonyRelease({ planet, items }: { planet: Planet; items: readonly LocatedItem[] }): ReactElement {
   const { playerView, canTakeAction } = usePlayGameContext()
   const release = useReleaseItems(playerView.gameId)
   Assert.isTrue(playerView.turn !== null)
@@ -103,11 +104,8 @@ function ColonyRelease({ planet, dropOff }: { planet: Planet; dropOff: readonly 
   return (
     <ReleasePanel
       colony={`${planet.name} · ${planet.coordinates}`}
-      dropOff={dropOff.filter(
-        (item) =>
-          !playerView.refineOrders.some((o) => o.itemIds.includes(item.id)) &&
-          !playerView.loadOrders.some((order) => order.items.some((i) => i.id === item.id)),
-      )}
+      items={items}
+      eligibleItemIds={inventoryChoices(playerView, { type: "release", planetId: planet.id }).itemIds}
       orders={playerView.releaseOrders.filter((order) => order.planetId === planet.id)}
       open={canTakeAction}
       pending={release.isPending}
@@ -125,12 +123,7 @@ function ColonyRelease({ planet, dropOff }: { planet: Planet; dropOff: readonly 
 function ColonySurface({ planet, artwork }: { planet: Exclude<Planet, { observation: "unknown" }>; artwork: string }): ReactElement {
   const { playerView, canTakeAction, gameDetails } = usePlayGameContext()
   const refine = useRefineItems(playerView.gameId)
-  const stored = playerView.stockpiles.colonies.find((c) => c.planetId === planet.id)?.dropOff ?? []
-  const reserved = new Set([
-    ...playerView.refineOrders.flatMap((o) => o.itemIds),
-    ...playerView.releaseOrders.flatMap((o) => o.itemIds),
-    ...playerView.loadOrders.flatMap((o) => o.items.map((i) => i.id)),
-  ])
+  const stored = playerView.warehouses.colonies.find((c) => c.planetId === planet.id)?.items ?? []
   const shipbuild = useShipbuild(playerView.gameId)
   const mine = useSetMineOutput(playerView.gameId)
   const construction = useConstruction(playerView.gameId)
@@ -143,13 +136,16 @@ function ColonySurface({ planet, artwork }: { planet: Exclude<Planet, { observat
       buildings={playerView.buildings}
       refining={{
         players: gameDetails.players,
-        metals: stored.filter((i) => i.type === "METAL").filter((i) => !reserved.has(i.id)),
+        metalsFor: (buildingId) => {
+          const choices = inventoryChoices(playerView, { type: "refining", buildingId })
+          return stored.filter((item) => item.type === "METAL").filter((item) => choices.itemIds.includes(item.id))
+        },
         orders: playerView.refineOrders,
         open: canTakeAction,
         pending: refine.isPending,
         error: refine.error?.message,
-        submit: (refineryId, itemIds, pile) => {
-          refine.mutate({ ...target, action: "submit", planetId: planet.id, refineryId, itemIds, pile })
+        submit: (refineryId, itemIds, output) => {
+          refine.mutate({ ...target, action: "submit", planetId: planet.id, refineryId, itemIds, output })
         },
         cancel: (orderId) => {
           refine.mutate({ ...target, action: "cancel", orderId })
@@ -160,8 +156,8 @@ function ColonySurface({ planet, artwork }: { planet: Exclude<Planet, { observat
         open: canTakeAction,
         pending: mine.isPending,
         error: mine.error?.message,
-        set: (mineId, pile) => {
-          mine.mutate({ ...target, mineId, pile })
+        set: (mineId, output) => {
+          mine.mutate({ ...target, mineId, output })
         },
       }}
       shipbuilding={{
@@ -270,16 +266,20 @@ function ObservedSurface({ planet, artwork, canBuild }: { planet: Planet; artwor
   )
 }
 
-function PlanetStockpiles({ planet, canBuild }: { planet: Planet; canBuild: boolean }): ReactElement | null {
+function PlanetWarehouse({ planet }: { planet: Planet }): ReactElement | null {
   const { playerView, gameDetails } = usePlayGameContext()
-  const piles = playerView.stockpiles.colonies.find((colony) => colony.planetId === planet.id)
-  if (piles === undefined) {
+  const warehouse = playerView.warehouses.colonies.find((colony) => colony.planetId === planet.id)
+  if (warehouse === undefined) {
     return null
   }
+  const canRelease =
+    playerView.ending === null &&
+    playerView.turn !== null &&
+    (planet.ownerPlayerId === playerView.player.id || warehouse.items.some((item) => item.ownerPlayerId === playerView.player.id))
   return (
     <>
-      {canBuild && <ColonyRelease key={`${playerView.gameId}-${playerView.turn}-${planet.id}`} planet={planet} dropOff={piles.dropOff} />}
-      <Stockpiles systems={playerView.galaxy.systems} dropOff={piles.dropOff} pickup={piles.pickup} players={gameDetails.players} />
+      {canRelease && <ColonyRelease key={`${playerView.gameId}-${playerView.turn}-${planet.id}`} planet={planet} items={warehouse.items} />}
+      <Warehouse systems={playerView.galaxy.systems} items={warehouse.items} players={gameDetails.players} />
     </>
   )
 }

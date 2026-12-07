@@ -4,8 +4,8 @@ import { BuildingType } from "shared/domain/world/buildings/Building.ts"
 import type { BuildingId } from "shared/domain/world/buildings/Building.ts"
 import { BUILDING_DEFINITIONS, grantsAction } from "shared/domain/world/buildings/buildingDefinitions.ts"
 import { constructionProblem, hasOwnedCommandCenter } from "shared/domain/world/buildings/ConstructionOrder.ts"
-import { Pile, PileSchema } from "shared/domain/world/Item.ts"
 import { planetSurface } from "shared/domain/world/planets/planetSurface.ts"
+import { OutputOwnershipSchema, type OutputOwnership } from "shared/domain/world/warehouse.ts"
 import commandCenterArt from "@/assets/buildings/command-center.png"
 import mineArt from "@/assets/buildings/mine.png"
 import refineryArt from "@/assets/buildings/refinery.png"
@@ -46,7 +46,7 @@ export function PlanetSurface({
     open: boolean
     pending: boolean
     error: string | undefined
-    set: (mineId: BuildingId, pile: Pile) => void
+    set: (mineId: BuildingId, output: OutputOwnership) => void
   }
   shipbuilding?: ShipbuildingPlanning
   planning?: ConstructionPlanning | undefined
@@ -166,13 +166,13 @@ export function PlanetSurface({
               <select
                 className="rounded border border-border bg-background px-2 py-1.5"
                 disabled={!mining.open || mining.pending}
-                value={mining.outputs.find((o) => o.mineId === selectedBuilding.id)?.pile ?? Pile.DROP_OFF}
+                value={mining.outputs.find((o) => o.mineId === selectedBuilding.id)?.output ?? "owner"}
                 onChange={(event) => {
-                  mining.set(selectedBuilding.id, PileSchema.parse(event.target.value))
+                  mining.set(selectedBuilding.id, OutputOwnershipSchema.parse(event.target.value))
                 }}
               >
-                <option value={Pile.DROP_OFF}>Private drop-off</option>
-                <option value={Pile.PICKUP}>Public pickup</option>
+                <option value="owner">Owned</option>
+                <option value="public">Public</option>
               </select>
             </label>
           )}

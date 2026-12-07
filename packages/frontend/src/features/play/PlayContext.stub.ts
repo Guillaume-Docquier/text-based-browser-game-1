@@ -34,7 +34,7 @@ export function createPlayGameContextStub({ galaxy = { systems: [] } }: { galaxy
       standings: null,
       ending: null,
       swarm: { progress: 0, target: 12 },
-      stockpiles: { colonies: [], sun: { dropOff: [] } },
+      warehouses: { colonies: [], sun: { items: [] } },
       mineOutputs: [],
       unloadOrders: [],
       loadOrders: [],

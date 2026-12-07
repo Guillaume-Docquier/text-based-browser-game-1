@@ -1,8 +1,8 @@
 import type { PlayerView } from "@api-types"
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { createPlayerStub } from "shared/domain/players/Player.stub.ts"
-import { ItemSchema } from "shared/domain/world/Item.ts"
 import { inspectShip, ShipIdSchema, ShipType } from "shared/domain/world/ships/Ship.ts"
+import { LocatedItemSchema } from "shared/domain/world/warehouse.ts"
 import { observedPlanetStub } from "../observation.stub.ts"
 import { StationedShips } from "./StationedShips.tsx"
 
@@ -25,13 +25,15 @@ const colonyShip = { ...transport, id: ShipIdSchema.parse("C-01"), ...inspectShi
 const loadedScout = {
   id: ShipIdSchema.parse("S-01"),
   cargo: [
-    ItemSchema.parse({
+    LocatedItemSchema.parse({
       id: "M-haven-2-3-1",
       type: "METAL",
       mass: 1,
       producedTurn: 3,
       originPlanetId: planet.id,
       originSite: 1,
+      location: { kind: "cargo", shipId: "S-01" },
+      ownerPlayerId: owner.id,
       haulHistory: [],
       producerPlayerId: owner.id,
     }),

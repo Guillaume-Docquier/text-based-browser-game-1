@@ -4,7 +4,6 @@ import type { GalaxyPage } from "./GalaxyPage.ts"
 import { GamePage } from "./GamePage.ts"
 import { ShipsPage } from "./ShipsPage.ts"
 
-type StockpileName = "Private drop-off" | "Public pickup"
 type SurfaceBuilding = "Command center" | "Trade center" | "Shipyard" | "Refinery" | "Mine"
 type SurfaceSiteName = `${"Center hex" | `Hex ${number}`}, ${"Empty" | SurfaceBuilding | `Planned ${Lowercase<SurfaceBuilding>}`}`
 type ShipFact = "Owner" | "Location" | "Type" | "Thrust" | "Empty mass" | "Cargo capacity" | "Current speed" | "Cargo"
@@ -108,13 +107,13 @@ export class PlanetPage extends GamePage {
     return this.retainedCargo.getByText("Metal " + id, { exact: true })
   }
   public get unloadDestination(): Locator {
-    return this.unloading.getByRole("combobox", { name: "Destination pile" })
+    return this.unloading.getByRole("combobox", { name: "Delivery ownership" })
   }
   public async chooseUnloadItem(id: ItemId): Promise<void> {
     await this.unloading.getByRole("checkbox", { name: "Unload Metal " + id }).check()
   }
-  public async unloadToPickup(): Promise<void> {
-    await this.unloadDestination.selectOption("PICKUP")
+  public async unloadAsPublic(): Promise<void> {
+    await this.unloadDestination.selectOption("public")
   }
   public async submitUnload(): Promise<void> {
     await this.unloading.getByRole("button", { name: "Submit unload" }).click()
@@ -150,8 +149,8 @@ export class PlanetPage extends GamePage {
   public async refineMetal(id: ItemId): Promise<void> {
     await this.refinery.getByRole("checkbox", { name: "Refine Metal " + id }).check()
   }
-  public async refineToPickup(): Promise<void> {
-    await this.refinery.getByRole("combobox", { name: "Alloy output" }).selectOption("PICKUP")
+  public async refineAsPublic(): Promise<void> {
+    await this.refinery.getByRole("combobox", { name: "Alloy output" }).selectOption("public")
   }
   public async submitRefinement(): Promise<void> {
     await this.refinery.getByRole("button", { name: "Refine into alloy" }).click()
@@ -162,11 +161,6 @@ export class PlanetPage extends GamePage {
   public async cancelRefinement(): Promise<void> {
     await this.plannedRefinement.getByRole("button", { name: "Cancel refinement" }).click()
   }
-  public async inspectAlloy(pile: StockpileName, id: ItemId): Promise<void> {
-    await this.pile(pile)
-      .getByText("Alloy " + id, { exact: true })
-      .click()
-  }
   public get components(): Locator {
     return this.details.getByRole("region", { name: "Source metals" })
   }
@@ -176,8 +170,8 @@ export class PlanetPage extends GamePage {
   public get mineOutput(): Locator {
     return this.details.getByRole("combobox", { name: "Mine output" })
   }
-  public async directMineToDropOff(): Promise<void> {
-    await this.mineOutput.selectOption("DROP_OFF")
+  public async keepMineOutput(): Promise<void> {
+    await this.mineOutput.selectOption("owner")
   }
   public releaseChoice(id: ItemId): Locator {
     return this.details.getByRole("checkbox", { name: "Release Metal " + id, exact: true })
@@ -189,21 +183,22 @@ export class PlanetPage extends GamePage {
     await this.releaseChoice(id).check()
   }
   public async submitRelease(): Promise<void> {
-    await this.details.getByRole("button", { name: "Release to public pickup" }).click()
+    await this.details.getByRole("button", { name: "Make public" }).click()
   }
   public async cancelRelease(id: ItemId): Promise<void> {
     await this.plannedRelease(id).getByRole("button", { name: "Cancel release" }).click()
   }
-  public async directMineToPickup(): Promise<void> {
-    await this.mineOutput.selectOption("PICKUP")
+  public async makeMineOutputPublic(): Promise<void> {
+    await this.mineOutput.selectOption("public")
   }
-  public pile(name: StockpileName): Locator {
-    return this.details.getByRole("region", { name, exact: true })
+  public get warehouse(): Locator {
+    return this.details.getByRole("region", { name: "Colony warehouse", exact: true })
   }
-  public async inspectMetal(pile: StockpileName, id: ItemId): Promise<void> {
-    await this.pile(pile)
-      .getByText("Metal " + id, { exact: true })
-      .click()
+  public warehouseItem(id: ItemId): Locator {
+    return this.warehouse.locator("summary").filter({ hasText: id })
+  }
+  public async inspectItem(id: ItemId): Promise<void> {
+    await this.warehouseItem(id).click()
   }
   public async chooseTradeCenter(): Promise<void> {
     await this.construction.getByRole("combobox", { name: "Building to construct" }).selectOption("TRADE_CENTER")

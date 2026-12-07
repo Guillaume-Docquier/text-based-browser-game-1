@@ -4,66 +4,40 @@ import { itemName, makerOf, type Item } from "shared/domain/world/Item.ts"
 import { productionPoints } from "shared/domain/world/productionPoints.ts"
 import { refiningPoints } from "shared/domain/world/refiningPoints.ts"
 import { transportPoints } from "shared/domain/world/transportPoints.ts"
+import type { LocatedItem } from "shared/domain/world/warehouse.ts"
 import { formatPointShares } from "../formatPointShares.ts"
 import { AlloyComponents } from "./AlloyComponents.tsx"
 import { HaulHistory } from "./HaulHistory.tsx"
 
-export function Stockpiles({
-  dropOff,
-  pickup,
+export function Warehouse({
+  items,
+  sun = false,
   players,
   systems,
   finalTurn = null,
 }: {
   finalTurn?: number | null | undefined
   systems: PlayerView["galaxy"]["systems"]
-  dropOff: readonly Item[]
-  pickup?: readonly Item[]
+  items: readonly LocatedItem[]
+  sun?: boolean
   players: GameDetails["players"]
 }): ReactElement {
   const origins = useMemo(
     () => new Map(systems.flatMap((s) => s.planets.map((p) => [p.id, p.name + " · " + p.coordinates] as const))),
     [systems],
   )
-  const title = pickup === undefined ? "Sun stockpile" : "Colony stockpiles"
+  const title = sun ? "Sun deliveries" : "Colony warehouse"
   return (
     <section aria-label={title} className="min-w-0 space-y-3 rounded-xl border border-border/70 bg-card px-5 py-4">
-      <h2 className="font-heading text-lg font-semibold">{title}</h2>
-      <ItemPile
-        finalTurn={finalTurn}
-        title={pickup === undefined ? "Public drop-off" : "Private drop-off"}
-        items={dropOff}
-        players={players}
-        origins={origins}
-      />
-      {pickup !== undefined && <ItemPile title="Public pickup" items={pickup} players={players} origins={origins} />}
-    </section>
-  )
-}
-function ItemPile({
-  title,
-  items,
-  players,
-  origins,
-  finalTurn = null,
-}: {
-  finalTurn?: number | null | undefined
-  origins: ReadonlyMap<Item["originPlanetId"], string>
-  title: string
-  items: readonly Item[]
-  players: GameDetails["players"]
-}): ReactElement {
-  return (
-    <section aria-label={title}>
-      <h3 className="text-sm font-semibold">
+      <h2 className="font-heading text-lg font-semibold">
         {title} · {items.length}
-      </h3>
+      </h2>
       {items.length === 0 ? (
         <p className="text-sm text-muted-foreground">Empty</p>
       ) : (
         <ul className="mt-1 max-h-60 divide-y divide-border/65 overflow-y-auto">
           {items.map((item) => (
-            <StockpileItem key={item.id} item={item} players={players} origins={origins} finalTurn={finalTurn} />
+            <WarehouseItem key={item.id} item={item} players={players} origins={origins} finalTurn={finalTurn} />
           ))}
         </ul>
       )}
@@ -71,13 +45,13 @@ function ItemPile({
   )
 }
 
-type StockpileEntry = { item: Item; players: GameDetails["players"] }
-function StockpileItem({
+type WarehouseEntry = { item: LocatedItem; players: GameDetails["players"] }
+function WarehouseItem({
   item,
   players,
   origins,
   finalTurn,
-}: StockpileEntry & { origins: ReadonlyMap<Item["originPlanetId"], string>; finalTurn: number | null }): ReactElement {
+}: WarehouseEntry & { origins: ReadonlyMap<Item["originPlanetId"], string>; finalTurn: number | null }): ReactElement {
   const lateDelivery = item.delivery !== undefined && finalTurn !== null && item.delivery.turn > finalTurn
   const awarded = item.delivery !== undefined && !lateDelivery
 
@@ -85,7 +59,16 @@ function StockpileItem({
     <li>
       <details className="py-1.5 text-sm">
         <summary className="cursor-pointer break-all font-medium">
-          {itemName(item.type)} {item.id}
+          <span>
+            {itemName(item.type)} {item.id}
+          </span>
+          {item.location.kind === "warehouse" && (
+            <span className="ml-2 text-muted-foreground">
+              {item.ownerPlayerId === null
+                ? "Public"
+                : `Owner · ${players.find((p) => p.id === item.ownerPlayerId)?.alias ?? item.ownerPlayerId}`}
+            </span>
+          )}
         </summary>
         <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
           <dt>Mass</dt>
@@ -105,7 +88,7 @@ function StockpileItem({
     </li>
   )
 }
-function DeliveryFacts({ item, players, late }: StockpileEntry & { late: boolean }): ReactElement {
+function DeliveryFacts({ item, players, late }: WarehouseEntry & { late: boolean }): ReactElement {
   return (
     <>
       {item.delivery !== undefined && (
@@ -126,7 +109,7 @@ function DeliveryFacts({ item, players, late }: StockpileEntry & { late: boolean
     </>
   )
 }
-function DeliveryAwards({ item, players }: StockpileEntry): ReactElement {
+function DeliveryAwards({ item, players }: WarehouseEntry): ReactElement {
   return (
     <>
       <dt>Production points</dt>

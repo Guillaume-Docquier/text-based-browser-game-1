@@ -1,24 +1,26 @@
+import type { LoadOrder } from "@api-types"
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { useState, type ReactElement } from "react"
 import { createPlayerStub } from "shared/domain/players/Player.stub.ts"
-import { ItemSchema, Pile } from "shared/domain/world/Item.ts"
-import type { LoadOrder } from "shared/domain/world/ships/LoadOrder.ts"
 import { ShipIdSchema } from "shared/domain/world/ships/Ship.ts"
+import { LocatedItemSchema } from "shared/domain/world/warehouse.ts"
 import { LoadPanel } from "./ShipLoad.tsx"
 const producer = createPlayerStub()
-const a = ItemSchema.parse({
+const a = LocatedItemSchema.parse({
   id: "M-atlas-2-5-1",
   producerPlayerId: producer.id,
   originPlanetId: "atlas",
   producedTurn: 5,
   originSite: 1,
+  location: { kind: "warehouse", planetId: "atlas" },
+  ownerPlayerId: producer.id,
   haulHistory: [],
   type: "METAL",
   mass: 1,
 })
 const options = [
-  { item: a, pile: Pile.DROP_OFF, producer: producer.alias },
-  { item: ItemSchema.parse({ ...a, id: "M-atlas-2-5-2" }), pile: Pile.PICKUP, producer: producer.alias },
+  { item: a, producer: producer.alias },
+  { item: LocatedItemSchema.parse({ ...a, id: "M-atlas-2-5-2", ownerPlayerId: null }), producer: producer.alias },
 ]
 const meta = {
   title: "Application/Load cargo",
@@ -49,7 +51,7 @@ function Planning(): ReactElement {
           id: crypto.randomUUID(),
           shipId: ShipIdSchema.parse("T-01"),
           planetId: a.originPlanetId,
-          items: options.filter((o) => ids.includes(o.item.id)).map((o) => ({ id: o.item.id, pile: o.pile })),
+          itemIds: ids,
         })
       }}
       cancel={() => {

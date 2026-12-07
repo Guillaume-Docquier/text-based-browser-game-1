@@ -73,10 +73,10 @@ export class GalaxyPage extends GamePage {
       .nth(["Production", "Transport", "Refining"].indexOf(category))
   }
   public async inspectSunItem(name: string): Promise<void> {
-    await this.sunPile.getByText(name, { exact: true }).click()
+    await this.sunDeliveries.getByText(name, { exact: true }).click()
   }
-  public get sunPile(): Locator {
-    return this.page.getByRole("region", { name: "Public drop-off", exact: true })
+  public get sunDeliveries(): Locator {
+    return this.page.getByRole("region", { name: "Sun deliveries", exact: true })
   }
   public starNamed(name: string): StarLocator {
     return branded(this.page.getByRole("button", { name: `View ${name} Star System`, exact: true }))

@@ -1,19 +1,20 @@
-import type { GameDetails, PlayerView } from "@api-types"
+import type { LoadOrder, PlayerView } from "@api-types"
 import type { ReactElement } from "react"
-import { itemName, makerOf, type Item, type ItemId, type Pile } from "shared/domain/world/Item.ts"
+import { itemName, makerOf, type ItemId } from "shared/domain/world/Item.ts"
 import type { PlanetId } from "shared/domain/world/planets/PlanetId.ts"
-import { accessiblePile, type LoadOrder } from "shared/domain/world/ships/LoadOrder.ts"
 import { SHIP_NAMES, type ShipId } from "shared/domain/world/ships/Ship.ts"
+import type { LocatedItem } from "shared/domain/world/warehouse.ts"
 import { Button } from "@/components/button.tsx"
 import { usePlayGameContext } from "@/features/play/PlayContext.tsx"
 import { useLoadItems } from "@/lib/api/useLoadItems.ts"
+import { inventoryChoices } from "../inventoryChoices.ts"
 import { useItemSelection } from "../useItemSelection.ts"
 
 export function ShipLoad({ shipId, planetId }: { shipId: ShipId; planetId: PlanetId }): ReactElement | null {
   const { playerView, gameDetails, canTakeAction } = usePlayGameContext(),
     mutation = useLoadItems(playerView.gameId)
   const ship = stationedLoader(playerView, shipId, planetId)
-  const colony = playerView.stockpiles.colonies.find((c) => c.planetId === planetId)
+  const colony = playerView.warehouses.colonies.find((c) => c.planetId === planetId)
   if (ship === undefined || colony === undefined) {
     return null
   }
@@ -23,13 +24,20 @@ export function ShipLoad({ shipId, planetId }: { shipId: ShipId; planetId: Plane
   const competing = [...playerView.unloadOrders, ...playerView.claimOrders]
   const order = playerView.loadOrders.find((o) => o.shipId === shipId),
     target = { gameId: playerView.gameId, turn: playerView.turn }
+  const choices = order?.itemIds ?? inventoryChoices(playerView, { type: "load", shipId }).itemIds
+  const options = colony.items
+    .filter((item) => choices.includes(item.id))
+    .map((item) => ({
+      item,
+      producer: gameDetails.players.find((p) => p.id === makerOf(item))?.alias ?? makerOf(item),
+    }))
   return (
     <LoadPanel
       key={`${shipId}-${playerView.turn}-${order?.id ?? "draft"}`}
       name={`${SHIP_NAMES[ship.type]} ${ship.id}`}
       capacity={ship.cargoSize}
       used={ship.cargo.length}
-      options={loadOptions(playerView, colony, order, gameDetails.players)}
+      options={options}
       order={order}
       open={canTakeAction && ship.order === null && !competing.some((order) => order.shipId === shipId)}
       pending={mutation.isPending}
@@ -51,7 +59,7 @@ type LoadProps = {
   name: string
   used: number
   capacity: number
-  options: ReadonlyArray<{ item: Item; pile: Pile; producer: string }>
+  options: ReadonlyArray<{ item: LocatedItem; producer: string }>
   order?: LoadOrder
   open: boolean
   pending: boolean
@@ -59,12 +67,9 @@ type LoadProps = {
   submit: (ids: ItemId[]) => void
   cancel: (id: string) => void
 }
-function pileName(pile: Pile): string {
-  return pile === "PICKUP" ? "Public pickup" : "Private drop-off"
-}
 export function LoadPanel({ name, capacity, used, options, order, open, pending, error, submit, cancel }: LoadProps): ReactElement {
   const { selected, toggle } = useItemSelection(options.map((o) => o.item.id))
-  const planned = order?.items.length ?? selected.length
+  const planned = order?.itemIds.length ?? selected.length
   const title = order === undefined ? "Load cargo" : "Planned load"
   const disabled = !open || pending
   return (
@@ -85,11 +90,13 @@ export function LoadPanel({ name, capacity, used, options, order, open, pending,
       ) : (
         <>
           <ul>
-            {order.items.map((item) => (
-              <li className="break-all" key={item.id}>
-                {itemName(options.find((o) => o.item.id === item.id)?.item.type ?? "METAL")} {item.id} · {pileName(item.pile)}
-              </li>
-            ))}
+            {options
+              .filter(({ item }) => order.itemIds.includes(item.id))
+              .map(({ item }) => (
+                <li className="break-all" key={item.id}>
+                  {itemName(item.type)} {item.id} · {item.ownerPlayerId === null ? "Public" : "Owned"}
+                </li>
+              ))}
           </ul>
           <Button
             size="sm"
@@ -108,31 +115,6 @@ export function LoadPanel({ name, capacity, used, options, order, open, pending,
   )
 }
 
-function loadOptions(
-  playerView: PlayerView,
-  colony: PlayerView["stockpiles"]["colonies"][number],
-  order: LoadOrder | undefined,
-  players: GameDetails["players"],
-): LoadProps["options"] {
-  const planetId = colony.planetId
-  const owner = playerView.galaxy.systems.flatMap((s) => s.planets).find((p) => p.id === planetId)?.ownerPlayerId === playerView.player.id
-  const committed = new Set([
-    ...playerView.loadOrders.flatMap((o) => o.items.map((i) => i.id)),
-    ...playerView.refineOrders.flatMap((o) => o.itemIds),
-    ...playerView.releaseOrders.flatMap((o) => o.itemIds),
-  ])
-  const ownSelection = new Set(order?.items.map((item) => item.id))
-  return [
-    ...colony.dropOff.map((item) => ({ item, pile: "DROP_OFF" as const })),
-    ...colony.pickup.map((item) => ({ item, pile: "PICKUP" as const })),
-  ]
-    .filter(({ item, pile }) => accessiblePile(pile, owner) && (!committed.has(item.id) || ownSelection.has(item.id)))
-    .map(({ item, pile }) => ({
-      item,
-      pile,
-      producer: players.find((p) => p.id === makerOf(item))?.alias ?? makerOf(item),
-    }))
-}
 function LoadChoices({
   options,
   disabled,
@@ -148,7 +130,7 @@ function LoadChoices({
 }): ReactElement {
   return (
     <fieldset disabled={disabled} className="space-y-2">
-      {options.map(({ item, pile, producer }) => (
+      {options.map(({ item, producer }) => (
         <label key={item.id} className="flex items-start gap-2">
           <input
             type="checkbox"
@@ -165,7 +147,7 @@ function LoadChoices({
               {itemName(item.type)} {item.id}
             </span>
             <span className="text-muted-foreground">
-              {pileName(pile)} · {producer} · Turn {item.producedTurn}
+              {item.ownerPlayerId === null ? "Public" : "Owned"} · {producer} · Turn {item.producedTurn}
             </span>
           </span>
         </label>
