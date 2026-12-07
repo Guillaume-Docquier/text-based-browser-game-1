@@ -19,7 +19,7 @@ import type { PlayerColor } from "shared/domain/players/PlayerColor.ts"
 import type { PlayerId } from "shared/domain/players/PlayerId.ts"
 import { TurnStatus } from "shared/domain/turns/TurnStatus.ts"
 import type { Galaxy } from "shared/domain/world/Galaxy.ts"
-import { STARTING_CREDITS } from "shared/turn-planning/credits/Credits.ts"
+import { Credits } from "shared/turn-planning/credits/Credits.ts"
 import type { GameCreationConfirmation } from "#api/games/GameCreationConfirmation.ts"
 import type { GameDetails } from "#api/games/GameDetails.ts"
 import { GetGameByIdError } from "#api/games/getGameById.error.ts"
@@ -232,7 +232,7 @@ export class GamesRepository extends PostgresRepository {
       .returning({ id: gamesTable.id })
     Assert.isTrue(updatedGames.length === 1)
 
-    await tx.update(playersTable).set({ credits: STARTING_CREDITS }).where(eq(playersTable.gameId, startGameModel.context.gameId))
+    await tx.update(playersTable).set({ credits: Credits.STARTING_BALANCE }).where(eq(playersTable.gameId, startGameModel.context.gameId))
     await tx.insert(turnsTable).values(gameTurn)
     await tx.insert(turnsProcessingTable).values(turnProcessing)
     await tx.insert(starsTable).values(stars)

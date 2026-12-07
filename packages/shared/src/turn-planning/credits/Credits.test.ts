@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest"
-import { creditCost, creditIncome } from "./Credits.ts"
+import { Credits } from "./Credits.ts"
 
-describe("credit payments", () => {
+describe("Credits", () => {
   it("should round each cost up", () => {
     // Arrange
     const costs = [2.4, 2.4, 3, 0]
 
     // Act
-    const charges = costs.map(creditCost)
+    const charges = costs.map(Credits.Cost)
 
     // Assert
     expect(charges).toStrictEqual([3, 3, 3, 0])
@@ -18,7 +18,7 @@ describe("credit payments", () => {
     const payments = [2.9, 2.9, 3, 0]
 
     // Act
-    const income = payments.map(creditIncome)
+    const income = payments.map(Credits.Income)
 
     // Assert
     expect(income).toStrictEqual([2, 2, 3, 0])

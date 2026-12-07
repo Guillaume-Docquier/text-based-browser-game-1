@@ -8,12 +8,8 @@ export const CreditsSchema = z
   .nonnegative()
   .transform(branded<Credits>)
 
-export const STARTING_CREDITS = typedParse(CreditsSchema, 100)
-
-export function creditCost(amount: number): Credits {
-  return typedParse(CreditsSchema, Math.ceil(amount))
-}
-
-export function creditIncome(amount: number): Credits {
-  return typedParse(CreditsSchema, Math.floor(amount))
+export const Credits = {
+  STARTING_BALANCE: typedParse(CreditsSchema, 100),
+  Cost: (amount: number): Credits => typedParse(CreditsSchema, Math.ceil(amount)),
+  Income: (amount: number): Credits => typedParse(CreditsSchema, Math.floor(amount)),
 }

@@ -9,13 +9,20 @@ export type PlayerViewPlayer = z.infer<typeof PlayerViewPlayerSchema>
 export const PlayerViewPlayerSchema = z.object({
   id: PlayerIdSchema,
   color: PlayerColorSchema,
+  credits: CreditsSchema,
+})
+
+export type PlayerViewOpponent = z.infer<typeof PlayerViewOpponentSchema>
+export const PlayerViewOpponentSchema = z.object({
+  id: PlayerIdSchema,
+  color: PlayerColorSchema,
 })
 
 export type PlayerView = z.infer<typeof PlayerViewSchema>
 export const PlayerViewSchema = z.object({
   gameId: GameIdSchema,
-  player: PlayerViewPlayerSchema.extend({ credits: CreditsSchema }),
-  opponents: z.record(PlayerIdSchema, PlayerViewPlayerSchema),
+  player: PlayerViewPlayerSchema,
+  opponents: z.record(PlayerIdSchema, PlayerViewOpponentSchema),
   galaxy: GalaxySchema,
   turn: z.number(),
 })
