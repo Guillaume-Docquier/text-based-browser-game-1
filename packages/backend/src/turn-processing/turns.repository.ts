@@ -1,14 +1,12 @@
 import { Assert, branded, type Branded, type Logger, Result, type RngState, Time, UnitOfTime } from "@guillaume-docquier/tools-ts"
-import { type SQLWrapper, and, asc, eq, inArray, isNotNull, isNull, lte, sql } from "drizzle-orm"
+import { type SQLWrapper, and, asc, eq, inArray, isNull, lte, sql } from "drizzle-orm"
 import type { GameId } from "shared/domain/games/GameId.ts"
 import { GameStatus } from "shared/domain/games/GameStatus.ts"
 import { TurnStatus } from "shared/domain/turns/TurnStatus.ts"
-import { swarmProgress } from "shared/domain/world/dysonSwarm.ts"
 import type { PlanetId } from "shared/domain/world/planets/PlanetId.ts"
 import { SUN_ID } from "shared/domain/world/Sol.ts"
 import type { StarId } from "shared/domain/world/stars/StarId.ts"
 import type { ItemLocation, LocatedItem } from "shared/domain/world/warehouse.ts"
-import { endingAfterTurn } from "shared/turn-resolution/endingAfterTurn.ts"
 import type { TurnResolution } from "shared/turn-resolution/resolveTurn.ts"
 import type { TurnState } from "shared/turn-resolution/TurnState.ts"
 import type { Transaction } from "#lib/db/createDb.ts"
@@ -146,15 +144,16 @@ export class TurnsRepository extends PostgresRepository {
     Assert.isDefined(processingRows[0])
 
     const games = await tx
-      .select({ turnIntervalSeconds: gamesTable.turnIntervalSeconds })
+      .select({ turnIntervalSeconds: gamesTable.turnIntervalSeconds, swarmTarget: gamesTable.swarmTarget })
       .from(gamesTable)
       .where(eq(gamesTable.id, startTurnProcessingModel.turn.gameId))
     Assert.isTrue(games.length === 1)
     Assert.isDefined(games[0])
 
     const target = startTurnProcessingModel.turn
+    Assert.isTrue(games[0].swarmTarget !== null)
     return {
-      ...(await readClosedTurn(target, tx)),
+      ...(await readClosedTurn(target, games[0].swarmTarget, tx)),
       closedAt: turn.closedAt,
       turnInterval: Time.create(games[0].turnIntervalSeconds, UnitOfTime.SECONDS),
       rngState: { generatorState: turn.rngGeneratorState, spareNormal: turn.rngSpareNormal },
@@ -207,11 +206,20 @@ export class TurnsRepository extends PostgresRepository {
     processedTurnModel: ProcessedTurnModel,
     db: PostgresRepository["db"] = this.db,
   ): Promise<Result<{ saved: true }, string>> {
+    const carriedGenerator = {
+      rngGeneratorState: processedTurnModel.rngState.generatorState,
+      rngSpareNormal: processedTurnModel.rngState.spareNormal,
+    }
+    const finalGenerator = processedTurnModel.outcome === null ? undefined : carriedGenerator
     const saveResult = await Result.tryCatch(
       db.transaction(async (tx) => {
         const updatedTurns = await tx
           .update(turnsTable)
-          .set({ status: TurnStatus.COMPLETED })
+          .set({
+            status: TurnStatus.COMPLETED,
+            rngGeneratorState: finalGenerator?.rngGeneratorState,
+            rngSpareNormal: finalGenerator?.rngSpareNormal,
+          })
           .where(
             and(
               eq(turnsTable.gameId, processedTurnModel.gameId),
@@ -237,7 +245,7 @@ export class TurnsRepository extends PostgresRepository {
         Assert.isTrue(updatedProcessingRows.length === 1)
 
         await new OrdersRepository(tx).clearTurn(processedTurnModel)
-        for (const { planetId, shipId, playerId } of processedTurnModel.claimedPlanets) {
+        for (const { planetId, playerId } of processedTurnModel.settledPlanets) {
           const assigned = await tx
             .update(planetsTable)
             .set({ ownerPlayerId: playerId })
@@ -246,6 +254,8 @@ export class TurnsRepository extends PostgresRepository {
             )
             .returning({ id: planetsTable.id })
           Assert.isTrue(assigned.length === 1)
+        }
+        for (const { planetId, shipId, playerId } of processedTurnModel.consumedShips) {
           const consumed = await tx
             .delete(shipsTable)
             .where(
@@ -332,32 +342,7 @@ export class TurnsRepository extends PostgresRepository {
             .where(and(eq(playersTable.gameId, processedTurnModel.gameId), eq(playersTable.playerId, playerId)))
         }
 
-        const { gameId, turn } = processedTurnModel
-        const [game] = await tx.select({ target: gamesTable.swarmTarget }).from(gamesTable).where(eq(gamesTable.id, gameId))
-        Assert.isDefined(game)
-        Assert.isTrue(game.target !== null)
-        const delivered = await tx
-          .select({
-            type: itemsTable.type,
-            turn: itemsTable.deliveredTurn,
-            playerId: itemsTable.deliveringPlayerId,
-          })
-          .from(itemsTable)
-          .where(
-            and(
-              eq(itemsTable.gameId, gameId),
-              eq(itemsTable.starId, SUN_ID),
-              isNotNull(itemsTable.deliveredTurn),
-              lte(itemsTable.deliveredTurn, turn),
-            ),
-          )
-        const progress = swarmProgress(
-          delivered.map(({ type, turn, playerId }) => {
-            Assert.isTrue(turn !== null && playerId !== null)
-            return { type, delivery: { turn, playerId } }
-          }),
-        )
-        const outcome = endingAfterTurn(turn, progress, game.target)
+        const { gameId, turn, outcome } = processedTurnModel
         await new PlanetObservationsRepository(tx).saveObservations(
           gameId,
           outcome === null ? processedTurnModel.nextTurn : turn,
@@ -381,8 +366,7 @@ export class TurnsRepository extends PostgresRepository {
             status: TurnStatus.COLLECTING_ACTIONS,
             startedAt: processedTurnModel.processedAt,
             endsAt: processedTurnModel.nextTurnScheduledFor,
-            rngGeneratorState: processedTurnModel.rngState.generatorState,
-            rngSpareNormal: processedTurnModel.rngState.spareNormal,
+            ...carriedGenerator,
           })
           .returning()
         Assert.isTrue(insertedTurns.length === 1)

@@ -162,11 +162,23 @@ describe("shipyard production", () => {
     const read = async (): Promise<PlayerView> => await alice.client.gameplay.getPlayerView.query({ gameId })
     const initialShips = new Set((await read()).ships.map((ship) => ship.id))
     const next = async (turn: number): Promise<void> => await advanceTestTurn(gameId, turn, [alice, bob], worker)
-    await construct({ gameId, turn: 1, payload: { type: "construction", buildingId: center.id, buildingType: "SHIPYARD", site: 3 } })
+    const plannedYard = await construct({
+      gameId,
+      turn: 1,
+      payload: { type: "construction", buildingId: center.id, buildingType: "SHIPYARD", site: 3 },
+    })
+    await expect(
+      alice.client.gameplay.submitOrder.mutate({
+        gameId,
+        turn: 1,
+        payload: { type: "shipbuilding", buildingId: plannedYard.id, shipType: "SCOUT" },
+      }),
+    ).rejects.toMatchErrorResponse(OrderErrorResponses.BUILDING_UNAVAILABLE)
     expect((await read()).buildings.filter((b) => b.planetId === yard.planetId).filter((b) => b.type === "SHIPYARD")).toHaveLength(1)
     await next(1)
     const yard2 = (await read()).buildings.filter((b) => b.planetId === yard.planetId).find((b) => b.site === 3)
     Assert.isDefined(yard2)
+    expect(yard2.id).toBe(plannedYard.id)
     const build = alice.client.gameplay.submitOrder.mutate
     // Act & Assert
     await build({ ...submit, turn: 2 })

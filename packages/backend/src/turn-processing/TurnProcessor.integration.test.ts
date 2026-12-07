@@ -357,7 +357,7 @@ describe("TurnProcessor", () => {
       expect(retriedProcessingResult).toBe("processed")
       expect(
         playerViewAfterRetry.buildings.filter((building) => building.planetId === home.id).filter((building) => building.site === 3),
-      ).toStrictEqual([expect.objectContaining({ type: "TRADE_CENTER" })])
+      ).toStrictEqual([{ id: accepted.id, type: "TRADE_CENTER", planetId: home.id, site: 3 }])
       expect((await readPrivatePlanningState(player.client, { gameId: createdGameId, turn: 2 })).orders).toStrictEqual([])
       expect(playerViewAfterRetry).toMatchObject({
         turn: 2,

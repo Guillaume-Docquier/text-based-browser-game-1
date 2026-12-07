@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNull, or } from "drizzle-orm"
+import { and, eq, inArray, or } from "drizzle-orm"
 import type { GameId } from "shared/domain/games/GameId.ts"
 import type { OrderFacts } from "shared/domain/orders/orderRules.ts"
 import type { PlayerId } from "shared/domain/players/PlayerId.ts"
@@ -30,7 +30,7 @@ export async function readOrderWorld(
       and(
         eq(t.gameId, gameId),
         playerId === undefined
-          ? isNull(t.starId)
+          ? undefined
           : or(
               inArray(
                 t.planetId,
