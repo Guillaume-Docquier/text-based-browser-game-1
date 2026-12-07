@@ -1,6 +1,6 @@
 # Prototype 1 follow-up · Implementation tasks
 
-Task 27 is active on `codex/prototype-one-experiment`. Tasks 28–34 are pending. The [architecture](ARCHITECTURE.md) defines the target. The [first spike](../PROGRESS.md) records the playable baseline. The follow-up starts from `6850a651`.
+Task 28 is active on `codex/prototype-one-experiment`. The [architecture](ARCHITECTURE.md) defines the target. The [first spike](../PROGRESS.md) records the playable baseline. The follow-up starts from `6850a651`.
 
 | Task                                                                                       | Outcome                                                                           | Depends on      |
 | ------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------- | --------------- |
@@ -23,16 +23,24 @@ Breaking changes to prototype APIs and storage are acceptable. When the schema n
 
 For each task, record its implementation commits, the reviewed and verified commits, and a short result or evidence link. Include any open finding, the orchestrator's decision and its reason. The orchestrator accepts a task after reviewing the evidence for its criteria, then starts the next task in order.
 
-| Task | Status  | Implementation | Review | Verification | Decision |
-| ---- | ------- | -------------- | ------ | ------------ | -------- |
-| 27   | Active  | —              | —      | —            | —        |
-| 28   | Pending | —              | —      | —            | —        |
-| 29   | Pending | —              | —      | —            | —        |
-| 30   | Pending | —              | —      | —            | —        |
-| 31   | Pending | —              | —      | —            | —        |
-| 32   | Pending | —              | —      | —            | —        |
-| 33   | Pending | —              | —      | —            | —        |
-| 34   | Pending | —              | —      | —            | —        |
+| Task | Status   | Implementation | Review     | Verification                             | Decision                  |
+| ---- | -------- | -------------- | ---------- | ---------------------------------------- | ------------------------- |
+| 27   | Accepted | `671da715`     | `671da715` | [Task 27 evidence](#27--shared-planning) | All five criteria cleared |
+| 28   | Active   | —              | —          | Alternate-recipe UI recheck pending      | —                         |
+| 29   | Pending  | —              | —          | —                                        | —                         |
+| 30   | Pending  | —              | —          | —                                        | —                         |
+| 31   | Pending  | —              | —          | —                                        | —                         |
+| 32   | Pending  | —              | —          | —                                        | —                         |
+| 33   | Pending  | —              | —          | —                                        | —                         |
+| 34   | Pending  | —              | —          | —                                        | —                         |
+
+### 27 · Shared planning
+
+Accepted `671da715429f0d74e15a1ea04d431a52959ae9c7`. Independent verification passed 25 focused cases, including all 24 permutations of compatible orders. The loaded movement quote and settlement agreed on the exact 7.125-credit charge and the three-turn trip. A second building exposed an alternate three-input recipe, and historical alloy remained valid. The implementer reported 55 shared, 108 frontend and 11 backend tests passed, plus all three package typechecks.
+
+### 28 · Warehouse ownership
+
+`rules_impl` owns shared logistics rules, `warehouse_impl` owns persistence and API integration, `warehouse_ui` owns the controls, and `warehouse_review` owns independent review.
 
 ### Verification checkpoints
 
