@@ -1,0 +1,176 @@
+import { Result } from "@guillaume-docquier/tools-ts"
+import type { PlayerId } from "../players/PlayerId.ts"
+import type { Building, BuildingId, BuildingType } from "../world/buildings/Building.ts"
+import { BUILDING_DEFINITIONS, type BuildingDefinitions } from "../world/buildings/buildingDefinitions.ts"
+import { CONSTRUCTION_COST } from "../world/buildings/ConstructionOrder.ts"
+import { SHIPBUILD_COST } from "../world/buildings/ShipbuildOrder.ts"
+import type { Planet } from "../world/planets/Planet.ts"
+import type { PlanetId } from "../world/planets/PlanetId.ts"
+import { isFreeSite } from "../world/planets/planetSurface.ts"
+import { canClaimPlanet } from "../world/ships/ClaimOrder.ts"
+import { SHIP_TEMPLATES, type Ship, type ShipId, type ShipType } from "../world/ships/Ship.ts"
+import { quoteTravel, travelSegment, type BodyRef, type TravelBody, type TravelRoute } from "../world/ships/travel.ts"
+import type { AcceptedOrder, Order } from "./Order.ts"
+
+export type EvaluatedOrder = Extract<Order, { type: "movement" | "colonization" | "construction" | "shipbuilding" }>
+export type OrderFacts = Pick<AcceptedOrder, "gameId" | "turn" | "playerId"> & {
+  readonly balance: string
+  readonly planets: ReadonlyArray<Pick<Planet, "id" | "area" | "ownerPlayerId">>
+  readonly buildings: readonly Building[]
+  readonly ships: ReadonlyArray<Ship & { readonly cargoMasses: readonly number[] }>
+  readonly bodies: readonly TravelBody[]
+}
+
+type Site = { planetId: PlanetId; site: number }
+export type Reservations = {
+  cost: number
+  shipId?: ShipId
+  buildingId?: BuildingId
+  site?: Site
+}
+
+type PlanetClaim = { type: "planet"; planetId: PlanetId }
+export type OrderEffect = (
+  | { type: "chargeCredits"; playerId: PlayerId; amount: number }
+  | { type: "depart"; shipId: ShipId; route: TravelRoute; segment: ReturnType<typeof travelSegment> }
+  | { type: "placeBuilding"; buildingType: BuildingType; planetId: PlanetId; site: number }
+  | { type: "launchShip"; playerId: PlayerId; planetId: PlanetId; shipType: ShipType }
+  | { type: "consumeShip"; shipId: ShipId }
+  | { type: "settlePlanet"; planetId: PlanetId; playerId: PlayerId }
+) & { claim?: PlanetClaim }
+export type OrderPreview = { reservations: Reservations; effects: OrderEffect[] }
+export type OrderProblem =
+  | "SHIP_UNAVAILABLE"
+  | "BUILDING_UNAVAILABLE"
+  | "CHOICE_UNAVAILABLE"
+  | "DESTINATION_UNAVAILABLE"
+  | "SITE_UNAVAILABLE"
+  | "CLAIM_UNAVAILABLE"
+  | "SHIP_RESERVED"
+  | "BUILDING_RESERVED"
+  | "SITE_RESERVED"
+  | "INSUFFICIENT_CREDITS"
+
+function preview(reservations: Reservations, playerId: PlayerId, ...effects: OrderEffect[]): Result<OrderPreview, OrderProblem> {
+  if (reservations.cost > 0) {
+    effects.push({ type: "chargeCredits", playerId, amount: reservations.cost })
+  }
+  return Result.Success({ reservations, effects })
+}
+
+export class OrderRules {
+  private readonly facts: OrderFacts
+  private readonly definitions: BuildingDefinitions
+  private readonly planets: ReadonlyMap<PlanetId, OrderFacts["planets"][number]>
+  private readonly buildings: ReadonlyMap<BuildingId, Building>
+  private readonly ships: ReadonlyMap<ShipId, OrderFacts["ships"][number]>
+  private readonly bodies: ReadonlyMap<string, TravelBody>
+
+  public constructor(facts: OrderFacts, definitions = BUILDING_DEFINITIONS) {
+    this.facts = facts
+    this.definitions = definitions
+    this.planets = new Map(facts.planets.map((planet) => [planet.id, planet]))
+    this.buildings = new Map(facts.buildings.map((building) => [building.id, building]))
+    this.ships = new Map(facts.ships.map((ship) => [ship.id, ship]))
+    this.bodies = new Map(facts.bodies.map((body) => [bodyKey(body), body]))
+  }
+
+  public ownedBuilding(id: BuildingId): Building | undefined {
+    const building = this.buildings.get(id)
+    return building !== undefined && this.planets.get(building.planetId)?.ownerPlayerId === this.facts.playerId ? building : undefined
+  }
+
+  public evaluate(order: EvaluatedOrder): Result<OrderPreview, OrderProblem> {
+    const playerId = this.facts.playerId
+    switch (order.type) {
+      case "movement": {
+        const ship = this.ships.get(order.shipId)
+        if (ship === undefined || ship.ownerPlayerId !== playerId || ship.trip !== null) {
+          return Result.Failure("SHIP_UNAVAILABLE")
+        }
+        const station =
+          ship.planetId !== null
+            ? { kind: "planet" as const, id: ship.planetId }
+            : ship.starId !== null
+              ? { kind: "star" as const, id: ship.starId }
+              : undefined
+        const origin = station === undefined ? undefined : this.bodies.get(bodyKey(station))
+        const destination = this.bodies.get(bodyKey(order.destination))
+        if (origin === undefined) {
+          return Result.Failure("SHIP_UNAVAILABLE")
+        }
+        if (destination === undefined || destination === origin) {
+          return Result.Failure("DESTINATION_UNAVAILABLE")
+        }
+        const route = quoteTravel(origin, destination, SHIP_TEMPLATES[ship.type], ship.cargoMasses)
+        return preview({ cost: route.cost, shipId: ship.id }, playerId, {
+          type: "depart",
+          shipId: ship.id,
+          route,
+          segment: travelSegment(route, 0),
+        })
+      }
+      case "colonization": {
+        const ship = this.ships.get(order.shipId)
+        const planet = ship === undefined || ship.planetId === null ? undefined : this.planets.get(ship.planetId)
+        if (ship === undefined || ship.trip !== null || planet === undefined || !canClaimPlanet(ship, planet, playerId)) {
+          return Result.Failure("CLAIM_UNAVAILABLE")
+        }
+        const site = { planetId: planet.id, site: 0 }
+        const claim = { type: "planet", planetId: planet.id } as const
+        return preview(
+          { cost: 0, shipId: ship.id, site },
+          playerId,
+          { type: "consumeShip", shipId: ship.id, claim },
+          { type: "settlePlanet", planetId: planet.id, playerId, claim },
+          { type: "placeBuilding", ...site, buildingType: "COMMAND_CENTER", claim },
+        )
+      }
+      case "construction":
+      case "shipbuilding": {
+        const building = this.ownedBuilding(order.buildingId)
+        if (building === undefined) {
+          return Result.Failure("BUILDING_UNAVAILABLE")
+        }
+        const { planetId, id: buildingId } = building
+        const actions = this.definitions[building.type].actions
+        if (order.type === "shipbuilding") {
+          const action = actions.find((granted) => granted.type === "shipbuilding")
+          if (action === undefined) {
+            return Result.Failure("BUILDING_UNAVAILABLE")
+          }
+          if (!action.shipTypes.includes(order.shipType)) {
+            return Result.Failure("CHOICE_UNAVAILABLE")
+          }
+          return preview({ cost: SHIPBUILD_COST[order.shipType], buildingId }, playerId, {
+            type: "launchShip",
+            planetId,
+            shipType: order.shipType,
+            playerId,
+          })
+        }
+        const action = actions.find((granted) => granted.type === "construction")
+        if (action === undefined) {
+          return Result.Failure("BUILDING_UNAVAILABLE")
+        }
+        if (!action.buildingTypes.includes(order.buildingType)) {
+          return Result.Failure("CHOICE_UNAVAILABLE")
+        }
+        const area = this.planets.get(planetId)?.area ?? 0
+        if (!isFreeSite(planetId, area, order.site, this.facts.buildings)) {
+          return Result.Failure("SITE_UNAVAILABLE")
+        }
+        const site = { planetId, site: order.site }
+        return preview({ cost: CONSTRUCTION_COST[order.buildingType], buildingId, site }, playerId, {
+          type: "placeBuilding",
+          ...site,
+          buildingType: order.buildingType,
+        })
+      }
+    }
+  }
+}
+
+function bodyKey(body: BodyRef): string {
+  return body.kind + ":" + body.id
+}

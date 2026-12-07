@@ -3,6 +3,7 @@ import type { PlayerId } from "#shared/domain/players/PlayerId.ts"
 import { canRefine } from "#shared/domain/world/buildings/RefineOrder.ts"
 import type { ItemId, Metal, Pile } from "#shared/domain/world/Item.ts"
 import type { PlanetId } from "#shared/domain/world/planets/PlanetId.ts"
+import { ALLOY_RECIPE } from "#shared/domain/world/refiningRecipe.ts"
 import type { TurnState } from "./TurnState.ts"
 type Alloy = { id: ItemId; planetId: PlanetId; site: number; refinerPlayerId: PlayerId; pile: Pile; components: Metal[] }
 export function refineMetals(state: TurnState): Alloy[] {
@@ -23,7 +24,7 @@ export function refineMetals(state: TurnState): Alloy[] {
       continue
     }
     const components = Array.from(items.values())
-      .filter((item) => item.type === "METAL")
+      .filter((item) => item.type === ALLOY_RECIPE.input)
       .filter((item) => order.itemIds.includes(item.id))
       .toSorted((a, b) => a.id.localeCompare(b.id))
       .map((item) => {

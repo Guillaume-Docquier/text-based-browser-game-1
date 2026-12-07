@@ -6,6 +6,7 @@ import { GameStatus } from "shared/domain/games/GameStatus.ts"
 import type { PlayerId } from "shared/domain/players/PlayerId.ts"
 import { TurnStatus } from "shared/domain/turns/TurnStatus.ts"
 import { BuildingType, type Building, type BuildingId } from "shared/domain/world/buildings/Building.ts"
+import { BUILDING_DEFINITIONS } from "shared/domain/world/buildings/buildingDefinitions.ts"
 import type { ConstructionOrder } from "shared/domain/world/buildings/ConstructionOrder.ts"
 import type { Refinement, RefiningItem } from "shared/domain/world/buildings/RefineOrder.ts"
 import type { ShipbuildOrder } from "shared/domain/world/buildings/ShipbuildOrder.ts"
@@ -19,7 +20,7 @@ import { refiningPoints } from "shared/domain/world/refiningPoints.ts"
 import type { ReleaseSelection, ReleaseItem } from "shared/domain/world/ReleaseOrder.ts"
 import type { ClaimOrder } from "shared/domain/world/ships/ClaimOrder.ts"
 import type { LoadShip, LoadOrder } from "shared/domain/world/ships/LoadOrder.ts"
-import { inspectShip, type Ship, type ShipId, type ShipProfile } from "shared/domain/world/ships/Ship.ts"
+import { inspectShip, type Ship, type ShipId, type ShipProfile, type ShipType } from "shared/domain/world/ships/Ship.ts"
 import type { BodyRef, TravelBody, TravelRoute } from "shared/domain/world/ships/travel.ts"
 import type { UnloadOrder, UnloadShip } from "shared/domain/world/ships/UnloadOrder.ts"
 import { SUN_ID } from "shared/domain/world/Sol.ts"
@@ -96,6 +97,8 @@ export type ReadinessForUpdate = Branded<
     players: ReadonlyArray<{ id: PlayerId; isReady: boolean }>
   }>
 >
+
+const miningBuildingTypes = Object.values(BuildingType).filter((type) => BUILDING_DEFINITIONS[type].extractsMetal)
 
 export class GameplayRepository extends PostgresRepository {
   private readonly logger: Logger
@@ -295,7 +298,7 @@ export class GameplayRepository extends PostgresRepository {
       .select({ mineId: t.id, pile: t.mineOutput })
       .from(t)
       .innerJoin(planetsTable, and(eq(t.gameId, planetsTable.gameId), eq(t.planetId, planetsTable.id)))
-      .where(and(eq(t.gameId, gameId), eq(t.type, BuildingType.MINE), eq(planetsTable.ownerPlayerId, playerId)))
+      .where(and(eq(t.gameId, gameId), inArray(t.type, miningBuildingTypes), eq(planetsTable.ownerPlayerId, playerId)))
       .orderBy(t.id)
     return rows.map(({ mineId, pile }) => ({ mineId, pile: pile ?? Pile.DROP_OFF }))
   }
@@ -313,7 +316,7 @@ export class GameplayRepository extends PostgresRepository {
     const changed = await tx
       .update(t)
       .set({ mineOutput: pile })
-      .where(and(eq(t.gameId, gameId), eq(t.id, mineId), eq(t.type, BuildingType.MINE), inArray(t.planetId, owned)))
+      .where(and(eq(t.gameId, gameId), eq(t.id, mineId), inArray(t.type, miningBuildingTypes), inArray(t.planetId, owned)))
       .returning({ id: t.id })
     return changed.length === 1
   }
@@ -438,8 +441,12 @@ export class GameplayRepository extends PostgresRepository {
     context: OpenPlanningTurn,
     playerId: PlayerId,
     yardId: BuildingId,
+    shipType: ShipType,
     tx: Transaction,
   ): Promise<{ yard: BuildingId | undefined; orders: ShipbuildOrder[]; available: string }> {
+    const producers = Object.values(BuildingType).filter((type) =>
+      BUILDING_DEFINITIONS[type].actions.some((action) => action.type === "shipbuilding" && action.shipTypes.includes(shipType)),
+    )
     const [yard] = await tx
       .select({ id: buildingsTable.id })
       .from(buildingsTable)
@@ -448,7 +455,7 @@ export class GameplayRepository extends PostgresRepository {
         and(
           eq(buildingsTable.gameId, context.gameId),
           eq(buildingsTable.id, yardId),
-          eq(buildingsTable.type, BuildingType.SHIPYARD),
+          inArray(buildingsTable.type, producers),
           eq(planetsTable.ownerPlayerId, playerId),
         ),
       )

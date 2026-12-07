@@ -1,7 +1,8 @@
 import type { Planet, PlayerView } from "@api-types"
 import { type ReactElement, useState } from "react"
-import { BuildingType, TRADE_CENTER_INCOME } from "shared/domain/world/buildings/Building.ts"
+import { BuildingType } from "shared/domain/world/buildings/Building.ts"
 import type { BuildingId } from "shared/domain/world/buildings/Building.ts"
+import { BUILDING_DEFINITIONS, grantsAction } from "shared/domain/world/buildings/buildingDefinitions.ts"
 import { constructionProblem, hasOwnedCommandCenter } from "shared/domain/world/buildings/ConstructionOrder.ts"
 import { Pile, PileSchema } from "shared/domain/world/Item.ts"
 import { planetSurface } from "shared/domain/world/planets/planetSurface.ts"
@@ -61,6 +62,7 @@ export function PlanetSurface({
   const halfHeight = Math.max(RADIUS * 2, ...sites.map(({ y }) => Math.abs(y) + RADIUS + 5))
   const selectedBuilding = occupied.get(selectedSite)
   const selectedType = selectedBuilding?.type
+  const definition = selectedType === undefined ? undefined : BUILDING_DEFINITIONS[selectedType]
   const order = planning?.orders.find((candidate) => candidate.planetId === planet.id)
 
   return (
@@ -139,11 +141,11 @@ export function PlanetSurface({
           : selectedType === undefined
             ? "Empty"
             : BUILDING_APPEARANCE[selectedType].name}
-        {selectedType === BuildingType.TRADE_CENTER && (
-          <span className="ml-3 text-muted-foreground">{TRADE_CENTER_INCOME} credits per turn</span>
+        {definition !== undefined && definition.income > 0 && (
+          <span className="ml-3 text-muted-foreground">{definition.income} credits per turn</span>
         )}
       </p>
-      {selectedBuilding?.type === BuildingType.REFINERY && refining !== undefined && (
+      {selectedBuilding !== undefined && grantsAction(selectedBuilding, "refining") && refining !== undefined && (
         <RefineryPanel
           key={`${selectedBuilding.id}-${planning?.turn}-${refining.orders.find((o) => o.refineryId === selectedBuilding.id)?.id ?? "draft"}`}
           plan={refining}
@@ -151,7 +153,7 @@ export function PlanetSurface({
           site={selectedSite}
         />
       )}
-      {selectedBuilding?.type === BuildingType.MINE && (
+      {selectedBuilding !== undefined && definition?.extractsMetal === true && (
         <section aria-label="Mine" className="space-y-2 border-t border-border/60 px-4 py-3">
           <h3 className="font-heading font-semibold">Mine · {siteName(selectedSite)}</h3>
           <p>
@@ -177,7 +179,7 @@ export function PlanetSurface({
           {mining?.error !== undefined && <p role="alert">{mining.error}</p>}
         </section>
       )}
-      {selectedBuilding?.type === BuildingType.SHIPYARD && shipbuilding !== undefined && (
+      {selectedBuilding !== undefined && grantsAction(selectedBuilding, "shipbuilding") && shipbuilding !== undefined && (
         <ShipyardPanel
           key={`${selectedBuilding.id}-${planning?.turn}-${shipbuilding.orders.find((candidate) => candidate.yardId === selectedBuilding.id)?.id ?? "draft"}`}
           yard={selectedBuilding}

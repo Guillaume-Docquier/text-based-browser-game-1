@@ -20,7 +20,7 @@ export class ShipbuildUseCase extends PlanningOrderUseCase<Submission, Shipbuild
 
   protected async submit(locked: OpenPlanningTurn, command: Submission, playerId: PlayerId, tx: Transaction): Promise<void> {
     const { yardId, type } = command
-    const { yard, orders, available } = await this.gameplayRepository.getShipbuildInputs(locked, playerId, yardId, tx)
+    const { yard, orders, available } = await this.gameplayRepository.getShipbuildInputs(locked, playerId, yardId, type, tx)
     if (yard === undefined) {
       throw new ShipbuildRollbackError("NO_SHIPYARD")
     }

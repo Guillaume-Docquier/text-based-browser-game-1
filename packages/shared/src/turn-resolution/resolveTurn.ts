@@ -1,7 +1,8 @@
 import { Assert, branded, Range, type Rng } from "@guillaume-docquier/tools-ts"
 import { addCredits } from "#shared/domain/games/credits.ts"
 import type { PlayerId } from "#shared/domain/players/PlayerId.ts"
-import { type Building, BuildingType, TRADE_CENTER_INCOME } from "#shared/domain/world/buildings/Building.ts"
+import { type Building, BuildingType } from "#shared/domain/world/buildings/Building.ts"
+import { BUILDING_DEFINITIONS } from "#shared/domain/world/buildings/buildingDefinitions.ts"
 import type { ItemId } from "#shared/domain/world/Item.ts"
 import type { PlanetId } from "#shared/domain/world/planets/PlanetId.ts"
 import { canReleaseItems } from "#shared/domain/world/ReleaseOrder.ts"
@@ -51,8 +52,9 @@ export function resolveTurn(state: TurnState, rng: Rng): TurnResolution {
   const creditChanges = new Map<PlayerId, string>()
   for (const building of state.buildings) {
     const owner = owners.get(building.planetId) ?? null
-    if (building.type === BuildingType.TRADE_CENTER && owner !== null) {
-      creditChanges.set(owner, addCredits(creditChanges.get(owner) ?? 0, TRADE_CENTER_INCOME))
+    const income = BUILDING_DEFINITIONS[building.type].income
+    if (income > 0 && owner !== null) {
+      creditChanges.set(owner, addCredits(creditChanges.get(owner) ?? 0, income))
     }
   }
   const buildingsToPlace: Array<Pick<Building, "planetId" | "type" | "site">> = state.constructionOrders.map(

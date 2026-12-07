@@ -3,6 +3,9 @@ import { z } from "zod"
 export const SPEED_SCALE = 1
 export const BodyRefSchema = z.object({ kind: z.enum(["star", "planet"]), id: z.string().min(1) })
 export type BodyRef = z.infer<typeof BodyRefSchema>
+export function bodyRef({ kind, id }: BodyRef): BodyRef {
+  return { kind, id }
+}
 export const TravelBodySchema = BodyRefSchema.extend({ name: z.string(), coordinates: z.string(), x: z.number(), y: z.number() })
 export type TravelBody = z.infer<typeof TravelBodySchema>
 export const TravelRouteSchema = z.object({
@@ -48,4 +51,23 @@ export function tripPosition({ route, completedTurns }: Trip): { x: number; y: n
     x: route.origin.x + (route.destination.x - route.origin.x) * fraction,
     y: route.origin.y + (route.destination.y - route.origin.y) * fraction,
   }
+}
+
+export type TravelSegment = {
+  start: { x: number; y: number }
+  end: { x: number; y: number }
+  station: BodyRef | null
+  trip: Trip | null
+  segmentDistance: number
+}
+
+export function travelSegment(route: TravelRoute, completedTurns: number): TravelSegment {
+  const next = completedTurns + 1
+  const arrived = next >= route.turns
+  const start = completedTurns === 0 ? route.origin : tripPosition({ route, completedTurns })
+  const end = arrived ? route.destination : tripPosition({ route, completedTurns: next })
+  const station = arrived ? bodyRef(route.destination) : null
+  const trip = arrived ? null : { route, completedTurns: next }
+  const segmentDistance = Math.hypot(end.x - start.x, end.y - start.y)
+  return { start: { x: start.x, y: start.y }, end: { x: end.x, y: end.y }, station, trip, segmentDistance }
 }

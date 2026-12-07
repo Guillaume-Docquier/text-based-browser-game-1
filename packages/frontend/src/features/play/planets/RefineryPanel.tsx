@@ -3,10 +3,14 @@ import type { ReactElement } from "react"
 import { useState } from "react"
 import type { BuildingId } from "shared/domain/world/buildings/Building.ts"
 import type { RefineOrder } from "shared/domain/world/buildings/RefineOrder.ts"
-import { PileSchema, type Metal, type ItemId, type Pile } from "shared/domain/world/Item.ts"
+import { itemName, PileSchema, type Metal, type ItemId, type Pile } from "shared/domain/world/Item.ts"
+import { ALLOY_RECIPE } from "shared/domain/world/refiningRecipe.ts"
 import { Button } from "@/components/button.tsx"
 import { useItemSelection } from "../useItemSelection.ts"
 import { HaulHistory } from "./HaulHistory.tsx"
+const inputName = itemName(ALLOY_RECIPE.input)
+const outputName = itemName(ALLOY_RECIPE.output)
+
 export type RefineryPlanning = {
   metals: readonly Metal[]
   orders: readonly RefineOrder[]
@@ -26,20 +30,22 @@ export function RefineryPanel({ plan, id, site }: { plan: RefineryPlanning; id: 
       <h3 className="font-heading font-semibold">Refinery · Hex {site + 1}</h3>
       {order === undefined ? (
         <fieldset disabled={!plan.open || plan.pending} className="space-y-2">
-          <legend>Choose four metals from private drop-off</legend>
+          <legend>
+            Choose {ALLOY_RECIPE.inputCount} {inputName.toLowerCase()}s from private drop-off
+          </legend>
           {plan.metals.map((m) => (
             <div key={m.id}>
               <label className="flex items-start gap-2 break-all">
                 <input
                   type="checkbox"
-                  aria-label={`Refine Metal ${m.id}`}
+                  aria-label={`Refine ${inputName} ${m.id}`}
                   checked={selected.includes(m.id)}
-                  disabled={selected.length === 4 && !selected.includes(m.id)}
+                  disabled={selected.length === ALLOY_RECIPE.inputCount && !selected.includes(m.id)}
                   onChange={(e) => {
                     toggle(m.id, e.target.checked)
                   }}
                 />
-                Metal {m.id}
+                {inputName} {m.id}
               </label>
               <span>Producer {plan.players.find((p) => p.id === m.producerPlayerId)?.alias ?? m.producerPlayerId}</span>
               <details>
@@ -49,7 +55,7 @@ export function RefineryPanel({ plan, id, site }: { plan: RefineryPlanning; id: 
             </div>
           ))}
           <label>
-            Alloy output{" "}
+            {outputName} output{" "}
             <select
               className="rounded border bg-background p-1"
               value={pile}
@@ -61,15 +67,17 @@ export function RefineryPanel({ plan, id, site }: { plan: RefineryPlanning; id: 
               <option value="PICKUP">Public pickup</option>
             </select>
           </label>
-          <p>{selected.length} of 4 metals selected</p>
+          <p>
+            {selected.length} of {ALLOY_RECIPE.inputCount} {inputName.toLowerCase()}s selected
+          </p>
           <Button
             size="sm"
-            disabled={selected.length !== 4}
+            disabled={selected.length !== ALLOY_RECIPE.inputCount}
             onClick={() => {
               plan.submit(id, selected, pile)
             }}
           >
-            Refine into alloy
+            Refine into {outputName.toLowerCase()}
           </Button>
         </fieldset>
       ) : (
@@ -87,11 +95,13 @@ function PlannedRefinement({ order, site, plan }: { order: RefineOrder; site: nu
       <ul>
         {order.itemIds.map((i) => (
           <li className="break-all" key={i}>
-            Metal {i}
+            {inputName} {i}
           </li>
         ))}
       </ul>
-      <p>Alloy output · {order.pile === "PICKUP" ? "Public pickup" : "Private drop-off"}</p>
+      <p>
+        {outputName} output · {order.pile === "PICKUP" ? "Public pickup" : "Private drop-off"}
+      </p>
       <Button
         size="sm"
         disabled={!plan.open || plan.pending}

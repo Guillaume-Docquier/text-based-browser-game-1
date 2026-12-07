@@ -4,10 +4,11 @@ import { canAfford } from "#shared/domain/games/credits.ts"
 import type { PlayerId } from "#shared/domain/players/PlayerId.ts"
 import type { Planet } from "#shared/domain/world/planets/Planet.ts"
 import { PlanetIdSchema } from "#shared/domain/world/planets/PlanetId.ts"
-import { BuildingType, type Building } from "./Building.ts"
+import { isFreeSite } from "#shared/domain/world/planets/planetSurface.ts"
+import { BuildingType, ConstructibleTypeSchema, type Building } from "./Building.ts"
+import { grantsAction } from "./buildingDefinitions.ts"
 
 export const TRADE_CENTER_COST = 30
-export const ConstructibleTypeSchema = z.enum([BuildingType.TRADE_CENTER, BuildingType.SHIPYARD, BuildingType.MINE, BuildingType.REFINERY])
 export const CONSTRUCTION_COST = {
   [BuildingType.TRADE_CENTER]: TRADE_CENTER_COST,
   [BuildingType.SHIPYARD]: 40,
@@ -31,7 +32,7 @@ type SiteBuilding = Pick<Building, "type" | "planetId" | "site">
 export function hasOwnedCommandCenter(planet: ConstructionPlanet, playerId: PlayerId, buildings: readonly SiteBuilding[]): boolean {
   return (
     planet.ownerPlayerId === playerId &&
-    buildings.some((building) => building.planetId === planet.id && building.type === BuildingType.COMMAND_CENTER)
+    buildings.some((building) => building.planetId === planet.id && grantsAction(building, "construction"))
   )
 }
 
@@ -58,12 +59,7 @@ export function constructionProblem({
   if (orders.some((order) => order.planetId === planet.id)) {
     return "CENTER_RESERVED"
   }
-  if (
-    !Number.isInteger(site) ||
-    site < 0 ||
-    site >= planet.area ||
-    buildings.some((building) => building.planetId === planet.id && building.site === site)
-  ) {
+  if (!isFreeSite(planet.id, planet.area, site, buildings)) {
     return "SITE_UNAVAILABLE"
   }
   if (!canAfford(available, CONSTRUCTION_COST[type])) {

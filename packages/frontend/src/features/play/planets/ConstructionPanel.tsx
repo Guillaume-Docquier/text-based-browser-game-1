@@ -1,12 +1,8 @@
 import type { PlayerView } from "@api-types"
 import { useState, type ReactElement } from "react"
-import { BuildingType } from "shared/domain/world/buildings/Building.ts"
-import {
-  type constructionProblem,
-  CONSTRUCTION_COST,
-  ConstructibleTypeSchema,
-  type ConstructionOrder,
-} from "shared/domain/world/buildings/ConstructionOrder.ts"
+import { ConstructibleTypeSchema } from "shared/domain/world/buildings/Building.ts"
+import { BUILDING_ACTIONS } from "shared/domain/world/buildings/buildingDefinitions.ts"
+import { type constructionProblem, CONSTRUCTION_COST, type ConstructionOrder } from "shared/domain/world/buildings/ConstructionOrder.ts"
 import { Button } from "@/components/button.tsx"
 import { formatCredits } from "@/lib/formatCredits.ts"
 
@@ -62,10 +58,11 @@ export function ConstructionPanel({
               }}
             >
               <option value="">Choose a building</option>
-              <option value={BuildingType.TRADE_CENTER}>Trade center · {CONSTRUCTION_COST.TRADE_CENTER} credits</option>
-              <option value={BuildingType.REFINERY}>Refinery · {CONSTRUCTION_COST.REFINERY} credits</option>
-              <option value={BuildingType.MINE}>Mine · {CONSTRUCTION_COST.MINE} credits</option>
-              <option value={BuildingType.SHIPYARD}>Shipyard · {CONSTRUCTION_COST.SHIPYARD} credits</option>
+              {BUILDING_ACTIONS.construction.buildingTypes.map((option) => (
+                <option key={option} value={option}>
+                  {CONSTRUCTION_NAMES[option]} · {CONSTRUCTION_COST[option]} credits
+                </option>
+              ))}
             </select>
           </label>
           {type !== undefined && (

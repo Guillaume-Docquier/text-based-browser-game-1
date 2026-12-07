@@ -1,4 +1,21 @@
+import type { Building } from "../buildings/Building.ts"
+import type { PlanetId } from "./PlanetId.ts"
+
 export type SurfaceHex = { readonly site: number; readonly q: number; readonly r: number }
+
+export function isFreeSite(
+  planetId: PlanetId,
+  area: number,
+  site: number,
+  buildings: ReadonlyArray<Pick<Building, "planetId" | "site">>,
+): boolean {
+  return (
+    Number.isInteger(site) &&
+    site >= 0 &&
+    site < area &&
+    !buildings.some((building) => building.planetId === planetId && building.site === site)
+  )
+}
 
 const CLOCKWISE_STEPS = [
   [-1, 1],

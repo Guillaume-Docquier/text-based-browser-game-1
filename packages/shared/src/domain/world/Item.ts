@@ -27,7 +27,7 @@ export const ItemSchema = z.discriminatedUnion("type", [
   base.extend({
     type: z.literal(ItemType.ALLOY),
     refinerPlayerId: PlayerIdSchema,
-    components: z.array(MetalSchema).length(4),
+    components: z.array(MetalSchema).min(1),
   }),
 ])
 export function itemName(type: keyof typeof ItemType): string {

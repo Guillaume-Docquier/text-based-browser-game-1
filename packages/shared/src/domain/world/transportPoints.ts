@@ -43,7 +43,7 @@ function haulingWeights(item: Item): Map<PlayerId, bigint> {
     for (const component of item.components) {
       addHauling(weights, component.haulHistory, 1n)
     }
-    addHauling(weights, item.haulHistory, 4n)
+    addHauling(weights, item.haulHistory, BigInt(item.components.length))
   } else {
     addHauling(weights, item.haulHistory, 1n)
   }

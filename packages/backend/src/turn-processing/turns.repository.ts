@@ -3,10 +3,11 @@ import { type SQLWrapper, and, asc, eq, inArray, isNotNull, isNull, lte, sql } f
 import type { GameId } from "shared/domain/games/GameId.ts"
 import { GameStatus } from "shared/domain/games/GameStatus.ts"
 import { TurnStatus } from "shared/domain/turns/TurnStatus.ts"
-import { BuildingType } from "shared/domain/world/buildings/Building.ts"
+import { BUILDING_DEFINITIONS } from "shared/domain/world/buildings/buildingDefinitions.ts"
 import { swarmProgress } from "shared/domain/world/dysonSwarm.ts"
 import { Pile } from "shared/domain/world/Item.ts"
 import type { PlanetId } from "shared/domain/world/planets/PlanetId.ts"
+import { ALLOY_RECIPE } from "shared/domain/world/refiningRecipe.ts"
 import { SUN_ID } from "shared/domain/world/Sol.ts"
 import type { StarId } from "shared/domain/world/stars/StarId.ts"
 import { endingAfterTurn } from "shared/turn-resolution/endingAfterTurn.ts"
@@ -214,7 +215,7 @@ export class TurnsRepository extends PostgresRepository {
       .orderBy(asc(buildingsTable.id))
 
     const mines = buildings
-      .filter((b) => b.type === BuildingType.MINE)
+      .filter((b) => BUILDING_DEFINITIONS[b.type].extractsMetal)
       .map((b) => ({ planetId: b.planetId, site: b.site, pile: b.mineOutput ?? Pile.DROP_OFF }))
     return { players, planets, buildings, mines }
   }
@@ -536,7 +537,7 @@ export class TurnsRepository extends PostgresRepository {
               and(
                 eq(t.gameId, processedTurnModel.gameId),
                 eq(t.planetId, alloy.planetId),
-                eq(t.type, "METAL"),
+                eq(t.type, ALLOY_RECIPE.input),
                 eq(t.pile, Pile.DROP_OFF),
                 inArray(
                   t.id,
@@ -545,11 +546,11 @@ export class TurnsRepository extends PostgresRepository {
               ),
             )
             .returning({ id: t.id })
-          Assert.isTrue(consumed.length === 4)
+          Assert.isTrue(consumed.length === alloy.components.length)
           await tx.insert(t).values({
             gameId: processedTurnModel.gameId,
             id: alloy.id,
-            type: "ALLOY",
+            type: ALLOY_RECIPE.output,
             planetId: alloy.planetId,
             pile: alloy.pile,
             originPlanetId: alloy.planetId,

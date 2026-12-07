@@ -1,5 +1,6 @@
 import { GameIdSchema } from "shared/domain/games/GameId.ts"
-import { ConstructionOrderIdSchema, ConstructibleTypeSchema } from "shared/domain/world/buildings/ConstructionOrder.ts"
+import { ConstructibleTypeSchema } from "shared/domain/world/buildings/Building.ts"
+import { ConstructionOrderIdSchema } from "shared/domain/world/buildings/ConstructionOrder.ts"
 import { PlanetIdSchema } from "shared/domain/world/planets/PlanetId.ts"
 import { z } from "zod"
 

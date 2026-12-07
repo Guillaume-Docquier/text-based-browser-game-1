@@ -1,8 +1,9 @@
 import type { PlayerView, Planet } from "@api-types"
 import { type ReactElement, useState } from "react"
 import type { Building, BuildingId } from "shared/domain/world/buildings/Building.ts"
+import { BUILDING_DEFINITIONS } from "shared/domain/world/buildings/buildingDefinitions.ts"
 import { shipbuildProblem, SHIPBUILD_COST } from "shared/domain/world/buildings/ShipbuildOrder.ts"
-import { ShipType, ShipSchema, SHIP_NAMES } from "shared/domain/world/ships/Ship.ts"
+import { type ShipType, ShipSchema, SHIP_NAMES } from "shared/domain/world/ships/Ship.ts"
 import { Button } from "@/components/button.tsx"
 import { formatCredits } from "@/lib/formatCredits.ts"
 
@@ -28,6 +29,7 @@ export function ShipyardPanel({
   const order = plan.orders.find((candidate) => candidate.yardId === yard.id)
   const problem = type === undefined ? undefined : shipbuildProblem(yard.id, plan.orders, plan.available, type)
   const disabled = !plan.open || plan.pending
+  const production = BUILDING_DEFINITIONS[yard.type].actions.find((action) => action.type === "shipbuilding")
   return (
     <section aria-label="Shipyard production" className="space-y-3 border-t border-border/60 px-4 py-3 text-sm">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -50,7 +52,7 @@ export function ShipyardPanel({
               }}
             >
               <option value="">Choose a ship</option>
-              {Object.values(ShipType).map((option) => (
+              {production?.shipTypes.map((option) => (
                 <option key={option} value={option}>
                   {SHIP_NAMES[option]} · {SHIPBUILD_COST[option]} credits
                 </option>

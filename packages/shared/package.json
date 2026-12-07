@@ -9,6 +9,7 @@
   "exports": {
     "./domain/*": "./src/domain/*",
     "./galaxy-creation/*": "./src/galaxy-creation/*",
+    "./turn-planning/*": "./src/turn-planning/*",
     "./turn-resolution/*": "./src/turn-resolution/*",
     "./testing/*": "./src/testing/*"
   },
