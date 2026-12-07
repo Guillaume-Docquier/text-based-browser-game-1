@@ -5,15 +5,16 @@ import { SUN_ID } from "shared/domain/world/Sol.ts"
 import { Alert, AlertDescription, AlertTitle } from "@/components/alert.tsx"
 import { Button } from "@/components/button.tsx"
 import { useUpdateReadinessAction } from "@/features/play/actions/useUpdateReadinessAction.ts"
+import { CreditBalance } from "@/features/play/components/CreditBalance.tsx"
 import { TurnButton } from "@/features/play/components/TurnButton.tsx"
 import { TurnStatusBadge } from "@/features/play/components/TurnStatusBadge.tsx"
 import { usePlayGameContext } from "@/features/play/PlayContext.tsx"
 import { useRefreshClientData } from "@/lib/api/useRefreshClientData.ts"
-import { formatCredits } from "@/lib/formatCredits.ts"
 import { useLogger } from "@/lib/LoggerContext.tsx"
 
 export function GameTopBar(): ReactElement {
-  const { gameDetails, turnState, playerView } = usePlayGameContext()
+  const { gameDetails, turnState, playerView, planning } = usePlayGameContext()
+  const draft = planning.draft
   return (
     <header className="shrink-0 border-b border-border/70 bg-background/80 px-4 sm:px-6">
       <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 sm:h-[calc(6rem-1px)] sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
@@ -65,14 +66,15 @@ export function GameTopBar(): ReactElement {
             </section>
           )}
         </div>
-        <dl className="col-start-2 row-start-1 justify-self-end text-right sm:col-start-3">
-          <dt id="game-credits" className="text-xs font-medium text-muted-foreground">
-            Credits
-          </dt>
-          <dd aria-labelledby="game-credits" className="font-heading text-xl font-semibold tabular-nums">
-            {formatCredits(playerView.player.creditBalanceExact)}
-          </dd>
-        </dl>
+        <div className="col-start-2 row-start-1 min-w-0 justify-self-end py-2 sm:col-start-3">
+          <CreditBalance
+            total={playerView.player.creditBalanceExact}
+            available={planning.available}
+            draft={
+              draft === undefined ? undefined : { cost: draft.reservations.cost, affordable: draft.affordable, remaining: draft.remaining }
+            }
+          />
+        </div>
       </div>
     </header>
   )

@@ -7,7 +7,7 @@ import type { ShipbuildOrder } from "shared/domain/world/buildings/ShipbuildOrde
 import type { ClaimOrder } from "shared/domain/world/ships/ClaimOrder.ts"
 import type { ShipId } from "shared/domain/world/ships/Ship.ts"
 import type { MoveOrder } from "shared/domain/world/ships/travel.ts"
-import { planTurn } from "shared/turn-planning/planTurn.ts"
+import { planTurn, type DraftPreview, type TurnPlan } from "shared/turn-planning/planTurn.ts"
 import { travelBodies } from "./ships/fleetNavigation.ts"
 
 type IdentifiedInstruction<T extends Order["type"]> = Omit<Extract<Order, { type: T }>, "type"> & { id: string }
@@ -17,6 +17,8 @@ export type RefineOrder = IdentifiedInstruction<"refining">
 export type ReleaseOrder = IdentifiedInstruction<"release">
 
 export type PlayerPlanning = {
+  turnPlan: TurnPlan | undefined
+  draft: DraftPreview | undefined
   available: string
   inventoryChoices: (selection: InventorySelection) => InventoryChoices
   moves: Map<ShipId, MoveOrder>
@@ -29,7 +31,7 @@ export type PlayerPlanning = {
   releaseOrders: ReleaseOrder[]
 }
 
-export function planPlayerView(view: PlayerView, orders: PrivatePlanningState["orders"]): PlayerPlanning {
+export function planPlayerView(view: PlayerView, orders: PrivatePlanningState["orders"]): Omit<PlayerPlanning, "draft"> {
   const plan =
     view.turn === null
       ? undefined
@@ -49,7 +51,8 @@ export function planPlayerView(view: PlayerView, orders: PrivatePlanningState["o
           },
           orders,
         )
-  const planning: PlayerPlanning = {
+  const planning: Omit<PlayerPlanning, "draft"> = {
+    turnPlan: plan,
     available: plan?.available ?? view.player.creditBalanceExact,
     inventoryChoices: (selection) => {
       Assert.isDefined(plan)

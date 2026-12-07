@@ -1,10 +1,10 @@
 import { Assert, Result } from "@guillaume-docquier/tools-ts"
-import { availableCredits } from "#shared/domain/games/credits.ts"
+import { availableCredits, canAfford } from "#shared/domain/games/credits.ts"
 import type { InventoryChoices, InventorySelection } from "#shared/domain/orders/inventoryRules.ts"
 import type { AcceptedOrder, Order } from "#shared/domain/orders/Order.ts"
 import { OrderRules, type OrderFacts, type OrderPreview, type OrderProblem } from "#shared/domain/orders/orderRules.ts"
-import type { BuildingId } from "#shared/domain/world/buildings/Building.ts"
-import { BUILDING_DEFINITIONS, type BuildingAction } from "#shared/domain/world/buildings/buildingDefinitions.ts"
+import type { BuildingId, BuildingType } from "#shared/domain/world/buildings/Building.ts"
+import { BUILDING_DEFINITIONS, type BuildingAction, type BuildingDefinition } from "#shared/domain/world/buildings/buildingDefinitions.ts"
 import type { PlanetId } from "#shared/domain/world/planets/PlanetId.ts"
 import { planetSurface } from "#shared/domain/world/planets/planetSurface.ts"
 import type { ShipId, ShipType } from "#shared/domain/world/ships/Ship.ts"
@@ -12,12 +12,15 @@ import { bodyRef, type BodyRef } from "#shared/domain/world/ships/travel.ts"
 
 type Construction = Extract<Order, { type: "construction" }>
 type ConstructionSelection = Partial<Pick<Construction, "site" | "buildingType">>
+export type DraftPreview = OrderPreview & { order: Order; affordable: boolean; remaining: string }
 export type TurnPlan = {
   accepted: ReadonlyArray<OrderPreview & { order: AcceptedOrder }>
   available: string
+  previewDraft: (order: Order) => DraftPreview | undefined
   evaluate: (order: Order) => Result<OrderPreview, OrderProblem>
   inventoryChoices: (selection: InventorySelection) => InventoryChoices
   buildingActions: (buildingId: BuildingId) => readonly BuildingAction[]
+  buildingDefinition: (type: BuildingType) => BuildingDefinition
   shipActions: (shipId: ShipId) => Array<"movement" | "colonization" | "load" | "unload">
   constructionChoices: (
     buildingId: BuildingId,
@@ -62,8 +65,22 @@ export function planTurn(facts: OrderFacts, orders: readonly AcceptedOrder[], de
     accepted,
     available,
     evaluate,
+    previewDraft(order) {
+      const quote = rules.quote(order, reserved)
+      if (Result.isFailure(quote)) {
+        return undefined
+      }
+      const { reservations } = quote.value
+      return {
+        ...quote.value,
+        order,
+        affordable: canAfford(available, reservations.cost),
+        remaining: availableCredits(available, [reservations]),
+      }
+    },
     inventoryChoices: (selection) => rules.inventory.choices(selection, reserved),
     buildingActions,
+    buildingDefinition: (type) => definitions[type],
     shipActions(shipId: ShipId) {
       const actions: Array<"movement" | "colonization" | "load" | "unload"> = []
       if (facts.bodies.some((destination) => eligible({ type: "movement", shipId, destination }))) {

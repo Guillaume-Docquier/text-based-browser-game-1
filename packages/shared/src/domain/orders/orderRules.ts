@@ -96,6 +96,14 @@ export class OrderRules {
     available = this.facts.balance,
     reserved: readonly Reservations[] = [],
   ): Result<OrderPreview, OrderProblem> {
+    const quote = this.quote(order, reserved)
+    if (Result.isFailure(quote)) {
+      return quote
+    }
+    return canAfford(available, quote.value.reservations.cost) ? quote : Result.Failure("INSUFFICIENT_CREDITS")
+  }
+
+  public quote(order: Order, reserved: readonly Reservations[]): Result<OrderPreview, OrderProblem> {
     const result = this.evaluateInstruction(order)
     if (Result.isFailure(result)) {
       return result
@@ -105,7 +113,7 @@ export class OrderRules {
     if (conflict !== undefined) {
       return Result.Failure(conflict)
     }
-    return canAfford(available, required.cost) ? result : Result.Failure("INSUFFICIENT_CREDITS")
+    return result
   }
 
   private evaluateInstruction(order: Order): Result<OrderPreview, OrderProblem> {

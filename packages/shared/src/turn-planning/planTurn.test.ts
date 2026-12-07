@@ -265,9 +265,15 @@ describe("turn planning", () => {
     const submission = { gameId: facts.gameId, turn: facts.turn, payload: order }
     expect(SubmitOrderSchema.parse(submission)).toStrictEqual(submission)
     expect(plan.shipsForDestination(destination)).toStrictEqual([hauler.id])
-    expect(planTurn({ ...facts, balance: "10.249999999999999999" }, []).evaluate(order)).toStrictEqual(
-      Result.Failure("INSUFFICIENT_CREDITS"),
-    )
+    const shortByOneFraction = planTurn({ ...facts, balance: "10.249999999999999999" }, [])
+    expect(shortByOneFraction.evaluate(order)).toStrictEqual(Result.Failure("INSUFFICIENT_CREDITS"))
+    expect(shortByOneFraction.previewDraft(order)).toMatchObject({
+      reservations: { cost: 10.25 },
+      affordable: false,
+      remaining: "-1e-18",
+    })
+    expect(plan.previewDraft(order)).toMatchObject({ affordable: true, remaining: "0" })
+    expect(planTurn(facts, [movement]).previewDraft(order)).toBeUndefined()
     expect(evaluated).toStrictEqual(
       Result.Success({
         reservations: { shipId: hauler.id, cost: 10.25 },

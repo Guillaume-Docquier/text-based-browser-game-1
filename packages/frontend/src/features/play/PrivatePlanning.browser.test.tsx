@@ -25,10 +25,15 @@ describe("Private planning in the planet editor", () => {
     const { acknowledge, publishAccepted, requests } = await submitConstruction(worker)
     acknowledge()
     await expect.element(page.getByRole("button", { name: "Submit construction" })).toBeEnabled()
-    await expect.element(page.getByText("100 credits available")).toBeVisible()
+    await expect
+      .element(page.getByRole("meter", { name: "Available credits" }))
+      .toHaveAttribute("aria-valuetext", "100 of 100 credits available. Draft would spend 30, leaving 70.")
     publishAccepted()
     await expect.element(page.getByRole("button", { name: "Cancel construction" })).toBeEnabled()
     await expect.element(page.getByText("70 credits available")).toBeVisible()
+    await expect
+      .element(page.getByRole("meter", { name: "Available credits" }))
+      .toHaveAttribute("aria-valuetext", "70 of 100 credits available")
     expect(requests.filter((name) => name === "gameplay.getPlayerView")).toHaveLength(1)
   })
 
@@ -37,7 +42,8 @@ describe("Private planning in the planet editor", () => {
     const cancel = page.getByRole("button", { name: "Cancel construction" })
     publishAccepted()
     await expect.element(cancel).toBeDisabled()
-    await expect.element(page.getByText("70 credits available")).toBeVisible()
+    const meter = page.getByRole("meter", { name: "Available credits" })
+    await expect.element(meter).toHaveAttribute("aria-valuetext", "70 of 100 credits available")
     acknowledge()
     await expect.element(cancel).toBeEnabled()
     await expect.element(page.getByText("70 credits available")).toBeVisible()
@@ -46,7 +52,7 @@ describe("Private planning in the planet editor", () => {
       connection.send({ ...privatePlanning, gameId: GameIdSchema.parse(2) })
       connection.send({ ...privatePlanning, playerId: other.id })
       connection.send({ ...privatePlanning, turn: 1 })
-      await page.getByRole("button", { name: "Center hex, Command center" }).click()
+      await page.getByRole("button", { name: "Hex 1, Command center" }).click()
       await expect.element(page.getByText("70 credits available")).toBeVisible()
     })
     await page.mark("Catch up on a missed cancellation after reconnect", async () => {
@@ -54,11 +60,13 @@ describe("Private planning in the planet editor", () => {
       server.snapshot = privatePlanning
       await expect.poll(() => connection.count).toBe(2)
       await expect.element(page.getByText("100 credits available")).toBeVisible()
+      await expect.element(meter).toHaveAttribute("aria-valuetext", "100 of 100 credits available")
     })
     await page.mark("Cancel an accepted order and change the mine setting without loading the world", async () => {
       publishAccepted()
       await cancel.click()
       await expect.element(page.getByText("100 credits available")).toBeVisible()
+      await expect.element(meter).toHaveAttribute("aria-valuetext", "100 of 100 credits available")
       await page.getByRole("button", { name: "Hex 4, Mine" }).click()
       const output = page.getByRole("combobox", { name: "Mine output" })
       await output.selectOptions("public")
@@ -150,7 +158,9 @@ async function submitConstruction(worker: ReturnType<typeof setupBrowserApiWorke
   await page.mark("Select a hex and draft a trade center from the cached world", async () => {
     await page.getByRole("button", { name: "Hex 2, Empty" }).click()
     await page.getByRole("combobox", { name: "Building to construct" }).selectOptions(BuildingType.TRADE_CENTER)
-    await expect.element(page.getByText("100 credits available")).toBeVisible()
+    await expect
+      .element(page.getByRole("meter", { name: "Available credits" }))
+      .toHaveAttribute("aria-valuetext", "100 of 100 credits available. Draft would spend 30, leaving 70.")
     expect(requests.toSorted()).toStrictEqual(["gameplay.getPlayerView", "games.getDetails"])
   })
   await submit.click()

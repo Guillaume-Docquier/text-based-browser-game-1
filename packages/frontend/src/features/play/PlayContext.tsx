@@ -1,7 +1,20 @@
 import type { GameDetails, PlayerView, PrivatePlanningState, TurnState } from "@api-types"
 import { Assert } from "@guillaume-docquier/tools-ts"
-import { createContext, type PropsWithChildren, type ReactElement, useContext, useEffect, useState } from "react"
+import {
+  createContext,
+  type Dispatch,
+  type PropsWithChildren,
+  type ReactElement,
+  type SetStateAction,
+  useCallback,
+  useContext,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useState,
+} from "react"
 import { GameStatus } from "shared/domain/games/GameStatus.ts"
+import type { Order } from "shared/domain/orders/Order.ts"
 import { TurnStatus } from "shared/domain/turns/TurnStatus.ts"
 import { planPlayerView, type PlayerPlanning } from "./planPlayerView.ts"
 
@@ -19,6 +32,27 @@ type PlayGameContextValue = PlayGameData & {
 }
 
 const PlayContext = createContext<PlayGameContextValue | undefined>(undefined)
+type EditorDraft = { editor: string; order: Order; turn: number | null }
+const DraftContext = createContext<Dispatch<SetStateAction<EditorDraft | undefined>> | undefined>(undefined)
+
+export function useOrderDraft(): (order: Order | undefined) => void {
+  const editor = useId()
+  const { turn } = usePlayGameContext().playerView
+  const setDraft = useContext(DraftContext)
+  Assert.isDefined(setDraft)
+  const publish = useCallback(
+    (order: Order | undefined): void => {
+      setDraft((active) => (order === undefined ? (active?.editor === editor ? undefined : active) : { editor, turn, order }))
+    },
+    [editor, setDraft, turn],
+  )
+  useLayoutEffect(() => {
+    return (): void => {
+      publish(undefined)
+    }
+  }, [publish])
+  return publish
+}
 
 export const usePlayGameContext = (): PlayGameContextValue => {
   const context = useContext(PlayContext)
@@ -37,7 +71,7 @@ export function PlayGameContextProvider({
   privatePlanning,
   children,
 }: PropsWithChildren<PlayGameData>): ReactElement {
-  const planning = planPlayerView(playerView, privatePlanning?.orders ?? [])
+  const [active, setDraft] = useState<EditorDraft>()
   const beforeDeadline = useBeforeDeadline(turnState.turnEndsAt)
   const canTakeAction =
     privatePlanning !== undefined &&
@@ -46,6 +80,11 @@ export function PlayGameContextProvider({
     turnState.turnStatus === TurnStatus.COLLECTING_ACTIONS &&
     playerView.turn === turnState.turn &&
     beforeDeadline
+  const accepted = planPlayerView(playerView, privatePlanning?.orders ?? [])
+  const draft = canTakeAction && active?.turn === playerView.turn ? accepted.turnPlan?.previewDraft(active.order) : undefined
+  if (active !== undefined && draft === undefined) {
+    setDraft(undefined)
+  }
   const isCurrentPlayerReady = turnState.readinessByPlayerId[playerView.player.id]
   Assert.isDefined(isCurrentPlayerReady)
 
@@ -54,11 +93,15 @@ export function PlayGameContextProvider({
     turnState,
     playerView,
     privatePlanning,
-    planning,
+    planning: { ...accepted, draft },
     canTakeAction,
     isCurrentPlayerReady,
   }
-  return <PlayContext.Provider value={value}>{children}</PlayContext.Provider>
+  return (
+    <PlayContext.Provider value={value}>
+      <DraftContext.Provider value={setDraft}>{children}</DraftContext.Provider>
+    </PlayContext.Provider>
+  )
 }
 
 function useBeforeDeadline(deadline: string | null): boolean {
