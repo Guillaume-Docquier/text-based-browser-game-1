@@ -170,7 +170,7 @@ describe("load cargo", () => {
     expect(next.ships.find((s) => s.id === guestShip.id)?.cargo).toStrictEqual([aboard(c, guestShip)])
   })
 
-  it("should meet TR-0016 When a load resolves, move only the awarded items from their source piles to the ship, preserving identity and history. Increase departure mass only by those items’ mass, so the next trip uses the new speed.", async () => {
+  it("should meet TR-0016 When a load resolves, move only the awarded items from the warehouse to the ship, preserving identity and history. Increase departure mass only by those items’ mass, so the next trip uses the new speed.", async () => {
     // Arrange
     await using db = await createIntegrationTestDb()
     using server = new ApiServer(await createApiStub({ db }))

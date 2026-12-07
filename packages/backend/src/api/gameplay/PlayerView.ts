@@ -7,7 +7,6 @@ import { ShipbuildOrderSchema } from "shared/domain/world/buildings/ShipbuildOrd
 import { ItemIdSchema } from "shared/domain/world/Item.ts"
 import { PlanetSchema } from "shared/domain/world/planets/Planet.ts"
 import { PlanetIdSchema } from "shared/domain/world/planets/PlanetId.ts"
-import { ALLOY_RECIPE } from "shared/domain/world/refiningRecipe.ts"
 import { ClaimOrderSchema } from "shared/domain/world/ships/ClaimOrder.ts"
 import { ShipSchema, ShipIdSchema } from "shared/domain/world/ships/Ship.ts"
 import { MoveOrderSchema, BodyRefSchema } from "shared/domain/world/ships/travel.ts"
@@ -83,7 +82,7 @@ export const PlayerViewSchema = z.object({
       refineryId: BuildingIdSchema,
       planetId: PlanetIdSchema,
       output: OutputOwnershipSchema,
-      itemIds: z.array(ItemIdSchema).length(ALLOY_RECIPE.inputCount),
+      itemIds: z.array(ItemIdSchema).min(1),
     }),
   ),
   releaseOrders: z.array(z.object({ id: z.uuid(), planetId: PlanetIdSchema, itemIds: z.array(ItemIdSchema).min(1) })),

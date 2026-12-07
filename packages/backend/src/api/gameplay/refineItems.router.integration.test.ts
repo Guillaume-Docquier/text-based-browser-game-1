@@ -74,6 +74,9 @@ describe("refinement", () => {
     await expect(submit({ ...first, itemIds: Array(4).fill(first.itemIds[0]) })).rejects.toMatchErrorResponse(
       RefineItemsErrorResponses.SELECTION_UNAVAILABLE,
     )
+    await expect(submit({ ...first, itemIds: first.itemIds.slice(1) })).rejects.toMatchErrorResponse(
+      RefineItemsErrorResponses.SELECTION_UNAVAILABLE,
+    )
     await submit(first)
     expect((await read({ gameId })).refineOrders).toStrictEqual([
       { id: expect.any(String), refineryId: first.refineryId, planetId: common.planetId, output: "owner", itemIds: first.itemIds },
