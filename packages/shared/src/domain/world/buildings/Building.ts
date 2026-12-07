@@ -10,6 +10,7 @@ export const BuildingType = {
 type BuildingId = Branded<"BuildingId", string>
 type SurfaceArea = Branded<"SurfaceArea", number>
 
+export type Building = z.infer<typeof BuildingSchema>
 export const BuildingSchema = z.discriminatedUnion("type", [
   z.object({
     type: z.literal(BuildingType.COMMAND_CENTER),
@@ -21,4 +22,3 @@ export const BuildingSchema = z.discriminatedUnion("type", [
       .transform(branded<SurfaceArea>),
   }),
 ])
-export type Building = z.infer<typeof BuildingSchema>
