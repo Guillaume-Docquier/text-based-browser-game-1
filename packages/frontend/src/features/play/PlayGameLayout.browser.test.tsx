@@ -23,13 +23,17 @@ describe("PlayGameLayout", () => {
     let sendSnapshot: () => void
     let disconnect: () => void
     let connections = 0
-    const worlds = [Promise.resolve(1), nextWorld.promise, Promise.resolve(8)]
+    const worlds = [
+      { turn: Promise.resolve(1), credits: 100 },
+      { turn: nextWorld.promise, credits: 100 },
+      { turn: Promise.resolve(8), credits: 72 },
+    ]
     const queries: Record<string, () => unknown> = {
       "games.getDetails": () => gameDetails,
       "gameplay.getPlayerView": async () => {
         const world = worlds[worldRequests++]
         Assert.isDefined(world)
-        return { ...playerView, turn: await world }
+        return { ...playerView, turn: await world.turn, player: { ...playerView.player, credits: world.credits } }
       },
     }
     worker.use(
@@ -105,6 +109,9 @@ describe("PlayGameLayout", () => {
       await expect.poll(() => connections).toBe(3)
       sendSnapshot()
       await expect.element(page.getByText("Turn 8", { exact: true })).toBeVisible()
+      await expect
+        .element(page.getByRole("meter", { name: "Available credits" }))
+        .toHaveAttribute("aria-valuetext", "72 of 72 credits available")
       await expect.element(lockIn).toBeEnabled()
       expect(worldRequests).toBe(3)
     })

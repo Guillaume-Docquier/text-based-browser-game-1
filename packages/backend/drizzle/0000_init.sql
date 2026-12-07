@@ -48,6 +48,7 @@ CREATE TABLE "players" (
 	"game_id" integer NOT NULL,
 	"player_id" uuid NOT NULL,
 	"color" "player_color" NOT NULL,
+	"credits" integer,
 	"is_ready" boolean DEFAULT false NOT NULL,
 	"joined_at" timestamp DEFAULT now() NOT NULL,
 	CONSTRAINT "players_game_id_player_id_pk" PRIMARY KEY("game_id","player_id"),

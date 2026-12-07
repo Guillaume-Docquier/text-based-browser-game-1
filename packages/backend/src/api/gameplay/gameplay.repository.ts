@@ -60,18 +60,20 @@ export class GameplayRepository extends PostgresRepository {
             .select({
               id: playersTable.playerId,
               color: playersTable.color,
+              credits: playersTable.credits,
             })
             .from(playersTable)
             .where(eq(playersTable.gameId, gameId))
           const player = players.find(({ id }) => id === playerId)
           Assert.isDefined(player)
-          const opponents = Object.fromEntries(players.filter(({ id }) => id !== playerId).map((opponent) => [opponent.id, opponent]))
+          Assert.isDefined(player.credits)
+          const opponents = Object.fromEntries(players.filter(({ id }) => id !== playerId).map(({ id, color }) => [id, { id, color }]))
 
           const stars = await tx.select().from(starsTable).where(eq(starsTable.gameId, gameId)).orderBy(starsTable.id)
           const planets = await tx.select().from(planetsTable).where(eq(planetsTable.gameId, gameId)).orderBy(planetsTable.id)
 
           return {
-            player,
+            player: { id: player.id, color: player.color, credits: player.credits },
             opponents,
             galaxy: toGalaxyModel({ stars, planets }),
             gameId,

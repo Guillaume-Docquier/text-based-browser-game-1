@@ -112,7 +112,7 @@ describe("gameplay.router", () => {
       // Assert
       expect(getPlayerViewResult).toStrictEqual<typeof getPlayerViewResult>({
         gameId: createdGameId,
-        player: { id: branded(player.account.id), color: PlayerColor.TURQUOISE },
+        player: { id: branded(player.account.id), color: PlayerColor.TURQUOISE, credits: branded(100) },
         opponents: {},
         galaxy: expect.any(Object), // INTENT: Verified by the snapshot test
         turn: 1,
@@ -128,7 +128,7 @@ describe("gameplay.router", () => {
       })
     })
 
-    it("should expose the current player and every opponent with their colors", async () => {
+    it("should expose all player colors and only the requesting player's credits", async () => {
       // Arrange
       await using db = await createIntegrationTestDb()
       using apiServer = new ApiServer(await createApiStub({ db }))
@@ -146,9 +146,12 @@ describe("gameplay.router", () => {
 
       // Act
       const playerView = await creator.client.gameplay.getPlayerView.query({ gameId: createdGameId })
+      const opponentView = await firstOpponent.client.gameplay.getPlayerView.query({ gameId: createdGameId })
 
       // Assert
-      expect(playerView.player).toStrictEqual({ id: creator.account.id, color: PlayerColor.TURQUOISE })
+      expect(playerView.player).toStrictEqual({ id: creator.account.id, color: PlayerColor.TURQUOISE, credits: 100 })
+      expect(opponentView.player.credits).toBe(100)
+      expect(opponentView.opponents[playerView.player.id]).toStrictEqual({ id: creator.account.id, color: PlayerColor.TURQUOISE })
       expect(playerView.opponents).toStrictEqual({
         [firstOpponent.account.id]: { id: firstOpponent.account.id, color: PlayerColor.PINK },
         [secondOpponent.account.id]: { id: secondOpponent.account.id, color: PlayerColor.YELLOW },

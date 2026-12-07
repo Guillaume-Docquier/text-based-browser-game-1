@@ -23,3 +23,5 @@ This format applies only to PR titles. Using it for commits is optional.
 ## Description
 
 If a change affects schema, env usage, or deployment behavior, call that out explicitly in the PR.
+
+Never commit images to the repository solely for a PR description. Attach those images directly to the PR.
