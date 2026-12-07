@@ -1,6 +1,6 @@
 # Prototype 1 follow-up · Implementation tasks
 
-Task 29 is active on `codex/prototype-one-experiment`. The [architecture](ARCHITECTURE.md) defines the target. The [first spike](../PROGRESS.md) records the playable baseline. The follow-up starts from `6850a651`.
+Task 30 is active on `codex/prototype-one-experiment`. The [architecture](ARCHITECTURE.md) defines the target. The [first spike](../PROGRESS.md) records the playable baseline. The follow-up starts from `6850a651`.
 
 | Task                                                                                       | Outcome                                                                           | Depends on      |
 | ------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------- | --------------- |
@@ -23,16 +23,16 @@ Breaking changes to prototype APIs and storage are acceptable. When the schema n
 
 For each task, record its implementation commits, the reviewed and verified commits, and a short result or evidence link. Include any open finding, the orchestrator's decision and its reason. The orchestrator accepts a task after reviewing the evidence for its criteria, then starts the next task in order.
 
-| Task | Status   | Implementation                                  | Review     | Verification                                              | Decision                  |
-| ---- | -------- | ----------------------------------------------- | ---------- | --------------------------------------------------------- | ------------------------- |
-| 27   | Accepted | `671da715`                                      | `671da715` | [Task 27 evidence](#27--shared-planning)                  | All five criteria cleared |
-| 28   | Accepted | [Task 28 commits](#28--warehouse-ownership)     | `87dfd841` | [Task 28 evidence](#28--warehouse-ownership)              | All five criteria cleared |
-| 29   | Active   | [Task 29 progress](#29--private-planning-state) | Pending    | [Clerk browser verification](#29--private-planning-state) | —                         |
-| 30   | Pending  | —                                               | —          | —                                                         | —                         |
-| 31   | Pending  | —                                               | —          | —                                                         | —                         |
-| 32   | Pending  | —                                               | —          | —                                                         | —                         |
-| 33   | Pending  | —                                               | —          | —                                                         | —                         |
-| 34   | Pending  | —                                               | —          | —                                                         | —                         |
+| Task | Status   | Implementation                                 | Review     | Verification                                          | Decision                  |
+| ---- | -------- | ---------------------------------------------- | ---------- | ----------------------------------------------------- | ------------------------- |
+| 27   | Accepted | `671da715`                                     | `671da715` | [Task 27 evidence](#27--shared-planning)              | All five criteria cleared |
+| 28   | Accepted | [Task 28 commits](#28--warehouse-ownership)    | `87dfd841` | [Task 28 evidence](#28--warehouse-ownership)          | All five criteria cleared |
+| 29   | Accepted | [Task 29 commits](#29--private-planning-state) | `d848ab1c` | [Task 29 evidence](#29--private-planning-state)       | All six criteria cleared  |
+| 30   | Active   | [Task 30 progress](#30--turn-resolution)       | Pending    | [Checkpoint after task 30](#verification-checkpoints) | —                         |
+| 31   | Pending  | —                                              | —          | —                                                     | —                         |
+| 32   | Pending  | —                                              | —          | —                                                     | —                         |
+| 33   | Pending  | —                                              | —          | —                                                     | —                         |
+| 34   | Pending  | —                                              | —          | —                                                     | —                         |
 
 ### 27 · Shared planning
 
@@ -46,7 +46,17 @@ Verification covered a partial public pickup between two players, delivery from 
 
 ### 29 · Private planning state
 
-`orders_storage` owns accepted-order storage, `private_api` owns commands and subscriptions, and `private_front` owns frontend data access. Commits `5ec9c81c`, `300c6130`, `40da2729` and `e1f4856c` cover the API, frontend data access, storage and browser verification so far. Chromium with Clerk exercised multiple tabs and an authenticated account switch. Full independent review is pending. Integrated verification follows task 30.
+Accepted `d848ab1ca3bb8efb90960a532897ff3b2be42738`. Implementation commits `5ec9c81c`, `300c6130`, `40da2729`, `e1f4856c` and `d848ab1c` cover the API, frontend data access, storage and regression verification through the new planning path.
+
+The 114 integration tests covered round trips for every order variant. Independent verification passed 14 PostgreSQL concurrency cases, 11 worker tests, an 11-case final rerun and three Chromium cases. In the live two-tab race, the losing submission and subsequent cancellation converged without a settled view refetch. The Clerk account switch canceled the previous account's delayed response.
+
+### 30 · Turn resolution
+
+`rules_impl` owns shared resolution, `orders_storage` owns the worker, and `resolve_review` owns independent review. Worker persistence and replay changes are in `00be6959`.
+
+- Derive the new ship ID from the eligible shipyard's identity and ordinal at turn start so that adding a compatible launch preserves the ID of the prior launch.
+- Derive each building placement from its own accepted order so another compatible placement preserves its effect.
+- For a known abandoned `PROCESSING` turn, use the established explicit reset and restart with a fresh worker. Commit settlement and the next generator state atomically, once.
 
 ### Verification checkpoints
 
