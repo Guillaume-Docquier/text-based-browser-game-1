@@ -2,6 +2,7 @@ import { branded, Datetime, Logger, Result, Time, UnitOfTime } from "@guillaume-
 import { createGameConfigurationStub } from "shared/domain/games/GameConfiguration.stub.ts"
 import { PlayerColor } from "shared/domain/players/PlayerColor.ts"
 import { TurnStatus } from "shared/domain/turns/TurnStatus.ts"
+import { BuildingType } from "shared/domain/world/buildings/Building.ts"
 import { describe, expect, it } from "vitest"
 import { createApiStub } from "#api/createApi.stub.ts"
 import { GetPlayerViewError, GetPlayerViewErrorResponses } from "#api/gameplay/getPlayerView.error.ts"
@@ -114,6 +115,7 @@ describe("gameplay.router", () => {
         gameId: createdGameId,
         player: { id: branded(player.account.id), color: PlayerColor.TURQUOISE, credits: branded(100) },
         opponents: {},
+        buildings: [expect.objectContaining({ type: BuildingType.COMMAND_CENTER, area: 1 })],
         galaxy: expect.any(Object), // INTENT: Verified by the snapshot test
         turn: 1,
       })
@@ -156,6 +158,42 @@ describe("gameplay.router", () => {
         [firstOpponent.account.id]: { id: firstOpponent.account.id, color: PlayerColor.PINK },
         [secondOpponent.account.id]: { id: secondOpponent.account.id, color: PlayerColor.YELLOW },
       })
+    })
+
+    it("should persist one command center on area 1 of each home planet across API sessions", async () => {
+      // Arrange
+      await using db = await createIntegrationTestDb()
+      using firstServer = new ApiServer(await createApiStub({ db }))
+      using secondServer = new ApiServer(await createApiStub({ db }))
+      const creator = await firstServer.createClient({ authenticated: true })
+      const opponent = await secondServer.createClient({ authenticated: true })
+      const { createdGameId } = await creator.client.games.create.mutate({
+        configuration: createGameConfigurationStub({ nbSeats: 2, mapGenerationSeed: 1234 }),
+      })
+      const game = { gameId: createdGameId }
+      await opponent.client.games.join.mutate(game)
+
+      // Act
+      await creator.client.games.startGame.mutate(game)
+      const view = await creator.client.gameplay.getPlayerView.query(game)
+      const reopened = await opponent.client.gameplay.getPlayerView.query(game)
+
+      // Assert
+      const homePlanets = view.galaxy.systems.flatMap(({ planets }) => planets).filter(({ ownerPlayerId }) => ownerPlayerId !== null)
+      expect(homePlanets).toHaveLength(2)
+      expect(view.buildings).toHaveLength(2)
+      expect(view.buildings).toStrictEqual(
+        expect.arrayContaining(
+          homePlanets.map(({ id }) => ({
+            id: expect.any(String),
+            planetId: id,
+            type: BuildingType.COMMAND_CENTER,
+            area: 1,
+          })),
+        ),
+      )
+      expect(new Set(view.buildings.map(({ id }) => id)).size).toBe(2)
+      expect(reopened.buildings).toStrictEqual(view.buildings)
     })
 
     it("should reject invalid game ids", async () => {

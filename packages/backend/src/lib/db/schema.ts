@@ -18,6 +18,7 @@ import type { Alias } from "shared/domain/accounts/Alias.ts"
 import { GameStatus } from "shared/domain/games/GameStatus.ts"
 import { PlayerColor } from "shared/domain/players/PlayerColor.ts"
 import { TurnStatus } from "shared/domain/turns/TurnStatus.ts"
+import { type Building, BuildingType } from "shared/domain/world/buildings/Building.ts"
 import type { Planet } from "shared/domain/world/planets/Planet.ts"
 import { PlanetBiome } from "shared/domain/world/planets/PlanetBiome.ts"
 import { PlanetPreset } from "shared/domain/world/planets/PlanetPreset.ts"
@@ -36,6 +37,7 @@ function pgEnumify<TEnumLike extends string>(enumLike: Record<string, TEnumLike>
   return Object.values(enumLike) as [TEnumLike, ...TEnumLike[]]
 }
 
+export const buildingTypeEnum = pgEnum("building_type", pgEnumify(BuildingType))
 export const gameStatusEnum = pgEnum("game_status", pgEnumify(GameStatus))
 export const turnStatusEnum = pgEnum("turn_status", pgEnumify(TurnStatus))
 export const starPresetEnum = pgEnum("star_preset", pgEnumify(StarPreset))
@@ -191,5 +193,24 @@ export const planetsTable = pgTable(
       foreignColumns: [playersTable.gameId, playersTable.playerId],
       name: "planets_gameId_ownerPlayerId_game_players_fk",
     }),
+  ],
+)
+
+export const buildingsTable = pgTable(
+  "buildings",
+  {
+    gameId: gameIdColumn("game_id").notNull(),
+    id: text("id").$type<Building["id"]>().notNull(),
+    type: buildingTypeEnum("type").notNull(),
+    planetId: planetIdColumn("planet_id").notNull(),
+    area: integer("area").$type<Building["area"]>().notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.gameId, table.id] }),
+    foreignKey({
+      columns: [table.gameId, table.planetId],
+      foreignColumns: [planetsTable.gameId, planetsTable.id],
+    }).onDelete("cascade"),
+    unique("buildings_planet_area_unique").on(table.gameId, table.planetId, table.area),
   ],
 )
