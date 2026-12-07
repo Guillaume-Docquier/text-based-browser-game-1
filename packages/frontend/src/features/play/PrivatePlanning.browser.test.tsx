@@ -21,6 +21,30 @@ import { PlayGameLayout } from "./PlayGameLayout.tsx"
 describe("Private planning in the planet editor", () => {
   const worker = setupBrowserApiWorker()
 
+  it("should fit the exact balance and draft deduction above the planet view", async () => {
+    const { acknowledge } = await submitConstruction(worker, "54.853658536585367")
+    acknowledge()
+    const meter = page.getByRole("meter", { name: "Available credits" })
+    const deduction = page.getByText("Draft −$30 · $24.853658536585367 left")
+    await expect
+      .element(meter)
+      .toHaveAttribute(
+        "aria-valuetext",
+        "54.853658536585367 of 54.853658536585367 credits available. Draft would spend 30, leaving 24.853658536585367.",
+      )
+    for (const width of [1440, 768, 390]) {
+      await page.mark(`Read the credit meter and draft at ${width} pixels`, async () => {
+        await page.viewport(width, 900)
+        const header = page.getByRole("banner").element().getBoundingClientRect()
+        const amount = deduction.element().getBoundingClientRect()
+        expect(amount.bottom).toBeLessThanOrEqual(header.bottom)
+        expect(amount.right).toBeLessThanOrEqual(header.right)
+        expect(meter.element().getBoundingClientRect().top).toBeGreaterThanOrEqual(header.top)
+        expect(page.getByRole("main").element().getBoundingClientRect().top).toBeGreaterThanOrEqual(amount.bottom)
+      })
+    }
+  })
+
   it("should reserve credits once when the HTTP acknowledgement arrives before the plan", async () => {
     const { acknowledge, publishAccepted, requests } = await submitConstruction(worker)
     acknowledge()
@@ -77,7 +101,10 @@ describe("Private planning in the planet editor", () => {
   })
 })
 
-async function submitConstruction(worker: ReturnType<typeof setupBrowserApiWorker>): Promise<{
+async function submitConstruction(
+  worker: ReturnType<typeof setupBrowserApiWorker>,
+  settled = "100",
+): Promise<{
   acknowledge: () => void
   publishAccepted: () => void
   requests: string[]
@@ -88,6 +115,8 @@ async function submitConstruction(worker: ReturnType<typeof setupBrowserApiWorke
   const planet = observedPlanetStub({ ownerPlayerId: createPlayerStub().id, area: 5 })
   const context = createPlayGameContextStub({ galaxy: { systems: [{ star: createStarStub(), planets: [planet] }] } })
   const { playerView, privatePlanning } = context
+  playerView.player.creditBalanceExact = settled
+  playerView.player.creditBalance = Number(settled)
   Assert.isDefined(privatePlanning)
   privatePlanning.turn = 2
   playerView.turn = 2
@@ -160,7 +189,7 @@ async function submitConstruction(worker: ReturnType<typeof setupBrowserApiWorke
     await page.getByRole("combobox", { name: "Building to construct" }).selectOptions(BuildingType.TRADE_CENTER)
     await expect
       .element(page.getByRole("meter", { name: "Available credits" }))
-      .toHaveAttribute("aria-valuetext", "100 of 100 credits available. Draft would spend 30, leaving 70.")
+      .toHaveAttribute("aria-valuetext", expect.stringContaining("Draft would spend 30"))
     expect(requests.toSorted()).toStrictEqual(["gameplay.getPlayerView", "games.getDetails"])
   })
   await submit.click()

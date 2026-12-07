@@ -24,7 +24,7 @@ export function CreditBalance({
   const share = (amount: string | number): number => (Number(total) === 0 ? 0 : (Number(amount) / Number(total)) * 100)
   const remainingShare = deduction === undefined ? share(available) : deduction.affordable ? share(deduction.remaining) : 0
   return (
-    <div className="w-36 max-w-full text-right">
+    <div className="w-36 max-w-full text-right sm:w-max sm:min-w-36">
       <div className="text-xs font-medium text-muted-foreground">Credits</div>
       <div className="break-all font-semibold tabular-nums">
         <span className="text-2xl text-teal-300">${spendable}</span> <span className="text-xs text-muted-foreground">of</span> $
