@@ -16,10 +16,15 @@ test("SURF-0004 When a player inspects a built ship, the same shared type templa
   await test.step("Reserve the transport price, cancel and replan", async () => {
     await home.chooseTransport()
     await expect(home.shipyard).toContainText("Transport · 25 credits")
+    await expect(home.launch("Draft", "transport")).toBeVisible()
+    await expect(home.launch("Draft", "transport").getByRole("button")).toHaveCount(0)
     await home.buildShip()
+    await expect(home.launch("Planned", "transport")).toBeVisible()
+    await expect(home.launch("Draft", "transport")).toHaveCount(0)
     await expect(home.shipyard).toContainText("Planned transport")
     await expect(home.shipyard).toContainText("75 credits available")
     await home.cancelShipbuild()
+    await expect(home.launch("Planned", "transport")).toHaveCount(0)
     await expect(home.shipTypeChoice).toHaveValue("")
     await expect(home.shipyard).toContainText("100 credits available")
     await home.chooseTransport()
@@ -27,6 +32,7 @@ test("SURF-0004 When a player inspects a built ship, the same shared type templa
     await expect(home.shipyard).toContainText("25 credits reserved")
     await home.toggleLockIn()
     await expect(home.credits).toHaveText("85", { timeout: 30_000 })
+    await expect(home.launch("Planned", "transport")).toHaveCount(0)
   })
   await test.step("Inspect both stationary transports and their speed", async () => {
     for (const name of ["Transport T-01", "Transport T-1-1-1"]) {

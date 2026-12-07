@@ -2,7 +2,8 @@ import type { GameDetails, PlayerView } from "@api-types"
 import { Link } from "@tanstack/react-router"
 import { Rocket } from "lucide-react"
 import { useState, type ReactElement } from "react"
-import { SHIP_NAMES, type ShipId } from "shared/domain/world/ships/Ship.ts"
+import type { OrderEffect } from "shared/domain/orders/orderRules.ts"
+import { SHIP_NAMES, type ShipType, type ShipId } from "shared/domain/world/ships/Ship.ts"
 import type { TravelBody } from "shared/domain/world/ships/travel.ts"
 import { Button, buttonVariants } from "@/components/button.tsx"
 import type { PlayerPlanning } from "../planPlayerView.ts"
@@ -16,8 +17,10 @@ export function StationedShips({
   ships,
   players,
   moveFor,
+  launches,
 }: {
   body: Pick<TravelBody, "kind" | "id" | "name" | "coordinates">
+  launches?: ReadonlyArray<Extract<OrderEffect, { type: "launchShip" }> & { status: "Draft" | "Planned" }>
   ships: ReadonlyArray<
     Pick<
       PlayerView["ships"][number],
@@ -46,7 +49,7 @@ export function StationedShips({
   const [selectedId, setSelectedId] = useState<ShipId>()
   const label = `Ships at this ${body.kind}`
   const stationed = ships.filter((ship) => (body.kind === "star" ? ship.starId : ship.planetId) === body.id)
-  if (stationed.length === 0) {
+  if (stationed.length === 0 && (launches?.length ?? 0) === 0) {
     return null
   }
   const selected = stationed.find((ship) => ship.id === selectedId)
@@ -65,9 +68,19 @@ export function StationedShips({
               setSelectedId(ship.id)
             }}
           >
-            <Rocket aria-hidden="true" />
-            {SHIP_NAMES[ship.type]} {ship.id}
+            <ShipLabel type={ship.type} /> {ship.id}
           </Button>
+        ))}
+        {launches?.map(({ buildingId, shipType, status }) => (
+          <span
+            key={buildingId}
+            role="group"
+            aria-label={`${status} ${SHIP_NAMES[shipType].toLowerCase()}`}
+            className={buttonVariants({ variant: "outline", size: "sm", className: "cursor-default border-dashed" })}
+          >
+            <ShipLabel type={shipType} />
+            <span className="text-xs font-normal text-muted-foreground">{status}</span>
+          </span>
         ))}
       </div>
       {selected !== undefined && (
@@ -125,5 +138,14 @@ export function StationedShips({
         </section>
       )}
     </section>
+  )
+}
+
+function ShipLabel({ type }: { type: ShipType }): ReactElement {
+  return (
+    <>
+      <Rocket aria-hidden="true" />
+      {SHIP_NAMES[type]}
+    </>
   )
 }

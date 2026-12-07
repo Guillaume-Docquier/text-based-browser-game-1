@@ -5,7 +5,7 @@ import { BUILDING_DEFINITIONS, type BuildingAction } from "shared/domain/world/b
 import { OutputOwnershipSchema, type OutputOwnership } from "shared/domain/world/warehouse.ts"
 import { PLANET_BIOME_COLORS } from "../galaxy/star-system/planetBiomeColors.ts"
 import { observationLabel } from "../observationLabel.ts"
-import type { PlayerPlanning } from "../planPlayerView.ts"
+import { projectedEffects, type PlayerPlanning } from "../planPlayerView.ts"
 import { buildingDescription, BUILDING_APPEARANCE } from "./buildingPresentation.ts"
 import { ConstructionPanel, type AcceptedBuildingOrder, type BuildingPlanning } from "./ConstructionPanel.tsx"
 import { RefineryPanel, type RefineryPlanning } from "./RefineryPanel.tsx"
@@ -47,16 +47,9 @@ export function PlanetSurface({
   const rules = planning?.rules ?? projection?.turnPlan
   const settled = buildings.filter((building) => building.planetId === planet.id)
   const sites = new Map<number, SiteBuilding>(settled.map((building) => [building.site, { type: building.type, status: "Built" }]))
-  for (const entry of rules?.accepted ?? []) {
-    for (const effect of entry.effects) {
-      if (effect.type === "placeBuilding" && effect.planetId === planet.id) {
-        sites.set(effect.site, { type: effect.buildingType, status: "Planned" })
-      }
-    }
-  }
-  for (const effect of projection?.draft?.effects ?? []) {
+  for (const { effect, status } of projectedEffects(rules, projection?.draft)) {
     if (effect.type === "placeBuilding" && effect.planetId === planet.id) {
-      sites.set(effect.site, { type: effect.buildingType, status: "Draft" })
+      sites.set(effect.site, { type: effect.buildingType, status })
     }
   }
   const building = settled.find((candidate) => candidate.site === displayed)

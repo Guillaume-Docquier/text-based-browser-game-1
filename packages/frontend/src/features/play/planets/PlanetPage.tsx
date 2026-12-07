@@ -13,6 +13,7 @@ import { usePlayGameContext } from "@/features/play/PlayContext.tsx"
 import { useSetMineOutput } from "@/lib/api/useSetMineOutput.ts"
 import { useOrderAction } from "../actions/useOrderAction.ts"
 import { observationLabel } from "../observationLabel.ts"
+import { projectedEffects } from "../planPlayerView.ts"
 import { StationedShips } from "../ships/StationedShips.tsx"
 import { PlanetSurface } from "./PlanetSurface.tsx"
 import { ReleasePanel } from "./ReleasePanel.tsx"
@@ -62,6 +63,9 @@ export function PlanetPage({ planetId }: { planetId: PlanetId }): ReactElement {
       </nav>
     ),
   }
+  const launches = projectedEffects(planning.turnPlan, planning.draft).flatMap(({ effect, status }) =>
+    effect.type === "launchShip" && effect.planetId === planet.id ? [{ ...effect, status }] : [],
+  )
   return (
     <article aria-labelledby="planet-name" className="@container flex min-w-0 flex-1 flex-col overflow-auto bg-background">
       <div className="grid grow gap-px bg-border @3xl:grid-cols-[minmax(0,2fr)_minmax(0,5fr)_minmax(0,2fr)]">
@@ -75,10 +79,11 @@ export function PlanetPage({ planetId }: { planetId: PlanetId }): ReactElement {
       <div className="grid min-h-32 basis-1/3 gap-px border-t bg-border @xl:grid-cols-2">
         <section aria-label="Hangar" className="min-w-0 space-y-3 bg-background p-5">
           <h2 className="font-heading text-lg font-semibold">Hangar</h2>
-          {playerView.ships.some((ship) => ship.planetId === planet.id) ? (
+          {launches.length > 0 || playerView.ships.some((ship) => ship.planetId === planet.id) ? (
             <StationedShips
               key={planet.id}
               body={{ kind: "planet", ...planet }}
+              launches={launches}
               ships={playerView.ships}
               players={gameDetails.players}
               moveFor={

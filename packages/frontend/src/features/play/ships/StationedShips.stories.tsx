@@ -1,6 +1,7 @@
 import type { PlayerView } from "@api-types"
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { createPlayerStub } from "shared/domain/players/Player.stub.ts"
+import { BuildingIdSchema } from "shared/domain/world/buildings/Building.ts"
 import { inspectShip, ShipIdSchema, ShipType } from "shared/domain/world/ships/Ship.ts"
 import { LocatedItemSchema } from "shared/domain/world/warehouse.ts"
 import { observedPlanetStub } from "../observation.stub.ts"
@@ -61,5 +62,21 @@ export const Interactive: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "Colony ship C-01" }))
     await canvas.findByText("0 slots")
     await canvas.findByText("Empty")
+  },
+}
+
+export const FirstLaunch: Story = {
+  args: {
+    ships: [],
+    launches: [
+      {
+        type: "launchShip",
+        planetId: planet.id,
+        buildingId: BuildingIdSchema.parse("00000000-0000-4000-8000-000000000013"),
+        playerId: owner.id,
+        shipType: "SCOUT",
+        status: "Planned",
+      },
+    ],
   },
 }

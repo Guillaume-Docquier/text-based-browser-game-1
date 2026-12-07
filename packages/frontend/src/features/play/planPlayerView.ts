@@ -2,6 +2,7 @@ import type { PlayerView, PrivatePlanningState } from "@api-types"
 import { Assert } from "@guillaume-docquier/tools-ts"
 import type { InventorySelection, InventoryChoices } from "shared/domain/orders/inventoryRules.ts"
 import type { Order } from "shared/domain/orders/Order.ts"
+import type { OrderEffect } from "shared/domain/orders/orderRules.ts"
 import { ConstructionOrderIdSchema, type ConstructionOrder } from "shared/domain/world/buildings/ConstructionOrder.ts"
 import type { ShipbuildOrder } from "shared/domain/world/buildings/ShipbuildOrder.ts"
 import type { ClaimOrder } from "shared/domain/world/ships/ClaimOrder.ts"
@@ -15,6 +16,16 @@ export type LoadOrder = IdentifiedInstruction<"load">
 export type UnloadOrder = IdentifiedInstruction<"unload">
 export type RefineOrder = IdentifiedInstruction<"refining">
 export type ReleaseOrder = IdentifiedInstruction<"release">
+
+export function projectedEffects(
+  plan: TurnPlan | undefined,
+  draft: DraftPreview | undefined,
+): Array<{ effect: OrderEffect; status: "Draft" | "Planned" }> {
+  return [
+    ...(plan?.accepted.flatMap(({ effects }) => effects.map((effect) => ({ effect, status: "Planned" as const }))) ?? []),
+    ...(draft?.effects.map((effect) => ({ effect, status: "Draft" as const })) ?? []),
+  ]
+}
 
 export type PlayerPlanning = {
   turnPlan: TurnPlan | undefined

@@ -1,4 +1,6 @@
+import { OrderIdSchema } from "shared/domain/orders/Order.ts"
 import { createPlayerStub } from "shared/domain/players/Player.stub.ts"
+import { createBuildingStub } from "shared/domain/world/buildings/Building.stub.ts"
 import { PlanetBiome } from "shared/domain/world/planets/PlanetBiome.ts"
 import { createStarStub } from "shared/domain/world/stars/Star.stub.ts"
 import { describe, expect, it } from "vitest"
@@ -10,6 +12,55 @@ import { PlayGameContextProvider } from "../PlayContext.tsx"
 import { PlanetPage } from "./PlanetPage.tsx"
 
 describe("PlanetPage", () => {
+  it("should show a first ship launch only in its own hangar", async () => {
+    const context = createPlayGameContextStub()
+    const playerId = context.playerView.player.id
+    const home = observedPlanetStub({ id: "home", ownerPlayerId: playerId })
+    const outpost = observedPlanetStub({ id: "outpost", ownerPlayerId: playerId })
+    const localYard = createBuildingStub({ planetId: home.id, type: "SHIPYARD" })
+    const remoteYard = createBuildingStub({ planetId: outpost.id, type: "SHIPYARD" })
+    const playerView = {
+      ...context.playerView,
+      buildings: [localYard, remoteYard],
+      galaxy: { systems: [{ star: createStarStub(), planets: [home, outpost] }] },
+    }
+    const scope = { gameId: playerView.gameId, playerId, turn: 1 }
+    await renderApplicationPage(
+      <PlayGameContextProvider
+        {...context}
+        playerView={playerView}
+        turnState={{ ...context.turnState, turnEndsAt: new Date(Date.now() + 3600000).toISOString() }}
+        privatePlanning={{
+          ...scope,
+          settings: { mineOutputs: [] },
+          orders: [
+            {
+              ...scope,
+              id: OrderIdSchema.parse("00000000-0000-4000-8000-000000000009"),
+              payload: { type: "shipbuilding", buildingId: remoteYard.id, shipType: "TRANSPORT" },
+            },
+          ],
+        }}
+      >
+        <PlanetPage planetId={home.id} />
+      </PlayGameContextProvider>,
+    )
+    const hangar = page.getByRole("region", { name: "Hangar" })
+    await page.mark("The other colony's accepted transport stays at its own planet", async () => {
+      await expect.element(hangar.getByText("No visible ships stationed here.")).toBeVisible()
+      await expect.element(hangar.getByRole("group", { name: "Planned transport" })).not.toBeInTheDocument()
+    })
+    await page.mark("The first local draft appears without ship controls and closes with its editor", async () => {
+      const yard = page.getByRole("button", { name: "Hex 1, Shipyard" })
+      await yard.click()
+      await page.getByRole("combobox", { name: "Ship to build" }).selectOptions("SCOUT")
+      await expect.element(hangar.getByRole("group", { name: "Draft scout" })).toBeVisible()
+      await expect.element(hangar.getByRole("button")).not.toBeInTheDocument()
+      await yard.click()
+      await expect.element(hangar.getByText("No visible ships stationed here.")).toBeVisible()
+    })
+  })
+
   it("should meet PV-0002 When a planet view opens, the player can identify the planet by name and coordinates and inspect its available ownership, biome, size, area, metal production and remaining deposit alongside space for its surface.", async () => {
     const player = createPlayerStub()
     const planet = observedPlanetStub({

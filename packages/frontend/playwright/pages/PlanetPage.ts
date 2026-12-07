@@ -75,6 +75,9 @@ export class PlanetPage extends GamePage {
   public get shipyard(): Locator {
     return this.details.getByRole("region", { name: "Shipyard production" })
   }
+  public launch(status: "Draft" | "Planned", ship: "transport" | "scout" | "colony ship"): Locator {
+    return this.details.getByRole("region", { name: "Hangar" }).getByRole("group", { name: `${status} ${ship}`, exact: true })
+  }
   public get shipTypeChoice(): Locator {
     return this.shipyard.getByRole("combobox", { name: "Ship to build" })
   }
