@@ -1,0 +1,12 @@
+# 34 · Verify the integrated spike
+
+**Dependencies** · [30 · Resolution](30-resolve-accepted-orders.md), [31 · Planet and HUD](31-planet-view-and-credits.md), [32 · Movement](32-map-and-ship-previews.md) and [33 · Logistics](33-logistics-interactions.md). This task owns integrated verification against the [architecture](ARCHITECTURE.md) and the [baseline match rules](../issues/00-prototype-one-epic-and-match-rules.md).
+
+## Acceptance
+
+- **Rule changes.** In an isolated verification run, change a refining recipe from four metals to three and grant it to a second building. Demonstrate that the existing picker, validation, preview and settlement follow the definition. Change a movement price or speed formula once and compare both draft entry points, accepted reservations, HUD and settlement. Restore the original tuning after the experiment.
+- **Player view and transport.** Use two tabs for one player and a third for another. Inspect, draft, discard, submit, cancel, change a mine setting, reconnect and advance a turn. Record network traffic and backend reads or notifications. Check one cached settled view per turn, local-only drafts, synchronized private changes, independent readiness and isolation from the opponent's plan.
+- **Contention and persistence.** Race two tabs for one item or the same credits, close a turn against a submission, and replay a closed turn with competing colony claims and partially overlapping public pickups. Verify the single order store round-trips all types, stale commands are rejected, a fixed seed reproduces the winners and a retry charges or transfers each award once.
+- **Playable match.** Run a solo supply chain and a multiplayer handoff through both original entry points where applicable. Check passive income, construction, shipbuilding, loaded travel, flyby observations, claim, extraction, release, pickup, delivery, refining, scoring, success and timeout. Verify all finishing-turn deliveries and the existing standings rules.
+- **UI evidence.** Capture the main-derived planet view and credit HUD in settled, draft, submitted and canceled states. Include a departure route with an end-of-turn marker, an underway ship on inspection, and the two sides of an inventory transfer. Check a narrow viewport and verify that status is identifiable without relying on color alone.
+- Report the reviewed and verified commit, outcome per scenario, and remaining discrepancies to the orchestrator. Send implementation repairs to the owner of the affected task before accepting the follow-up.

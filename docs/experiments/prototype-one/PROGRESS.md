@@ -2,6 +2,8 @@
 
 [Epic and match rules](issues/00-prototype-one-epic-and-match-rules.md)
 
+The [order planning follow-up](order-planning/README.md) continues after increment 26. Its architecture and tasks are ready for human review.
+
 Check each increment after verifying its acceptance criteria. Record decisions, problems and verification evidence in the [run log](RUN-LOG.md).
 
 - [x] [01/26 · Assign prototype home worlds](issues/01-assign-prototype-home-worlds.md) — `a0f6e159`, `637336de`. Reviewed and verified at `637336de`. Across 128 galaxies every player had one eligible home in a distinct system. Solo and multiplayer players found and reopened their homes. The run log records scale, sampling and mutation results.

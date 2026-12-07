@@ -1,0 +1,14 @@
+# 29 · Separate the player view and private planning state
+
+This task follows [27 · Shared planning](27-orders-effects-and-planning.md) and [28 · Warehouse ownership](28-warehouse-ownership.md). It owns the backend API, accepted-order persistence, subscriptions and frontend data access. [State lifetime and transport](ARCHITECTURE.md#state-lifetime-and-transport)
+
+Make the immutable player view independently cacheable. Route private mutations and updates only to the participant whose plan changed.
+
+## Acceptance
+
+- Keep settled world facts, including settled credits, in the player view. Remove mutable orders, reservations, available balance and mine settings from it. Return the player's accepted orders and a separate `settings` property on the private planning subscription. Store the instruction and its identity. Derive prices and pending routes through shared rules.
+- Replace every per-type order table and its order-detail rows with the single [orders table](ARCHITECTURE.md#accepted-order-storage). Switch the API and the worker's storage adapter together so a submitted instruction still reaches resolution at this increment. Round-trip every variant through the same repository. Inspect the schema for common scope columns and one JSONB payload containing the discriminator and choices. Verify a private player query, a whole-turn query, and cancellation of one multi-item load without affecting another player's row. Rebuild the spike schema as needed.
+- Submit and cancel through HTTP. Bind the authenticated participant to the game. Validate the exact open turn, ownership, complete instruction and latest accepted plan under the turn-row lock before writing. Cancellation can remove only the caller's order for the specified turn. Saving a mine setting uses the same open-turn protection.
+- Send a consistent private snapshot on connection and reconnect. After commit, update all connected tabs for that player in that game. Readiness updates and other players' orders cause zero reads or publications of this player's private plan. Verify subscription startup concurrent with a mutation, and recovery after a disconnect.
+- On the frontend, combine the cached view with the matching plan and independent public turn state. Load the next settled view at rollover, including the final match outcome. Old events, game changes and account switches cannot bring back another turn's or player's data. Selecting a body and editing a draft cause no network request. Submitting, canceling and changing settings cause no player-view refetch during the turn.
+- With two tabs racing for the same hex, item or credits, at most one incompatible combination can commit. Both tabs converge on the accepted instructions. A rejected or stale-turn submission does not change the plan. Cover both orderings of HTTP acknowledgement and SSE delivery without double reservations.

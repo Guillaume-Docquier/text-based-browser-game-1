@@ -1,5 +1,7 @@
 # Glossary
 
+The [order planning follow-up](experiments/prototype-one/order-planning/ARCHITECTURE.md) uses these terms for its proposed design. A **warehouse** is one colony inventory containing player-owned and public items. **Private planning state** contains one player's accepted orders and saved settings. A **draft** is the selection owned by the visible order editor in one tab. An **order effect** describes a game change that occurs when its requirements and any attached claim are satisfied. The entries below describe the playable spike.
+
 These are terms and their meaning in the context of this app.
 
 | Term                    | Description                                                                                                                                                                                        |

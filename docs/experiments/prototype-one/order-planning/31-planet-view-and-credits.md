@@ -1,0 +1,11 @@
+# 31 · Port the planet view and credit HUD
+
+**Dependencies** · [27 · Shared planning](27-orders-effects-and-planning.md) and [29 · Private planning state](29-private-planning-state.md). This task owns the frontend planet layout, visible editor, shared overlay rendering, construction, shipbuilding and credit HUD. Use the [pinned main-branch components](ARCHITECTURE.md#planet-view-credits-and-movement) as the starting point.
+
+## Acceptance
+
+- Port main's planet attributes, surface, area details pane, hangar and warehouse regions. Preserve the route back to the originating system, durable planet selection, narrow layout, hover inspection and click selection. Adapt main's one-based area labels to the spike's stable sites. Render all usable sites, structure types, and unknown or remembered information according to the spike's visibility rules.
+- Port the top-bar credit component and accessible available-credit meter. Feed it settled balance, committed reservations and prospective draft cost through the shared planner. Show the prospective deduction in text and in the bar. Verify exact fractional travel costs, zero balance and insufficient funds. The displayed credit balance excludes forecast income.
+- Keep one draft in the visible editor and expose its effects to the screen. Starting construction paints the selected hex and affects the HUD before submission. Closing or replacing the editor clears only the draft. After acceptance both surfaces show one submitted commitment. Cancel removes it. Check that a draft, a submitted structure and a settled building can each be identified by inspecting the hex alone.
+- Show descriptions from the selected building's effects and controls from its granted actions in the right pane. Preserve independent construction and shipyard capacity, eligible sites and ship choices. A reserved hex cannot accept another construction. A projected shipyard grants no same-turn action. Display passive credit income in a planet or economy detail view using the same definition as resolution.
+- Exercise the main credit story's $66 available of $100 case with a $20 draft, then with that order accepted and canceled. Compare the planet layout and top bar with the pinned main sources at desktop and narrow sizes. Preserve the spike's playable navigation and controls while porting them.
