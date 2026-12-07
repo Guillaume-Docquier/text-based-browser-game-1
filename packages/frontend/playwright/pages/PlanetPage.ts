@@ -6,11 +6,14 @@ import { ShipsPage } from "./ShipsPage.ts"
 
 type SurfaceBuilding = "Command center" | "Trade center" | "Shipyard" | "Refinery" | "Mine"
 type SurfaceSiteName = `Hex ${number}, ${"Empty" | SurfaceBuilding | `${"Draft" | "Planned"} ${Lowercase<SurfaceBuilding>}`}`
+type ClaimSite = `Hex 1, ${"Draft" | "Planned"} command center if claim succeeds`
 type ShipFact = "Owner" | "Location" | "Type" | "Thrust" | "Empty mass" | "Cargo capacity" | "Current speed" | "Cargo"
 type PlanetAttribute =
   | "Coordinates"
   | "Observation"
   | "Owner"
+  | "Draft owner if claim succeeds"
+  | "Planned owner if claim succeeds"
   | "Biome"
   | "Size"
   | "Area"
@@ -52,11 +55,11 @@ export class PlanetPage extends GamePage {
       .getByRole("definition")
   }
 
-  public site(name: SurfaceSiteName): Locator {
+  public site(name: SurfaceSiteName | ClaimSite): Locator {
     return this.details.getByRole("button", { name, exact: true })
   }
 
-  public siteArtwork(name: SurfaceSiteName): Locator {
+  public siteArtwork(name: SurfaceSiteName | ClaimSite): Locator {
     return this.site(name).locator("image")
   }
 
@@ -224,7 +227,7 @@ export class PlanetPage extends GamePage {
     return this.details.getByRole("status", { name: "Selected site" })
   }
 
-  public async selectSite(name: SurfaceSiteName): Promise<void> {
+  public async selectSite(name: SurfaceSiteName | ClaimSite): Promise<void> {
     await this.site(name).click()
   }
 

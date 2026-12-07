@@ -1,4 +1,4 @@
-import { useMemo, type ReactElement } from "react"
+import { useMemo, useState, type ReactElement } from "react"
 import { SHIP_NAMES } from "shared/domain/world/ships/Ship.ts"
 import type { BodyRef, TravelBody } from "shared/domain/world/ships/travel.ts"
 import { usePlayGameContext } from "@/features/play/PlayContext.tsx"
@@ -17,19 +17,38 @@ export function ShipsPage({
   bodyKind: BodyRef["kind"] | undefined
   bodyId: string | undefined
 }): ReactElement {
-  const { playerView } = usePlayGameContext()
+  const { playerView, planning, privatePlanning } = usePlayGameContext()
+  const [selectedId, setSelectedId] = useState(initialShipId)
   const mine = playerView.ships.filter((ship) => ship.ownerPlayerId === playerView.player.id)
-  const selected = mine.find((ship) => ship.id === initialShipId) ?? mine[0]
-  const selectedId = selected?.id ?? ""
   const sightings = playerView.ships.filter((ship) => ship.ownerPlayerId !== playerView.player.id)
   const bodies = useMemo(() => travelBodies(playerView.galaxy), [playerView.galaxy])
   const destination = bodies.find((body) => body.kind === bodyKind && body.id === bodyId)
+  const eligible = destination === undefined ? undefined : planning.turnPlan?.shipsForDestination(destination)
+  const fleet =
+    destination === undefined
+      ? mine
+      : mine.filter((ship) => {
+          const accepted = planning.moves.get(ship.id)?.route.destination
+          return (
+            ship.id === selectedId ||
+            eligible?.includes(ship.id) === true ||
+            (accepted?.id === destination.id && accepted.kind === destination.kind)
+          )
+        })
+  const selected = fleet.find((ship) => ship.id === selectedId) ?? fleet[0]
+  if (destination !== undefined && privatePlanning !== undefined && selected !== undefined && selectedId !== selected.id) {
+    setSelectedId(selected.id)
+  }
   return (
     <section className="min-w-0 flex-1 overflow-y-auto p-4 sm:p-6">
       <div className="max-w-2xl space-y-4">
         <h1 className="font-heading text-3xl font-semibold">Ships</h1>
         {playerView.ending === null && destination !== undefined && <p className="font-medium">Move here · {bodyLabel(destination)}</p>}
-        <FleetPicker mine={mine} selected={selectedId} selectShip={selectShip} />
+        {fleet.length > 0 ? (
+          <FleetPicker mine={fleet} selected={selected?.id ?? ""} selectShip={selectShip} />
+        ) : (
+          destination !== undefined && <p>No ship available for this destination.</p>
+        )}
         {selected !== undefined && (
           <ShipMovement key={`${selected.id}-${playerView.turn}`} ship={selected} bodies={bodies} initialDestination={destination} />
         )}

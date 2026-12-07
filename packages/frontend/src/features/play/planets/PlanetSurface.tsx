@@ -49,7 +49,7 @@ export function PlanetSurface({
   const sites = new Map<number, SiteBuilding>(settled.map((building) => [building.site, { type: building.type, status: "Built" }]))
   for (const { effect, status } of projectedEffects(rules, projection?.draft)) {
     if (effect.type === "placeBuilding" && effect.planetId === planet.id) {
-      sites.set(effect.site, { type: effect.buildingType, status })
+      sites.set(effect.site, { type: effect.buildingType, status, conditional: effect.claim !== undefined })
     }
   }
   const building = settled.find((candidate) => candidate.site === displayed)

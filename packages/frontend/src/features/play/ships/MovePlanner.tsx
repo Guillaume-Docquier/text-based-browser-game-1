@@ -1,11 +1,12 @@
-import type { ReactElement } from "react"
-import { canAfford } from "shared/domain/games/credits.ts"
-import type { TravelBody, TravelRoute } from "shared/domain/world/ships/travel.ts"
+import { useEffect, type ReactElement } from "react"
+import type { TravelBody } from "shared/domain/world/ships/travel.ts"
 import { Button } from "@/components/button.tsx"
-import { usePlayGameContext } from "@/features/play/PlayContext.tsx"
+import { useOrderDraft, usePlayGameContext } from "@/features/play/PlayContext.tsx"
 import type { useOrderAction } from "../actions/useOrderAction.ts"
-import { destinationAtAddress, travelDraft, type VisibleShip } from "./fleetNavigation.ts"
-import { RouteFacts } from "./TravelDetails.tsx"
+import { DepartureMap } from "../galaxy/DepartureMap.tsx"
+import { destinationAtAddress, type VisibleShip } from "./fleetNavigation.ts"
+import { RouteFacts, travelNumber } from "./TravelDetails.tsx"
+
 export type MoveDraft = {
   address: string
   setAddress: (value: string) => void
@@ -15,112 +16,106 @@ export type MoveDraft = {
   initialDestination: TravelBody | undefined
   mutation: ReturnType<typeof useOrderAction>
 }
+
 export function MovePlanner(props: MoveDraft): ReactElement {
   const { ship, address, setAddress, mutation } = props
   const { canTakeAction, planning } = usePlayGameContext()
-  const disabled = !canTakeAction || mutation.isPending
   const { destination, ambiguous } = destinationAtAddress(props)
-  const draft = travelDraft(ship, props.origin, destination, ambiguous)
-  const order = planning.moves.get(ship.id)
-  const route = order?.route ?? draft.route
+  const shipId = ship.id
+  const kind = destination?.kind
+  const id = destination?.id
+  const publish = useOrderDraft()
+  const accepted = planning.turnPlan?.accepted.find(({ order }) => order.payload.type === "movement" && order.payload.shipId === shipId)
+  const editing = canTakeAction && accepted === undefined
+  useEffect(() => {
+    publish(editing && kind !== undefined && id !== undefined ? { type: "movement", shipId, destination: { kind, id } } : undefined)
+  }, [publish, editing, shipId, kind, id])
+  const draft = planning.draft
+  const departure = (accepted ?? draft)?.effects.find((effect) => effect.type === "depart" && effect.shipId === shipId)
+  const disabled = !canTakeAction || mutation.isPending
+  const destinations = editing ? planning.turnPlan?.movementDestinations(shipId) : undefined
+  const eligibleAddresses = new Set(destinations?.map((body) => body.kind + ":" + body.id))
+  const title = accepted === undefined ? "Move preview" : "Planned move"
   return (
     <>
-      {order === undefined && (
-        <>
-          <DestinationInput address={address} setAddress={setAddress} disabled={disabled} />
-          {address !== "" && draft.message !== undefined && <p className="text-sm text-muted-foreground">{draft.message}</p>}
-        </>
+      {accepted === undefined && (
+        <label className="block text-sm">
+          Destination coordinates
+          <input
+            className="mt-1 block w-full rounded border border-border bg-background px-3 py-2"
+            value={address}
+            onChange={(event) => {
+              setAddress(event.target.value)
+            }}
+            list="eligible-destinations"
+            disabled={disabled}
+            placeholder="Enter a star or planet address"
+          />
+          <datalist id="eligible-destinations">
+            {props.bodies
+              .filter((body) => eligibleAddresses.has(body.kind + ":" + body.id))
+              .map((body) => (
+                <option key={body.kind + body.id} value={body.coordinates}>
+                  {body.name}
+                </option>
+              ))}
+          </datalist>
+        </label>
       )}
-      {route !== undefined && (
-        <MoveRoute
-          ship={ship}
-          route={route}
-          mutation={mutation}
-          clearAddress={() => {
-            setAddress("")
-          }}
-          disabled={disabled}
-          available={planning.available}
-        />
+      {address !== "" && accepted === undefined && departure === undefined && (
+        <p className="text-sm text-muted-foreground">
+          {destination !== undefined
+            ? "Choose a different body."
+            : ambiguous
+              ? "Use Move here on the intended body to distinguish this address."
+              : "Enter a complete known address."}
+        </p>
+      )}
+      {departure?.type === "depart" && (
+        <section aria-label={title}>
+          <h3 className="font-heading text-lg font-semibold">{title}</h3>
+          <DepartureMap shipId={shipId} />
+          <RouteFacts route={departure.route} />
+          <p className="mt-2 text-sm">
+            End of this turn · x {travelNumber(departure.segment.end.x)}, y {travelNumber(departure.segment.end.y)} LY
+          </p>
+          <div className="mt-3 flex flex-wrap items-center gap-3">
+            {accepted !== undefined ? (
+              <Button
+                variant="outline"
+                disabled={disabled}
+                onClick={() => {
+                  mutation.cancel(accepted.order.id)
+                }}
+              >
+                Cancel move
+              </Button>
+            ) : (
+              draft !== undefined && (
+                <>
+                  <Button
+                    disabled={disabled || !draft.affordable}
+                    onClick={() => {
+                      mutation.submit(draft.order)
+                    }}
+                  >
+                    Submit move
+                  </Button>
+                  <Button
+                    variant="outline"
+                    onClick={() => {
+                      setAddress("")
+                    }}
+                  >
+                    Discard draft
+                  </Button>
+                  {!draft.affordable && <span className="text-sm">Insufficient available credits.</span>}
+                </>
+              )
+            )}
+          </div>
+        </section>
       )}
     </>
-  )
-}
-function MoveRoute({
-  ship,
-  route,
-  mutation,
-  clearAddress,
-  disabled,
-  available,
-}: {
-  ship: VisibleShip
-  route: TravelRoute
-  mutation: MoveDraft["mutation"]
-  clearAddress: () => void
-  disabled: boolean
-  available: string
-}): ReactElement {
-  const { planning } = usePlayGameContext()
-  const order = planning.moves.get(ship.id)
-  const affordable = canAfford(available, route.cost)
-  function submit(): void {
-    mutation.submit({
-      type: "movement",
-      shipId: ship.id,
-      destination: { kind: route.destination.kind, id: route.destination.id },
-    })
-  }
-  function cancel(): void {
-    if (order === undefined) {
-      return
-    }
-    mutation.cancel(order.id, clearAddress)
-  }
-  const title = order === undefined ? "Move preview" : "Planned move"
-  return (
-    <section aria-label={title}>
-      <h3 className="font-heading text-lg font-semibold">{title}</h3>
-      <RouteFacts route={route} />
-      {order === undefined ? (
-        <SubmitMove disabled={disabled} affordable={affordable} onSubmit={submit} />
-      ) : (
-        <Button className="mt-3" variant="outline" disabled={disabled} onClick={cancel}>
-          Cancel move
-        </Button>
-      )}
-    </section>
-  )
-}
-
-function DestinationInput({
-  address,
-  setAddress,
-  disabled,
-}: Pick<MoveDraft, "address" | "setAddress"> & { disabled: boolean }): ReactElement {
-  return (
-    <label className="block text-sm">
-      Destination coordinates
-      <input
-        className="mt-1 block w-full rounded border border-border bg-background px-3 py-2"
-        value={address}
-        onChange={(event) => {
-          setAddress(event.target.value)
-        }}
-        disabled={disabled}
-        placeholder="Enter a star or planet address"
-      />
-    </label>
-  )
-}
-
-function SubmitMove({ disabled, affordable, onSubmit }: { disabled: boolean; affordable: boolean; onSubmit: () => void }): ReactElement {
-  return (
-    <div className="mt-3 flex items-center gap-3">
-      <Button disabled={disabled || !affordable} onClick={onSubmit}>
-        Submit move
-      </Button>
-      {!affordable && <span className="text-sm">Insufficient available credits.</span>}
-    </div>
   )
 }

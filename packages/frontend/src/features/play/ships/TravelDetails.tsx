@@ -1,6 +1,6 @@
 import type { ReactElement } from "react"
 import type { TravelBody, TravelRoute, Trip } from "shared/domain/world/ships/travel.ts"
-import { traveledDistance, tripPosition } from "shared/domain/world/ships/travel.ts"
+import { tripProgress } from "shared/domain/world/ships/travel.ts"
 import { formatCredits } from "@/lib/formatCredits.ts"
 
 export function travelNumber(value: number): string {
@@ -29,9 +29,8 @@ export function RouteFacts({ route }: { route: TravelRoute }): ReactElement {
   )
 }
 export function UnderwayDetails({ trip }: { trip: Trip }): ReactElement {
-  const { route, completedTurns } = trip
-  const position = tripPosition(trip)
-  const traveled = traveledDistance(route, completedTurns)
+  const { route } = trip
+  const { position, traveled, remainingDistance, remainingTurns } = tripProgress(trip)
   return (
     <section aria-label="Trip in progress">
       <h3 className="font-heading text-lg font-semibold">Underway</h3>
@@ -39,8 +38,8 @@ export function UnderwayDetails({ trip }: { trip: Trip }): ReactElement {
         <Fact label="Current position" value={`x ${travelNumber(position.x)}, y ${travelNumber(position.y)} LY`} />
         <Fact label="Destination" value={bodyLabel(route.destination)} />
         <Fact label="Traveled" value={`${travelNumber(traveled)} of ${travelNumber(route.distance)} LY`} />
-        <Fact label="Remaining distance" value={`${travelNumber(route.distance - traveled)} LY`} />
-        <Fact label="Turns remaining" value={String(route.turns - completedTurns)} />
+        <Fact label="Remaining distance" value={`${travelNumber(remainingDistance)} LY`} />
+        <Fact label="Turns remaining" value={String(remainingTurns)} />
       </dl>
     </section>
   )

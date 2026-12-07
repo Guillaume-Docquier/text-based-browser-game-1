@@ -28,6 +28,18 @@ export abstract class GamePage extends BasePage {
     this.playersLink = gameNavigation.getByRole("link", { name: "Players", exact: true })
   }
 
+  public get creditMeter(): Locator {
+    return this.gameTopBar.getByRole("meter", { name: "Available credits" })
+  }
+  public departure(status: "Draft" | "Planned", shipId: string): Locator {
+    return this.page.getByRole("group", { name: status + " departure for " + shipId, exact: true })
+  }
+  public async previewClaim(): Promise<void> {
+    await this.page.getByRole("button", { name: "Preview claim", exact: true }).click()
+  }
+  public get draftClaim(): Locator {
+    return this.page.getByRole("region", { name: "Draft claim" })
+  }
   public get plannedClaim(): Locator {
     return this.page.getByRole("region", { name: "Planned claim" })
   }

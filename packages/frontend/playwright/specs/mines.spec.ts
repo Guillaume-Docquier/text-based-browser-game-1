@@ -29,6 +29,7 @@ test("SURF-0005 When an owner constructs a mine for 15 credits, it occupies the 
     await list.showAllPlanets()
     const colony = await list.openCoordinate(colonyAddress)
     await colony.inspectShip(name)
+    await colony.previewClaim()
     await colony.claimPlanet()
     await expect(colony.plannedClaim).toContainText(colonyAddress)
     await colony.toggleLockIn()

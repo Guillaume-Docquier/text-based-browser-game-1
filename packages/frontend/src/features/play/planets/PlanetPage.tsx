@@ -63,7 +63,11 @@ export function PlanetPage({ planetId }: { planetId: PlanetId }): ReactElement {
       </nav>
     ),
   }
-  const launches = projectedEffects(planning.turnPlan, planning.draft).flatMap(({ effect, status }) =>
+  const effects = projectedEffects(planning.turnPlan, planning.draft)
+  const consumptions = effects.flatMap(({ effect, status }) =>
+    effect.type === "consumeShip" && effect.claim.planetId === planet.id ? [{ shipId: effect.shipId, status }] : [],
+  )
+  const launches = effects.flatMap(({ effect, status }) =>
     effect.type === "launchShip" && effect.planetId === planet.id ? [{ ...effect, status }] : [],
   )
   return (
@@ -84,6 +88,7 @@ export function PlanetPage({ planetId }: { planetId: PlanetId }): ReactElement {
               key={planet.id}
               body={{ kind: "planet", ...planet }}
               launches={launches}
+              consumptions={consumptions}
               ships={playerView.ships}
               players={gameDetails.players}
               moveFor={
@@ -195,7 +200,12 @@ function ColonySurface({ planet, artwork, navigation }: { planet: Planet; artwor
 }
 
 function PlanetFacts({ planet, ownerName }: { planet: Planet; ownerName: string }): ReactElement {
-  const { playerView, planning } = usePlayGameContext()
+  const { playerView, gameDetails, planning } = usePlayGameContext()
+  const ownership = projectedEffects(planning.turnPlan, planning.draft).flatMap(({ effect, status }) =>
+    effect.type === "settlePlanet" && effect.planetId === planet.id
+      ? [{ owner: gameDetails.players.find((player) => player.id === effect.playerId)?.alias ?? effect.playerId, status }]
+      : [],
+  )[0]
   const passiveIncome = playerView.buildings
     .filter((building) => building.planetId === planet.id)
     .reduce(
@@ -206,6 +216,7 @@ function PlanetFacts({ planet, ownerName }: { planet: Planet; ownerName: string 
     ["Coordinates", planet.coordinates],
     ["Observation", observationLabel(planet)],
     ["Owner", ownerName],
+    ...(ownership === undefined ? [] : [[ownership.status + " owner if claim succeeds", ownership.owner]]),
     ["Biome", formatCategory(planet.biome)],
     ["Size", formatCategory(planet.size)],
     ["Area", planet.area === null ? "Unknown" : `${planet.area.toLocaleString()} slots`],

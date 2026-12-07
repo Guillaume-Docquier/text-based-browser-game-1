@@ -23,6 +23,10 @@ export function ShipMovement({
   const { playerView, gameDetails, planning } = usePlayGameContext()
   const mutation = useOrderAction()
   const [address, setAddress] = useState(initialDestination?.coordinates ?? "")
+  const reserved = planning.turnPlan?.accepted.some(({ reservations }) => reservations.shipId === ship.id)
+  if (reserved === true && address !== "") {
+    setAddress("")
+  }
   const origin = shipStation(ship, bodies)
   const open = playerView.ending === null
   return (
@@ -54,7 +58,15 @@ function StationPlanning(props: MoveDraft): ReactElement {
   const actions = [...planning.claimOrders, ...planning.loadOrders, ...planning.unloadOrders]
   return (
     <>
-      {ship.type === "COLONY_SHIP" && ship.planetId !== null && <ShipClaim shipId={ship.id} planetId={ship.planetId} />}
+      {ship.type === "COLONY_SHIP" && ship.planetId !== null && (
+        <ShipClaim
+          shipId={ship.id}
+          planetId={ship.planetId}
+          onPreview={() => {
+            props.setAddress("")
+          }}
+        />
+      )}
       {!actions.some((o) => o.shipId === ship.id) && <MovePlanner {...props} />}
       {!canTakeAction && <p>Planning closed</p>}
     </>

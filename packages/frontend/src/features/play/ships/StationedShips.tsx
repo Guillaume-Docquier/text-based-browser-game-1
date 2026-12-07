@@ -18,8 +18,10 @@ export function StationedShips({
   players,
   moveFor,
   launches,
+  consumptions,
 }: {
   body: Pick<TravelBody, "kind" | "id" | "name" | "coordinates">
+  consumptions?: ReadonlyArray<{ shipId: ShipId; status: "Draft" | "Planned" }>
   launches?: ReadonlyArray<Extract<OrderEffect, { type: "launchShip" }> & { status: "Draft" | "Planned" }>
   ships: ReadonlyArray<
     Pick<
@@ -69,6 +71,13 @@ export function StationedShips({
             }}
           >
             <ShipLabel type={ship.type} /> {ship.id}
+            {consumptions
+              ?.filter((effect) => effect.shipId === ship.id)
+              .map(({ status }) => (
+                <span key={status} className="text-xs font-normal">
+                  {status} · Consumed if claim succeeds
+                </span>
+              ))}
           </Button>
         ))}
         {launches?.map(({ buildingId, shipType, status }) => (
@@ -84,10 +93,19 @@ export function StationedShips({
         ))}
       </div>
       {selected !== undefined && (
-        <section aria-label="Ship details" className="mt-4 border-t border-border/60 pt-3">
+        <section key={selected.id} aria-label="Ship details" className="mt-4 border-t border-border/60 pt-3">
           <h3 className="font-heading font-semibold">
             {SHIP_NAMES[selected.type]} {selected.id}
           </h3>
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() => {
+              setSelectedId(undefined)
+            }}
+          >
+            Close ship details
+          </Button>
           <dl className="mt-1 divide-y divide-border/50">
             {[
               ["Owner", owner?.alias ?? selected.ownerPlayerId],

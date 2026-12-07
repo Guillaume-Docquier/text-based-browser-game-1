@@ -53,6 +53,21 @@ export function tripPosition({ route, completedTurns }: Trip): { x: number; y: n
   }
 }
 
+export function tripProgress(trip: Trip): {
+  position: { x: number; y: number }
+  traveled: number
+  remainingDistance: number
+  remainingTurns: number
+} {
+  const traveled = traveledDistance(trip.route, trip.completedTurns)
+  return {
+    position: tripPosition(trip),
+    traveled,
+    remainingDistance: trip.route.distance - traveled,
+    remainingTurns: trip.route.turns - trip.completedTurns,
+  }
+}
+
 export type TravelSegment = {
   start: { x: number; y: number }
   end: { x: number; y: number }

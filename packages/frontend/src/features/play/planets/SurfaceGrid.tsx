@@ -3,14 +3,16 @@ import type { BuildingType } from "shared/domain/world/buildings/Building.ts"
 import { planetSurface } from "shared/domain/world/planets/planetSurface.ts"
 import { BUILDING_APPEARANCE } from "./buildingPresentation.ts"
 
-export type SiteBuilding = { type: BuildingType; status: "Built" | "Draft" | "Planned" }
+export type SiteBuilding = { type: BuildingType; status: "Built" | "Draft" | "Planned"; conditional?: boolean }
 
 export function siteDescription(building: SiteBuilding | undefined): string {
   if (building === undefined) {
     return "Empty"
   }
   const name = BUILDING_APPEARANCE[building.type].name
-  return building.status === "Built" ? name : `${building.status} ${name.toLowerCase()}`
+  return building.status === "Built"
+    ? name
+    : `${building.status} ${name.toLowerCase()}${building.conditional === true ? " if claim succeeds" : ""}`
 }
 
 const RADIUS = 40
@@ -98,15 +100,20 @@ export function SurfaceGrid({
                 <>
                   <image
                     href={BUILDING_APPEARANCE[building.type].art}
-                    x="-20"
+                    x={building.conditional === true ? -16 : -20}
                     y="-20"
-                    width="40"
-                    height="40"
+                    width={building.conditional === true ? 32 : 40}
+                    height={building.conditional === true ? 32 : 40}
                     opacity={building.status === "Draft" ? 0.65 : 1}
                   />
-                  <text y="28" fontWeight="600" fontSize="10">
+                  <text y={building.conditional === true ? 21 : 28} fontWeight="600" fontSize="10">
                     {building.status}
                   </text>
+                  {building.conditional === true && (
+                    <text y="30" fontSize="8">
+                      If won
+                    </text>
+                  )}
                 </>
               )}
             </g>

@@ -1,38 +1,74 @@
-import type { PlayerView } from "@api-types"
 import type { ReactElement } from "react"
 import type { PlanetId } from "shared/domain/world/planets/PlanetId.ts"
-import { canClaimPlanet, type ClaimOrder } from "shared/domain/world/ships/ClaimOrder.ts"
 import { SHIP_NAMES, type ShipId } from "shared/domain/world/ships/Ship.ts"
 import { Button } from "@/components/button.tsx"
-import { usePlayGameContext } from "@/features/play/PlayContext.tsx"
+import { useOrderDraft, usePlayGameContext } from "@/features/play/PlayContext.tsx"
 import { useOrderAction } from "../actions/useOrderAction.ts"
+import { BUILDING_APPEARANCE } from "../planets/buildingPresentation.ts"
 
-export function ShipClaim({ shipId, planetId }: { shipId: ShipId; planetId: PlanetId }): ReactElement | null {
-  const { playerView, canTakeAction, planning } = usePlayGameContext()
+export function ShipClaim({
+  shipId,
+  planetId,
+  onPreview,
+}: {
+  shipId: ShipId
+  planetId: PlanetId
+  onPreview?: () => void
+}): ReactElement | null {
+  const { playerView, gameDetails, canTakeAction, planning } = usePlayGameContext()
   const mutation = useOrderAction()
-  const ship = playerView.ships.find((s) => s.id === shipId)
-  const planet = playerView.galaxy.systems.flatMap((s) => s.planets).find((p) => p.id === planetId)
-  if (playerView.turn === null || ship === undefined || planet?.observation !== "current") {
+  const publish = useOrderDraft()
+  const accepted = planning.turnPlan?.accepted.find(({ order }) => order.payload.type === "colonization" && order.payload.shipId === shipId)
+  const draft = planning.draft?.order.type === "colonization" && planning.draft.order.shipId === shipId ? planning.draft : undefined
+  const proposal = accepted ?? draft
+  if (proposal === undefined) {
+    if (planning.turnPlan?.colonizationChoices(planetId).includes(shipId) !== true) {
+      return null
+    }
+    return (
+      <Button
+        size="sm"
+        variant="outline"
+        disabled={!canTakeAction}
+        onClick={() => {
+          onPreview?.()
+          publish({ type: "colonization", shipId })
+        }}
+      >
+        Preview claim
+      </Button>
+    )
+  }
+
+  const consume = proposal.effects.find((effect) => effect.type === "consumeShip")
+  const settlement = proposal.effects.find((effect) => effect.type === "settlePlanet" && effect.claim?.planetId === planetId)
+  const placement = proposal.effects.find((effect) => effect.type === "placeBuilding" && effect.claim?.planetId === planetId)
+  const ship = playerView.ships.find((candidate) => consume?.type === "consumeShip" && candidate.id === consume.shipId)
+  const planet = playerView.galaxy.systems.flatMap((system) => system.planets).find((candidate) => candidate.id === planetId)
+  if (ship === undefined || planet === undefined || settlement?.type !== "settlePlanet" || placement?.type !== "placeBuilding") {
     return null
   }
-  if (!canClaimPlanet(ship, planet, playerView.player.id)) {
-    return null
-  }
-  const ownOrder = planning.claimOrders.find((c) => c.shipId === shipId)
+  const owner = gameDetails.players.find(({ id }) => id === settlement.playerId)
   return (
     <ClaimPanel
-      ship={ship}
-      planet={planet}
-      order={ownOrder}
-      reserved={planning.moves.has(ship.id) || planning.claimOrders.some((c) => c.planetId === planetId && c.shipId !== shipId)}
-      open={canTakeAction}
-      pending={mutation.isPending}
+      ship={SHIP_NAMES[ship.type] + " " + ship.id}
+      planet={planet.name + " · " + planet.coordinates}
+      building={BUILDING_APPEARANCE[placement.buildingType].name}
+      site={placement.site}
+      owner={owner?.alias ?? settlement.playerId}
+      cost={proposal.reservations.cost}
+      status={accepted === undefined ? "Draft" : "Planned"}
+      disabled={!canTakeAction || mutation.isPending}
       error={mutation.error?.message}
-      submit={() => {
+      confirm={() => {
         mutation.submit({ type: "colonization", shipId })
       }}
-      cancel={(orderId) => {
-        mutation.cancel(orderId)
+      dismiss={() => {
+        if (accepted === undefined) {
+          publish(undefined)
+        } else {
+          mutation.cancel(accepted.order.id)
+        }
       }}
     />
   )
@@ -41,51 +77,49 @@ export function ShipClaim({ shipId, planetId }: { shipId: ShipId; planetId: Plan
 export function ClaimPanel({
   ship,
   planet,
-  order,
-  reserved,
-  open,
-  pending,
+  building,
+  site,
+  owner,
+  cost,
+  status,
+  disabled,
   error,
-  submit,
-  cancel,
+  confirm,
+  dismiss,
 }: {
-  ship: Pick<PlayerView["ships"][number], "id" | "type">
-  planet: { name: string; coordinates: string }
-  order: ClaimOrder | undefined
-  reserved: boolean
-  open: boolean
-  pending: boolean
-  error: string | undefined
-  submit: () => void
-  cancel: (id: string) => void
+  ship: string
+  planet: string
+  building: string
+  site: number
+  owner: string
+  cost: number
+  status: "Draft" | "Planned"
+  disabled: boolean
+  error?: string | undefined
+  confirm: () => void
+  dismiss: () => void
 }): ReactElement {
-  const title = order === undefined ? "Claim planet" : "Planned claim"
+  const title = status + " claim"
   return (
     <section aria-label={title} className="mt-3 space-y-2 rounded-lg border border-border p-3">
       <h3 className="font-heading font-semibold">{title}</h3>
       <p>
-        {SHIP_NAMES[ship.type]} {ship.id} · {planet.name} · {planet.coordinates}
+        {planet} · {cost} credits
       </p>
-      <p className="text-sm text-muted-foreground">
-        A claim costs no credits. If it succeeds, it consumes this ship and establishes a command center.
+      <p className="text-sm">
+        If the claim succeeds, {ship} is consumed and {owner} takes ownership. {building} occupies Hex {site + 1}. Construction opens next
+        turn.
       </p>
-      {order === undefined ? (
-        <Button size="sm" disabled={!open || pending || reserved} onClick={submit}>
-          Claim planet
+      <div className="flex flex-wrap gap-2">
+        {status === "Draft" && (
+          <Button size="sm" disabled={disabled} onClick={confirm}>
+            Claim planet
+          </Button>
+        )}
+        <Button variant="outline" size="sm" disabled={disabled} onClick={dismiss}>
+          {status === "Draft" ? "Discard claim" : "Cancel claim"}
         </Button>
-      ) : (
-        <Button
-          variant="outline"
-          size="sm"
-          disabled={!open || pending}
-          onClick={() => {
-            cancel(order.id)
-          }}
-        >
-          Cancel claim
-        </Button>
-      )}
-      {reserved && <p className="text-sm">This ship or planet already has an order in your plan.</p>}
+      </div>
       {error !== undefined && <p role="alert">{error}</p>}
     </section>
   )
