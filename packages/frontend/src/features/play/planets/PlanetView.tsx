@@ -14,6 +14,7 @@ export function PlanetView({ planet, buildings, ownerName, onBack }: PlanetViewP
   const displayed = pinned ?? preview
   const buildingsByArea = new Map<number, Building>(buildings.map((building) => [building.area, building]))
   const displayedBuilding = displayed === undefined ? undefined : buildingsByArea.get(displayed)
+  const presentation = displayedBuilding === undefined ? undefined : BUILDING_PRESENTATION[displayedBuilding.type]
 
   return (
     <section aria-label="Planet view" className="@container flex min-w-0 flex-1 flex-col overflow-auto bg-background">
@@ -45,12 +46,8 @@ export function PlanetView({ planet, buildings, ownerName, onBack }: PlanetViewP
           {displayed !== undefined && (
             <>
               <h2 className="font-heading text-xl font-semibold">Area {displayed}</h2>
-              <p className="mt-1 text-sm">
-                {displayedBuilding !== undefined ? BUILDING_PRESENTATION[displayedBuilding.type].name : "Empty area"}
-              </p>
-              {displayedBuilding !== undefined && (
-                <p className="mt-1 text-sm text-muted-foreground">{BUILDING_PRESENTATION[displayedBuilding.type].description}</p>
-              )}
+              <p className="mt-1 text-sm">{presentation?.name ?? "Empty area"}</p>
+              {presentation !== undefined && <p className="mt-1 text-sm text-muted-foreground">{presentation.description}</p>}
             </>
           )}
         </section>

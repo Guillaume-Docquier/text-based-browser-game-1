@@ -1,6 +1,6 @@
 {
-  "id": "3cdcfbbd-39b3-4081-ba93-b9436d96b049",
-  "prevId": "1558a48a-d80b-45ff-a123-76c5c2b82a6d",
+  "id": "28b4fed9-3623-45d4-b7a8-04f1eb84701a",
+  "prevId": "a7e1f9db-0f5f-4a1f-b501-f4bfb0f06d06",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -905,7 +905,11 @@
       "name": "building_type",
       "schema": "public",
       "values": [
-        "COMMAND_CENTER"
+        "COMMAND_CENTER",
+        "TRADE_CENTER",
+        "SHIPYARD",
+        "MINE",
+        "REFINERY"
       ]
     },
     "public.game_status": {

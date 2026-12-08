@@ -1,5 +1,5 @@
 {
-  "id": "5119ac10-666b-4589-9966-0d42fad857a4",
+  "id": "fc152d5d-fea5-478e-937a-1132bdc689e4",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -905,7 +905,11 @@
       "name": "building_type",
       "schema": "public",
       "values": [
-        "COMMAND_CENTER"
+        "COMMAND_CENTER",
+        "TRADE_CENTER",
+        "SHIPYARD",
+        "MINE",
+        "REFINERY"
       ]
     },
     "public.game_status": {
