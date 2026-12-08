@@ -1,4 +1,3 @@
-import type { OmitOverUnion } from "@guillaume-docquier/tools-ts"
 import { ne, sql } from "drizzle-orm"
 import {
   bigint,
@@ -19,7 +18,6 @@ import {
 import type { Alias } from "shared/domain/accounts/Alias.ts"
 import { GameStatus } from "shared/domain/games/GameStatus.ts"
 import type { OrderDetails } from "shared/domain/orders/OrderDetails.ts"
-import { OrderType } from "shared/domain/orders/OrderType.ts"
 import { PlayerColor } from "shared/domain/players/PlayerColor.ts"
 import { TurnStatus } from "shared/domain/turns/TurnStatus.ts"
 import type { Building } from "shared/domain/world/buildings/Building.ts"
@@ -47,7 +45,6 @@ function pgEnumify<TEnumLike extends string>(enumLike: Record<string, TEnumLike>
 }
 
 export const buildingTypeEnum = pgEnum("building_type", pgEnumify(BuildingType))
-export const orderTypeEnum = pgEnum("order_type", pgEnumify(OrderType))
 export const gameStatusEnum = pgEnum("game_status", pgEnumify(GameStatus))
 export const turnStatusEnum = pgEnum("turn_status", pgEnumify(TurnStatus))
 export const starPresetEnum = pgEnum("star_preset", pgEnumify(StarPreset))
@@ -233,8 +230,7 @@ export const ordersTable = pgTable(
     id: orderIdColumn("id").notNull(),
     turn: turnNumberColumn("turn").notNull(),
     playerId: playerIdColumn("player_id").notNull(),
-    type: orderTypeEnum("type").notNull(),
-    payload: jsonb("payload").$type<OmitOverUnion<OrderDetails, "type">>().notNull(),
+    details: jsonb("details").$type<OrderDetails>().notNull(),
   },
   (table) => [
     primaryKey({ columns: [table.gameId, table.id] }),

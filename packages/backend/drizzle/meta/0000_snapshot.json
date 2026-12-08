@@ -1,5 +1,5 @@
 {
-  "id": "fc152d5d-fea5-478e-937a-1132bdc689e4",
+  "id": "d50c3e2c-3f98-4acf-a166-52c2eca83bc0",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -292,15 +292,8 @@
           "primaryKey": false,
           "notNull": true
         },
-        "type": {
-          "name": "type",
-          "type": "order_type",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "payload": {
-          "name": "payload",
+        "details": {
+          "name": "details",
           "type": "jsonb",
           "primaryKey": false,
           "notNull": true
@@ -920,19 +913,6 @@
         "READY_TO_START",
         "IN_PROGRESS",
         "ENDED"
-      ]
-    },
-    "public.order_type": {
-      "name": "order_type",
-      "schema": "public",
-      "values": [
-        "BUILD_STRUCTURE",
-        "BUILD_SHIP",
-        "MOVE_SHIP",
-        "LOAD_CARGO",
-        "UNLOAD_CARGO",
-        "DONATE_RESOURCE",
-        "CLAIM_PLANET"
       ]
     },
     "public.planet_biome": {

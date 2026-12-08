@@ -178,13 +178,7 @@ export class GameplayRepository extends PostgresRepository {
     const snapshot = PlayerOrdersSchema.safeParse({
       turn: first.turn,
       settings: {},
-      orders: rows.value.flatMap(({ order: row }) => {
-        if (row === null) {
-          return []
-        }
-        const { type, payload, ...order } = row
-        return [{ ...order, details: { ...payload, type } }]
-      }),
+      orders: rows.value.flatMap(({ order }) => order ?? []),
     })
     if (!snapshot.success) {
       this.logger.error("Invalid persisted orders", { gameId, playerId, error: snapshot.error })
@@ -223,8 +217,7 @@ export class GameplayRepository extends PostgresRepository {
     { context, id, details }: { context: OrdersForUpdate; id: OrderId; details: OrderDetails },
     tx: Transaction,
   ): Promise<void> {
-    const { type, ...payload } = details
-    await tx.insert(ordersTable).values({ ...context, id, type, payload })
+    await tx.insert(ordersTable).values({ ...context, id, details })
   }
 
   public async cancelOrder({ context, orderId }: { context: OrdersForUpdate; orderId: OrderId }, tx: Transaction): Promise<void> {
