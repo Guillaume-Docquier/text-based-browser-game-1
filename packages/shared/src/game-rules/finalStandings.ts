@@ -1,4 +1,4 @@
-import type { PlayerId } from "../players/PlayerId.ts"
+import type { PlayerId } from "#shared/domain/players/PlayerId.ts"
 import { addPoints, type PointFraction } from "./transportPoints.ts"
 
 type Contribution = { production: number; transport: PointFraction; refining: number }

@@ -1,8 +1,9 @@
 import { branded } from "@guillaume-docquier/tools-ts"
-import type { BuildingDefinitions } from "#shared/domain/world/buildings/buildingDefinitions.ts"
 import { ItemType, type ItemId } from "#shared/domain/world/Item.ts"
 import type { PlanetId } from "#shared/domain/world/planets/PlanetId.ts"
-import { outputOwner, type LocatedItem } from "#shared/domain/world/warehouse.ts"
+import type { LocatedItem } from "#shared/domain/world/warehouse.ts"
+import type { BuildingDefinitions } from "#shared/game-rules/buildingDefinitions.ts"
+import { outputOwner } from "#shared/game-rules/inventoryEffects.ts"
 import type { TurnState } from "./TurnState.ts"
 
 type MetalBatch = { planetId: PlanetId; remainingMetalDeposit: number; items: Array<Extract<LocatedItem, { type: "METAL" }>> }

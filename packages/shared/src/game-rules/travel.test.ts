@@ -1,7 +1,9 @@
 import { assert, integer, property } from "fast-check"
 import { describe, expect, it } from "vitest"
-import { inspectShip, ShipType, SHIP_TEMPLATES } from "./Ship.ts"
-import { departureSpeed, quoteTravel, traveledDistance, tripPosition, type TravelBody } from "./travel.ts"
+import { ShipType } from "#shared/domain/world/ships/Ship.ts"
+import type { TravelBody } from "#shared/domain/world/ships/travel.ts"
+import { inspectShip, SHIP_TEMPLATES } from "./shipDefinitions.ts"
+import { departureSpeed, quoteTravel, traveledDistance, tripPosition } from "./travel.ts"
 
 const origin: TravelBody = { kind: "planet", id: "a", name: "A", coordinates: "00:00:01", x: 0, y: 0 }
 describe("direct travel", () => {

@@ -1,17 +1,18 @@
 import { Assert, branded, type Rng } from "@guillaume-docquier/tools-ts"
-import { addCredits } from "#shared/domain/games/credits.ts"
-import type { OrderEffect } from "#shared/domain/orders/orderRules.ts"
 import type { PlayerId } from "#shared/domain/players/PlayerId.ts"
 import { BuildingIdSchema, type Building, type BuildingId } from "#shared/domain/world/buildings/Building.ts"
-import { BUILDING_DEFINITIONS, grantsAction, type BuildingDefinitions } from "#shared/domain/world/buildings/buildingDefinitions.ts"
-import { swarmProgress } from "#shared/domain/world/dysonSwarm.ts"
 import type { Item } from "#shared/domain/world/Item.ts"
 import type { PlanetId } from "#shared/domain/world/planets/PlanetId.ts"
 import { SHIP_ID_PREFIX, type Ship, type ShipId } from "#shared/domain/world/ships/Ship.ts"
-import type { TravelSegment } from "#shared/domain/world/ships/travel.ts"
-import type { InventoryEffect } from "#shared/domain/world/warehouse.ts"
+import { BUILDING_DEFINITIONS, grantsAction, type BuildingDefinitions } from "#shared/game-rules/buildingDefinitions.ts"
+import { addCredits } from "#shared/game-rules/credits.ts"
+import { swarmProgress } from "#shared/game-rules/dysonSwarm.ts"
+import { endingAfterTurn, type MatchOutcome } from "#shared/game-rules/endingAfterTurn.ts"
+import type { InventoryEffect } from "#shared/game-rules/inventoryEffects.ts"
+import type { OrderEffect } from "#shared/game-rules/orderRules.ts"
+import { planetIncome } from "#shared/game-rules/planetIncome.ts"
+import type { TravelSegment } from "#shared/game-rules/travel.ts"
 import { advanceShips, type ShipMovement } from "./advanceShips.ts"
-import { endingAfterTurn, type MatchOutcome } from "./endingAfterTurn.ts"
 import { extractMetal } from "./extractMetal.ts"
 import { resolveOrders } from "./resolveOrders.ts"
 import type { TurnState } from "./TurnState.ts"
@@ -79,10 +80,11 @@ function launchShips(
 export function resolveTurn(state: TurnState, rng: Rng, definitions = BUILDING_DEFINITIONS): TurnResolution {
   const owners = new Map(state.planets.map((planet) => [planet.id, planet.ownerPlayerId]))
   const creditChanges = new Map<PlayerId, string>()
-  for (const building of state.buildings) {
-    const owner = owners.get(building.planetId) ?? null
-    const income = definitions[building.type].income
-    if (income > 0 && owner !== null) {
+  const buildingsByPlanet = Map.groupBy(state.buildings, (building) => building.planetId)
+  for (const planet of state.planets) {
+    const owner = planet.ownerPlayerId
+    const income = planetIncome(planet, buildingsByPlanet.get(planet.id) ?? [], definitions)
+    if (owner !== null && income !== "0") {
       creditChanges.set(owner, addCredits(creditChanges.get(owner) ?? 0, income))
     }
   }

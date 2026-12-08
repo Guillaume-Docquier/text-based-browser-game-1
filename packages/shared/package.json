@@ -8,6 +8,7 @@
   },
   "exports": {
     "./domain/*": "./src/domain/*",
+    "./game-rules/*": "./src/game-rules/*",
     "./galaxy-creation/*": "./src/galaxy-creation/*",
     "./turn-planning/*": "./src/turn-planning/*",
     "./turn-resolution/*": "./src/turn-resolution/*",

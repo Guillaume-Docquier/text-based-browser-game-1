@@ -1,9 +1,9 @@
 import { Assert, Range, Result, type Rng } from "@guillaume-docquier/tools-ts"
-import { addCredits } from "#shared/domain/games/credits.ts"
-import type { OrderId } from "#shared/domain/orders/Order.ts"
-import { OrderRules, type OrderEffect, type Reservations } from "#shared/domain/orders/orderRules.ts"
 import type { PlayerId } from "#shared/domain/players/PlayerId.ts"
-import type { BuildingDefinitions } from "#shared/domain/world/buildings/buildingDefinitions.ts"
+import type { BuildingDefinitions } from "#shared/game-rules/buildingDefinitions.ts"
+import { addCredits } from "#shared/game-rules/credits.ts"
+import type { OrderId } from "#shared/game-rules/Order.ts"
+import { OrderRules, type OrderEffect, type Reservations } from "#shared/game-rules/orderRules.ts"
 import type { TurnState } from "./TurnState.ts"
 
 type Award = { orderId: OrderId; playerId: PlayerId; effect: OrderEffect }

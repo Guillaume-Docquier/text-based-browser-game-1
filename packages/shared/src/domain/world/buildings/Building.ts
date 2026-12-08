@@ -12,8 +12,6 @@ export const BuildingType = {
   REFINERY: "REFINERY",
 } as const
 export type BuildingType = (typeof BuildingType)[keyof typeof BuildingType]
-export const ConstructibleTypeSchema = z.enum([BuildingType.TRADE_CENTER, BuildingType.REFINERY, BuildingType.MINE, BuildingType.SHIPYARD])
-export type ConstructibleType = z.infer<typeof ConstructibleTypeSchema>
 
 export const BuildingSchema = z.object({
   id: BuildingIdSchema,

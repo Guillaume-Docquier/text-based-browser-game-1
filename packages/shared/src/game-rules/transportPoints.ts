@@ -1,7 +1,7 @@
 import { Decimal } from "decimal.js"
 import { z } from "zod"
-import type { PlayerId } from "../players/PlayerId.ts"
-import type { Item } from "./Item.ts"
+import type { PlayerId } from "#shared/domain/players/PlayerId.ts"
+import type { Item } from "#shared/domain/world/Item.ts"
 
 export const PointFractionSchema = z.object({
   numerator: z.string().regex(/^(0|[1-9]\d*)$/),

@@ -1,5 +1,5 @@
-import type { Building } from "../buildings/Building.ts"
-import type { PlanetId } from "./PlanetId.ts"
+import type { Building } from "#shared/domain/world/buildings/Building.ts"
+import type { PlanetId } from "#shared/domain/world/planets/PlanetId.ts"
 
 export type SurfaceHex = { readonly site: number; readonly q: number; readonly r: number }
 

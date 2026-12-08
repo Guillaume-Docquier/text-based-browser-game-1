@@ -1,9 +1,11 @@
 import { array, assert, integer, nat, property } from "fast-check"
 import { describe, it, expect } from "vitest"
-import { createPlayerStub } from "../../players/Player.stub.ts"
-import { inCurrentVision, inSurveyRange, scanSources } from "../vision.ts"
-import { inspectShip, ShipIdSchema, ShipType, SHIP_TEMPLATES } from "./Ship.ts"
-import { quoteTravel, type TravelBody } from "./travel.ts"
+import { createPlayerStub } from "#shared/domain/players/Player.stub.ts"
+import { ShipIdSchema, ShipType } from "#shared/domain/world/ships/Ship.ts"
+import type { TravelBody } from "#shared/domain/world/ships/travel.ts"
+import { inspectShip, SHIP_TEMPLATES } from "./shipDefinitions.ts"
+import { quoteTravel } from "./travel.ts"
+import { inCurrentVision, inSurveyRange, scanSources } from "./vision.ts"
 describe("ship inspection", () => {
   it("should meet SHIP-0002 When a colony ship is inspected, it has zero cargo slots, thrust 64 and empty mass 4. It always travels at empty mass at 4 LY per turn and uses the same 1.5 LY current and segment scan radius as other ships.", () => {
     const owner = createPlayerStub().id

@@ -15,7 +15,7 @@ const Elements = {
   DOMAIN: { type: "domain", pattern: "src/domain" },
   TESTING: { type: "testing", pattern: "src/testing" },
   GALAXY_CREATION: { type: "galaxy-creation", pattern: "src/galaxy-creation" },
-  ACTION_SUBMISSION: { type: "action-submission", pattern: "src/action-submission" },
+  GAME_RULES: { type: "game-rules", pattern: "src/game-rules" },
   TURN_RESOLUTION: { type: "turn-resolution", pattern: "src/turn-resolution" },
   TURN_PLANNING: { type: "turn-planning", pattern: "src/turn-planning" },
 } as const
@@ -39,17 +39,14 @@ export const Boundaries = {
     additivePolicies([
       policy({ from: fileCategory(TestFiles), onlyAllow: [Elements.TESTING] }),
       policy({ from: element(Elements.DOMAIN), onlyAllow: [Elements.DOMAIN] }),
-      policy({ from: element(Elements.TURN_PLANNING), onlyAllow: [Elements.TURN_PLANNING, Elements.DOMAIN] }),
+      policy({ from: element(Elements.GAME_RULES), onlyAllow: [Elements.GAME_RULES, Elements.DOMAIN] }),
+      policy({ from: element(Elements.TURN_PLANNING), onlyAllow: [Elements.TURN_PLANNING, Elements.GAME_RULES, Elements.DOMAIN] }),
       policy({ from: filePath("packages/shared/src/turn-planning/*.test.ts"), onlyAllow: [Elements.TURN_RESOLUTION] }),
       policy({ from: element(Elements.TESTING), onlyAllow: [Elements.TESTING, Elements.DOMAIN] }),
       policy({ from: element(Elements.GALAXY_CREATION), onlyAllow: [Elements.GALAXY_CREATION, Elements.DOMAIN] }),
       policy({
-        from: element(Elements.ACTION_SUBMISSION),
-        onlyAllow: [Elements.ACTION_SUBMISSION, Elements.TURN_RESOLUTION, Elements.DOMAIN],
-      }),
-      policy({
         from: element(Elements.TURN_RESOLUTION),
-        onlyAllow: [Elements.TURN_RESOLUTION, Elements.ACTION_SUBMISSION, Elements.DOMAIN],
+        onlyAllow: [Elements.TURN_RESOLUTION, Elements.GAME_RULES, Elements.DOMAIN],
       }),
     ]),
   ),

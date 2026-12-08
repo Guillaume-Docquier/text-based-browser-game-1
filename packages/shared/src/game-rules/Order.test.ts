@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { createPlayerStub } from "../players/Player.stub.ts"
+import { createPlayerStub } from "#shared/domain/players/Player.stub.ts"
 import { AcceptedOrderSchema, OrderSchema, SubmitOrderSchema } from "./Order.ts"
 
 describe("orders", () => {

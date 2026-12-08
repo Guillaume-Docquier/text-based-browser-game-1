@@ -1,11 +1,11 @@
 import { GameIdSchema } from "#shared/domain/games/GameId.ts"
-import { OrderIdSchema, type AcceptedOrder, type Order } from "#shared/domain/orders/Order.ts"
 import type { PlayerId } from "#shared/domain/players/PlayerId.ts"
 import type { ItemId } from "#shared/domain/world/Item.ts"
 import { PlanetIdSchema } from "#shared/domain/world/planets/PlanetId.ts"
 import { ShipSchema, type ShipId, type ShipType } from "#shared/domain/world/ships/Ship.ts"
 import type { TravelRoute } from "#shared/domain/world/ships/travel.ts"
 import { createLocatedMetalStub } from "#shared/domain/world/warehouse.stub.ts"
+import { OrderIdSchema, type AcceptedOrder, type Order } from "#shared/game-rules/Order.ts"
 import type { TurnState } from "./TurnState.ts"
 
 export function createTurnStateStub(overrides: Partial<TurnState> = {}): TurnState {

@@ -8,10 +8,12 @@ import { createBuildingStub } from "#shared/domain/world/buildings/Building.stub
 import { BuildingType } from "#shared/domain/world/buildings/Building.ts"
 import { ItemIdSchema } from "#shared/domain/world/Item.ts"
 import { createPlanetStub } from "#shared/domain/world/planets/Planet.stub.ts"
-import { SHIP_TEMPLATES, ShipIdSchema, ShipSchema } from "#shared/domain/world/ships/Ship.ts"
-import { quoteTravel, type TravelBody } from "#shared/domain/world/ships/travel.ts"
+import { ShipIdSchema, ShipSchema } from "#shared/domain/world/ships/Ship.ts"
+import type { TravelBody } from "#shared/domain/world/ships/travel.ts"
 import { SUN_ID } from "#shared/domain/world/Sol.ts"
 import { createLocatedMetalStub } from "#shared/domain/world/warehouse.stub.ts"
+import { SHIP_TEMPLATES } from "#shared/game-rules/shipDefinitions.ts"
+import { quoteTravel } from "#shared/game-rules/travel.ts"
 import { createSeededRng } from "#shared/testing/createSeededRng.ts"
 import { resolveTurn } from "#shared/turn-resolution/resolveTurn.ts"
 import { acceptedOrder, arrangeJourneys, createTurnStateStub } from "./TurnState.stub.ts"
@@ -140,6 +142,7 @@ describe("resolveTurn", () => {
         const colony = createPlanetStub({ id: "colony", ownerPlayerId: first })
         const other = createPlanetStub({ id: "other", ownerPlayerId: second })
         const unowned = createPlanetStub({ id: "unowned" })
+        const absent = createPlanetStub({ id: "absent", ownerPlayerId: first })
         const state = createTurnStateStub({
           turn: 3,
           players: [
@@ -151,6 +154,7 @@ describe("resolveTurn", () => {
             createBuildingStub({ type: BuildingType.TRADE_CENTER, planetId: home.id }),
             createBuildingStub({ type: BuildingType.COMMAND_CENTER, planetId: home.id }),
             createBuildingStub({ type: BuildingType.TRADE_CENTER, planetId: unowned.id }),
+            createBuildingStub({ type: BuildingType.TRADE_CENTER, planetId: absent.id }),
             ...Array.from({ length: extraCenters }, () => createBuildingStub({ type: BuildingType.TRADE_CENTER, planetId: colony.id })),
             ...Array.from({ length: otherCenters }, () => createBuildingStub({ type: BuildingType.TRADE_CENTER, planetId: other.id })),
           ],

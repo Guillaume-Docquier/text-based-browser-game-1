@@ -1,6 +1,6 @@
 import { assert, integer, property } from "fast-check"
 import { describe, expect, it } from "vitest"
-import { endingAfterTurn } from "#shared/turn-resolution/endingAfterTurn.ts"
+import { endingAfterTurn } from "./endingAfterTurn.ts"
 
 describe("shared match ending", () => {
   it("should meet END-0001 When final progress for the turn reaches or exceeds the fixed swarm target, record shared success on that turn, including when the completing turn is 100. Preserve the full progress, including overshoot.", () => {

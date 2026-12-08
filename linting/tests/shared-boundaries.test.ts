@@ -1,6 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
 import { LintSession } from "./lint-session.ts"
 
+const forbiddenImport = ["boundaries(dependencies)"]
+
 describe("shared module boundaries", () => {
   const session = new LintSession()
 
@@ -32,6 +34,40 @@ describe("shared module boundaries", () => {
         import { createSeededRng } from "../testing/createSeededRng.ts"
 
         export const factories = { createSeededRng }
+      `,
+    }
+
+    // Act
+    const diagnostics = await session.lint(fixture)
+
+    // Assert
+    expect(diagnostics).toStrictEqual(expected)
+  })
+
+  it.each([
+    { origin: "domain", source: "../game-rules/Order.ts", name: "Order", expected: forbiddenImport },
+    { origin: "domain", source: "shared/game-rules/Order.ts", name: "Order", expected: forbiddenImport },
+    { origin: "game-rules", source: "#shared/domain/players/PlayerId.ts", name: "PlayerId", expected: [] },
+    { origin: "game-rules", source: "#shared/turn-planning/planTurn.ts", name: "TurnPlan", expected: forbiddenImport },
+    { origin: "game-rules", source: "../turn-resolution/TurnState.ts", name: "TurnState", expected: forbiddenImport },
+    {
+      origin: "game-rules",
+      source: "shared/galaxy-creation/GalaxyCreationSettings.ts",
+      name: "GalaxyCreationSettings",
+      expected: forbiddenImport,
+    },
+    { origin: "turn-planning", source: "#shared/game-rules/Order.ts", name: "Order", expected: [] },
+    { origin: "turn-resolution", source: "../game-rules/Order.ts", name: "Order", expected: [] },
+    { origin: "turn-planning", source: "#shared/turn-resolution/TurnState.ts", name: "TurnState", expected: forbiddenImport },
+    { origin: "turn-resolution", source: "../turn-planning/planTurn.ts", name: "TurnPlan", expected: forbiddenImport },
+  ])("should enforce $origin importing $source", async ({ origin, source, name, expected }) => {
+    // Arrange
+    const fixture = {
+      path: `packages/shared/src/${origin}/boundary-fixture.ts`,
+      code: `
+        import type { ${name} } from "${source}"
+
+        export type Input = ${name}
       `,
     }
 

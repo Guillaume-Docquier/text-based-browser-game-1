@@ -1,6 +1,6 @@
 import { assert, array, constantFrom, integer, property } from "fast-check"
 import { describe, it, expect } from "vitest"
-import { PlayerIdSchema } from "../players/PlayerId.ts"
+import { PlayerIdSchema } from "#shared/domain/players/PlayerId.ts"
 import { swarmProgress, swarmTarget } from "./dysonSwarm.ts"
 const materialType = constantFrom("METAL" as const, "ALLOY" as const)
 const playerId = PlayerIdSchema.parse("00000000-0000-4000-8000-000000000001")

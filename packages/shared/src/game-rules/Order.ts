@@ -1,13 +1,14 @@
 import { branded, type Branded } from "@guillaume-docquier/tools-ts"
 import { z } from "zod"
-import { GameIdSchema } from "../games/GameId.ts"
-import { PlayerIdSchema } from "../players/PlayerId.ts"
-import { BuildingIdSchema, ConstructibleTypeSchema } from "../world/buildings/Building.ts"
-import { ItemIdSchema } from "../world/Item.ts"
-import { PlanetIdSchema } from "../world/planets/PlanetId.ts"
-import { ShipIdSchema, ShipType } from "../world/ships/Ship.ts"
-import { BodyRefSchema } from "../world/ships/travel.ts"
-import { OutputOwnershipSchema } from "../world/warehouse.ts"
+import { GameIdSchema } from "#shared/domain/games/GameId.ts"
+import { PlayerIdSchema } from "#shared/domain/players/PlayerId.ts"
+import { BuildingIdSchema } from "#shared/domain/world/buildings/Building.ts"
+import { ItemIdSchema } from "#shared/domain/world/Item.ts"
+import { PlanetIdSchema } from "#shared/domain/world/planets/PlanetId.ts"
+import { ShipIdSchema, ShipType } from "#shared/domain/world/ships/Ship.ts"
+import { BodyRefSchema } from "#shared/domain/world/ships/travel.ts"
+import { OutputOwnershipSchema } from "#shared/domain/world/warehouse.ts"
+import { ConstructibleTypeSchema } from "./buildingDefinitions.ts"
 
 export type OrderId = Branded<"OrderId", string>
 export const OrderIdSchema = z.uuid().transform(branded<OrderId>)

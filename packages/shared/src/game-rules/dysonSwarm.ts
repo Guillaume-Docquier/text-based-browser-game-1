@@ -1,4 +1,4 @@
-import type { Item } from "./Item.ts"
+import type { Item } from "#shared/domain/world/Item.ts"
 
 const TARGET_PER_PLAYER = 12
 const DELIVERY_PROGRESS = { METAL: 1, ALLOY: 6 } satisfies Record<Item["type"], number>

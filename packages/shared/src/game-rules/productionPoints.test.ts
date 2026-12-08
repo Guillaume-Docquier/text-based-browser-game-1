@@ -1,9 +1,9 @@
 import { assert, array, integer, property, tuple } from "fast-check"
 import { describe, it, expect } from "vitest"
-import { createPlayerStub } from "../players/Player.stub.ts"
-import type { PlayerId } from "../players/PlayerId.ts"
-import { ItemIdSchema, type Metal, type Item } from "./Item.ts"
-import { PlanetIdSchema } from "./planets/PlanetId.ts"
+import { createPlayerStub } from "#shared/domain/players/Player.stub.ts"
+import type { PlayerId } from "#shared/domain/players/PlayerId.ts"
+import { ItemIdSchema, type Metal, type Item } from "#shared/domain/world/Item.ts"
+import { PlanetIdSchema } from "#shared/domain/world/planets/PlanetId.ts"
 import { productionPoints } from "./productionPoints.ts"
 
 function participant(seat: number): PlayerId {

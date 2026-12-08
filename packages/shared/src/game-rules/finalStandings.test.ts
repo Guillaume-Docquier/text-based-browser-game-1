@@ -1,7 +1,7 @@
 import { Assert } from "@guillaume-docquier/tools-ts"
 import { array, assert, integer, property, record } from "fast-check"
 import { describe, expect, it } from "vitest"
-import { PlayerIdSchema } from "../players/PlayerId.ts"
+import { PlayerIdSchema } from "#shared/domain/players/PlayerId.ts"
 import { finalStandings } from "./finalStandings.ts"
 
 describe("final standings", () => {

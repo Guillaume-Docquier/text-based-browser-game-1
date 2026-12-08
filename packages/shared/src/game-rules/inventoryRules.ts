@@ -1,20 +1,15 @@
 import { branded, Result } from "@guillaume-docquier/tools-ts"
-import type { PlayerId } from "../players/PlayerId.ts"
-import { BUILDING_DEFINITIONS, type BuildingDefinitions } from "../world/buildings/buildingDefinitions.ts"
-import { MetalSchema, type ItemId } from "../world/Item.ts"
-import type { PlanetId } from "../world/planets/PlanetId.ts"
-import { SHIP_TEMPLATES, type ShipId } from "../world/ships/Ship.ts"
-import { SUN_ID } from "../world/Sol.ts"
-import {
-  outputOwner,
-  type InventoryEffect,
-  type ItemLocation,
-  type ItemTransfer,
-  type LocatedItem,
-  type OutputOwnership,
-} from "../world/warehouse.ts"
+import type { PlayerId } from "#shared/domain/players/PlayerId.ts"
+import { MetalSchema, type ItemId } from "#shared/domain/world/Item.ts"
+import type { PlanetId } from "#shared/domain/world/planets/PlanetId.ts"
+import type { ShipId } from "#shared/domain/world/ships/Ship.ts"
+import { SUN_ID } from "#shared/domain/world/Sol.ts"
+import type { ItemLocation, LocatedItem, OutputOwnership } from "#shared/domain/world/warehouse.ts"
+import { BUILDING_DEFINITIONS, type BuildingDefinitions } from "./buildingDefinitions.ts"
+import { outputOwner, type InventoryEffect, type ItemTransfer } from "./inventoryEffects.ts"
 import type { Order } from "./Order.ts"
 import type { OrderFacts, Reservations } from "./orderRules.ts"
+import { SHIP_TEMPLATES } from "./shipDefinitions.ts"
 
 export type InventoryOrder = Extract<Order, { type: "load" | "unload" | "release" | "refining" }>
 type PartialItems<T> = T extends InventoryOrder

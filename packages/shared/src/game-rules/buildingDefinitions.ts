@@ -1,6 +1,10 @@
-import { ALLOY_RECIPE } from "../refiningRecipe.ts"
-import { ShipType } from "../ships/Ship.ts"
-import { BuildingType, ConstructibleTypeSchema, type Building, type ConstructibleType } from "./Building.ts"
+import { z } from "zod"
+import { BuildingType, type Building } from "#shared/domain/world/buildings/Building.ts"
+import { ShipType } from "#shared/domain/world/ships/Ship.ts"
+import { ALLOY_RECIPE } from "./refiningRecipe.ts"
+
+export const ConstructibleTypeSchema = z.enum([BuildingType.TRADE_CENTER, BuildingType.REFINERY, BuildingType.MINE, BuildingType.SHIPYARD])
+export type ConstructibleType = z.infer<typeof ConstructibleTypeSchema>
 
 export const BUILDING_ACTIONS = {
   construction: { type: "construction", buildingTypes: ConstructibleTypeSchema.options },

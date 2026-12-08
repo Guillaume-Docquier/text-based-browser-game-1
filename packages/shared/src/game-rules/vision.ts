@@ -1,9 +1,9 @@
 import type { PlayerId } from "#shared/domain/players/PlayerId.ts"
 import type { Planet } from "#shared/domain/world/planets/Planet.ts"
 import type { Ship } from "#shared/domain/world/ships/Ship.ts"
-import { tripPosition } from "#shared/domain/world/ships/travel.ts"
 import { SUN_ID } from "#shared/domain/world/Sol.ts"
 import type { Star } from "#shared/domain/world/stars/Star.ts"
+import { tripPosition } from "./travel.ts"
 
 export type PlanetFacts = Pick<Planet, "ownerPlayerId" | "biome" | "size" | "area" | "metalProduction" | "remainingMetalDeposit">
 type Point = Readonly<{ x: number; y: number }>

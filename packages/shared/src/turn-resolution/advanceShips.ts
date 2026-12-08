@@ -2,8 +2,9 @@ import type { PlayerId } from "#shared/domain/players/PlayerId.ts"
 import type { ItemId } from "#shared/domain/world/Item.ts"
 import type { PlanetId } from "#shared/domain/world/planets/PlanetId.ts"
 import type { ShipId } from "#shared/domain/world/ships/Ship.ts"
-import { travelSegment, type BodyRef, type Trip, type TravelSegment } from "#shared/domain/world/ships/travel.ts"
-import { inSurveyRange } from "#shared/domain/world/vision.ts"
+import type { BodyRef, Trip } from "#shared/domain/world/ships/travel.ts"
+import { travelSegment, type TravelSegment } from "#shared/game-rules/travel.ts"
+import { inSurveyRange } from "#shared/game-rules/vision.ts"
 import type { TurnState } from "./TurnState.ts"
 
 export type ShipMovement = {

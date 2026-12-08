@@ -1,6 +1,6 @@
 import { z } from "zod"
-import { PlayerIdSchema, type PlayerId } from "../players/PlayerId.ts"
-import { ItemSchema, type ItemId } from "./Item.ts"
+import { PlayerIdSchema } from "../players/PlayerId.ts"
+import { ItemSchema } from "./Item.ts"
 import { PlanetIdSchema } from "./planets/PlanetId.ts"
 import { ShipIdSchema } from "./ships/Ship.ts"
 
@@ -14,17 +14,3 @@ export const ItemLocationSchema = z.discriminatedUnion("kind", [
 export type ItemLocation = z.infer<typeof ItemLocationSchema>
 export const LocatedItemSchema = ItemSchema.and(z.object({ location: ItemLocationSchema, ownerPlayerId: PlayerIdSchema.nullable() }))
 export type LocatedItem = z.infer<typeof LocatedItemSchema>
-export type ItemTransfer = {
-  type: "transferItem"
-  itemId: ItemId
-  from: ItemLocation
-  to: ItemLocation
-  ownerPlayerId: PlayerId | null
-  delivery?: { turn: number; playerId: PlayerId }
-  claim?: { type: "item"; itemId: ItemId }
-}
-export type InventoryEffect = ItemTransfer | { type: "refineItems"; itemIds: ItemId[]; item: Extract<LocatedItem, { type: "ALLOY" }> }
-
-export function outputOwner(output: OutputOwnership, playerId: PlayerId): PlayerId | null {
-  return output === "owner" ? playerId : null
-}
