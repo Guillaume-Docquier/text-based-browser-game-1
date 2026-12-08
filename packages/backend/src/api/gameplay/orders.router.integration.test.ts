@@ -10,6 +10,20 @@ import { subscribeToOrders } from "#testing/readTurnState.ts"
 import { createTurnProcessorStub } from "#turn-processing/TurnProcessor.stub.ts"
 
 describe("gameplay orders", () => {
+  it("should report a missing turn when a member subscribes before game start", async () => {
+    // Arrange
+    await using db = await createIntegrationTestDb()
+    using server = new ApiServer(await createApiStub({ db }))
+    const { client } = await server.createClient({ authenticated: true })
+    const { createdGameId } = await client.games.create.mutate({ configuration: createGameConfigurationStub() })
+
+    // Act
+    using stream = subscribeToOrders(client, createdGameId)
+
+    // Assert
+    await expect(stream.next()).rejects.toMatchObject({ data: { code: "NOT_FOUND" }, message: "No turn found for this game." })
+  })
+
   it("should send the player's full order list on connection, creation, cancellation and rollover", async () => {
     // Arrange
     await using db = await createIntegrationTestDb()
