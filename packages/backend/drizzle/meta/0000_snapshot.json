@@ -1,5 +1,5 @@
 {
-  "id": "5585ac3d-e9b6-41ca-abf0-86012bb9d3f0",
+  "id": "5119ac10-666b-4589-9966-0d42fad857a4",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -111,6 +111,12 @@
         "area": {
           "name": "area",
           "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "payload": {
+          "name": "payload",
+          "type": "jsonb",
           "primaryKey": false,
           "notNull": true
         }

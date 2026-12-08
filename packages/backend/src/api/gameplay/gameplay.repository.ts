@@ -85,7 +85,7 @@ export class GameplayRepository extends PostgresRepository {
             .orderBy(buildingsTable.planetId, buildingsTable.area)
 
           return {
-            buildings: buildings.map((building) => ({ ...building, payload: {} })),
+            buildings,
             player: { id: player.id, color: player.color, credits: player.credits },
             opponents,
             galaxy: toGalaxyModel({ stars, planets }),

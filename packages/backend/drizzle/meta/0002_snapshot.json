@@ -1,6 +1,6 @@
 {
-  "id": "1402cdbf-da91-482a-9df7-dac23f530b2f",
-  "prevId": "e5602887-3c81-4a7f-a3c3-fe238e2fea74",
+  "id": "3cdcfbbd-39b3-4081-ba93-b9436d96b049",
+  "prevId": "1558a48a-d80b-45ff-a123-76c5c2b82a6d",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -111,6 +111,12 @@
         "area": {
           "name": "area",
           "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "payload": {
+          "name": "payload",
+          "type": "jsonb",
           "primaryKey": false,
           "notNull": true
         }

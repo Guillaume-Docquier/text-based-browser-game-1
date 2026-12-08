@@ -21,6 +21,7 @@ import type { Order } from "shared/domain/orders/Order.ts"
 import { OrderType } from "shared/domain/orders/OrderType.ts"
 import { PlayerColor } from "shared/domain/players/PlayerColor.ts"
 import { TurnStatus } from "shared/domain/turns/TurnStatus.ts"
+import type { Building } from "shared/domain/world/buildings/Building.ts"
 import { BuildingType } from "shared/domain/world/buildings/BuildingType.ts"
 import type { Planet } from "shared/domain/world/planets/Planet.ts"
 import { PlanetBiome } from "shared/domain/world/planets/PlanetBiome.ts"
@@ -212,6 +213,7 @@ export const buildingsTable = pgTable(
     type: buildingTypeEnum("type").notNull(),
     planetId: planetIdColumn("planet_id").notNull(),
     area: areaNumberColumn("area").notNull(),
+    payload: jsonb("payload").$type<Building["payload"]>().notNull(),
   },
   (table) => [
     primaryKey({ columns: [table.gameId, table.id] }),
