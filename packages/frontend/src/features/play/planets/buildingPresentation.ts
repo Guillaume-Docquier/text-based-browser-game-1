@@ -1,4 +1,4 @@
-import { BuildingType } from "shared/domain/world/buildings/Building.ts"
+import { BuildingType } from "shared/domain/world/buildings/BuildingType.ts"
 import commandCenterArt from "@/assets/buildings/command-center.png"
 
 export const BUILDING_PRESENTATION = {

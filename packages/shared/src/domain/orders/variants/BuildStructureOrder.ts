@@ -1,7 +1,7 @@
 import { z } from "zod"
 import { makeOrder } from "#shared/domain/orders/makeOrder.ts"
 import { OrderType } from "#shared/domain/orders/OrderType.ts"
-import { BuildingTypeSchema } from "#shared/domain/world/buildings/Building.ts"
+import { BuildingTypeSchema } from "#shared/domain/world/buildings/BuildingType.ts"
 import { AreaNumberSchema } from "#shared/domain/world/planets/AreaNumber.ts"
 import { PlanetIdSchema } from "#shared/domain/world/planets/PlanetId.ts"
 

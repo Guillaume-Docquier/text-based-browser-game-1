@@ -4,7 +4,7 @@ import { createGameConfigurationStub } from "shared/domain/games/GameConfigurati
 import { TurnNumberSchema } from "shared/domain/games/TurnNumber.ts"
 import { PlayerColor } from "shared/domain/players/PlayerColor.ts"
 import { TurnStatus } from "shared/domain/turns/TurnStatus.ts"
-import { BuildingType } from "shared/domain/world/buildings/Building.ts"
+import { BuildingType } from "shared/domain/world/buildings/BuildingType.ts"
 import { describe, expect, it } from "vitest"
 import { createApiStub } from "#api/createApi.stub.ts"
 import { GetPlayerViewError, GetPlayerViewErrorResponses } from "#api/gameplay/getPlayerView.error.ts"
