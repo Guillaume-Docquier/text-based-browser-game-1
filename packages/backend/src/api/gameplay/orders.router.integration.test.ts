@@ -39,11 +39,17 @@ describe("gameplay orders", () => {
     const gameTurn = { gameId, turn: 1 }
     const structure = {
       ...gameTurn,
-      type: OrderType.BUILD_STRUCTURE,
-      payload: { planetId: randomUUID(), area: 1, buildingType: BuildingType.COMMAND_CENTER },
+      order: {
+        type: OrderType.BUILD_STRUCTURE,
+        planetId: randomUUID(),
+        area: 1,
+        buildingType: BuildingType.COMMAND_CENTER,
+      },
     }
-    await alice.client.gameplay.submitOrder.mutate(structure)
-    const ship = { ...gameTurn, type: OrderType.BUILD_SHIP, payload: {} }
+    const clientSuppliedId = randomUUID()
+    const untrustedSubmission = { ...structure, id: clientSuppliedId, playerId: bob.account.id }
+    await alice.client.gameplay.submitOrder.mutate(untrustedSubmission)
+    const ship = { ...gameTurn, order: { type: OrderType.BUILD_SHIP } }
     await bob.client.gameplay.submitOrder.mutate(ship)
     const { turnProcessor } = await createTurnProcessorStub({ db })
 
@@ -51,6 +57,7 @@ describe("gameplay orders", () => {
     using aliceStream = subscribeToOrders(alice.client, gameId)
     const aliceInitial = await aliceStream.next()
     const structureId = OrderIdSchema.parse(aliceInitial.orders[0]?.id)
+    expect(structureId).not.toBe(clientSuppliedId)
     const expectedStructure = { ...structure, playerId: alice.account.id, id: structureId }
     expect(aliceInitial).toStrictEqual({ turn: 1, settings: {}, orders: [expectedStructure] })
     using bobStream = subscribeToOrders(bob.client, gameId)
@@ -60,7 +67,7 @@ describe("gameplay orders", () => {
 
     await expect(alice.client.gameplay.submitOrder.mutate(ship)).resolves.toBeUndefined()
     const updated = await aliceStream.next()
-    const shipId = OrderIdSchema.parse(updated.orders.find(({ type }) => type === OrderType.BUILD_SHIP)?.id)
+    const shipId = OrderIdSchema.parse(updated.orders.find(({ order }) => order.type === OrderType.BUILD_SHIP)?.id)
     const expectedOrders = [expectedStructure, { ...ship, id: shipId, playerId: alice.account.id }].sort((a, b) => a.id.localeCompare(b.id))
     expect(updated).toStrictEqual({ turn: 1, settings: {}, orders: expectedOrders })
     {
@@ -103,7 +110,7 @@ describe("gameplay orders", () => {
     const { createdGameId: gameId } = await alice.client.games.create.mutate({ configuration: createGameConfigurationStub() })
     await bob.client.games.join.mutate({ gameId })
     await alice.client.games.startGame.mutate({ gameId })
-    const order = { gameId, turn: 1, type: OrderType.MOVE_SHIP, payload: {} }
+    const order = { gameId, turn: 1, order: { type: OrderType.MOVE_SHIP } }
     await alice.client.gameplay.submitOrder.mutate(order)
     using stream = subscribeToOrders(alice.client, gameId)
     const orderId = OrderIdSchema.parse((await stream.next()).orders[0]?.id)
@@ -132,10 +139,11 @@ describe("gameplay orders", () => {
     )
     await alice.client.gameplay.cancelOrder.mutate(cancel)
     for (const type of [OrderType.CLAIM_PLANET, OrderType.LOAD_CARGO, OrderType.UNLOAD_CARGO, OrderType.DONATE_RESOURCE]) {
-      await expect(alice.client.gameplay.submitOrder.mutate({ ...order, type })).resolves.toBeUndefined()
+      await expect(alice.client.gameplay.submitOrder.mutate({ gameId, turn: 1, order: { type } })).resolves.toBeUndefined()
     }
-    // @ts-expect-error Exercise the build-structure payload parser.
-    await expect(alice.client.gameplay.submitOrder.mutate({ ...order, type: OrderType.BUILD_STRUCTURE })).rejects.toMatchObject({
+    const invalidStructure = { gameId, turn: 1, order: { type: OrderType.BUILD_STRUCTURE } }
+    // @ts-expect-error Exercise the parser with the required construction fields missing.
+    await expect(alice.client.gameplay.submitOrder.mutate(invalidStructure)).rejects.toMatchObject({
       data: { code: "BAD_REQUEST" },
     })
     await alice.client.gameplay.updateReadiness.mutate({ gameId, turn: 1, isReady: true })

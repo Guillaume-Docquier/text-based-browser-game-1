@@ -1,3 +1,4 @@
+import type { OmitOverUnion } from "@guillaume-docquier/tools-ts"
 import { ne, sql } from "drizzle-orm"
 import {
   bigint,
@@ -233,7 +234,7 @@ export const ordersTable = pgTable(
     turn: turnNumberColumn("turn").notNull(),
     playerId: playerIdColumn("player_id").notNull(),
     type: orderTypeEnum("type").notNull(),
-    payload: jsonb("payload").$type<Order["payload"]>().notNull(),
+    payload: jsonb("payload").$type<OmitOverUnion<Order, "type">>().notNull(),
   },
   (table) => [
     primaryKey({ columns: [table.gameId, table.id] }),

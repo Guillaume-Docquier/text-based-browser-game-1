@@ -3,6 +3,7 @@ import { and, desc, eq, gt } from "drizzle-orm"
 import type { GameId } from "shared/domain/games/GameId.ts"
 import type { TurnNumber } from "shared/domain/games/TurnNumber.ts"
 import type { Order } from "shared/domain/orders/Order.ts"
+import type { OrderId } from "shared/domain/orders/OrderId.ts"
 import type { PlayerId } from "shared/domain/players/PlayerId.ts"
 import { TurnStatus } from "shared/domain/turns/TurnStatus.ts"
 import type { Star } from "shared/domain/world/stars/Star.ts"
@@ -30,8 +31,6 @@ export type ReadinessForUpdate = Branded<
 >
 
 type OrdersForUpdate = Branded<"OrdersForUpdate", Readonly<{ gameId: GameId; turn: TurnNumber; playerId: PlayerId }>>
-
-type OrderForInsert<T extends Order = Order> = T extends Order ? Pick<T, "id" | "type" | "payload"> : never
 
 export class GameplayRepository extends PostgresRepository {
   private readonly logger: Logger
@@ -179,7 +178,13 @@ export class GameplayRepository extends PostgresRepository {
     const snapshot = PlayerOrdersSchema.safeParse({
       turn: first.turn,
       settings: {},
-      orders: rows.value.flatMap(({ order }) => order ?? []),
+      orders: rows.value.flatMap(({ order: row }) => {
+        if (row === null) {
+          return []
+        }
+        const { type, payload, ...submission } = row
+        return [{ ...submission, order: { ...payload, type } }]
+      }),
     })
     if (!snapshot.success) {
       this.logger.error("Invalid persisted orders", { gameId, playerId, error: snapshot.error })
@@ -214,11 +219,15 @@ export class GameplayRepository extends PostgresRepository {
     return Result.Success(branded({ gameId: latestTurn.gameId, turn: latestTurn.turn, playerId }))
   }
 
-  public async insertOrder({ context, order }: { context: OrdersForUpdate; order: OrderForInsert }, tx: Transaction): Promise<void> {
-    await tx.insert(ordersTable).values({ ...order, ...context })
+  public async insertOrder(
+    { context, id, order }: { context: OrdersForUpdate; id: OrderId; order: Order },
+    tx: Transaction,
+  ): Promise<void> {
+    const { type, ...payload } = order
+    await tx.insert(ordersTable).values({ ...context, id, type, payload })
   }
 
-  public async cancelOrder({ context, orderId }: { context: OrdersForUpdate; orderId: Order["id"] }, tx: Transaction): Promise<void> {
+  public async cancelOrder({ context, orderId }: { context: OrdersForUpdate; orderId: OrderId }, tx: Transaction): Promise<void> {
     const deleted = await tx
       .delete(ordersTable)
       .where(
