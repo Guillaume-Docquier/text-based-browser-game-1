@@ -28,7 +28,7 @@ export function GameTopBar(): ReactElement {
           <TurnControl />
         </div>
         <div className="col-start-2 row-start-1 min-w-0 justify-self-end sm:col-start-3">
-          <CreditBalance available={playerView.player.credits} total={playerView.player.credits} />
+          <CreditBalance total={playerView.player.credits} committed={0} drafted={0} />
         </div>
       </div>
     </header>
