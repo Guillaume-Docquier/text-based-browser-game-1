@@ -1,0 +1,104 @@
+import { randomUUID } from "node:crypto"
+import { createGameConfigurationStub } from "shared/domain/games/GameConfiguration.stub.ts"
+import { OrderType } from "shared/domain/orders/OrderType.ts"
+import { BuildingType } from "shared/domain/world/buildings/BuildingType.ts"
+import { describe, expect, it } from "vitest"
+import { createApiStub } from "#api/createApi.stub.ts"
+import { ApiServer } from "#testing/ApiServer.ts"
+import { createIntegrationTestDb } from "#testing/createIntegrationTestDb.ts"
+import { subscribeToOrders } from "#testing/readTurnState.ts"
+import { createTurnProcessorStub } from "#turn-processing/TurnProcessor.stub.ts"
+
+describe("gameplay orders", () => {
+  it("should send the player's full order list on connection, creation, cancellation and rollover", async () => {
+    // Arrange
+    await using db = await createIntegrationTestDb()
+    using server = new ApiServer(await createApiStub({ db }))
+    const alice = await server.createClient({ authenticated: true })
+    const bob = await server.createClient({ authenticated: true })
+    const { createdGameId: gameId } = await alice.client.games.create.mutate({ configuration: createGameConfigurationStub() })
+    await bob.client.games.join.mutate({ gameId })
+    await alice.client.games.startGame.mutate({ gameId })
+    const gameTurn = { gameId, turn: 1 }
+    const structure = {
+      ...gameTurn,
+      type: OrderType.BUILD_STRUCTURE,
+      payload: { planetId: randomUUID(), area: 1, buildingType: BuildingType.COMMAND_CENTER },
+    }
+    const first = await alice.client.gameplay.submitOrder.mutate(structure)
+    const expectedStructure = { ...structure, playerId: alice.account.id, id: first.id }
+    const ship = { ...gameTurn, type: OrderType.BUILD_SHIP, payload: {} }
+    const bobShip = await bob.client.gameplay.submitOrder.mutate(ship)
+    const { turnProcessor } = await createTurnProcessorStub({ db })
+
+    // Act & Assert
+    using aliceStream = subscribeToOrders(alice.client, gameId)
+    expect(await aliceStream.next()).toStrictEqual({ turn: 1, settings: {}, orders: [expectedStructure] })
+    using bobStream = subscribeToOrders(bob.client, gameId)
+    expect(await bobStream.next()).toStrictEqual({ turn: 1, settings: {}, orders: [{ ...ship, ...bobShip, playerId: bob.account.id }] })
+
+    const second = await alice.client.gameplay.submitOrder.mutate(ship)
+    const expectedOrders = [expectedStructure, { ...ship, ...second, playerId: alice.account.id }].sort((a, b) => a.id.localeCompare(b.id))
+    expect(await aliceStream.next()).toStrictEqual({ turn: 1, settings: {}, orders: expectedOrders })
+    {
+      using reconnected = subscribeToOrders(alice.client, gameId)
+      expect(await reconnected.next()).toStrictEqual({ turn: 1, settings: {}, orders: expectedOrders })
+    }
+    await alice.client.gameplay.cancelOrder.mutate({ ...gameTurn, orderId: second.id })
+    await expect.poll(aliceStream.next).toStrictEqual({ turn: 1, settings: {}, orders: [expectedStructure] })
+    await alice.client.gameplay.cancelOrder.mutate({ ...gameTurn, orderId: first.id })
+    expect(await aliceStream.next()).toStrictEqual({ turn: 1, settings: {}, orders: [] })
+
+    await alice.client.gameplay.updateReadiness.mutate({ ...gameTurn, isReady: true })
+    await bob.client.gameplay.updateReadiness.mutate({ ...gameTurn, isReady: true })
+    expect(await turnProcessor.processNextDueTurn()).toBe("processed")
+    expect(await bobStream.next()).toStrictEqual({ turn: 2, settings: {}, orders: [] })
+    expect(await aliceStream.next()).toStrictEqual({ turn: 2, settings: {}, orders: [] })
+    await expect(bob.client.gameplay.cancelOrder.mutate({ gameId, turn: 2, orderId: bobShip.id })).rejects.toMatchObject({
+      data: { code: "NOT_FOUND" },
+    })
+  })
+
+  it("should enforce turn, readiness and ownership on order changes", async () => {
+    // Arrange
+    await using db = await createIntegrationTestDb()
+    using server = new ApiServer(await createApiStub({ db }))
+    const alice = await server.createClient({ authenticated: true })
+    const bob = await server.createClient({ authenticated: true })
+    const { createdGameId: gameId } = await alice.client.games.create.mutate({ configuration: createGameConfigurationStub() })
+    await bob.client.games.join.mutate({ gameId })
+    await alice.client.games.startGame.mutate({ gameId })
+    const order = { gameId, turn: 1, type: OrderType.MOVE_SHIP, payload: {} }
+    const { id: orderId } = await alice.client.gameplay.submitOrder.mutate(order)
+    const cancel = { gameId, turn: 1, orderId }
+    const conflict = { data: { code: "CONFLICT" } }
+
+    // Act & Assert
+    await expect(bob.client.gameplay.cancelOrder.mutate(cancel)).rejects.toMatchObject({
+      data: { code: "NOT_FOUND" },
+      message: "Order not found.",
+    })
+    await expect(bob.client.gameplay.cancelOrder.mutate({ ...cancel, orderId: randomUUID() })).rejects.toMatchObject({
+      data: { code: "NOT_FOUND" },
+      message: "Order not found.",
+    })
+    await alice.client.gameplay.updateReadiness.mutate({ gameId, turn: 1, isReady: true })
+    await expect(alice.client.gameplay.submitOrder.mutate(order)).rejects.toMatchObject(conflict)
+    await expect(alice.client.gameplay.cancelOrder.mutate(cancel)).rejects.toMatchObject(conflict)
+    await alice.client.gameplay.updateReadiness.mutate({ gameId, turn: 1, isReady: false })
+    await expect(alice.client.gameplay.submitOrder.mutate({ ...order, turn: 2 })).rejects.toMatchObject(conflict)
+    await expect(alice.client.gameplay.cancelOrder.mutate({ ...cancel, turn: 2 })).rejects.toMatchObject(conflict)
+    await alice.client.gameplay.cancelOrder.mutate(cancel)
+    for (const type of [OrderType.CLAIM_PLANET, OrderType.LOAD_CARGO, OrderType.UNLOAD_CARGO, OrderType.DONATE_RESOURCE]) {
+      await expect(alice.client.gameplay.submitOrder.mutate({ ...order, type })).resolves.toHaveProperty("id")
+    }
+    // @ts-expect-error Exercise the build-structure payload parser.
+    await expect(alice.client.gameplay.submitOrder.mutate({ ...order, type: OrderType.BUILD_STRUCTURE })).rejects.toMatchObject({
+      data: { code: "BAD_REQUEST" },
+    })
+    await alice.client.gameplay.updateReadiness.mutate({ gameId, turn: 1, isReady: true })
+    await bob.client.gameplay.updateReadiness.mutate({ gameId, turn: 1, isReady: true })
+    await expect(alice.client.gameplay.submitOrder.mutate(order)).rejects.toMatchObject(conflict)
+    await expect(alice.client.gameplay.cancelOrder.mutate(cancel)).rejects.toMatchObject(conflict)
+  })
+})

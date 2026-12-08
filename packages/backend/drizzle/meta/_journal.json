@@ -29,6 +29,13 @@
       "when": 1796757695433,
       "tag": "0003_orders",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796758894355,
+      "tag": "0004_notify-orders",
+      "breakpoints": true
     }
   ]
 }

@@ -1,7 +1,9 @@
 import { type Branded, Assert, branded, type Logger, Result } from "@guillaume-docquier/tools-ts"
-import { and, desc, eq, gt } from "drizzle-orm"
+import { and, desc, eq } from "drizzle-orm"
 import type { GameId } from "shared/domain/games/GameId.ts"
 import type { TurnNumber } from "shared/domain/games/TurnNumber.ts"
+import type { Order } from "shared/domain/orders/Order.ts"
+import type { OrderId } from "shared/domain/orders/OrderId.ts"
 import type { PlayerId } from "shared/domain/players/PlayerId.ts"
 import { TurnStatus } from "shared/domain/turns/TurnStatus.ts"
 import type { Star } from "shared/domain/world/stars/Star.ts"
@@ -11,8 +13,12 @@ import { UpdateReadinessError, UpdateReadinessRollbackError } from "#api/gamepla
 import type { Clock } from "#lib/Clock.ts"
 import type { Transaction } from "#lib/db/createDb.ts"
 import { PostgresRepository } from "#lib/db/PostgresRepository.ts"
-import { buildingsTable, planetsTable, playersTable, starsTable, turnsTable, turnsProcessingTable } from "#lib/db/schema.ts"
+import { buildingsTable, ordersTable, planetsTable, playersTable, starsTable, turnsTable, turnsProcessingTable } from "#lib/db/schema.ts"
+import type { CancelOrderCommand } from "./cancelOrder.command.ts"
+import { ChangeOrderError, ChangeOrderRollbackError } from "./changeOrder.error.ts"
+import { GetOrdersError } from "./getOrders.error.ts"
 import { GetTurnStateError } from "./getTurnState.error.ts"
+import { PlayerOrdersSchema, type PlayerOrders } from "./PlayerOrders.ts"
 import type { TurnState } from "./TurnState.ts"
 
 export type ReadinessForUpdate = Branded<
@@ -80,7 +86,7 @@ export class GameplayRepository extends PostgresRepository {
             .orderBy(buildingsTable.planetId, buildingsTable.area)
 
           return {
-            buildings,
+            buildings: buildings.map((building) => ({ ...building, payload: {} })),
             player: { id: player.id, color: player.color, credits: player.credits },
             opponents,
             galaxy: toGalaxyModel({ stars, planets }),
@@ -142,10 +148,45 @@ export class GameplayRepository extends PostgresRepository {
     })
   }
 
-  public async getReadinessForUpdate(
-    { gameId, turn, playerId }: { gameId: GameId; turn: TurnNumber; playerId: PlayerId },
-    tx: Transaction,
-  ): Promise<ReadinessForUpdate> {
+  public async getOrders({ gameId, playerId }: { gameId: GameId; playerId: PlayerId }): Promise<Result<PlayerOrders, GetOrdersError>> {
+    const latestTurn = this.db
+      .select({ gameId: turnsTable.gameId, turn: turnsTable.turn })
+      .from(turnsTable)
+      .where(eq(turnsTable.gameId, gameId))
+      .orderBy(desc(turnsTable.turn))
+      .limit(1)
+      .as("latest_turn")
+    const rows = await Result.tryCatch(
+      this.db
+        .select({ turn: latestTurn.turn, order: ordersTable })
+        .from(latestTurn)
+        .leftJoin(
+          ordersTable,
+          and(eq(ordersTable.gameId, latestTurn.gameId), eq(ordersTable.turn, latestTurn.turn), eq(ordersTable.playerId, playerId)),
+        )
+        .orderBy(ordersTable.id),
+    )
+    if (Result.isFailure(rows)) {
+      this.logger.error("Could not read orders", { gameId, playerId, error: rows.error })
+      return Result.Failure(GetOrdersError.UNKNOWN)
+    }
+    const first = rows.value[0]
+    if (first === undefined) {
+      return Result.Failure(GetOrdersError.TURN_NOT_FOUND)
+    }
+    const snapshot = PlayerOrdersSchema.safeParse({
+      turn: first.turn,
+      settings: {},
+      orders: rows.value.flatMap(({ order }) => order ?? []),
+    })
+    if (!snapshot.success) {
+      this.logger.error("Invalid persisted orders", { gameId, playerId, error: snapshot.error })
+      return Result.Failure(GetOrdersError.UNKNOWN)
+    }
+    return Result.Success(snapshot.data)
+  }
+
+  private async lockOpenTurn({ gameId, turn }: { gameId: GameId; turn: TurnNumber }, tx: Transaction): Promise<boolean> {
     const gameTurns = await tx
       .select({
         gameId: turnsTable.gameId,
@@ -153,19 +194,55 @@ export class GameplayRepository extends PostgresRepository {
         endsAt: turnsTable.endsAt,
       })
       .from(turnsTable)
-      .where(
-        and(
-          eq(turnsTable.gameId, gameId),
-          eq(turnsTable.turn, turn),
-          eq(turnsTable.status, TurnStatus.COLLECTING_ACTIONS),
-          gt(turnsTable.endsAt, this.clock.now()),
-        ),
-      )
+      .where(and(eq(turnsTable.gameId, gameId), eq(turnsTable.turn, turn), eq(turnsTable.status, TurnStatus.COLLECTING_ACTIONS)))
       .for("no key update")
     Assert.isTrue(gameTurns.length <= 1)
 
     const gameTurn = gameTurns[0]
-    if (gameTurn === undefined) {
+    return gameTurn !== undefined && gameTurn.endsAt > this.clock.now()
+  }
+
+  public async lockTurnForOrderChange(
+    { gameId, turn, playerId }: { gameId: GameId; turn: TurnNumber; playerId: PlayerId },
+    tx: Transaction,
+  ): Promise<void> {
+    if (!(await this.lockOpenTurn({ gameId, turn }, tx))) {
+      throw new ChangeOrderRollbackError(ChangeOrderError.TURN_NOT_OPEN)
+    }
+    const [player] = await tx
+      .select({ isReady: playersTable.isReady })
+      .from(playersTable)
+      .where(and(eq(playersTable.gameId, gameId), eq(playersTable.playerId, playerId)))
+    Assert.isDefined(player)
+    if (player.isReady) {
+      throw new ChangeOrderRollbackError(ChangeOrderError.PLAYER_READY)
+    }
+  }
+
+  public async insertOrder(order: Order & { id: OrderId }, tx: Transaction): Promise<void> {
+    await tx.insert(ordersTable).values(order)
+  }
+
+  public async cancelOrder(
+    { gameId, turn, orderId, playerId }: CancelOrderCommand & { playerId: PlayerId },
+    tx: Transaction,
+  ): Promise<void> {
+    const deleted = await tx
+      .delete(ordersTable)
+      .where(
+        and(eq(ordersTable.gameId, gameId), eq(ordersTable.id, orderId), eq(ordersTable.turn, turn), eq(ordersTable.playerId, playerId)),
+      )
+      .returning({ id: ordersTable.id })
+    if (deleted.length === 0) {
+      throw new ChangeOrderRollbackError(ChangeOrderError.ORDER_NOT_FOUND)
+    }
+  }
+
+  public async getReadinessForUpdate(
+    { gameId, turn, playerId }: { gameId: GameId; turn: TurnNumber; playerId: PlayerId },
+    tx: Transaction,
+  ): Promise<ReadinessForUpdate> {
+    if (!(await this.lockOpenTurn({ gameId, turn }, tx))) {
       throw new UpdateReadinessRollbackError(UpdateReadinessError.TURN_NOT_OPEN)
     }
 

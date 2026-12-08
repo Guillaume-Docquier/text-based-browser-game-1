@@ -15,8 +15,8 @@ describe("Turn State notifications", () => {
     // Arrange
     await using postgres = await createConcurrencyTestDb()
     const { db, concurrency } = postgres
-    const listenerReady = Promise.withResolvers<undefined>()
     const notifications = new EventEmitter()
+    const listenerReady = once(notifications, "turn_state_changed:ready")
     const services = await createApiStub({
       db,
       notificationListener: {
@@ -24,11 +24,11 @@ describe("Turn State notifications", () => {
           db.notificationListener.listen(channel, {
             onReady() {
               handlers.onReady()
-              listenerReady.resolve(undefined)
+              notifications.emit(channel + ":ready")
             },
             onPayload(payload) {
               handlers.onPayload(payload)
-              notifications.emit("delivered", payload)
+              notifications.emit(channel, payload)
             },
           })
         },
@@ -39,15 +39,15 @@ describe("Turn State notifications", () => {
     const bob = await server.createClient({ authenticated: true })
     const { createdGameId: gameId } = await alice.client.games.create.mutate({ configuration: createGameConfigurationStub() })
     await bob.client.games.join.mutate({ gameId })
-    await listenerReady.promise
-    const turnInserted = once(notifications, "delivered")
+    await listenerReady
+    const turnInserted = once(notifications, "turn_state_changed")
     await alice.client.games.startGame.mutate({ gameId })
     await turnInserted
 
     using aliceStream = subscribeToTurnState(alice.client, gameId)
     const initial = await aliceStream.next()
     const olderStateRead = Promise.withResolvers<undefined>()
-    const readinessDelivered = once(notifications, "delivered")
+    const readinessDelivered = once(notifications, "turn_state_changed")
     const repository = services.gameplayRepository
     const getTurnState = repository.getTurnState.bind(repository)
     using _read = vi.spyOn(repository, "getTurnState").mockImplementationOnce(async (query) => {

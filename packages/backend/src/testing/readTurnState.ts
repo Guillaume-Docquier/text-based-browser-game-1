@@ -1,7 +1,7 @@
 import { Assert } from "@guillaume-docquier/tools-ts"
 import type { TRPCClient } from "@trpc/client"
 import type { GameId } from "shared/domain/games/GameId.ts"
-import type { TrpcRouter, TurnState } from "#api/types.ts"
+import type { PlayerOrders, TrpcRouter, TurnState } from "#api/types.ts"
 
 export async function readTurnState(client: TRPCClient<TrpcRouter>, gameId: GameId): Promise<TurnState> {
   using stream = subscribeToTurnState(client, gameId)
@@ -9,25 +9,32 @@ export async function readTurnState(client: TRPCClient<TrpcRouter>, gameId: Game
 }
 
 export function subscribeToTurnState(client: TRPCClient<TrpcRouter>, gameId: GameId): Disposable & { next: () => Promise<TurnState> } {
+  return subscribeToSnapshots<TurnState>((handlers) => client.gameplay.turnState.subscribe({ gameId }, handlers))
+}
+
+export function subscribeToOrders(client: TRPCClient<TrpcRouter>, gameId: GameId): Disposable & { next: () => Promise<PlayerOrders> } {
+  return subscribeToSnapshots<PlayerOrders>((handlers) => client.gameplay.orders.subscribe({ gameId }, handlers))
+}
+
+function subscribeToSnapshots<T>(
+  subscribe: (handlers: { onData: (snapshot: T) => void; onError: (error: unknown) => void }) => { unsubscribe: () => void },
+): Disposable & { next: () => Promise<T> } {
   let subscription: { unsubscribe: () => void }
-  const snapshots = new ReadableStream<TurnState>({
+  const snapshots = new ReadableStream<T>({
     start(controller): void {
-      subscription = client.gameplay.turnState.subscribe(
-        { gameId },
-        {
-          onData: (snapshot) => {
-            controller.enqueue(snapshot)
-          },
-          onError: (error) => {
-            controller.error(error)
-          },
+      subscription = subscribe({
+        onData: (snapshot) => {
+          controller.enqueue(snapshot)
         },
-      )
+        onError: (error) => {
+          controller.error(error)
+        },
+      })
     },
   })
   const reader = snapshots.getReader()
   return {
-    next: async (): Promise<TurnState> => {
+    next: async (): Promise<T> => {
       const snapshot = await reader.read()
       Assert.isDefined(snapshot.value)
       return snapshot.value
