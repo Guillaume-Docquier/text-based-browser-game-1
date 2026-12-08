@@ -77,8 +77,20 @@ describe("gameplay orders", () => {
     expect(await turnProcessor.processNextDueTurn()).toBe("processed")
     expect(await bobStream.next()).toStrictEqual({ turn: 2, settings: {}, orders: [] })
     expect(await aliceStream.next()).toStrictEqual({ turn: 2, settings: {}, orders: [] })
+    await expect(bob.client.gameplay.submitOrder.mutate(ship)).rejects.toMatchErrorResponse(
+      SubmitOrderErrorResponses[SubmitOrderError.TURN_NOT_OPEN],
+    )
+    await expect(bob.client.gameplay.cancelOrder.mutate({ ...gameTurn, orderId: bobShipId })).rejects.toMatchErrorResponse(
+      CancelOrderErrorResponses[CancelOrderError.TURN_NOT_OPEN],
+    )
     await expect(bob.client.gameplay.cancelOrder.mutate({ gameId, turn: 2, orderId: bobShipId })).rejects.toMatchObject({
       data: { code: "NOT_FOUND" },
+    })
+    await bob.client.gameplay.submitOrder.mutate({ ...ship, turn: 2 })
+    expect(await bobStream.next()).toStrictEqual({
+      turn: 2,
+      settings: {},
+      orders: [{ ...ship, turn: 2, id: expect.any(String), playerId: bob.account.id }],
     })
   })
 

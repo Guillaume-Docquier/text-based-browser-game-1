@@ -1,5 +1,5 @@
 import { type Branded, Assert, branded, type Logger, Result } from "@guillaume-docquier/tools-ts"
-import { and, desc, eq } from "drizzle-orm"
+import { and, desc, eq, gt } from "drizzle-orm"
 import type { GameId } from "shared/domain/games/GameId.ts"
 import type { TurnNumber } from "shared/domain/games/TurnNumber.ts"
 import type { Order } from "shared/domain/orders/Order.ts"
@@ -13,7 +13,6 @@ import type { Clock } from "#lib/Clock.ts"
 import type { Transaction } from "#lib/db/createDb.ts"
 import { PostgresRepository } from "#lib/db/PostgresRepository.ts"
 import { buildingsTable, ordersTable, planetsTable, playersTable, starsTable, turnsTable, turnsProcessingTable } from "#lib/db/schema.ts"
-import type { CancelOrderCommand } from "./cancelOrder.command.ts"
 import { CancelOrderError, CancelOrderRollbackError } from "./cancelOrder.error.ts"
 import { GetOrdersError } from "./getOrders.error.ts"
 import { GetTurnStateError } from "./getTurnState.error.ts"
@@ -29,6 +28,10 @@ export type ReadinessForUpdate = Branded<
     players: ReadonlyArray<{ id: PlayerId; isReady: boolean }>
   }>
 >
+
+type OrdersForUpdate = Branded<"OrdersForUpdate", Readonly<{ gameId: GameId; turn: TurnNumber; playerId: PlayerId }>>
+
+type OrderForInsert<T extends Order = Order> = T extends Order ? Pick<T, "id" | "type" | "payload"> : never
 
 export class GameplayRepository extends PostgresRepository {
   private readonly logger: Logger
@@ -185,29 +188,21 @@ export class GameplayRepository extends PostgresRepository {
     return Result.Success(snapshot.data)
   }
 
-  private async lockOpenTurn({ gameId, turn }: { gameId: GameId; turn: TurnNumber }, tx: Transaction): Promise<boolean> {
-    const gameTurns = await tx
-      .select({
-        gameId: turnsTable.gameId,
-        turn: turnsTable.turn,
-        endsAt: turnsTable.endsAt,
-      })
-      .from(turnsTable)
-      .where(and(eq(turnsTable.gameId, gameId), eq(turnsTable.turn, turn), eq(turnsTable.status, TurnStatus.COLLECTING_ACTIONS)))
-      .for("no key update")
-    Assert.isTrue(gameTurns.length <= 1)
-
-    const gameTurn = gameTurns[0]
-    return gameTurn !== undefined && gameTurn.endsAt > this.clock.now()
-  }
-
-  public async lockTurnForOrderChange(
+  public async getOrdersForUpdate(
     { gameId, turn, playerId }: { gameId: GameId; turn: TurnNumber; playerId: PlayerId },
     tx: Transaction,
-  ): Promise<Result<void, "TURN_NOT_OPEN" | "PLAYER_READY">> {
-    if (!(await this.lockOpenTurn({ gameId, turn }, tx))) {
+  ): Promise<Result<OrdersForUpdate, "TURN_NOT_OPEN" | "PLAYER_READY">> {
+    const [latestTurn] = await tx
+      .select({ gameId: turnsTable.gameId, turn: turnsTable.turn, status: turnsTable.status, endsAt: turnsTable.endsAt })
+      .from(turnsTable)
+      .where(eq(turnsTable.gameId, gameId))
+      .orderBy(desc(turnsTable.turn))
+      .limit(1)
+      .for("no key update")
+    if (latestTurn?.turn !== turn || latestTurn.status !== TurnStatus.COLLECTING_ACTIONS || latestTurn.endsAt <= this.clock.now()) {
       return Result.Failure("TURN_NOT_OPEN")
     }
+
     const [player] = await tx
       .select({ isReady: playersTable.isReady })
       .from(playersTable)
@@ -216,21 +211,23 @@ export class GameplayRepository extends PostgresRepository {
     if (player.isReady) {
       return Result.Failure("PLAYER_READY")
     }
-    return Result.Success(undefined)
+    return Result.Success(branded({ gameId: latestTurn.gameId, turn: latestTurn.turn, playerId }))
   }
 
-  public async insertOrder(order: Order, tx: Transaction): Promise<void> {
-    await tx.insert(ordersTable).values(order)
+  public async insertOrder({ context, order }: { context: OrdersForUpdate; order: OrderForInsert }, tx: Transaction): Promise<void> {
+    await tx.insert(ordersTable).values({ ...order, ...context })
   }
 
-  public async cancelOrder(
-    { gameId, turn, orderId, playerId }: CancelOrderCommand & { playerId: PlayerId },
-    tx: Transaction,
-  ): Promise<void> {
+  public async cancelOrder({ context, orderId }: { context: OrdersForUpdate; orderId: Order["id"] }, tx: Transaction): Promise<void> {
     const deleted = await tx
       .delete(ordersTable)
       .where(
-        and(eq(ordersTable.gameId, gameId), eq(ordersTable.id, orderId), eq(ordersTable.turn, turn), eq(ordersTable.playerId, playerId)),
+        and(
+          eq(ordersTable.gameId, context.gameId),
+          eq(ordersTable.id, orderId),
+          eq(ordersTable.turn, context.turn),
+          eq(ordersTable.playerId, context.playerId),
+        ),
       )
       .returning({ id: ordersTable.id })
     if (deleted.length === 0) {
@@ -242,7 +239,26 @@ export class GameplayRepository extends PostgresRepository {
     { gameId, turn, playerId }: { gameId: GameId; turn: TurnNumber; playerId: PlayerId },
     tx: Transaction,
   ): Promise<ReadinessForUpdate> {
-    if (!(await this.lockOpenTurn({ gameId, turn }, tx))) {
+    const gameTurns = await tx
+      .select({
+        gameId: turnsTable.gameId,
+        turn: turnsTable.turn,
+        endsAt: turnsTable.endsAt,
+      })
+      .from(turnsTable)
+      .where(
+        and(
+          eq(turnsTable.gameId, gameId),
+          eq(turnsTable.turn, turn),
+          eq(turnsTable.status, TurnStatus.COLLECTING_ACTIONS),
+          gt(turnsTable.endsAt, this.clock.now()),
+        ),
+      )
+      .for("no key update")
+    Assert.isTrue(gameTurns.length <= 1)
+
+    const gameTurn = gameTurns[0]
+    if (gameTurn === undefined) {
       throw new UpdateReadinessRollbackError(UpdateReadinessError.TURN_NOT_OPEN)
     }
 
