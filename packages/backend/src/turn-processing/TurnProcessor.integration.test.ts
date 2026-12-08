@@ -1,7 +1,6 @@
 import { Datetime, Result, Time, UnitOfTime } from "@guillaume-docquier/tools-ts"
-import { typedParse } from "@guillaume-docquier/tools-ts/schemas"
 import { createGameConfigurationStub } from "shared/domain/games/GameConfiguration.stub.ts"
-import { TurnNumberSchema } from "shared/domain/games/TurnNumber.ts"
+import { TurnNumber } from "shared/domain/games/TurnNumber.ts"
 import { afterEach, describe, expect, vi, it } from "vitest"
 import { createApiStub } from "#api/createApi.stub.ts"
 import { ControlledClock } from "#lib/ControlledClock.ts"
@@ -127,7 +126,7 @@ describe("TurnProcessor", () => {
       const playerView = await player.client.gameplay.getPlayerView.query({ gameId: createdGameId })
       expect(playerView).toStrictEqual<typeof playerView>({
         ...initialPlayerView,
-        turn: typedParse(TurnNumberSchema, 2),
+        turn: TurnNumber.create(2),
       })
       expect(await readTurnState(player.client, createdGameId)).toMatchObject({
         turn: 2,
@@ -303,7 +302,7 @@ describe("TurnProcessor", () => {
 
       const turnsRepository = new FailingTurnsRepository({ db, logger, failingGameId: createdGameId })
       const { turnProcessor } = await createTurnProcessorStub({ db, clock, turnsRepository })
-      const turnToProcess = { gameId: createdGameId, turn: typedParse(TurnNumberSchema, 1) }
+      const turnToProcess = { gameId: createdGameId, turn: TurnNumber.create(1) }
 
       // Act
       clock.increment({ time: Time.create(10, UnitOfTime.SECONDS) })

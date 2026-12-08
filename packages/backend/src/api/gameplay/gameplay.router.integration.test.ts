@@ -1,7 +1,6 @@
 import { branded, Datetime, Logger, Result, Time, UnitOfTime } from "@guillaume-docquier/tools-ts"
-import { typedParse } from "@guillaume-docquier/tools-ts/schemas"
 import { createGameConfigurationStub } from "shared/domain/games/GameConfiguration.stub.ts"
-import { TurnNumberSchema } from "shared/domain/games/TurnNumber.ts"
+import { TurnNumber } from "shared/domain/games/TurnNumber.ts"
 import { PlayerColor } from "shared/domain/players/PlayerColor.ts"
 import { TurnStatus } from "shared/domain/turns/TurnStatus.ts"
 import { BuildingType } from "shared/domain/world/buildings/BuildingType.ts"
@@ -119,10 +118,10 @@ describe("gameplay.router", () => {
         opponents: {},
         buildings: [expect.objectContaining({ type: BuildingType.COMMAND_CENTER, area: 1 })],
         galaxy: expect.any(Object), // INTENT: Verified by the snapshot test
-        turn: typedParse(TurnNumberSchema, 1),
+        turn: TurnNumber.create(1),
       })
       expect(turnState).toStrictEqual<typeof turnState>({
-        turn: typedParse(TurnNumberSchema, 1),
+        turn: TurnNumber.create(1),
         readinessByPlayerId: { [player.account.id]: false },
         turnStatus: TurnStatus.COLLECTING_ACTIONS,
         turnEndsAt: Datetime.increment({
@@ -299,7 +298,7 @@ describe("gameplay.router", () => {
         async (tx) => await turnsRepository.getNextTurnForProcessing({ since: clock.now() }, tx),
       )
       expect(turnForProcessing).toStrictEqual<typeof turnForProcessing>(
-        Result.Success(branded({ gameId: createdGameId, turn: typedParse(TurnNumberSchema, 1) })),
+        Result.Success(branded({ gameId: createdGameId, turn: TurnNumber.create(1) })),
       )
     })
 

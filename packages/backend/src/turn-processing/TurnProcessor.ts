@@ -1,6 +1,5 @@
 import { Datetime, type Logger, mulberry32Prng, Result, Rng, Time, UnitOfTime } from "@guillaume-docquier/tools-ts"
-import { typedParse } from "@guillaume-docquier/tools-ts/schemas"
-import { TurnNumberSchema } from "shared/domain/games/TurnNumber.ts"
+import { TurnNumber } from "shared/domain/games/TurnNumber.ts"
 import { resolveTurn } from "shared/turn-resolution/resolveTurn.ts"
 import type { Clock } from "#lib/Clock.ts"
 import type { CreateTransaction } from "#lib/db/createDb.ts"
@@ -104,7 +103,7 @@ export class TurnProcessor {
       turn,
       processedAt,
       rngState: rng.getState(),
-      nextTurn: typedParse(TurnNumberSchema, turn + 1),
+      nextTurn: TurnNumber.create(turn + 1),
       nextTurnScheduledFor: getNextTurnScheduledFor({ turnClosedAt: closedAt, processedAt, turnInterval }),
     }
   }
