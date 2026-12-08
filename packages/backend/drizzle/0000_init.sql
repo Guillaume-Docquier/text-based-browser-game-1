@@ -1,4 +1,6 @@
+CREATE TYPE "public"."building_type" AS ENUM('COMMAND_CENTER');--> statement-breakpoint
 CREATE TYPE "public"."game_status" AS ENUM('WAITING_FOR_PLAYERS', 'READY_TO_START', 'IN_PROGRESS', 'ENDED');--> statement-breakpoint
+CREATE TYPE "public"."order_type" AS ENUM('BUILD_STRUCTURE', 'BUILD_SHIP', 'MOVE_SHIP', 'LOAD_CARGO', 'UNLOAD_CARGO', 'DONATE_RESOURCE', 'CLAIM_PLANET');--> statement-breakpoint
 CREATE TYPE "public"."planet_biome" AS ENUM('GAS', 'OCEANIC', 'METALLIC', 'FROZEN', 'VOLCANIC');--> statement-breakpoint
 CREATE TYPE "public"."planet_preset" AS ENUM('NONE', 'HOME', 'MERCURY', 'VENUS', 'EARTH', 'MARS', 'JUPITER', 'SATURN', 'URANUS', 'NEPTUNE');--> statement-breakpoint
 CREATE TYPE "public"."planet_size" AS ENUM('SMALL', 'MEDIUM', 'LARGE');--> statement-breakpoint
@@ -13,6 +15,16 @@ CREATE TABLE "accounts" (
 	"onboarded" boolean NOT NULL
 );
 --> statement-breakpoint
+CREATE TABLE "buildings" (
+	"game_id" integer NOT NULL,
+	"id" uuid NOT NULL,
+	"type" "building_type" NOT NULL,
+	"planet_id" text NOT NULL,
+	"area" integer NOT NULL,
+	CONSTRAINT "buildings_game_id_id_pk" PRIMARY KEY("game_id","id"),
+	CONSTRAINT "buildings_planet_area_unique" UNIQUE("game_id","planet_id","area")
+);
+--> statement-breakpoint
 CREATE TABLE "games" (
 	"id" integer PRIMARY KEY GENERATED ALWAYS AS IDENTITY (sequence name "games_id_seq" INCREMENT BY 1 MINVALUE 1 MAXVALUE 2147483647 START WITH 1 CACHE 1),
 	"created_by_account_id" uuid NOT NULL,
@@ -24,6 +36,16 @@ CREATE TABLE "games" (
 	"nb_seats" integer NOT NULL,
 	"turn_interval_seconds" integer NOT NULL,
 	"map_generation_seed" bigint NOT NULL
+);
+--> statement-breakpoint
+CREATE TABLE "orders" (
+	"game_id" integer NOT NULL,
+	"id" uuid NOT NULL,
+	"turn" integer NOT NULL,
+	"player_id" uuid NOT NULL,
+	"type" "order_type" NOT NULL,
+	"payload" jsonb NOT NULL,
+	CONSTRAINT "orders_game_id_id_pk" PRIMARY KEY("game_id","id")
 );
 --> statement-breakpoint
 CREATE TABLE "planets" (
@@ -87,7 +109,10 @@ CREATE TABLE "turns" (
 	CONSTRAINT "turns_game_id_turn_pk" PRIMARY KEY("game_id","turn")
 );
 --> statement-breakpoint
+ALTER TABLE "buildings" ADD CONSTRAINT "buildings_game_id_planet_id_planets_game_id_id_fk" FOREIGN KEY ("game_id","planet_id") REFERENCES "public"."planets"("game_id","id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "games" ADD CONSTRAINT "games_created_by_account_id_accounts_id_fk" FOREIGN KEY ("created_by_account_id") REFERENCES "public"."accounts"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "orders" ADD CONSTRAINT "orders_game_id_turn_turns_game_id_turn_fk" FOREIGN KEY ("game_id","turn") REFERENCES "public"."turns"("game_id","turn") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "orders" ADD CONSTRAINT "orders_game_id_player_id_players_game_id_player_id_fk" FOREIGN KEY ("game_id","player_id") REFERENCES "public"."players"("game_id","player_id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "planets" ADD CONSTRAINT "planets_gameId_starId_planets_fk" FOREIGN KEY ("game_id","star_id") REFERENCES "public"."stars"("game_id","id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "planets" ADD CONSTRAINT "planets_gameId_ownerPlayerId_game_players_fk" FOREIGN KEY ("game_id","owner_player_id") REFERENCES "public"."players"("game_id","player_id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "players" ADD CONSTRAINT "players_game_id_games_id_fk" FOREIGN KEY ("game_id") REFERENCES "public"."games"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
@@ -97,6 +122,7 @@ ALTER TABLE "turns_processing" ADD CONSTRAINT "turns_processing_game_id_turn_tur
 ALTER TABLE "turns" ADD CONSTRAINT "turns_game_id_games_id_fk" FOREIGN KEY ("game_id") REFERENCES "public"."games"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 CREATE UNIQUE INDEX "auth_id_idx" ON "accounts" USING btree ("auth_id");--> statement-breakpoint
 CREATE UNIQUE INDEX "accounts_alias_unique" ON "accounts" USING btree (lower("alias"));--> statement-breakpoint
+CREATE INDEX "orders_game_id_turn_player_id_idx" ON "orders" USING btree ("game_id","turn","player_id");--> statement-breakpoint
 CREATE INDEX "turns_processing_scheduled_for_idx" ON "turns_processing" USING btree ("scheduled_for");--> statement-breakpoint
 CREATE UNIQUE INDEX "turns_one_open_turn_per_game_unique" ON "turns" USING btree ("game_id") WHERE "turns"."status" <> 'COMPLETED';--> statement-breakpoint
 CREATE INDEX "turns_status_ends_at_idx" ON "turns" USING btree ("status","ends_at");

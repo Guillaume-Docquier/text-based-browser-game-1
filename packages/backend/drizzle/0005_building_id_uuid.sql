@@ -1,1 +1,0 @@
-ALTER TABLE "buildings" ALTER COLUMN "id" SET DATA TYPE uuid;

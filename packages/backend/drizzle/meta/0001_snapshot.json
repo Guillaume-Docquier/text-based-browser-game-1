@@ -1,6 +1,6 @@
 {
-  "id": "dc01e235-7b22-4a79-8a93-81e52940e420",
-  "prevId": "1996f60b-a054-4cf4-b7e5-926ae36468a2",
+  "id": "e5602887-3c81-4a7f-a3c3-fe238e2fea74",
+  "prevId": "5585ac3d-e9b6-41ca-abf0-86012bb9d3f0",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -75,6 +75,84 @@
       "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.buildings": {
+      "name": "buildings",
+      "schema": "",
+      "columns": {
+        "game_id": {
+          "name": "game_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "type": {
+          "name": "type",
+          "type": "building_type",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "planet_id": {
+          "name": "planet_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "area": {
+          "name": "area",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "buildings_game_id_planet_id_planets_game_id_id_fk": {
+          "name": "buildings_game_id_planet_id_planets_game_id_id_fk",
+          "tableFrom": "buildings",
+          "columnsFrom": [
+            "game_id",
+            "planet_id"
+          ],
+          "tableTo": "planets",
+          "columnsTo": [
+            "game_id",
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        }
+      },
+      "compositePrimaryKeys": {
+        "buildings_game_id_id_pk": {
+          "name": "buildings_game_id_id_pk",
+          "columns": [
+            "game_id",
+            "id"
+          ]
+        }
+      },
+      "uniqueConstraints": {
+        "buildings_planet_area_unique": {
+          "name": "buildings_planet_area_unique",
+          "columns": [
+            "game_id",
+            "planet_id",
+            "area"
+          ],
+          "nullsNotDistinct": false
+        }
+      },
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false
@@ -175,6 +253,123 @@
         }
       },
       "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.orders": {
+      "name": "orders",
+      "schema": "",
+      "columns": {
+        "game_id": {
+          "name": "game_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "turn": {
+          "name": "turn",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "player_id": {
+          "name": "player_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "type": {
+          "name": "type",
+          "type": "order_type",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "payload": {
+          "name": "payload",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "orders_game_id_turn_player_id_idx": {
+          "name": "orders_game_id_turn_player_id_idx",
+          "columns": [
+            {
+              "expression": "game_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "turn",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "player_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {
+        "orders_game_id_turn_turns_game_id_turn_fk": {
+          "name": "orders_game_id_turn_turns_game_id_turn_fk",
+          "tableFrom": "orders",
+          "columnsFrom": [
+            "game_id",
+            "turn"
+          ],
+          "tableTo": "turns",
+          "columnsTo": [
+            "game_id",
+            "turn"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        },
+        "orders_game_id_player_id_players_game_id_player_id_fk": {
+          "name": "orders_game_id_player_id_players_game_id_player_id_fk",
+          "tableFrom": "orders",
+          "columnsFrom": [
+            "game_id",
+            "player_id"
+          ],
+          "tableTo": "players",
+          "columnsTo": [
+            "game_id",
+            "player_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        }
+      },
+      "compositePrimaryKeys": {
+        "orders_game_id_id_pk": {
+          "name": "orders_game_id_id_pk",
+          "columns": [
+            "game_id",
+            "id"
+          ]
+        }
+      },
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
@@ -700,6 +895,13 @@
     }
   },
   "enums": {
+    "public.building_type": {
+      "name": "building_type",
+      "schema": "public",
+      "values": [
+        "COMMAND_CENTER"
+      ]
+    },
     "public.game_status": {
       "name": "game_status",
       "schema": "public",
@@ -708,6 +910,19 @@
         "READY_TO_START",
         "IN_PROGRESS",
         "ENDED"
+      ]
+    },
+    "public.order_type": {
+      "name": "order_type",
+      "schema": "public",
+      "values": [
+        "BUILD_STRUCTURE",
+        "BUILD_SHIP",
+        "MOVE_SHIP",
+        "LOAD_CARGO",
+        "UNLOAD_CARGO",
+        "DONATE_RESOURCE",
+        "CLAIM_PLANET"
       ]
     },
     "public.planet_biome": {

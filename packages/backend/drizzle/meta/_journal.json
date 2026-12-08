@@ -5,43 +5,22 @@
     {
       "idx": 0,
       "version": "7",
-      "when": 1796606295814,
+      "when": 1796759391361,
       "tag": "0000_init",
       "breakpoints": true
     },
     {
       "idx": 1,
       "version": "7",
-      "when": 1796606296406,
+      "when": 1796759391981,
       "tag": "0001_notify-turn-state",
       "breakpoints": true
     },
     {
       "idx": 2,
       "version": "7",
-      "when": 1796616823460,
-      "tag": "0002_planet-buildings",
-      "breakpoints": true
-    },
-    {
-      "idx": 3,
-      "version": "7",
-      "when": 1796757695433,
-      "tag": "0003_orders",
-      "breakpoints": true
-    },
-    {
-      "idx": 4,
-      "version": "7",
-      "when": 1796758894355,
-      "tag": "0004_notify-orders",
-      "breakpoints": true
-    },
-    {
-      "idx": 5,
-      "version": "7",
-      "when": 1796758902301,
-      "tag": "0005_building_id_uuid",
+      "when": 1796759392366,
+      "tag": "0002_notify-orders",
       "breakpoints": true
     }
   ]

@@ -1,6 +1,6 @@
 {
-  "id": "e458d379-0b82-4c18-8f11-08cc6b896274",
-  "prevId": "dc01e235-7b22-4a79-8a93-81e52940e420",
+  "id": "1402cdbf-da91-482a-9df7-dac23f530b2f",
+  "prevId": "e5602887-3c81-4a7f-a3c3-fe238e2fea74",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -52,24 +52,24 @@
             }
           ],
           "isUnique": true,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "accounts_alias_unique": {
           "name": "accounts_alias_unique",
           "columns": [
             {
               "expression": "lower(\"alias\")",
-              "asc": true,
               "isExpression": true,
+              "asc": true,
               "nulls": "last"
             }
           ],
           "isUnique": true,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {},
@@ -91,7 +91,7 @@
         },
         "id": {
           "name": "id",
-          "type": "text",
+          "type": "uuid",
           "primaryKey": false,
           "notNull": true
         },
@@ -120,17 +120,17 @@
         "buildings_game_id_planet_id_planets_game_id_id_fk": {
           "name": "buildings_game_id_planet_id_planets_game_id_id_fk",
           "tableFrom": "buildings",
-          "tableTo": "planets",
           "columnsFrom": [
             "game_id",
             "planet_id"
           ],
+          "tableTo": "planets",
           "columnsTo": [
             "game_id",
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {
@@ -145,12 +145,12 @@
       "uniqueConstraints": {
         "buildings_planet_area_unique": {
           "name": "buildings_planet_area_unique",
-          "nullsNotDistinct": false,
           "columns": [
             "game_id",
             "planet_id",
             "area"
-          ]
+          ],
+          "nullsNotDistinct": false
         }
       },
       "policies": {},
@@ -167,15 +167,15 @@
           "primaryKey": true,
           "notNull": true,
           "identity": {
-            "type": "always",
             "name": "games_id_seq",
-            "schema": "public",
             "increment": "1",
-            "startWith": "1",
             "minValue": "1",
             "maxValue": "2147483647",
+            "startWith": "1",
             "cache": "1",
-            "cycle": false
+            "cycle": false,
+            "schema": "public",
+            "type": "always"
           }
         },
         "created_by_account_id": {
@@ -241,18 +241,135 @@
         "games_created_by_account_id_accounts_id_fk": {
           "name": "games_created_by_account_id_accounts_id_fk",
           "tableFrom": "games",
-          "tableTo": "accounts",
           "columnsFrom": [
             "created_by_account_id"
           ],
+          "tableTo": "accounts",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.orders": {
+      "name": "orders",
+      "schema": "",
+      "columns": {
+        "game_id": {
+          "name": "game_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "turn": {
+          "name": "turn",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "player_id": {
+          "name": "player_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "type": {
+          "name": "type",
+          "type": "order_type",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "payload": {
+          "name": "payload",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "orders_game_id_turn_player_id_idx": {
+          "name": "orders_game_id_turn_player_id_idx",
+          "columns": [
+            {
+              "expression": "game_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "turn",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "player_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {
+        "orders_game_id_turn_turns_game_id_turn_fk": {
+          "name": "orders_game_id_turn_turns_game_id_turn_fk",
+          "tableFrom": "orders",
+          "columnsFrom": [
+            "game_id",
+            "turn"
+          ],
+          "tableTo": "turns",
+          "columnsTo": [
+            "game_id",
+            "turn"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        },
+        "orders_game_id_player_id_players_game_id_player_id_fk": {
+          "name": "orders_game_id_player_id_players_game_id_player_id_fk",
+          "tableFrom": "orders",
+          "columnsFrom": [
+            "game_id",
+            "player_id"
+          ],
+          "tableTo": "players",
+          "columnsTo": [
+            "game_id",
+            "player_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        }
+      },
+      "compositePrimaryKeys": {
+        "orders_game_id_id_pk": {
+          "name": "orders_game_id_id_pk",
+          "columns": [
+            "game_id",
+            "id"
+          ]
+        }
+      },
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
@@ -355,32 +472,32 @@
         "planets_gameId_starId_planets_fk": {
           "name": "planets_gameId_starId_planets_fk",
           "tableFrom": "planets",
-          "tableTo": "stars",
           "columnsFrom": [
             "game_id",
             "star_id"
           ],
+          "tableTo": "stars",
           "columnsTo": [
             "game_id",
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         },
         "planets_gameId_ownerPlayerId_game_players_fk": {
           "name": "planets_gameId_ownerPlayerId_game_players_fk",
           "tableFrom": "planets",
-          "tableTo": "players",
           "columnsFrom": [
             "game_id",
             "owner_player_id"
           ],
+          "tableTo": "players",
           "columnsTo": [
             "game_id",
             "player_id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -446,28 +563,28 @@
         "players_game_id_games_id_fk": {
           "name": "players_game_id_games_id_fk",
           "tableFrom": "players",
-          "tableTo": "games",
           "columnsFrom": [
             "game_id"
           ],
+          "tableTo": "games",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         },
         "players_player_id_accounts_id_fk": {
           "name": "players_player_id_accounts_id_fk",
           "tableFrom": "players",
-          "tableTo": "accounts",
           "columnsFrom": [
             "player_id"
           ],
+          "tableTo": "accounts",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {
@@ -482,11 +599,11 @@
       "uniqueConstraints": {
         "players_game_id_color_unique": {
           "name": "players_game_id_color_unique",
-          "nullsNotDistinct": false,
           "columns": [
             "game_id",
             "color"
-          ]
+          ],
+          "nullsNotDistinct": false
         }
       },
       "policies": {},
@@ -546,15 +663,15 @@
         "stars_game_id_games_id_fk": {
           "name": "stars_game_id_games_id_fk",
           "tableFrom": "stars",
-          "tableTo": "games",
           "columnsFrom": [
             "game_id"
           ],
+          "tableTo": "games",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {
@@ -618,26 +735,26 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "turns_processing_game_id_turn_turns_fk": {
           "name": "turns_processing_game_id_turn_turns_fk",
           "tableFrom": "turns_processing",
-          "tableTo": "turns",
           "columnsFrom": [
             "game_id",
             "turn"
           ],
+          "tableTo": "turns",
           "columnsTo": [
             "game_id",
             "turn"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {
@@ -720,10 +837,10 @@
             }
           ],
           "isUnique": true,
-          "where": "\"turns\".\"status\" <> 'COMPLETED'",
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "where": "\"turns\".\"status\" <> 'COMPLETED'",
+          "concurrently": false
         },
         "turns_status_ends_at_idx": {
           "name": "turns_status_ends_at_idx",
@@ -742,24 +859,24 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "turns_game_id_games_id_fk": {
           "name": "turns_game_id_games_id_fk",
           "tableFrom": "turns",
-          "tableTo": "games",
           "columnsFrom": [
             "game_id"
           ],
+          "tableTo": "games",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {
@@ -793,6 +910,19 @@
         "READY_TO_START",
         "IN_PROGRESS",
         "ENDED"
+      ]
+    },
+    "public.order_type": {
+      "name": "order_type",
+      "schema": "public",
+      "values": [
+        "BUILD_STRUCTURE",
+        "BUILD_SHIP",
+        "MOVE_SHIP",
+        "LOAD_CARGO",
+        "UNLOAD_CARGO",
+        "DONATE_RESOURCE",
+        "CLAIM_PLANET"
       ]
     },
     "public.planet_biome": {
@@ -873,10 +1003,10 @@
     }
   },
   "schemas": {},
+  "views": {},
   "sequences": {},
   "roles": {},
   "policies": {},
-  "views": {},
   "_meta": {
     "columns": {},
     "schemas": {},
