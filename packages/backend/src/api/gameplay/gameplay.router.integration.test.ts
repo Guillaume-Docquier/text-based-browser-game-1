@@ -1,5 +1,7 @@
 import { branded, Datetime, Logger, Result, Time, UnitOfTime } from "@guillaume-docquier/tools-ts"
+import { typedParse } from "@guillaume-docquier/tools-ts/schemas"
 import { createGameConfigurationStub } from "shared/domain/games/GameConfiguration.stub.ts"
+import { TurnNumberSchema } from "shared/domain/games/TurnNumber.ts"
 import { PlayerColor } from "shared/domain/players/PlayerColor.ts"
 import { TurnStatus } from "shared/domain/turns/TurnStatus.ts"
 import { BuildingType } from "shared/domain/world/buildings/Building.ts"
@@ -117,10 +119,10 @@ describe("gameplay.router", () => {
         opponents: {},
         buildings: [expect.objectContaining({ type: BuildingType.COMMAND_CENTER, area: 1 })],
         galaxy: expect.any(Object), // INTENT: Verified by the snapshot test
-        turn: 1,
+        turn: typedParse(TurnNumberSchema, 1),
       })
       expect(turnState).toStrictEqual<typeof turnState>({
-        turn: 1,
+        turn: typedParse(TurnNumberSchema, 1),
         readinessByPlayerId: { [player.account.id]: false },
         turnStatus: TurnStatus.COLLECTING_ACTIONS,
         turnEndsAt: Datetime.increment({
@@ -295,7 +297,9 @@ describe("gameplay.router", () => {
       const turnForProcessing = await apiServices.createTransaction(
         async (tx) => await turnsRepository.getNextTurnForProcessing({ since: clock.now() }, tx),
       )
-      expect(turnForProcessing).toStrictEqual<typeof turnForProcessing>(Result.Success(branded({ gameId: createdGameId, turn: 1 })))
+      expect(turnForProcessing).toStrictEqual<typeof turnForProcessing>(
+        Result.Success(branded({ gameId: createdGameId, turn: typedParse(TurnNumberSchema, 1) })),
+      )
     })
 
     it("should reject readiness for the wrong turn", async () => {
@@ -312,7 +316,7 @@ describe("gameplay.router", () => {
       const initialTurnState = await readTurnState(creator.client, createdGameId)
 
       // Act
-      const updateReadiness = creator.client.gameplay.updateReadiness.mutate({ gameId: createdGameId, turn: 0, isReady: true })
+      const updateReadiness = creator.client.gameplay.updateReadiness.mutate({ gameId: createdGameId, turn: 2, isReady: true })
 
       // Assert
       await expect(updateReadiness).rejects.toMatchErrorResponse(UpdateReadinessErrorResponses[UpdateReadinessError.TURN_NOT_OPEN])

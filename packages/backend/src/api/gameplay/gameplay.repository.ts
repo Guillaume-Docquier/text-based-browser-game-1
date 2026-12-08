@@ -1,6 +1,7 @@
 import { type Branded, Assert, branded, type Logger, Result } from "@guillaume-docquier/tools-ts"
 import { and, desc, eq, gt } from "drizzle-orm"
 import type { GameId } from "shared/domain/games/GameId.ts"
+import type { TurnNumber } from "shared/domain/games/TurnNumber.ts"
 import type { PlayerId } from "shared/domain/players/PlayerId.ts"
 import { TurnStatus } from "shared/domain/turns/TurnStatus.ts"
 import type { Star } from "shared/domain/world/stars/Star.ts"
@@ -19,7 +20,7 @@ export type ReadinessForUpdate = Branded<
   Readonly<{
     gameId: GameId
     playerId: PlayerId
-    turn: number
+    turn: TurnNumber
     players: ReadonlyArray<{ id: PlayerId; isReady: boolean }>
   }>
 >
@@ -142,7 +143,7 @@ export class GameplayRepository extends PostgresRepository {
   }
 
   public async getReadinessForUpdate(
-    { gameId, turn, playerId }: { gameId: GameId; turn: number; playerId: PlayerId },
+    { gameId, turn, playerId }: { gameId: GameId; turn: TurnNumber; playerId: PlayerId },
     tx: Transaction,
   ): Promise<ReadinessForUpdate> {
     const gameTurns = await tx

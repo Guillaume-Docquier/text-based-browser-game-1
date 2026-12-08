@@ -6,6 +6,7 @@ import {
   foreignKey,
   index,
   integer,
+  jsonb,
   pgEnum,
   pgTable,
   primaryKey,
@@ -16,6 +17,8 @@ import {
 } from "drizzle-orm/pg-core"
 import type { Alias } from "shared/domain/accounts/Alias.ts"
 import { GameStatus } from "shared/domain/games/GameStatus.ts"
+import type { Order } from "shared/domain/orders/Order.ts"
+import { OrderType } from "shared/domain/orders/OrderType.ts"
 import { PlayerColor } from "shared/domain/players/PlayerColor.ts"
 import { TurnStatus } from "shared/domain/turns/TurnStatus.ts"
 import { type Building, BuildingType } from "shared/domain/world/buildings/Building.ts"
@@ -27,6 +30,9 @@ import { StarPreset } from "shared/domain/world/stars/StarPreset.ts"
 import type { Credits } from "shared/turn-planning/credits/Credits.ts"
 import { accountIdColumn } from "#lib/db/accounts/AccountId.ts"
 import { gameIdColumn } from "#lib/db/games/GameId.ts"
+import { turnNumberColumn } from "#lib/db/games/TurnNumber.ts"
+import { orderIdColumn } from "#lib/db/orders/OrderId.ts"
+import { areaNumberColumn } from "#lib/db/planets/AreaNumber.ts"
 import { planetIdColumn } from "#lib/db/planets/PlanetId.ts"
 import { planetNameColumn } from "#lib/db/planets/PlanetName.ts"
 import { playerIdColumn } from "#lib/db/players/PlayerId.ts"
@@ -38,6 +44,7 @@ function pgEnumify<TEnumLike extends string>(enumLike: Record<string, TEnumLike>
 }
 
 export const buildingTypeEnum = pgEnum("building_type", pgEnumify(BuildingType))
+export const orderTypeEnum = pgEnum("order_type", pgEnumify(OrderType))
 export const gameStatusEnum = pgEnum("game_status", pgEnumify(GameStatus))
 export const turnStatusEnum = pgEnum("turn_status", pgEnumify(TurnStatus))
 export const starPresetEnum = pgEnum("star_preset", pgEnumify(StarPreset))
@@ -102,7 +109,7 @@ export const turnsTable = pgTable(
     gameId: gameIdColumn("game_id")
       .notNull()
       .references(() => gamesTable.id, { onDelete: "cascade" }),
-    turn: integer("turn").notNull(),
+    turn: turnNumberColumn("turn").notNull(),
     status: turnStatusEnum("status").notNull(),
     startedAt: timestamp("started_at").notNull(),
     endsAt: timestamp("ends_at").notNull(),
@@ -123,7 +130,7 @@ export const turnsProcessingTable = pgTable(
   "turns_processing",
   {
     gameId: gameIdColumn("game_id").notNull(),
-    turn: integer("turn").notNull(),
+    turn: turnNumberColumn("turn").notNull(),
     scheduledFor: timestamp("scheduled_for").notNull(),
     processingStartedAt: timestamp("processing_started_at"),
     processingEndedAt: timestamp("processing_ended_at"),
@@ -203,7 +210,7 @@ export const buildingsTable = pgTable(
     id: text("id").$type<Building["id"]>().notNull(),
     type: buildingTypeEnum("type").notNull(),
     planetId: planetIdColumn("planet_id").notNull(),
-    area: integer("area").$type<Building["area"]>().notNull(),
+    area: areaNumberColumn("area").notNull(),
   },
   (table) => [
     primaryKey({ columns: [table.gameId, table.id] }),
@@ -212,5 +219,29 @@ export const buildingsTable = pgTable(
       foreignColumns: [planetsTable.gameId, planetsTable.id],
     }).onDelete("cascade"),
     unique("buildings_planet_area_unique").on(table.gameId, table.planetId, table.area),
+  ],
+)
+
+export const ordersTable = pgTable(
+  "orders",
+  {
+    gameId: gameIdColumn("game_id").notNull(),
+    id: orderIdColumn("id").notNull(),
+    turn: turnNumberColumn("turn").notNull(),
+    playerId: playerIdColumn("player_id").notNull(),
+    type: orderTypeEnum("type").notNull(),
+    payload: jsonb("payload").$type<Order["payload"]>().notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.gameId, table.id] }),
+    foreignKey({
+      columns: [table.gameId, table.turn],
+      foreignColumns: [turnsTable.gameId, turnsTable.turn],
+    }).onDelete("cascade"),
+    foreignKey({
+      columns: [table.gameId, table.playerId],
+      foreignColumns: [playersTable.gameId, playersTable.playerId],
+    }).onDelete("cascade"),
+    index("orders_game_id_turn_player_id_idx").on(table.gameId, table.turn, table.playerId),
   ],
 )

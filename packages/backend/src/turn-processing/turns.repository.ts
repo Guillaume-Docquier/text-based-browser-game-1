@@ -1,6 +1,7 @@
 import { Assert, branded, type Branded, type Logger, Result, type RngState, Time, UnitOfTime } from "@guillaume-docquier/tools-ts"
 import { and, asc, eq, isNull, lte } from "drizzle-orm"
 import type { GameId } from "shared/domain/games/GameId.ts"
+import type { TurnNumber } from "shared/domain/games/TurnNumber.ts"
 import { TurnStatus } from "shared/domain/turns/TurnStatus.ts"
 import type { TurnState } from "shared/turn-resolution/TurnState.ts"
 import type { Transaction } from "#lib/db/createDb.ts"
@@ -12,7 +13,7 @@ export type TurnForProcessing = Branded<
   "TurnForProcessing",
   {
     gameId: GameId
-    turn: number
+    turn: TurnNumber
   }
 >
 
@@ -29,10 +30,10 @@ export type TurnToProcessModel = TurnState & {
 
 export type ProcessedTurnModel = {
   gameId: GameId
-  turn: number
+  turn: TurnNumber
   processedAt: Date
   rngState: RngState<number>
-  nextTurn: number
+  nextTurn: TurnNumber
   nextTurnScheduledFor: Date
 }
 
@@ -145,7 +146,7 @@ export class TurnsRepository extends PostgresRepository {
   }
 
   public async resetProcessingAttempt(
-    turn: { gameId: GameId; turn: number },
+    turn: { gameId: GameId; turn: TurnNumber },
     db: PostgresRepository["db"] = this.db,
   ): Promise<Result<{ reset: true }, string>> {
     const turnResult = await Result.tryCatch(
