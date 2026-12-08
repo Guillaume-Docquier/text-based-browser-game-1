@@ -1,6 +1,6 @@
 {
-  "id": "2d43c866-08d7-4b8d-9f57-f8f23c7498ac",
-  "prevId": "d50c3e2c-3f98-4acf-a166-52c2eca83bc0",
+  "id": "b1c61e93-1033-4185-9e67-9042eb6764de",
+  "prevId": "4885a638-7980-4885-82e1-fe4b958031eb",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -95,13 +95,6 @@
           "primaryKey": false,
           "notNull": true
         },
-        "type": {
-          "name": "type",
-          "type": "building_type",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true
-        },
         "planet_id": {
           "name": "planet_id",
           "type": "text",
@@ -114,8 +107,8 @@
           "primaryKey": false,
           "notNull": true
         },
-        "payload": {
-          "name": "payload",
+        "details": {
+          "name": "details",
           "type": "jsonb",
           "primaryKey": false,
           "notNull": true
@@ -894,17 +887,6 @@
     }
   },
   "enums": {
-    "public.building_type": {
-      "name": "building_type",
-      "schema": "public",
-      "values": [
-        "COMMAND_CENTER",
-        "TRADE_CENTER",
-        "SHIPYARD",
-        "MINE",
-        "REFINERY"
-      ]
-    },
     "public.game_status": {
       "name": "game_status",
       "schema": "public",

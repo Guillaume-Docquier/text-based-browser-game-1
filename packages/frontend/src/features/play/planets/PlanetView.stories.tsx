@@ -31,11 +31,10 @@ const meta = {
     }),
     buildings: [
       typedParse(BuildingSchema, {
-        type: BuildingType.COMMAND_CENTER,
         id: "50492218-8a1e-40e7-b7f9-bdc4fa01b13e",
         planetId: "terra",
         area: 1,
-        payload: {},
+        details: { type: BuildingType.COMMAND_CENTER },
       }),
     ],
     ownerName: "Mira",

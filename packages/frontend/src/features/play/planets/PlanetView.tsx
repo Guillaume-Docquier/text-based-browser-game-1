@@ -14,7 +14,7 @@ export function PlanetView({ planet, buildings, ownerName, onBack }: PlanetViewP
   const displayed = pinned ?? preview
   const buildingsByArea = new Map<number, Building>(buildings.map((building) => [building.area, building]))
   const displayedBuilding = displayed === undefined ? undefined : buildingsByArea.get(displayed)
-  const presentation = displayedBuilding === undefined ? undefined : BUILDING_PRESENTATION[displayedBuilding.type]
+  const presentation = displayedBuilding === undefined ? undefined : BUILDING_PRESENTATION[displayedBuilding.details.type]
 
   return (
     <section aria-label="Planet view" className="@container flex min-w-0 flex-1 flex-col overflow-auto bg-background">
@@ -136,7 +136,7 @@ function SurfaceGrid({
         {POSITIONS.slice(0, count).map(([column, halfRow], index) => {
           const area = index + 1
           const building = buildingsByArea.get(area)
-          const presentation = building === undefined ? undefined : BUILDING_PRESENTATION[building.type]
+          const presentation = building === undefined ? undefined : BUILDING_PRESENTATION[building.details.type]
           return (
             <button
               key={area}

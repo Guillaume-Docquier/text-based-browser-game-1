@@ -20,8 +20,7 @@ import { GameStatus } from "shared/domain/games/GameStatus.ts"
 import type { OrderDetails } from "shared/domain/orders/OrderDetails.ts"
 import { PlayerColor } from "shared/domain/players/PlayerColor.ts"
 import { TurnStatus } from "shared/domain/turns/TurnStatus.ts"
-import type { Building } from "shared/domain/world/buildings/Building.ts"
-import { BuildingType } from "shared/domain/world/buildings/BuildingType.ts"
+import type { BuildingDetails } from "shared/domain/world/buildings/BuildingDetails.ts"
 import type { Planet } from "shared/domain/world/planets/Planet.ts"
 import { PlanetBiome } from "shared/domain/world/planets/PlanetBiome.ts"
 import { PlanetPreset } from "shared/domain/world/planets/PlanetPreset.ts"
@@ -44,7 +43,6 @@ function pgEnumify<TEnumLike extends string>(enumLike: Record<string, TEnumLike>
   return Object.values(enumLike) as [TEnumLike, ...TEnumLike[]]
 }
 
-export const buildingTypeEnum = pgEnum("building_type", pgEnumify(BuildingType))
 export const gameStatusEnum = pgEnum("game_status", pgEnumify(GameStatus))
 export const turnStatusEnum = pgEnum("turn_status", pgEnumify(TurnStatus))
 export const starPresetEnum = pgEnum("star_preset", pgEnumify(StarPreset))
@@ -208,10 +206,9 @@ export const buildingsTable = pgTable(
   {
     gameId: gameIdColumn("game_id").notNull(),
     id: buildingIdColumn("id").notNull(),
-    type: buildingTypeEnum("type").notNull(),
     planetId: planetIdColumn("planet_id").notNull(),
     area: areaNumberColumn("area").notNull(),
-    payload: jsonb("payload").$type<Building["payload"]>().notNull(),
+    details: jsonb("details").$type<BuildingDetails>().notNull(),
   },
   (table) => [
     primaryKey({ columns: [table.gameId, table.id] }),

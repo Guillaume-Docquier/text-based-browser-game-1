@@ -1,4 +1,3 @@
-CREATE TYPE "public"."building_type" AS ENUM('COMMAND_CENTER', 'TRADE_CENTER', 'SHIPYARD', 'MINE', 'REFINERY');--> statement-breakpoint
 CREATE TYPE "public"."game_status" AS ENUM('WAITING_FOR_PLAYERS', 'READY_TO_START', 'IN_PROGRESS', 'ENDED');--> statement-breakpoint
 CREATE TYPE "public"."planet_biome" AS ENUM('GAS', 'OCEANIC', 'METALLIC', 'FROZEN', 'VOLCANIC');--> statement-breakpoint
 CREATE TYPE "public"."planet_preset" AS ENUM('NONE', 'HOME', 'MERCURY', 'VENUS', 'EARTH', 'MARS', 'JUPITER', 'SATURN', 'URANUS', 'NEPTUNE');--> statement-breakpoint
@@ -17,10 +16,9 @@ CREATE TABLE "accounts" (
 CREATE TABLE "buildings" (
 	"game_id" integer NOT NULL,
 	"id" uuid NOT NULL,
-	"type" "building_type" NOT NULL,
 	"planet_id" text NOT NULL,
 	"area" integer NOT NULL,
-	"payload" jsonb NOT NULL,
+	"details" jsonb NOT NULL,
 	CONSTRAINT "buildings_game_id_id_pk" PRIMARY KEY("game_id","id"),
 	CONSTRAINT "buildings_planet_area_unique" UNIQUE("game_id","planet_id","area")
 );
