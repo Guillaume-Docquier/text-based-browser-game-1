@@ -9,6 +9,8 @@ import { ApiServer } from "#testing/ApiServer.ts"
 import { createIntegrationTestDb } from "#testing/createIntegrationTestDb.ts"
 import { subscribeToOrders } from "#testing/readTurnState.ts"
 import { createTurnProcessorStub } from "#turn-processing/TurnProcessor.stub.ts"
+import { CancelOrderError, CancelOrderErrorResponses } from "./cancelOrder.error.ts"
+import { SubmitOrderError, SubmitOrderErrorResponses } from "./submitOrder.error.ts"
 
 describe("gameplay orders", () => {
   it("should report a missing turn when a member subscribes before game start", async () => {
@@ -94,23 +96,28 @@ describe("gameplay orders", () => {
     using stream = subscribeToOrders(alice.client, gameId)
     const orderId = OrderIdSchema.parse((await stream.next()).orders[0]?.id)
     const cancel = { gameId, turn: 1, orderId }
-    const conflict = { data: { code: "CONFLICT" } }
 
     // Act & Assert
-    await expect(bob.client.gameplay.cancelOrder.mutate(cancel)).rejects.toMatchObject({
-      data: { code: "NOT_FOUND" },
-      message: "Order not found.",
-    })
-    await expect(bob.client.gameplay.cancelOrder.mutate({ ...cancel, orderId: randomUUID() })).rejects.toMatchObject({
-      data: { code: "NOT_FOUND" },
-      message: "Order not found.",
-    })
+    await expect(bob.client.gameplay.cancelOrder.mutate(cancel)).rejects.toMatchErrorResponse(
+      CancelOrderErrorResponses[CancelOrderError.ORDER_NOT_FOUND],
+    )
+    await expect(bob.client.gameplay.cancelOrder.mutate({ ...cancel, orderId: randomUUID() })).rejects.toMatchErrorResponse(
+      CancelOrderErrorResponses[CancelOrderError.ORDER_NOT_FOUND],
+    )
     await alice.client.gameplay.updateReadiness.mutate({ gameId, turn: 1, isReady: true })
-    await expect(alice.client.gameplay.submitOrder.mutate(order)).rejects.toMatchObject(conflict)
-    await expect(alice.client.gameplay.cancelOrder.mutate(cancel)).rejects.toMatchObject(conflict)
+    await expect(alice.client.gameplay.submitOrder.mutate(order)).rejects.toMatchErrorResponse(
+      SubmitOrderErrorResponses[SubmitOrderError.PLAYER_READY],
+    )
+    await expect(alice.client.gameplay.cancelOrder.mutate(cancel)).rejects.toMatchErrorResponse(
+      CancelOrderErrorResponses[CancelOrderError.PLAYER_READY],
+    )
     await alice.client.gameplay.updateReadiness.mutate({ gameId, turn: 1, isReady: false })
-    await expect(alice.client.gameplay.submitOrder.mutate({ ...order, turn: 2 })).rejects.toMatchObject(conflict)
-    await expect(alice.client.gameplay.cancelOrder.mutate({ ...cancel, turn: 2 })).rejects.toMatchObject(conflict)
+    await expect(alice.client.gameplay.submitOrder.mutate({ ...order, turn: 2 })).rejects.toMatchErrorResponse(
+      SubmitOrderErrorResponses[SubmitOrderError.TURN_NOT_OPEN],
+    )
+    await expect(alice.client.gameplay.cancelOrder.mutate({ ...cancel, turn: 2 })).rejects.toMatchErrorResponse(
+      CancelOrderErrorResponses[CancelOrderError.TURN_NOT_OPEN],
+    )
     await alice.client.gameplay.cancelOrder.mutate(cancel)
     for (const type of [OrderType.CLAIM_PLANET, OrderType.LOAD_CARGO, OrderType.UNLOAD_CARGO, OrderType.DONATE_RESOURCE]) {
       await expect(alice.client.gameplay.submitOrder.mutate({ ...order, type })).resolves.toBeUndefined()
@@ -121,7 +128,11 @@ describe("gameplay orders", () => {
     })
     await alice.client.gameplay.updateReadiness.mutate({ gameId, turn: 1, isReady: true })
     await bob.client.gameplay.updateReadiness.mutate({ gameId, turn: 1, isReady: true })
-    await expect(alice.client.gameplay.submitOrder.mutate(order)).rejects.toMatchObject(conflict)
-    await expect(alice.client.gameplay.cancelOrder.mutate(cancel)).rejects.toMatchObject(conflict)
+    await expect(alice.client.gameplay.submitOrder.mutate(order)).rejects.toMatchErrorResponse(
+      SubmitOrderErrorResponses[SubmitOrderError.TURN_NOT_OPEN],
+    )
+    await expect(alice.client.gameplay.cancelOrder.mutate(cancel)).rejects.toMatchErrorResponse(
+      CancelOrderErrorResponses[CancelOrderError.TURN_NOT_OPEN],
+    )
   })
 })

@@ -14,7 +14,7 @@ import type { Transaction } from "#lib/db/createDb.ts"
 import { PostgresRepository } from "#lib/db/PostgresRepository.ts"
 import { buildingsTable, ordersTable, planetsTable, playersTable, starsTable, turnsTable, turnsProcessingTable } from "#lib/db/schema.ts"
 import type { CancelOrderCommand } from "./cancelOrder.command.ts"
-import { ChangeOrderError, ChangeOrderRollbackError } from "./changeOrder.error.ts"
+import { CancelOrderError, CancelOrderRollbackError } from "./cancelOrder.error.ts"
 import { GetOrdersError } from "./getOrders.error.ts"
 import { GetTurnStateError } from "./getTurnState.error.ts"
 import { PlayerOrdersSchema, type PlayerOrders } from "./PlayerOrders.ts"
@@ -204,9 +204,9 @@ export class GameplayRepository extends PostgresRepository {
   public async lockTurnForOrderChange(
     { gameId, turn, playerId }: { gameId: GameId; turn: TurnNumber; playerId: PlayerId },
     tx: Transaction,
-  ): Promise<void> {
+  ): Promise<Result<void, "TURN_NOT_OPEN" | "PLAYER_READY">> {
     if (!(await this.lockOpenTurn({ gameId, turn }, tx))) {
-      throw new ChangeOrderRollbackError(ChangeOrderError.TURN_NOT_OPEN)
+      return Result.Failure("TURN_NOT_OPEN")
     }
     const [player] = await tx
       .select({ isReady: playersTable.isReady })
@@ -214,8 +214,9 @@ export class GameplayRepository extends PostgresRepository {
       .where(and(eq(playersTable.gameId, gameId), eq(playersTable.playerId, playerId)))
     Assert.isDefined(player)
     if (player.isReady) {
-      throw new ChangeOrderRollbackError(ChangeOrderError.PLAYER_READY)
+      return Result.Failure("PLAYER_READY")
     }
+    return Result.Success(undefined)
   }
 
   public async insertOrder(order: Order, tx: Transaction): Promise<void> {
@@ -233,7 +234,7 @@ export class GameplayRepository extends PostgresRepository {
       )
       .returning({ id: ordersTable.id })
     if (deleted.length === 0) {
-      throw new ChangeOrderRollbackError(ChangeOrderError.ORDER_NOT_FOUND)
+      throw new CancelOrderRollbackError(CancelOrderError.ORDER_NOT_FOUND)
     }
   }
 

@@ -3,8 +3,8 @@ import { TurnStateStreamSchema } from "#api/gameplay/TurnState.ts"
 import { UpdateReadinessErrorResponses } from "#api/gameplay/updateReadiness.error.ts"
 import { NO_OUTPUT, type Trpc, toTrpcOutput } from "#api/trpc.ts"
 import { CancelOrderCommandSchema } from "./cancelOrder.command.ts"
+import { CancelOrderErrorResponses } from "./cancelOrder.error.ts"
 import type { CancelOrderUseCase } from "./cancelOrder.useCase.ts"
-import { ChangeOrderErrorResponses } from "./changeOrder.error.ts"
 import { GetOrdersErrorResponses } from "./getOrders.error.ts"
 import { GetOrdersQuerySchema } from "./getOrders.query.ts"
 import type { GetOrdersUseCase } from "./getOrders.useCase.ts"
@@ -16,6 +16,7 @@ import { GetTurnStateQuerySchema } from "./getTurnState.query.ts"
 import type { GetTurnStateUseCase } from "./getTurnState.useCase.ts"
 import { PlayerOrdersStreamSchema } from "./PlayerOrders.ts"
 import { SubmitOrderCommandSchema } from "./submitOrder.command.ts"
+import { SubmitOrderErrorResponses } from "./submitOrder.error.ts"
 import type { SubmitOrderUseCase } from "./submitOrder.useCase.ts"
 import { UpdateReadinessCommandSchema } from "./updateReadiness.command.ts"
 import type { UpdateReadinessUseCase } from "./updateReadiness.useCase.ts"
@@ -44,7 +45,7 @@ export function createGameplayRouter({
       .output(NO_OUTPUT)
       .mutation(
         async ({ input, ctx: { playerId } }) =>
-          await toTrpcOutput(submitOrderUseCase.execute(input, { playerId }), ChangeOrderErrorResponses),
+          await toTrpcOutput(submitOrderUseCase.execute(input, { playerId }), SubmitOrderErrorResponses),
       ),
 
     cancelOrder: trpc.inGameProcedure
@@ -52,7 +53,7 @@ export function createGameplayRouter({
       .output(NO_OUTPUT)
       .mutation(
         async ({ input, ctx: { playerId } }) =>
-          await toTrpcOutput(cancelOrderUseCase.execute(input, { playerId }), ChangeOrderErrorResponses),
+          await toTrpcOutput(cancelOrderUseCase.execute(input, { playerId }), CancelOrderErrorResponses),
       ),
 
     orders: trpc.inGameProcedure
