@@ -3,7 +3,6 @@ import { and, desc, eq } from "drizzle-orm"
 import type { GameId } from "shared/domain/games/GameId.ts"
 import type { TurnNumber } from "shared/domain/games/TurnNumber.ts"
 import type { Order } from "shared/domain/orders/Order.ts"
-import type { OrderId } from "shared/domain/orders/OrderId.ts"
 import type { PlayerId } from "shared/domain/players/PlayerId.ts"
 import { TurnStatus } from "shared/domain/turns/TurnStatus.ts"
 import type { Star } from "shared/domain/world/stars/Star.ts"
@@ -219,7 +218,7 @@ export class GameplayRepository extends PostgresRepository {
     }
   }
 
-  public async insertOrder(order: Order & { id: OrderId }, tx: Transaction): Promise<void> {
+  public async insertOrder(order: Order, tx: Transaction): Promise<void> {
     await tx.insert(ordersTable).values(order)
   }
 

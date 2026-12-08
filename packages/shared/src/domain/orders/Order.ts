@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { OrderIdSchema } from "#shared/domain/orders/OrderId.ts"
 import { BuildShipOrderSchema } from "#shared/domain/orders/variants/BuildShipOrder.ts"
 import { BuildStructureOrderSchema } from "#shared/domain/orders/variants/BuildStructureOrder.ts"
 import { ClaimPlanetOrderSchema } from "#shared/domain/orders/variants/ClaimPlanetOrder.ts"
@@ -8,15 +9,17 @@ import { MoveShipOrderSchema } from "#shared/domain/orders/variants/MoveShipOrde
 import { UnloadCargoOrderSchema } from "#shared/domain/orders/variants/UnloadCargoOrder.ts"
 import { PlayerIdSchema } from "#shared/domain/players/PlayerId.ts"
 
+const submissionFields = { gameId: true, turn: true, type: true, payload: true } as const
+
 export const OrderSubmissionSchema = z.discriminatedUnion("type", [
-  BuildStructureOrderSchema.omit({ playerId: true }),
-  BuildShipOrderSchema.omit({ playerId: true }),
-  MoveShipOrderSchema.omit({ playerId: true }),
-  LoadCargoOrderSchema.omit({ playerId: true }),
-  UnloadCargoOrderSchema.omit({ playerId: true }),
-  DonateResourceOrderSchema.omit({ playerId: true }),
-  ClaimPlanetOrderSchema.omit({ playerId: true }),
+  BuildStructureOrderSchema.pick(submissionFields),
+  BuildShipOrderSchema.pick(submissionFields),
+  MoveShipOrderSchema.pick(submissionFields),
+  LoadCargoOrderSchema.pick(submissionFields),
+  UnloadCargoOrderSchema.pick(submissionFields),
+  DonateResourceOrderSchema.pick(submissionFields),
+  ClaimPlanetOrderSchema.pick(submissionFields),
 ])
 
 export type Order = z.infer<typeof OrderSchema>
-export const OrderSchema = OrderSubmissionSchema.and(z.object({ playerId: PlayerIdSchema }))
+export const OrderSchema = OrderSubmissionSchema.and(z.object({ id: OrderIdSchema, playerId: PlayerIdSchema }))

@@ -21,7 +21,6 @@ import type { Order } from "shared/domain/orders/Order.ts"
 import { OrderType } from "shared/domain/orders/OrderType.ts"
 import { PlayerColor } from "shared/domain/players/PlayerColor.ts"
 import { TurnStatus } from "shared/domain/turns/TurnStatus.ts"
-import type { Building } from "shared/domain/world/buildings/Building.ts"
 import { BuildingType } from "shared/domain/world/buildings/BuildingType.ts"
 import type { Planet } from "shared/domain/world/planets/Planet.ts"
 import { PlanetBiome } from "shared/domain/world/planets/PlanetBiome.ts"
@@ -38,6 +37,7 @@ import { planetIdColumn } from "#lib/db/planets/PlanetId.ts"
 import { planetNameColumn } from "#lib/db/planets/PlanetName.ts"
 import { playerIdColumn } from "#lib/db/players/PlayerId.ts"
 import { starIdColumn } from "#lib/db/stars/StarId.ts"
+import { buildingIdColumn } from "#lib/db/world/buildings/BuildingId.ts"
 
 function pgEnumify<TEnumLike extends string>(enumLike: Record<string, TEnumLike>): [TEnumLike, ...TEnumLike[]] {
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- This is trusted code
@@ -208,7 +208,7 @@ export const buildingsTable = pgTable(
   "buildings",
   {
     gameId: gameIdColumn("game_id").notNull(),
-    id: text("id").$type<Building["id"]>().notNull(),
+    id: buildingIdColumn("id").notNull(),
     type: buildingTypeEnum("type").notNull(),
     planetId: planetIdColumn("planet_id").notNull(),
     area: areaNumberColumn("area").notNull(),

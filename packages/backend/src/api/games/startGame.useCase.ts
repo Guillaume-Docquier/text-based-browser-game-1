@@ -71,7 +71,13 @@ export class StartGameUseCase {
             planets
               .filter((planet) => planet.ownerPlayerId !== null)
               .map((planet) =>
-                typedParse(BuildingSchema, { type: BuildingType.COMMAND_CENTER, id: randomUUID(), planetId: planet.id, area: 1 }),
+                typedParse(BuildingSchema, {
+                  type: BuildingType.COMMAND_CENTER,
+                  id: randomUUID(),
+                  planetId: planet.id,
+                  area: 1,
+                  payload: {},
+                }),
               ),
           ),
         },

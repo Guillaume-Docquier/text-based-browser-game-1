@@ -191,6 +191,7 @@ describe("gameplay.router", () => {
             planetId: id,
             type: BuildingType.COMMAND_CENTER,
             area: 1,
+            payload: {},
           })),
         ),
       )
