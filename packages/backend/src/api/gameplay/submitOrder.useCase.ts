@@ -1,7 +1,5 @@
-import { randomUUID } from "node:crypto"
 import type { Logger, Result } from "@guillaume-docquier/tools-ts"
-import { typedParse } from "@guillaume-docquier/tools-ts/schemas"
-import { OrderIdSchema, type OrderId } from "shared/domain/orders/OrderId.ts"
+import { OrderId } from "shared/domain/orders/OrderId.ts"
 import type { PlayerId } from "shared/domain/players/PlayerId.ts"
 import type { CreateTransaction } from "#lib/db/createDb.ts"
 import { changeOrderResult, type ChangeOrderError } from "./changeOrder.error.ts"
@@ -27,15 +25,10 @@ export class SubmitOrderUseCase {
     this.createTransaction = createTransaction
   }
 
-  public async execute(
-    command: SubmitOrderCommand,
-    { playerId }: { playerId: PlayerId },
-  ): Promise<Result<{ id: OrderId }, ChangeOrderError>> {
+  public async execute(command: SubmitOrderCommand, { playerId }: { playerId: PlayerId }): Promise<Result<void, ChangeOrderError>> {
     const result = await this.createTransaction(async (tx) => {
       await this.gameplayRepository.lockTurnForOrderChange({ gameId: command.gameId, turn: command.turn, playerId }, tx)
-      const id = typedParse(OrderIdSchema, randomUUID())
-      await this.gameplayRepository.insertOrder({ ...command, playerId, id }, tx)
-      return { id }
+      await this.gameplayRepository.insertOrder({ ...command, playerId, id: OrderId.create() }, tx)
     })
     return changeOrderResult(result, this.logger)
   }

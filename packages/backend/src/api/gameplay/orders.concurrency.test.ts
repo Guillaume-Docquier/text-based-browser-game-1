@@ -1,4 +1,5 @@
 import { createGameConfigurationStub } from "shared/domain/games/GameConfiguration.stub.ts"
+import { OrderIdSchema } from "shared/domain/orders/OrderId.ts"
 import { OrderType } from "shared/domain/orders/OrderType.ts"
 import { describe, expect, it } from "vitest"
 import { createApiStub } from "#api/createApi.stub.ts"
@@ -17,7 +18,9 @@ describe("Order changes at turn closure", () => {
     const { createdGameId: gameId } = await client.games.create.mutate({ configuration: createGameConfigurationStub() })
     await client.games.startGame.mutate({ gameId })
     const order = { gameId, turn: 1, type: OrderType.BUILD_SHIP, payload: {} }
-    const { id } = await client.gameplay.submitOrder.mutate(order)
+    await client.gameplay.submitOrder.mutate(order)
+    using initialStream = subscribeToOrders(client, gameId)
+    const id = OrderIdSchema.parse((await initialStream.next()).orders[0]?.id)
     await using block = await concurrency.blockWrites(playersTable)
     const closing = client.gameplay.updateReadiness.mutate({ gameId, turn: 1, isReady: true })
     const closingPid = await concurrency.waitForBlockedQuery({
@@ -28,7 +31,7 @@ describe("Order changes at turn closure", () => {
     })
 
     // Act
-    const changes: Record<typeof operation, () => Promise<unknown>> = {
+    const changes: Record<typeof operation, () => Promise<void>> = {
       submit: async () => await client.gameplay.submitOrder.mutate(order),
       cancel: async () => await client.gameplay.cancelOrder.mutate({ gameId, turn: 1, orderId: id }),
     }

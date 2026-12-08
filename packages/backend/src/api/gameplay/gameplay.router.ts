@@ -1,5 +1,3 @@
-import { OrderIdSchema } from "shared/domain/orders/OrderId.ts"
-import { z } from "zod"
 import { PlayerViewSchema } from "#api/gameplay/PlayerView.ts"
 import { TurnStateStreamSchema } from "#api/gameplay/TurnState.ts"
 import { UpdateReadinessErrorResponses } from "#api/gameplay/updateReadiness.error.ts"
@@ -43,7 +41,7 @@ export function createGameplayRouter({
   return trpc.router({
     submitOrder: trpc.inGameProcedure
       .input(SubmitOrderCommandSchema)
-      .output(z.object({ id: OrderIdSchema }))
+      .output(NO_OUTPUT)
       .mutation(
         async ({ input, ctx: { playerId } }) =>
           await toTrpcOutput(submitOrderUseCase.execute(input, { playerId }), ChangeOrderErrorResponses),
