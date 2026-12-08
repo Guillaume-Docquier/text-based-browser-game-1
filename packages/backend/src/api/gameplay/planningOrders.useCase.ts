@@ -1,6 +1,6 @@
 import { Result, type Logger } from "@guillaume-docquier/tools-ts"
-import type { AcceptedOrder, SubmitOrder } from "shared/domain/orders/Order.ts"
 import type { PlayerId } from "shared/domain/players/PlayerId.ts"
+import type { AcceptedOrder, SubmitOrder } from "shared/game-rules/Order.ts"
 import { planTurn } from "shared/turn-planning/planTurn.ts"
 import type { CreateTransaction, Transaction } from "#lib/db/createDb.ts"
 import type { GameplayRepository, OpenPlanningTurn } from "./gameplay.repository.ts"

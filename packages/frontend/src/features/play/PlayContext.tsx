@@ -14,9 +14,9 @@ import {
   useState,
 } from "react"
 import { GameStatus } from "shared/domain/games/GameStatus.ts"
-import type { Order } from "shared/domain/orders/Order.ts"
 import { TurnStatus } from "shared/domain/turns/TurnStatus.ts"
-import type { BuildingDefinitions } from "shared/domain/world/buildings/buildingDefinitions.ts"
+import type { BuildingDefinitions } from "shared/game-rules/buildingDefinitions.ts"
+import type { Order } from "shared/game-rules/Order.ts"
 import { planPlayerView, type PlayerPlanning } from "./planPlayerView.ts"
 
 export type PlayGameData = {

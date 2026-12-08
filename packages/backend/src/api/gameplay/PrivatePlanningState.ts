@@ -1,7 +1,7 @@
-import { AcceptedOrderSchema, SubmitOrderSchema } from "shared/domain/orders/Order.ts"
 import { PlayerIdSchema } from "shared/domain/players/PlayerId.ts"
 import { BuildingIdSchema } from "shared/domain/world/buildings/Building.ts"
 import { OutputOwnershipSchema } from "shared/domain/world/warehouse.ts"
+import { AcceptedOrderSchema, SubmitOrderSchema } from "shared/game-rules/Order.ts"
 import { z } from "zod"
 import { snapshotStream } from "./snapshotStream.ts"
 

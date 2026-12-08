@@ -23,6 +23,8 @@ flowchart TB
     Worker -->|"Turn-start world, accepted orders, settings and seeded RNG"| Resolve
     API -->|"Write an instruction or read a player's plan"| Orders
     Worker -->|"Read all instructions for the closed turn"| Orders
+    UI -->|"Observed planet income and building descriptions"| Rules
+    API -->|"Project visibility, ship profiles and scores"| Rules
     Plan --> Rules
     Resolve --> Rules
 ```
@@ -36,7 +38,9 @@ flowchart TB
 | Shared turn resolution | Evaluate accepted orders against turn-start facts. Determine claim winners, apply the corresponding effects, and compute automatic activity, observations, delivery scores and the turn outcome.                                                  |
 | Shared game rules      | Own the typed orders and effects, building and ship definitions, recipes, eligibility rules and calculations. Implement domain operations used by planning and resolution, including movement and item transfers.                                 |
 
-These are module boundaries within the existing workspace. Shared modules take domain data and have no dependency on React, tRPC, database rows or the backend's player projection. Each application adapts its data to the shared inputs. The browser can ship shared definitions with the app. Changing a recipe or granting an existing capability to another building can rebuild both apps from one edit. A new interaction can add a frontend control. See [code sharing](../../../architecture/decisions/007-code-sharing.md), [frontend API contracts](../../../architecture/decisions/022-frontend-api-contract-types.md) and [turn processing](../../../architecture/decisions/011-turn-processing-in-worker-thread.md).
+The shared package exposes a source directory for each boundary. [Domain](../../../../packages/shared/src/domain/) defines identities and settled world data. [Game rules](../../../../packages/shared/src/game-rules/) defines the order schema, evaluates orders and owns calculations such as travel, scoring and passive income. [Turn planning](../../../../packages/shared/src/turn-planning/) applies the rules to one player's accepted orders and draft. [Turn resolution](../../../../packages/shared/src/turn-resolution/) applies the rules to all accepted orders and settles the closed turn. Both modules depend on game rules, which depend on domain data.
+
+Each application supplies the facts visible to its caller. For example, the planet view passes the observed owner and buildings to the [planet income rule](../../../../packages/shared/src/game-rules/planetIncome.ts). A remembered planet uses its last observation. An unknown planet displays “Unknown”. The turn resolver uses the same rule with the settled owner and buildings at turn start. The frontend imports backend API contracts as types. See [code sharing](../../../architecture/decisions/007-code-sharing.md), [frontend API contracts](../../../architecture/decisions/022-frontend-api-contract-types.md) and [turn processing](../../../architecture/decisions/011-turn-processing-in-worker-thread.md).
 
 ## Orders, reservations and effects
 

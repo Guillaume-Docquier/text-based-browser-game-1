@@ -1,19 +1,78 @@
-import { OrderIdSchema } from "shared/domain/orders/Order.ts"
 import { createPlayerStub } from "shared/domain/players/Player.stub.ts"
 import { createBuildingStub } from "shared/domain/world/buildings/Building.stub.ts"
 import { BuildingType } from "shared/domain/world/buildings/Building.ts"
 import { PlanetBiome } from "shared/domain/world/planets/PlanetBiome.ts"
 import { createStarStub } from "shared/domain/world/stars/Star.stub.ts"
+import { BUILDING_DEFINITIONS } from "shared/game-rules/buildingDefinitions.ts"
+import { OrderIdSchema } from "shared/game-rules/Order.ts"
 import { describe, expect, it } from "vitest"
 import { page, type Locator } from "vitest/browser"
 import { renderApplicationPage } from "@/testing/renderApplicationPage.tsx"
 import { createInventoryPlayContextStub } from "../inventoryPlayContext.stub.ts"
-import { observedPlanetStub } from "../observation.stub.ts"
+import { observedPlanetStub, unknownPlanetStub } from "../observation.stub.ts"
 import { createPlayGameContextStub } from "../PlayContext.stub.ts"
 import { PlayGameContextProvider } from "../PlayContext.tsx"
 import { PlanetPage } from "./PlanetPage.tsx"
 
 describe("PlanetPage", () => {
+  describe("passive income", () => {
+    const owner = createPlayerStub().id
+    const colony = observedPlanetStub({ id: "colony", ownerPlayerId: owner, area: 4 })
+    const neighbor = createPlayerStub({ id: "00000000-0000-4000-8000-000000000002", alias: "Bob" })
+    const remembered = { ...observedPlanetStub({ id: "remembered", ownerPlayerId: neighbor.id }), observation: "remembered" as const }
+    const unclaimed = observedPlanetStub({ id: "unclaimed" })
+    const unknown = unknownPlanetStub(observedPlanetStub({ id: "unknown" }))
+    const commandCenter = createBuildingStub({ planetId: colony.id })
+    const buildings = [
+      commandCenter,
+      createBuildingStub({ planetId: colony.id, type: BuildingType.TRADE_CENTER, site: 1 }),
+      createBuildingStub({ planetId: colony.id, type: BuildingType.MINE, site: 2 }),
+      createBuildingStub({ planetId: remembered.id, type: BuildingType.TRADE_CENTER }),
+      createBuildingStub({ planetId: unclaimed.id, type: BuildingType.TRADE_CENTER }),
+    ]
+
+    it.each([
+      { planet: colony, expected: "0.3 credits per turn" },
+      { planet: remembered, expected: "0.1 credits per turn" },
+      { planet: unclaimed, expected: "0 credits per turn" },
+      { planet: unknown, expected: "Unknown" },
+    ])("should show $expected for $planet.id using its observed buildings and owner", async ({ planet, expected }) => {
+      const context = createPlayGameContextStub({
+        galaxy: { systems: [{ star: createStarStub(), planets: [colony, remembered, unclaimed, unknown] }] },
+      })
+      const scope = { gameId: context.playerView.gameId, turn: 1, playerId: owner }
+      await renderApplicationPage(
+        <PlayGameContextProvider
+          {...context}
+          gameDetails={{ ...context.gameDetails, players: [...context.gameDetails.players, neighbor] }}
+          playerView={{ ...context.playerView, buildings }}
+          buildingDefinitions={{
+            ...BUILDING_DEFINITIONS,
+            TRADE_CENTER: { ...BUILDING_DEFINITIONS.TRADE_CENTER, income: 0.1 },
+            MINE: { ...BUILDING_DEFINITIONS.MINE, income: 0.2 },
+          }}
+          privatePlanning={{
+            ...scope,
+            orders: [
+              {
+                ...scope,
+                id: OrderIdSchema.parse("00000000-0000-4000-8000-000000000010"),
+                payload: { type: "construction", buildingId: commandCenter.id, buildingType: BuildingType.TRADE_CENTER, site: 3 },
+              },
+            ],
+            settings: { mineOutputs: [] },
+          }}
+        >
+          <PlanetPage planetId={planet.id} />
+        </PlayGameContextProvider>,
+      )
+      await page.mark("Read passive income for this planet before the planned trade center is built", async () => {
+        const attributes = page.getByRole("region", { name: "Planet attributes" })
+        await expect.element(attributes.getByRole("definition").last()).toHaveTextContent(expected)
+      })
+    })
+  })
+
   it("should mark refinery inputs and projected output only while that refinery's draft is open", async () => {
     const { data, planet } = createInventoryPlayContextStub()
     const buildings = [0, 1].map((site) => createBuildingStub({ planetId: planet.id, type: BuildingType.REFINERY, site }))

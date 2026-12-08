@@ -1,7 +1,7 @@
 import { Assert, mulberry32Prng, Range, Result, Rng, type RngState } from "@guillaume-docquier/tools-ts"
 import { and, eq, sql } from "drizzle-orm"
 import type { GameId } from "shared/domain/games/GameId.ts"
-import { LAST_PLAYABLE_TURN } from "shared/turn-resolution/endingAfterTurn.ts"
+import { LAST_PLAYABLE_TURN } from "shared/game-rules/endingAfterTurn.ts"
 import { describe, expect, it } from "vitest"
 import { createApiStub } from "#api/createApi.stub.ts"
 import type { Database } from "#lib/db/createDb.ts"

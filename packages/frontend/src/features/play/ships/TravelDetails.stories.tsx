@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
-import { SHIP_TEMPLATES } from "shared/domain/world/ships/Ship.ts"
-import { quoteTravel } from "shared/domain/world/ships/travel.ts"
+import { SHIP_TEMPLATES } from "shared/game-rules/shipDefinitions.ts"
+import { quoteTravel } from "shared/game-rules/travel.ts"
 import { RouteFacts, UnderwayDetails } from "./TravelDetails.tsx"
 
 const route = quoteTravel(

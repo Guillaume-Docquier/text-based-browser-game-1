@@ -3,7 +3,7 @@ import type { GameId } from "shared/domain/games/GameId.ts"
 import type { PlayerId } from "shared/domain/players/PlayerId.ts"
 import type { Planet } from "shared/domain/world/planets/Planet.ts"
 import type { PlanetId } from "shared/domain/world/planets/PlanetId.ts"
-import { type PlanetFacts, inCurrentVision, locateShips, scanSources } from "shared/domain/world/vision.ts"
+import { type PlanetFacts, inCurrentVision, locateShips, scanSources } from "shared/game-rules/vision.ts"
 import type { Transaction } from "./createDb.ts"
 import { starsTable, planetsTable, buildingsTable, shipsTable, planetObservationsTable, playersTable } from "./schema.ts"
 

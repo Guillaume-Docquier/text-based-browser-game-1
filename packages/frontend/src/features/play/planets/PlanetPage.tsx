@@ -3,10 +3,10 @@ import { Assert } from "@guillaume-docquier/tools-ts"
 import { Link } from "@tanstack/react-router"
 import { ArrowLeft } from "lucide-react"
 import type { ReactElement, ReactNode } from "react"
-import { BUILDING_DEFINITIONS } from "shared/domain/world/buildings/buildingDefinitions.ts"
 import type { PlanetId } from "shared/domain/world/planets/PlanetId.ts"
 import { SUN_ID } from "shared/domain/world/Sol.ts"
 import type { LocatedItem } from "shared/domain/world/warehouse.ts"
+import { planetIncome } from "shared/game-rules/planetIncome.ts"
 import { buttonVariants } from "@/components/button.tsx"
 import { planetArtwork } from "@/features/play/galaxy/star-system/planetArtwork.ts"
 import { usePlayGameContext } from "@/features/play/PlayContext.tsx"
@@ -202,12 +202,10 @@ function PlanetFacts({ planet, ownerName }: { planet: Planet; ownerName: string 
       ? [{ owner: gameDetails.players.find((player) => player.id === effect.playerId)?.alias ?? effect.playerId, status }]
       : [],
   )[0]
-  const passiveIncome = playerView.buildings
-    .filter((building) => building.planetId === planet.id)
-    .reduce(
-      (sum, building) => sum + (planning.turnPlan?.buildingDefinition(building.type) ?? BUILDING_DEFINITIONS[building.type]).income,
-      0,
-    )
+  const passiveIncome =
+    planet.observation === "unknown"
+      ? "Unknown"
+      : `${planetIncome(planet, playerView.buildings, planning.turnPlan?.buildingDefinitions)} credits per turn`
   const facts = [
     ["Coordinates", planet.coordinates],
     ["Observation", observationLabel(planet)],
@@ -218,7 +216,7 @@ function PlanetFacts({ planet, ownerName }: { planet: Planet; ownerName: string 
     ["Area", planet.area === null ? "Unknown" : `${planet.area.toLocaleString()} slots`],
     ["Metal production per mine per turn", planet.metalProduction ?? "Unknown"],
     ["Remaining metal deposit", planet.remainingMetalDeposit ?? "Unknown"],
-    ["Passive credit income", planet.observation === "unknown" ? "Unknown" : `${passiveIncome} credits per turn`],
+    ["Passive credit income", passiveIncome],
   ] as const
 
   return (

@@ -1,6 +1,6 @@
 import type { ReactElement } from "react"
 import type { TravelBody, TravelRoute, Trip } from "shared/domain/world/ships/travel.ts"
-import { tripProgress } from "shared/domain/world/ships/travel.ts"
+import { tripProgress } from "shared/game-rules/travel.ts"
 import { formatCredits } from "@/lib/formatCredits.ts"
 
 export function travelNumber(value: number): string {

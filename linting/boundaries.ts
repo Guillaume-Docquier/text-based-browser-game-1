@@ -15,8 +15,19 @@ type Policy = Required<Pick<DependenciesPolicy, "from" | "allow" | "disallow">>
 const contractAlias = "@api-types"
 const contractFile = "packages/backend/src/api/types.ts"
 const root = path.resolve(import.meta.dirname, "..")
+const productionSource = "**/!(*.test|*.test-d|*.spec|*.stub|*.mock|*.stories).{ts,tsx}"
 
 const policies = [
+  {
+    from: [filePath(`packages/frontend/src/${productionSource}`), filePath(`packages/backend/src/api/${productionSource}`)],
+    disallow: { to: filePath("packages/shared/src/turn-resolution/**") },
+    message: "Use shared turn planning or game rules from the frontend and API. The turn processor runs turn resolution.",
+  },
+  {
+    from: filePath(`packages/backend/src/turn-processing/${productionSource}`),
+    disallow: [{ to: filePath("packages/backend/src/api/**") }, { to: filePath("packages/shared/src/turn-planning/**") }],
+    message: "Use shared turn resolution and game rules from the turn processor. Keep the API and player planning outside the worker.",
+  },
   {
     from: fileCategory(Projects.BACKEND),
     disallow: targets(Projects.FRONTEND),

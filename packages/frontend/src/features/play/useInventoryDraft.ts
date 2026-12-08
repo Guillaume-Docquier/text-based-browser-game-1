@@ -1,7 +1,7 @@
 import { useState } from "react"
-import type { InventoryChoices, InventoryOrder } from "shared/domain/orders/inventoryRules.ts"
 import type { ItemId } from "shared/domain/world/Item.ts"
 import type { OutputOwnership } from "shared/domain/world/warehouse.ts"
+import type { InventoryChoices, InventoryOrder } from "shared/game-rules/inventoryRules.ts"
 import { useEditorDraft, usePlayGameContext } from "./PlayContext.tsx"
 
 type Source<T> = T extends InventoryOrder ? Omit<T, "itemIds" | "output"> : never

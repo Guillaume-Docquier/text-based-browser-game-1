@@ -6,8 +6,8 @@ import { PlanetSchema } from "shared/domain/world/planets/Planet.ts"
 import { PlanetIdSchema } from "shared/domain/world/planets/PlanetId.ts"
 import { ShipSchema } from "shared/domain/world/ships/Ship.ts"
 import { StarSchema } from "shared/domain/world/stars/Star.ts"
-import { PointFractionSchema } from "shared/domain/world/transportPoints.ts"
 import { LocatedItemSchema } from "shared/domain/world/warehouse.ts"
+import { PointFractionSchema } from "shared/game-rules/transportPoints.ts"
 import { z } from "zod"
 
 export type PlayerViewPlayer = z.infer<typeof PlayerViewPlayerSchema>

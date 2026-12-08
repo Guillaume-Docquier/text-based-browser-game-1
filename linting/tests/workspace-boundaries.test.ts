@@ -58,6 +58,57 @@ describe("workspace boundaries", () => {
   })
 
   it.each([
+    { from: "frontend/src", source: "shared/turn-resolution/TurnState.ts", name: "TurnState", expected: [workspaceBoundaries] },
+    { from: "frontend/src", source: "../../shared/src/turn-resolution/TurnState.ts", name: "TurnState", expected: [workspaceBoundaries] },
+    { from: "frontend/src", source: "shared/turn-planning/planTurn.ts", name: "TurnPlan", expected: [] },
+    { from: "backend/src/api", source: "shared/turn-resolution/TurnState.ts", name: "TurnState", expected: [workspaceBoundaries] },
+    { from: "backend/src/api", source: "#turn-processing/TurnProcessor.ts", name: "TurnProcessor", expected: [] },
+    { from: "backend/src/turn-processing", source: "#api/gameplay/PlayerView.ts", name: "PlayerView", expected: [workspaceBoundaries] },
+    { from: "backend/src/turn-processing", source: "../api/gameplay/PlayerView.ts", name: "PlayerView", expected: [workspaceBoundaries] },
+    { from: "backend/src/turn-processing", source: "shared/turn-planning/planTurn.ts", name: "TurnPlan", expected: [workspaceBoundaries] },
+    { from: "backend/src/turn-processing", source: "shared/turn-resolution/TurnState.ts", name: "TurnState", expected: [] },
+  ])("should enforce $from importing $source", async ({ from, source, name, expected }) => {
+    // Arrange
+    const fixture = {
+      path: `packages/${from}/boundary-fixture.ts`,
+      code: `
+        import type { ${name} } from "${source}"
+
+        export type Input = ${name}
+      `,
+    }
+
+    // Act
+    const diagnostics = await session.lint(fixture)
+
+    // Assert
+    expect(diagnostics).toStrictEqual(expected)
+  })
+
+  it("should allow worker integration tests to exercise the API", async () => {
+    // Arrange
+    const fixture = {
+      path: "packages/backend/src/turn-processing/boundary-fixture.integration.test.ts",
+      code: `
+        import { describe, expect, it } from "vitest"
+        import { PlayerViewSchema } from "#api/gameplay/PlayerView.ts"
+
+        describe("Player view", () => {
+          it("should reject an empty player view", () => {
+            expect(PlayerViewSchema.safeParse({}).success).toBe(false)
+          })
+        })
+      `,
+    }
+
+    // Act
+    const diagnostics = await session.lint(fixture)
+
+    // Assert
+    expect(diagnostics).toStrictEqual([])
+  })
+
+  it.each([
     {
       behavior: "a backend value import from a relative frontend path",
       path: backend,

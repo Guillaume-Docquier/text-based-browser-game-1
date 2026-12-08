@@ -1,5 +1,5 @@
 import type { PlayerId } from "shared/domain/players/PlayerId.ts"
-import { ZERO_POINTS, type PointFraction } from "shared/domain/world/transportPoints.ts"
+import { ZERO_POINTS, type PointFraction } from "shared/game-rules/transportPoints.ts"
 
 function rounded(fraction: PointFraction, places: number): string {
   const n = BigInt(fraction.numerator),

@@ -1,4 +1,4 @@
-import type { Order } from "shared/domain/orders/Order.ts"
+import type { Order } from "shared/game-rules/Order.ts"
 import { useOrderMutations } from "@/lib/api/useOrderMutations.ts"
 import { useActionTarget } from "./useActionTarget.ts"
 

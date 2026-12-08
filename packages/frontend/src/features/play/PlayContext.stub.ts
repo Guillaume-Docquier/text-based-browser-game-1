@@ -1,9 +1,9 @@
 import type { Galaxy } from "@api-types"
 import { GameIdSchema } from "shared/domain/games/GameId.ts"
 import { GameStatus } from "shared/domain/games/GameStatus.ts"
-import { STARTING_CREDITS } from "shared/domain/games/startingCredits.ts"
 import { createPlayerStub } from "shared/domain/players/Player.stub.ts"
 import { TurnStatus } from "shared/domain/turns/TurnStatus.ts"
+import { STARTING_CREDITS } from "shared/game-rules/startingCredits.ts"
 import type { PlayGameData } from "./PlayContext.tsx"
 
 export function createPlayGameContextStub({ galaxy = { systems: [] } }: { galaxy?: Galaxy } = {}): PlayGameData {

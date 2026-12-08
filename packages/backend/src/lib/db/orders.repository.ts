@@ -1,6 +1,6 @@
 import { Assert } from "@guillaume-docquier/tools-ts"
 import { and, eq } from "drizzle-orm"
-import { AcceptedOrderSchema, type AcceptedOrder, type Order, type OrderId } from "shared/domain/orders/Order.ts"
+import { AcceptedOrderSchema, type AcceptedOrder, type Order, type OrderId } from "shared/game-rules/Order.ts"
 import type { Transaction } from "./createDb.ts"
 import { ordersTable } from "./schema.ts"
 

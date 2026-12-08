@@ -1,4 +1,4 @@
-import { AcceptedOrderSchema, SubmitOrderSchema } from "shared/domain/orders/Order.ts"
+import { AcceptedOrderSchema, SubmitOrderSchema } from "shared/game-rules/Order.ts"
 import { PlayerViewSchema } from "#api/gameplay/PlayerView.ts"
 import { TurnStateStreamSchema } from "#api/gameplay/TurnState.ts"
 import { UpdateReadinessErrorResponses } from "#api/gameplay/updateReadiness.error.ts"

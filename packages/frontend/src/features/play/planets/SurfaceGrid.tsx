@@ -1,6 +1,6 @@
 import type { ReactElement } from "react"
 import type { BuildingType } from "shared/domain/world/buildings/Building.ts"
-import { planetSurface } from "shared/domain/world/planets/planetSurface.ts"
+import { planetSurface } from "shared/game-rules/planetSurface.ts"
 import { BUILDING_APPEARANCE } from "./buildingPresentation.ts"
 
 export type SiteBuilding = { type: BuildingType; status: "Built" | "Draft" | "Planned"; conditional?: boolean }

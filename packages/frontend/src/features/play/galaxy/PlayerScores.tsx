@@ -1,7 +1,7 @@
 import type { GameDetails, PlayerView } from "@api-types"
 import { Assert } from "@guillaume-docquier/tools-ts"
 import type { ReactElement } from "react"
-import { ZERO_POINTS } from "shared/domain/world/transportPoints.ts"
+import { ZERO_POINTS } from "shared/game-rules/transportPoints.ts"
 import { formatPointShares } from "../formatPointShares.ts"
 
 const ordinal = new Intl.PluralRules("en", { type: "ordinal" })

@@ -1,7 +1,7 @@
 import { Assert } from "@guillaume-docquier/tools-ts"
 import { and, eq, inArray, sql } from "drizzle-orm"
 import { BuildingType } from "shared/domain/world/buildings/Building.ts"
-import { BUILDING_DEFINITIONS } from "shared/domain/world/buildings/buildingDefinitions.ts"
+import { BUILDING_DEFINITIONS } from "shared/game-rules/buildingDefinitions.ts"
 import type { TurnState } from "shared/turn-resolution/TurnState.ts"
 import type { Transaction } from "#lib/db/createDb.ts"
 import { OrdersRepository } from "#lib/db/orders.repository.ts"

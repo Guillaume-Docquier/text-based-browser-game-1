@@ -1,6 +1,6 @@
 import type { BuildingType } from "shared/domain/world/buildings/Building.ts"
-import type { BuildingDefinition } from "shared/domain/world/buildings/buildingDefinitions.ts"
 import { itemName } from "shared/domain/world/Item.ts"
+import type { BuildingDefinition } from "shared/game-rules/buildingDefinitions.ts"
 import commandCenterArt from "@/assets/buildings/command-center.png"
 import mineArt from "@/assets/buildings/mine.png"
 import refineryArt from "@/assets/buildings/refinery.png"

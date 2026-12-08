@@ -1,4 +1,4 @@
-import type { OrderProblem } from "shared/domain/orders/orderRules.ts"
+import type { OrderProblem } from "shared/game-rules/orderRules.ts"
 import type { TrpcErrorResponse } from "#api/trpc.ts"
 import { TransactionRollbackError } from "#lib/db/drizzle/TransactionRollbackError.ts"
 

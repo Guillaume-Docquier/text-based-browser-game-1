@@ -1,8 +1,8 @@
 import type { Planet, PlayerView, PrivatePlanningState } from "@api-types"
 import { type ReactElement, type ReactNode, useState } from "react"
 import type { Building, BuildingId } from "shared/domain/world/buildings/Building.ts"
-import { BUILDING_DEFINITIONS, type BuildingAction } from "shared/domain/world/buildings/buildingDefinitions.ts"
 import { OutputOwnershipSchema, type OutputOwnership } from "shared/domain/world/warehouse.ts"
+import { BUILDING_DEFINITIONS, type BuildingAction } from "shared/game-rules/buildingDefinitions.ts"
 import { PLANET_BIOME_COLORS } from "../galaxy/star-system/planetBiomeColors.ts"
 import { observationLabel } from "../observationLabel.ts"
 import { projectedEffects, type PlayerPlanning } from "../planPlayerView.ts"
@@ -54,8 +54,7 @@ export function PlanetSurface({
   }
   const building = settled.find((candidate) => candidate.site === displayed)
   const appearance = displayed === undefined ? undefined : sites.get(displayed)
-  const definition =
-    appearance === undefined ? undefined : (rules?.buildingDefinition(appearance.type) ?? BUILDING_DEFINITIONS[appearance.type])
+  const definition = appearance === undefined ? undefined : (rules?.buildingDefinitions ?? BUILDING_DEFINITIONS)[appearance.type]
   const acceptedAtSite = rules?.accepted.find(
     ({ reservations }) => reservations.site?.planetId === planet.id && reservations.site.site === pinned,
   )
@@ -150,7 +149,7 @@ function BuildingControls({
   const grants =
     accepted === undefined
       ? plan.rules.buildingActions(builder.id)
-      : plan.rules.buildingDefinition(builder.type).actions.filter((action) => action.type === accepted.order.payload.type)
+      : plan.rules.buildingDefinitions[builder.type].actions.filter((action) => action.type === accepted.order.payload.type)
   const available = target === undefined ? grants : grants.filter((action) => action.type === "construction")
   const action = available.length === 1 ? available[0] : available.find((choice) => choice.type === selected)
   return (

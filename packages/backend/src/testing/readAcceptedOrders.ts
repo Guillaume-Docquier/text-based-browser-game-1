@@ -1,4 +1,4 @@
-import type { AcceptedOrder, Order, SubmitOrder } from "shared/domain/orders/Order.ts"
+import type { AcceptedOrder, Order, SubmitOrder } from "shared/game-rules/Order.ts"
 import type { AuthenticatedApiClient } from "./ApiClient.ts"
 import { readPrivatePlanningState } from "./readPrivatePlanningState.ts"
 

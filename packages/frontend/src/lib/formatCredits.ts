@@ -1,4 +1,4 @@
-import { creditDigits } from "shared/domain/games/credits.ts"
+import { creditDigits } from "shared/game-rules/credits.ts"
 
 export function formatCredits(value: string | number): string {
   const [whole = "", fraction] = creditDigits(value).split(".")
