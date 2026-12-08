@@ -2,7 +2,7 @@ import { TurnNumberSchema } from "shared/domain/games/TurnNumber.ts"
 import { PlayerIdSchema } from "shared/domain/players/PlayerId.ts"
 import { TurnStatusSchema } from "shared/domain/turns/TurnStatus.ts"
 import { z } from "zod"
-import { snapshotStream } from "./snapshotStream.ts"
+import { makeStream } from "#api/makeStream.ts"
 
 export type TurnState = z.infer<typeof TurnStateSchema>
 export const TurnStateSchema = z.object({
@@ -12,4 +12,4 @@ export const TurnStateSchema = z.object({
   readinessByPlayerId: z.record(PlayerIdSchema, z.boolean()),
 })
 
-export const TurnStateStreamSchema = snapshotStream(TurnStateSchema)
+export const TurnStateStreamSchema = makeStream(TurnStateSchema)
