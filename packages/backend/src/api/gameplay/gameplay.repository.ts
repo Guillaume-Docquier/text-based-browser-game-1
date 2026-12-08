@@ -2,7 +2,7 @@ import { type Branded, Assert, branded, type Logger, Result } from "@guillaume-d
 import { and, desc, eq, gt } from "drizzle-orm"
 import type { GameId } from "shared/domain/games/GameId.ts"
 import type { TurnNumber } from "shared/domain/games/TurnNumber.ts"
-import type { Order } from "shared/domain/orders/Order.ts"
+import type { OrderDetails } from "shared/domain/orders/OrderDetails.ts"
 import type { OrderId } from "shared/domain/orders/OrderId.ts"
 import type { PlayerId } from "shared/domain/players/PlayerId.ts"
 import { TurnStatus } from "shared/domain/turns/TurnStatus.ts"
@@ -182,8 +182,8 @@ export class GameplayRepository extends PostgresRepository {
         if (row === null) {
           return []
         }
-        const { type, payload, ...submission } = row
-        return [{ ...submission, order: { ...payload, type } }]
+        const { type, payload, ...order } = row
+        return [{ ...order, details: { ...payload, type } }]
       }),
     })
     if (!snapshot.success) {
@@ -220,10 +220,10 @@ export class GameplayRepository extends PostgresRepository {
   }
 
   public async insertOrder(
-    { context, id, order }: { context: OrdersForUpdate; id: OrderId; order: Order },
+    { context, id, details }: { context: OrdersForUpdate; id: OrderId; details: OrderDetails },
     tx: Transaction,
   ): Promise<void> {
-    const { type, ...payload } = order
+    const { type, ...payload } = details
     await tx.insert(ordersTable).values({ ...context, id, type, payload })
   }
 

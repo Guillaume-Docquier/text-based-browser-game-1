@@ -1,9 +1,9 @@
-import { SubmittedOrderSchema } from "shared/domain/orders/SubmittedOrder.ts"
+import { OrderSchema } from "shared/domain/orders/Order.ts"
 import type { z } from "zod"
 
-export const SubmitOrderCommandSchema = SubmittedOrderSchema.pick({
+export const SubmitOrderCommandSchema = OrderSchema.pick({
   gameId: true,
   turn: true,
-  order: true,
+  details: true,
 })
 export type SubmitOrderCommand = z.infer<typeof SubmitOrderCommandSchema>

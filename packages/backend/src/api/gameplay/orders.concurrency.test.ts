@@ -17,7 +17,7 @@ describe("Order changes at turn closure", () => {
     const { client, account } = await server.createClient({ authenticated: true })
     const { createdGameId: gameId } = await client.games.create.mutate({ configuration: createGameConfigurationStub() })
     await client.games.startGame.mutate({ gameId })
-    const order = { gameId, turn: 1, order: { type: OrderType.BUILD_SHIP } }
+    const order = { gameId, turn: 1, details: { type: OrderType.BUILD_SHIP } }
     await client.gameplay.submitOrder.mutate(order)
     using initialStream = subscribeToOrders(client, gameId)
     const id = OrderIdSchema.parse((await initialStream.next()).orders[0]?.id)

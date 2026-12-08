@@ -18,7 +18,7 @@ import {
 } from "drizzle-orm/pg-core"
 import type { Alias } from "shared/domain/accounts/Alias.ts"
 import { GameStatus } from "shared/domain/games/GameStatus.ts"
-import type { Order } from "shared/domain/orders/Order.ts"
+import type { OrderDetails } from "shared/domain/orders/OrderDetails.ts"
 import { OrderType } from "shared/domain/orders/OrderType.ts"
 import { PlayerColor } from "shared/domain/players/PlayerColor.ts"
 import { TurnStatus } from "shared/domain/turns/TurnStatus.ts"
@@ -234,7 +234,7 @@ export const ordersTable = pgTable(
     turn: turnNumberColumn("turn").notNull(),
     playerId: playerIdColumn("player_id").notNull(),
     type: orderTypeEnum("type").notNull(),
-    payload: jsonb("payload").$type<OmitOverUnion<Order, "type">>().notNull(),
+    payload: jsonb("payload").$type<OmitOverUnion<OrderDetails, "type">>().notNull(),
   },
   (table) => [
     primaryKey({ columns: [table.gameId, table.id] }),
