@@ -1,4 +1,4 @@
-import { branded, Datetime, Logger, Result, Time, UnitOfTime } from "@guillaume-docquier/tools-ts"
+import { Assert, branded, Datetime, Logger, Result, Time, UnitOfTime } from "@guillaume-docquier/tools-ts"
 import { createGameConfigurationStub } from "shared/domain/games/GameConfiguration.stub.ts"
 import type { GameId } from "shared/domain/games/GameId.ts"
 import { TurnNumber } from "shared/domain/games/TurnNumber.ts"
@@ -244,6 +244,36 @@ describe("gameplay.router", () => {
         turn: 1,
         orders: [{ ...retained, playerId: player.account.id, id: expect.any(String) }],
       })
+    })
+
+    it("should not cancel other players' orders", async () => {
+      // Arrange
+      await using db = await createIntegrationTestDb()
+      using apiServer = new ApiServer(await createApiStub({ db }))
+      const alice = await apiServer.createClient({ authenticated: true })
+      const bob = await apiServer.createClient({ authenticated: true })
+      const gameId = await startGame(alice, bob)
+
+      await alice.client.gameplay.submitOrder.mutate(claimPlanet(gameId))
+      const aliceOrdersBefore = await readOrders(alice.client, gameId)
+      Assert.isDefined(aliceOrdersBefore.orders[0])
+
+      await bob.client.gameplay.submitOrder.mutate(claimPlanet(gameId))
+      const bobOrdersBefore = await readOrders(bob.client, gameId)
+      Assert.isDefined(bobOrdersBefore.orders[0])
+
+      const bobOrder = {
+        gameId,
+        turn: 1,
+        orderId: bobOrdersBefore.orders[0].id,
+      }
+
+      // Act
+      await alice.client.gameplay.cancelOrder.mutate(bobOrder)
+
+      // Assert
+      expect(await readOrders(alice.client, gameId)).toStrictEqual(aliceOrdersBefore)
+      expect(await readOrders(bob.client, gameId)).toStrictEqual(bobOrdersBefore)
     })
 
     it("should succeed when no order has the requested ID", async () => {
