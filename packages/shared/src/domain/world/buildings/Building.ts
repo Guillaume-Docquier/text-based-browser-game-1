@@ -1,24 +1,15 @@
-import { branded, type Branded, type Enumify } from "@guillaume-docquier/tools-ts"
 import { z } from "zod"
+import { BuildingDetailsSchema } from "#shared/domain/world/buildings/BuildingDetails.ts"
+import { BuildingIdSchema } from "#shared/domain/world/buildings/BuildingId.ts"
+import { AreaNumberSchema } from "#shared/domain/world/planets/AreaNumber.ts"
 import { PlanetIdSchema } from "#shared/domain/world/planets/PlanetId.ts"
 
-export type BuildingType = Enumify<typeof BuildingType>
-export const BuildingType = {
-  COMMAND_CENTER: "COMMAND_CENTER",
-} as const
-
-type BuildingId = Branded<"BuildingId", string>
-type SurfaceArea = Branded<"SurfaceArea", number>
-
 export type Building = z.infer<typeof BuildingSchema>
-export const BuildingSchema = z.discriminatedUnion("type", [
+export const BuildingSchema = z.intersection(
   z.object({
-    type: z.literal(BuildingType.COMMAND_CENTER),
-    id: z.string().transform(branded<BuildingId>),
+    id: BuildingIdSchema,
     planetId: PlanetIdSchema,
-    area: z
-      .int()
-      .positive()
-      .transform(branded<SurfaceArea>),
+    area: AreaNumberSchema,
   }),
-])
+  BuildingDetailsSchema,
+)

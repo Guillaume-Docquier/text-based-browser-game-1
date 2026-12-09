@@ -14,6 +14,7 @@ import type { AccountId } from "shared/domain/accounts/AccountId.ts"
 import type { GameConfiguration } from "shared/domain/games/GameConfiguration.ts"
 import type { GameId } from "shared/domain/games/GameId.ts"
 import type { GameStatus } from "shared/domain/games/GameStatus.ts"
+import { TurnNumber } from "shared/domain/games/TurnNumber.ts"
 import type { Player } from "shared/domain/players/Player.ts"
 import type { PlayerColor } from "shared/domain/players/PlayerColor.ts"
 import type { PlayerId } from "shared/domain/players/PlayerId.ts"
@@ -210,7 +211,7 @@ export class GamesRepository extends PostgresRepository {
   public async startGame(startGameModel: StartGameModel, tx: Transaction): Promise<void> {
     const gameTurn: NewTurnRow = {
       gameId: startGameModel.context.gameId,
-      turn: 1,
+      turn: TurnNumber.create(1),
       status: TurnStatus.COLLECTING_ACTIONS,
       startedAt: startGameModel.startedAt,
       endsAt: startGameModel.turnEndsAt,
@@ -250,9 +251,16 @@ export class GamesRepository extends PostgresRepository {
     for (let index = 0; index < planets.length; index += PLANET_INSERT_BATCH_SIZE) {
       await tx.insert(planetsTable).values(planets.slice(index, index + PLANET_INSERT_BATCH_SIZE))
     }
-    await tx
-      .insert(buildingsTable)
-      .values(startGameModel.buildings.map((building) => ({ ...building, gameId: startGameModel.context.gameId })))
+    await tx.insert(buildingsTable).values(
+      startGameModel.buildings.map(({ id, planetId, area, type, ...details }) => ({
+        gameId: startGameModel.context.gameId,
+        id,
+        planetId,
+        area,
+        type,
+        details,
+      })),
+    )
   }
 
   public async getGameListings(

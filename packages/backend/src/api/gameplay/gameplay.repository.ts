@@ -1,8 +1,12 @@
 import { type Branded, Assert, branded, type Logger, Result } from "@guillaume-docquier/tools-ts"
 import { and, desc, eq, gt } from "drizzle-orm"
 import type { GameId } from "shared/domain/games/GameId.ts"
+import type { TurnNumber } from "shared/domain/games/TurnNumber.ts"
+import type { OrderDetails } from "shared/domain/orders/OrderDetails.ts"
+import type { OrderId } from "shared/domain/orders/OrderId.ts"
 import type { PlayerId } from "shared/domain/players/PlayerId.ts"
 import { TurnStatus } from "shared/domain/turns/TurnStatus.ts"
+import { BuildingSchema } from "shared/domain/world/buildings/Building.ts"
 import type { Star } from "shared/domain/world/stars/Star.ts"
 import { GetPlayerViewError, GetPlayerViewRollbackError } from "#api/gameplay/getPlayerView.error.ts"
 import type { PlayerView } from "#api/gameplay/PlayerView.ts"
@@ -10,8 +14,10 @@ import { UpdateReadinessError, UpdateReadinessRollbackError } from "#api/gamepla
 import type { Clock } from "#lib/Clock.ts"
 import type { Transaction } from "#lib/db/createDb.ts"
 import { PostgresRepository } from "#lib/db/PostgresRepository.ts"
-import { buildingsTable, planetsTable, playersTable, starsTable, turnsTable, turnsProcessingTable } from "#lib/db/schema.ts"
+import { buildingsTable, ordersTable, planetsTable, playersTable, starsTable, turnsTable, turnsProcessingTable } from "#lib/db/schema.ts"
+import { GetOrdersError } from "./getOrders.error.ts"
 import { GetTurnStateError } from "./getTurnState.error.ts"
+import { OrdersForTurnSchema, type OrdersForTurn } from "./OrdersForTurn.ts"
 import type { TurnState } from "./TurnState.ts"
 
 export type ReadinessForUpdate = Branded<
@@ -19,8 +25,17 @@ export type ReadinessForUpdate = Branded<
   Readonly<{
     gameId: GameId
     playerId: PlayerId
-    turn: number
+    turn: TurnNumber
     players: ReadonlyArray<{ id: PlayerId; isReady: boolean }>
+  }>
+>
+
+type OrdersForUpdate = Branded<
+  "OrdersForUpdate",
+  Readonly<{
+    gameId: GameId
+    turn: TurnNumber
+    playerId: PlayerId
   }>
 >
 
@@ -79,7 +94,7 @@ export class GameplayRepository extends PostgresRepository {
             .orderBy(buildingsTable.planetId, buildingsTable.area)
 
           return {
-            buildings,
+            buildings: buildings.map(({ details, ...columns }) => BuildingSchema.parse({ ...details, ...columns })),
             player: { id: player.id, color: player.color, credits: player.credits },
             opponents,
             galaxy: toGalaxyModel({ stars, planets }),
@@ -141,8 +156,100 @@ export class GameplayRepository extends PostgresRepository {
     })
   }
 
+  public async getOrders({ gameId, playerId }: { gameId: GameId; playerId: PlayerId }): Promise<Result<OrdersForTurn, GetOrdersError>> {
+    const latestTurnSubQuery = this.db
+      .select({ gameId: turnsTable.gameId, turn: turnsTable.turn })
+      .from(turnsTable)
+      .where(eq(turnsTable.gameId, gameId))
+      .orderBy(desc(turnsTable.turn))
+      .limit(1)
+      .as("latest_turn")
+
+    const orderRows = await Result.tryCatch(
+      this.db
+        .select({ turn: latestTurnSubQuery.turn, order: ordersTable })
+        .from(latestTurnSubQuery)
+        .leftJoin(
+          ordersTable,
+          and(
+            eq(ordersTable.gameId, latestTurnSubQuery.gameId),
+            eq(ordersTable.turn, latestTurnSubQuery.turn),
+            eq(ordersTable.playerId, playerId),
+          ),
+        )
+        .orderBy(ordersTable.id),
+    )
+    if (Result.isFailure(orderRows)) {
+      this.logger.error("Could not read orders", { gameId, playerId, error: orderRows.error })
+      return Result.Failure(GetOrdersError.UNKNOWN)
+    }
+
+    const orderRow = orderRows.value[0]
+    if (orderRow === undefined) {
+      return Result.Failure(GetOrdersError.TURN_NOT_FOUND)
+    }
+
+    const playerOrders = OrdersForTurnSchema.safeParse({
+      turn: orderRow.turn,
+      orders: orderRows.value.flatMap(({ order }) => order ?? []).map(({ details, ...columns }) => ({ ...details, ...columns })),
+    })
+    if (!playerOrders.success) {
+      this.logger.error("Invalid persisted orders", { gameId, playerId, error: playerOrders.error })
+      return Result.Failure(GetOrdersError.CORRUPTED_DATA)
+    }
+
+    return Result.Success(playerOrders.data)
+  }
+
+  public async getOrdersForUpdate(
+    { gameId, turn, playerId }: { gameId: GameId; turn: TurnNumber; playerId: PlayerId },
+    tx: Transaction,
+  ): Promise<Result<OrdersForUpdate, "TURN_NOT_OPEN" | "PLAYER_READY">> {
+    const [latestTurn] = await tx
+      .select({ gameId: turnsTable.gameId, turn: turnsTable.turn, status: turnsTable.status, endsAt: turnsTable.endsAt })
+      .from(turnsTable)
+      .where(eq(turnsTable.gameId, gameId))
+      .orderBy(desc(turnsTable.turn))
+      .limit(1)
+      .for("no key update")
+    if (latestTurn?.turn !== turn || latestTurn.status !== TurnStatus.COLLECTING_ACTIONS || latestTurn.endsAt <= this.clock.now()) {
+      return Result.Failure("TURN_NOT_OPEN")
+    }
+
+    const [player] = await tx
+      .select({ isReady: playersTable.isReady })
+      .from(playersTable)
+      .where(and(eq(playersTable.gameId, gameId), eq(playersTable.playerId, playerId)))
+    Assert.isDefined(player)
+    if (player.isReady) {
+      return Result.Failure("PLAYER_READY")
+    }
+
+    return Result.Success(branded({ gameId: latestTurn.gameId, turn: latestTurn.turn, playerId }))
+  }
+
+  public async insertOrder(
+    { context, id, type, ...details }: { context: OrdersForUpdate; id: OrderId } & OrderDetails,
+    tx: Transaction,
+  ): Promise<void> {
+    await tx.insert(ordersTable).values({ ...context, id, type, details })
+  }
+
+  public async cancelOrder({ context, orderId }: { context: OrdersForUpdate; orderId: OrderId }, tx: Transaction): Promise<void> {
+    await tx
+      .delete(ordersTable)
+      .where(
+        and(
+          eq(ordersTable.gameId, context.gameId),
+          eq(ordersTable.id, orderId),
+          eq(ordersTable.turn, context.turn),
+          eq(ordersTable.playerId, context.playerId),
+        ),
+      )
+  }
+
   public async getReadinessForUpdate(
-    { gameId, turn, playerId }: { gameId: GameId; turn: number; playerId: PlayerId },
+    { gameId, turn, playerId }: { gameId: GameId; turn: TurnNumber; playerId: PlayerId },
     tx: Transaction,
   ): Promise<ReadinessForUpdate> {
     const gameTurns = await tx

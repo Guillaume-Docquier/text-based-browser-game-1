@@ -18,7 +18,7 @@ import { StartGameError, StartGameErrorResponses } from "#api/games/startGame.er
 import { ControlledClock } from "#lib/ControlledClock.ts"
 import { ApiServer } from "#testing/ApiServer.ts"
 import { createIntegrationTestDb } from "#testing/createIntegrationTestDb.ts"
-import { readTurnState } from "#testing/readTurnState.ts"
+import { readTurnState } from "#testing/subscribeToTrpc.ts"
 
 describe("games.router", () => {
   describe("getListings", () => {

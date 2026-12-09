@@ -1,18 +1,22 @@
 import { type Logger, Rethrow } from "@guillaume-docquier/tools-ts"
-import { typedParse } from "@guillaume-docquier/tools-ts/schemas"
 import type { TRPCError } from "@trpc/server"
 import { createExpressMiddleware } from "@trpc/server/adapters/express"
 import compression from "compression"
 import express, { type Express } from "express"
 import { GameIdSchema } from "shared/domain/games/GameId.ts"
+import { PlayerIdSchema } from "shared/domain/players/PlayerId.ts"
+import { z } from "zod"
 import type { AccountsRepository } from "#api/accounts/accounts.repository.ts"
 import { createAccountsRouter } from "#api/accounts/accounts.router.ts"
 import { FinishOnboardingUseCase } from "#api/accounts/finishOnboarding.useCase.ts"
 import type { AuthService } from "#api/auth/auth.service.ts"
+import { CancelOrderUseCase } from "#api/gameplay/cancelOrder.useCase.ts"
 import type { GameplayRepository } from "#api/gameplay/gameplay.repository.ts"
 import { createGameplayRouter } from "#api/gameplay/gameplay.router.ts"
+import { GetOrdersUseCase } from "#api/gameplay/getOrders.useCase.ts"
 import { GetPlayerViewUseCase } from "#api/gameplay/getPlayerView.useCase.ts"
 import { GetTurnStateUseCase } from "#api/gameplay/getTurnState.useCase.ts"
+import { SubmitOrderUseCase } from "#api/gameplay/submitOrder.useCase.ts"
 import { UpdateReadinessUseCase } from "#api/gameplay/updateReadiness.useCase.ts"
 import { CreateGameUseCase } from "#api/games/createGame.useCase.ts"
 import type { GamesRepository } from "#api/games/games.repository.ts"
@@ -27,6 +31,12 @@ import type { Clock } from "#lib/Clock.ts"
 import type { CreateTransaction } from "#lib/db/createDb.ts"
 import type { NotificationListener } from "#lib/db/PostgresNotificationListener.ts"
 import { createTrpc, createTrpcContext } from "./trpc.ts"
+
+const TurnStateChangedSchema = z.coerce.number().pipe(GameIdSchema)
+const OrdersChangedSchema = z.object({
+  gameId: GameIdSchema,
+  playerId: PlayerIdSchema.optional(),
+})
 
 export async function createApi({
   createTransaction,
@@ -45,6 +55,9 @@ export async function createApi({
 }): Promise<Express> {
   const applicationServices = { ...services, createTransaction }
   const useCases = {
+    cancelOrderUseCase: new CancelOrderUseCase(applicationServices),
+    getOrdersUseCase: new GetOrdersUseCase(applicationServices),
+    submitOrderUseCase: new SubmitOrderUseCase(applicationServices),
     finishOnboardingUseCase: new FinishOnboardingUseCase(applicationServices),
     getGameListingsUseCase: new GetGameListingsUseCase(applicationServices),
     createGameUseCase: new CreateGameUseCase(applicationServices),
@@ -59,11 +72,19 @@ export async function createApi({
 
   notificationListener.listen("turn_state_changed", {
     onPayload: (payload) => {
-      const gameId = typedParse(GameIdSchema, Number(payload))
-      void useCases.getTurnStateUseCase.refresh(gameId)
+      void useCases.getTurnStateUseCase.refresh(TurnStateChangedSchema.parse(payload))
     },
     onReady: () => {
       useCases.getTurnStateUseCase.listenerReady()
+    },
+  })
+
+  notificationListener.listen("orders_changed", {
+    onPayload: (payload) => {
+      void useCases.getOrdersUseCase.refresh(OrdersChangedSchema.parse(JSON.parse(payload)))
+    },
+    onReady: () => {
+      useCases.getOrdersUseCase.listenerReady()
     },
   })
 
@@ -92,6 +113,9 @@ function createTrpcRouter({
   gamesRepository,
   ...services
 }: {
+  cancelOrderUseCase: CancelOrderUseCase
+  getOrdersUseCase: GetOrdersUseCase
+  submitOrderUseCase: SubmitOrderUseCase
   finishOnboardingUseCase: FinishOnboardingUseCase
   getGameListingsUseCase: GetGameListingsUseCase
   createGameUseCase: CreateGameUseCase

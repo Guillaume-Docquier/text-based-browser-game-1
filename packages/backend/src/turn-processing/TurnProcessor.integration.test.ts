@@ -1,11 +1,12 @@
 import { Datetime, Result, Time, UnitOfTime } from "@guillaume-docquier/tools-ts"
 import { createGameConfigurationStub } from "shared/domain/games/GameConfiguration.stub.ts"
+import { TurnNumber } from "shared/domain/games/TurnNumber.ts"
 import { afterEach, describe, expect, vi, it } from "vitest"
 import { createApiStub } from "#api/createApi.stub.ts"
 import { ControlledClock } from "#lib/ControlledClock.ts"
 import { ApiServer } from "#testing/ApiServer.ts"
 import { createIntegrationTestDb } from "#testing/createIntegrationTestDb.ts"
-import { readTurnState } from "#testing/readTurnState.ts"
+import { readTurnState } from "#testing/subscribeToTrpc.ts"
 import { createTurnProcessorStub } from "#turn-processing/TurnProcessor.stub.ts"
 import { type ProcessedTurnModel, TurnsRepository } from "#turn-processing/turns.repository.ts"
 
@@ -125,7 +126,7 @@ describe("TurnProcessor", () => {
       const playerView = await player.client.gameplay.getPlayerView.query({ gameId: createdGameId })
       expect(playerView).toStrictEqual<typeof playerView>({
         ...initialPlayerView,
-        turn: 2,
+        turn: TurnNumber.create(2),
       })
       expect(await readTurnState(player.client, createdGameId)).toMatchObject({
         turn: 2,
@@ -301,7 +302,7 @@ describe("TurnProcessor", () => {
 
       const turnsRepository = new FailingTurnsRepository({ db, logger, failingGameId: createdGameId })
       const { turnProcessor } = await createTurnProcessorStub({ db, clock, turnsRepository })
-      const turnToProcess = { gameId: createdGameId, turn: 1 }
+      const turnToProcess = { gameId: createdGameId, turn: TurnNumber.create(1) }
 
       // Act
       clock.increment({ time: Time.create(10, UnitOfTime.SECONDS) })

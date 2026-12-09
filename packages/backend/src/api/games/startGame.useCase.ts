@@ -1,9 +1,9 @@
-import { randomUUID } from "node:crypto"
 import { Datetime, type Logger, mulberry32Prng, Result, Rng, Timer, UInt32 } from "@guillaume-docquier/tools-ts"
-import { typedParse } from "@guillaume-docquier/tools-ts/schemas"
 import type { AccountId } from "shared/domain/accounts/AccountId.ts"
 import { GameStatus } from "shared/domain/games/GameStatus.ts"
-import { BuildingSchema, BuildingType } from "shared/domain/world/buildings/Building.ts"
+import { BuildingId } from "shared/domain/world/buildings/BuildingId.ts"
+import { BuildingType } from "shared/domain/world/buildings/BuildingType.ts"
+import { AreaNumber } from "shared/domain/world/planets/AreaNumber.ts"
 import { createGalaxy } from "shared/galaxy-creation/createGalaxy.ts"
 import { GalaxyCreationSettings } from "shared/galaxy-creation/GalaxyCreationSettings.ts"
 import type { Clock } from "#lib/Clock.ts"
@@ -69,9 +69,12 @@ export class StartGameUseCase {
           buildings: galaxy.systems.flatMap(({ planets }) =>
             planets
               .filter((planet) => planet.ownerPlayerId !== null)
-              .map((planet) =>
-                typedParse(BuildingSchema, { type: BuildingType.COMMAND_CENTER, id: randomUUID(), planetId: planet.id, area: 1 }),
-              ),
+              .map((planet) => ({
+                id: BuildingId.create(),
+                planetId: planet.id,
+                area: AreaNumber.create(1),
+                type: BuildingType.COMMAND_CENTER,
+              })),
           ),
         },
         tx,

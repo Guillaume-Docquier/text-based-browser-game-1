@@ -15,7 +15,7 @@ export class PostgresNotificationListener implements NotificationListener, Async
   private readonly databaseUrl: string
   private readonly logger: Logger
   private readonly stop = new AbortController()
-  private listening?: Promise<void>
+  private readonly listening: Array<Promise<void>> = []
 
   public constructor({ databaseUrl, logger }: { databaseUrl: string; logger: Logger }) {
     this.databaseUrl = databaseUrl
@@ -23,14 +23,14 @@ export class PostgresNotificationListener implements NotificationListener, Async
   }
 
   public listen(channel: string, handlers: NotificationHandlers): void {
-    this.listening = this.maintainConnection(channel, handlers)
+    this.listening.push(this.maintainConnection(channel, handlers))
   }
 
   private async maintainConnection(channel: string, { onPayload, onReady }: NotificationHandlers): Promise<void> {
     while (!this.stop.signal.aborted) {
       const client = new Client({
         connectionString: this.databaseUrl,
-        application_name: "turn-state-listener",
+        application_name: channel,
         connectionTimeoutMillis: 5000,
         // CONSTRAINT: Detects silent PostgreSQL disconnects, like if Postgres goes down. keepAlive is off by default. This is not tested because it is hard to test.
         keepAlive: true,
@@ -72,6 +72,6 @@ export class PostgresNotificationListener implements NotificationListener, Async
 
   public async [Symbol.asyncDispose](): Promise<void> {
     this.stop.abort()
-    await this.listening
+    await Promise.all(this.listening)
   }
 }

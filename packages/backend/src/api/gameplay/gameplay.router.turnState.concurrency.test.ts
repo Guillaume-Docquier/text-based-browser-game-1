@@ -8,15 +8,15 @@ import { createDb } from "#lib/db/createDb.ts"
 import { ApiServer } from "#testing/ApiServer.ts"
 import { createConcurrencyTestDb } from "#testing/createConcurrencyTestDb.ts"
 import { createPostgresPoolDisposal } from "#testing/createPostgresPoolDisposal.ts"
-import { subscribeToTurnState } from "#testing/readTurnState.ts"
+import { subscribeToTurnState } from "#testing/subscribeToTrpc.ts"
 
 describe("Turn State notifications", () => {
   it("should refresh both open streams when Readiness changes during an older Turn State read", async () => {
     // Arrange
     await using postgres = await createConcurrencyTestDb()
     const { db, concurrency } = postgres
-    const listenerReady = Promise.withResolvers<undefined>()
     const notifications = new EventEmitter()
+    const listenerReady = once(notifications, "turn_state_changed:ready")
     const services = await createApiStub({
       db,
       notificationListener: {
@@ -24,11 +24,11 @@ describe("Turn State notifications", () => {
           db.notificationListener.listen(channel, {
             onReady() {
               handlers.onReady()
-              listenerReady.resolve(undefined)
+              notifications.emit(channel + ":ready")
             },
             onPayload(payload) {
               handlers.onPayload(payload)
-              notifications.emit("delivered", payload)
+              notifications.emit(channel, payload)
             },
           })
         },
@@ -39,15 +39,15 @@ describe("Turn State notifications", () => {
     const bob = await server.createClient({ authenticated: true })
     const { createdGameId: gameId } = await alice.client.games.create.mutate({ configuration: createGameConfigurationStub() })
     await bob.client.games.join.mutate({ gameId })
-    await listenerReady.promise
-    const turnInserted = once(notifications, "delivered")
+    await listenerReady
+    const turnInserted = once(notifications, "turn_state_changed")
     await alice.client.games.startGame.mutate({ gameId })
     await turnInserted
 
     using aliceStream = subscribeToTurnState(alice.client, gameId)
     const initial = await aliceStream.next()
     const olderStateRead = Promise.withResolvers<undefined>()
-    const readinessDelivered = once(notifications, "delivered")
+    const readinessDelivered = once(notifications, "turn_state_changed")
     const repository = services.gameplayRepository
     const getTurnState = repository.getTurnState.bind(repository)
     using _read = vi.spyOn(repository, "getTurnState").mockImplementationOnce(async (query) => {
@@ -96,7 +96,7 @@ describe("Turn State notifications", () => {
     // Act
     await admin.execute(sql`ALTER DATABASE ${databaseName} ALLOW_CONNECTIONS false`)
     const killed = await writer.query<{ disconnected: boolean }>(
-      "SELECT pg_terminate_backend(pid, 5000) AS disconnected FROM pg_stat_activity WHERE datname = current_database() AND application_name = 'turn-state-listener'",
+      "SELECT pg_terminate_backend(pid, 5000) AS disconnected FROM pg_stat_activity WHERE datname = current_database() AND application_name = 'turn_state_changed'",
     )
     expect(killed.rows).toStrictEqual([{ disconnected: true }])
     await writer.query("UPDATE players SET is_ready = false WHERE game_id = $1 AND player_id = $2", [gameId, bob.account.id])
