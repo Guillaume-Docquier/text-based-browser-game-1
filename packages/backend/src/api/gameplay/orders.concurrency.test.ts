@@ -44,6 +44,6 @@ describe("Order changes at turn closure", () => {
       closing,
     ])
     using stream = subscribeToOrders(client, gameId)
-    expect(await stream.next()).toStrictEqual({ turn: 1, settings: {}, orders: [{ ...order, id, playerId: account.id }] })
+    expect(await stream.next()).toStrictEqual({ turn: 1, orders: [{ ...order, id, playerId: account.id }] })
   })
 })
