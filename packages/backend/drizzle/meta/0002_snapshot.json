@@ -1,6 +1,6 @@
 {
-  "id": "d4f73b71-3a82-4d90-a44f-eadf98e9ef8d",
-  "prevId": "b68ba6fa-57d5-480d-9181-5f3fa5c040ad",
+  "id": "03a03aa8-6c3d-4afb-8747-9bff6742fe6e",
+  "prevId": "a0f5da8d-aecc-4a89-ad93-3c4d76a005e2",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -932,7 +932,8 @@
         "LOAD_CARGO",
         "UNLOAD_CARGO",
         "DONATE_RESOURCE",
-        "CLAIM_PLANET"
+        "CLAIM_PLANET",
+        "REFINE_RESOURCES"
       ]
     },
     "public.planet_biome": {
