@@ -1,20 +1,43 @@
 import { branded, Datetime, Logger, Result, Time, UnitOfTime } from "@guillaume-docquier/tools-ts"
 import { createGameConfigurationStub } from "shared/domain/games/GameConfiguration.stub.ts"
+import type { GameId } from "shared/domain/games/GameId.ts"
 import { TurnNumber } from "shared/domain/games/TurnNumber.ts"
+import { OrderId, OrderIdSchema } from "shared/domain/orders/OrderId.ts"
+import { OrderType } from "shared/domain/orders/OrderType.ts"
 import { PlayerColor } from "shared/domain/players/PlayerColor.ts"
 import { TurnStatus } from "shared/domain/turns/TurnStatus.ts"
 import { BuildingType } from "shared/domain/world/buildings/BuildingType.ts"
+import { ShipId } from "shared/domain/world/ships/ShipId.ts"
 import { describe, expect, it } from "vitest"
 import { createApiStub } from "#api/createApi.stub.ts"
 import { GetPlayerViewError, GetPlayerViewErrorResponses } from "#api/gameplay/getPlayerView.error.ts"
 import { UpdateReadinessError, UpdateReadinessErrorResponses } from "#api/gameplay/updateReadiness.error.ts"
 import { ControlledClock } from "#lib/ControlledClock.ts"
 import type { NotificationHandlers, NotificationListener } from "#lib/db/PostgresNotificationListener.ts"
+import type { AuthenticatedApiClient } from "#testing/ApiClient.ts"
 import { ApiServer } from "#testing/ApiServer.ts"
 import { createIntegrationTestDb } from "#testing/createIntegrationTestDb.ts"
-import { readTurnState, subscribeToTurnState } from "#testing/subscribeToTrpc.ts"
+import { readOrders, readTurnState, subscribeToOrders, subscribeToTurnState } from "#testing/subscribeToTrpc.ts"
+import { createTurnProcessorStub } from "#turn-processing/TurnProcessor.stub.ts"
 import { TurnsRepository } from "#turn-processing/turns.repository.ts"
+import { CancelOrderError, CancelOrderErrorResponses } from "./cancelOrder.error.ts"
+import { GetOrdersError, GetOrdersErrorResponses } from "./getOrders.error.ts"
 import { GetTurnStateError, GetTurnStateErrorResponses } from "./getTurnState.error.ts"
+import type { SubmitOrderCommand } from "./submitOrder.command.ts"
+import { SubmitOrderError, SubmitOrderErrorResponses } from "./submitOrder.error.ts"
+
+async function startGame(player: AuthenticatedApiClient, opponent?: AuthenticatedApiClient): Promise<GameId> {
+  const { createdGameId: gameId } = await player.client.games.create.mutate({
+    configuration: createGameConfigurationStub({ mapGenerationSeed: 1234 }),
+  })
+  await opponent?.client.games.join.mutate({ gameId })
+  await player.client.games.startGame.mutate({ gameId })
+  return gameId
+}
+
+function claimPlanet(gameId: GameId): Extract<SubmitOrderCommand, { type: typeof OrderType.CLAIM_PLANET }> {
+  return { gameId, turn: TurnNumber.create(1), type: OrderType.CLAIM_PLANET, shipId: ShipId.create() }
+}
 
 describe("gameplay.router", () => {
   it("should reject all gameplay routes when the authenticated player has not joined the game", async () => {
@@ -28,6 +51,11 @@ describe("gameplay.router", () => {
 
     // Act & Assert
     const expectedError = { data: { code: "FORBIDDEN" } }
+    await expect(readOrders(nonPlayer.client, createdGameId)).rejects.toMatchObject(expectedError)
+    await expect(nonPlayer.client.gameplay.submitOrder.mutate(claimPlanet(createdGameId))).rejects.toMatchObject(expectedError)
+    await expect(
+      nonPlayer.client.gameplay.cancelOrder.mutate({ gameId: createdGameId, turn: 1, orderId: OrderId.create() }),
+    ).rejects.toMatchObject(expectedError)
     await expect(readTurnState(nonPlayer.client, createdGameId)).rejects.toMatchObject(expectedError)
     await expect(nonPlayer.client.gameplay.getPlayerView.query({ gameId: createdGameId })).rejects.toMatchObject(expectedError)
     await expect(nonPlayer.client.gameplay.updateReadiness.mutate({ gameId: createdGameId, turn: 1, isReady: true })).rejects.toMatchObject(
@@ -73,6 +101,388 @@ describe("gameplay.router", () => {
     expect(bobInitialTurnState).toStrictEqual<typeof aliceInitialTurnState>(aliceInitialTurnState)
     await expect.poll(aliceStream.next).toStrictEqual<typeof aliceInitialTurnState>(expectedTurnState)
     await expect.poll(bobStream.next).toStrictEqual<typeof aliceInitialTurnState>(expectedTurnState)
+  })
+
+  describe("submitOrder", () => {
+    it("should accept a valid payload and add the order to the player's order list", async () => {
+      // Arrange
+      await using db = await createIntegrationTestDb()
+      using apiServer = new ApiServer(await createApiStub({ db }))
+      const player = await apiServer.createClient({ authenticated: true })
+      const gameId = await startGame(player)
+      const order = claimPlanet(gameId)
+
+      // Act
+      await player.client.gameplay.submitOrder.mutate(order)
+
+      // Assert
+      expect(await readOrders(player.client, gameId)).toStrictEqual({
+        turn: 1,
+        orders: [{ ...order, playerId: player.account.id, id: expect.any(String) }],
+      })
+    })
+
+    it("should assign the order ID and player ID when the client supplies its own", async () => {
+      // Arrange
+      await using db = await createIntegrationTestDb()
+      using apiServer = new ApiServer(await createApiStub({ db }))
+      const player = await apiServer.createClient({ authenticated: true })
+      const opponent = await apiServer.createClient({ authenticated: true })
+      const gameId = await startGame(player, opponent)
+      const order = claimPlanet(gameId)
+      const submission = { ...order, id: OrderId.create(), playerId: opponent.account.id }
+
+      // Act
+      await player.client.gameplay.submitOrder.mutate(submission)
+
+      // Assert
+      const snapshot = await readOrders(player.client, gameId)
+      const id = OrderIdSchema.parse(snapshot.orders[0]?.id)
+      expect(id).not.toBe(submission.id)
+      expect(snapshot).toStrictEqual({ turn: 1, orders: [{ ...order, id, playerId: player.account.id }] })
+    })
+
+    it("should reject an invalid payload without adding an order", async () => {
+      // Arrange
+      await using db = await createIntegrationTestDb()
+      using apiServer = new ApiServer(await createApiStub({ db }))
+      const player = await apiServer.createClient({ authenticated: true })
+      const gameId = await startGame(player)
+
+      // Act
+      const result = player.client.gameplay.submitOrder.mutate({ ...claimPlanet(gameId), shipId: "invalid" })
+
+      // Assert
+      await expect(result).rejects.toMatchObject({ data: { code: "BAD_REQUEST" } })
+      expect(await readOrders(player.client, gameId)).toStrictEqual({ turn: 1, orders: [] })
+    })
+
+    it("should reject an anonymous request", async () => {
+      // Arrange
+      await using db = await createIntegrationTestDb()
+      using apiServer = new ApiServer(await createApiStub({ db }))
+      const { client } = await apiServer.createClient({ authenticated: false })
+
+      // Act
+      const result = client.gameplay.submitOrder.mutate(claimPlanet(branded<GameId>(1)))
+
+      // Assert
+      await expect(result).rejects.toMatchObject({ data: { code: "UNAUTHORIZED" } })
+    })
+
+    it("should reject the request when the player is ready", async () => {
+      // Arrange
+      await using db = await createIntegrationTestDb()
+      using apiServer = new ApiServer(await createApiStub({ db }))
+      const player = await apiServer.createClient({ authenticated: true })
+      const opponent = await apiServer.createClient({ authenticated: true })
+      const gameId = await startGame(player, opponent)
+      const order = claimPlanet(gameId)
+      await player.client.gameplay.updateReadiness.mutate({ gameId, turn: 1, isReady: true })
+
+      // Act
+      const result = player.client.gameplay.submitOrder.mutate(order)
+
+      // Assert
+      await expect(result).rejects.toMatchErrorResponse(SubmitOrderErrorResponses[SubmitOrderError.PLAYER_READY])
+      expect(await readOrders(player.client, gameId)).toStrictEqual({ turn: 1, orders: [] })
+    })
+
+    it("should reject the request for the wrong turn", async () => {
+      // Arrange
+      await using db = await createIntegrationTestDb()
+      using apiServer = new ApiServer(await createApiStub({ db }))
+      const player = await apiServer.createClient({ authenticated: true })
+      const gameId = await startGame(player)
+      const order = claimPlanet(gameId)
+
+      // Act
+      const result = player.client.gameplay.submitOrder.mutate({ ...order, turn: 2 })
+
+      // Assert
+      await expect(result).rejects.toMatchErrorResponse(SubmitOrderErrorResponses[SubmitOrderError.TURN_NOT_OPEN])
+      expect(await readOrders(player.client, gameId)).toStrictEqual({ turn: 1, orders: [] })
+    })
+
+    it("should reject the request after the turn closes", async () => {
+      // Arrange
+      await using db = await createIntegrationTestDb()
+      using apiServer = new ApiServer(await createApiStub({ db }))
+      const player = await apiServer.createClient({ authenticated: true })
+      const gameId = await startGame(player)
+      const order = claimPlanet(gameId)
+      await player.client.gameplay.updateReadiness.mutate({ gameId, turn: 1, isReady: true })
+
+      // Act
+      const result = player.client.gameplay.submitOrder.mutate(order)
+
+      // Assert
+      await expect(result).rejects.toMatchErrorResponse(SubmitOrderErrorResponses[SubmitOrderError.TURN_NOT_OPEN])
+      expect(await readOrders(player.client, gameId)).toStrictEqual({ turn: 1, orders: [] })
+    })
+  })
+
+  describe("cancelOrder", () => {
+    it("should remove an existing order from the player's order list", async () => {
+      // Arrange
+      await using db = await createIntegrationTestDb()
+      using apiServer = new ApiServer(await createApiStub({ db }))
+      const player = await apiServer.createClient({ authenticated: true })
+      const gameId = await startGame(player)
+      await player.client.gameplay.submitOrder.mutate(claimPlanet(gameId))
+      const initial = await readOrders(player.client, gameId)
+      const orderId = OrderIdSchema.parse(initial.orders[0]?.id)
+      const cancel = { gameId, turn: 1, orderId }
+      const retained = claimPlanet(gameId)
+      await player.client.gameplay.submitOrder.mutate(retained)
+
+      // Act
+      await player.client.gameplay.cancelOrder.mutate(cancel)
+
+      // Assert
+      expect(await readOrders(player.client, gameId)).toStrictEqual({
+        turn: 1,
+        orders: [{ ...retained, playerId: player.account.id, id: expect.any(String) }],
+      })
+    })
+
+    it("should succeed when no order has the requested ID", async () => {
+      // Arrange
+      await using db = await createIntegrationTestDb()
+      using apiServer = new ApiServer(await createApiStub({ db }))
+      const player = await apiServer.createClient({ authenticated: true })
+      const gameId = await startGame(player)
+      await player.client.gameplay.submitOrder.mutate(claimPlanet(gameId))
+      const initial = await readOrders(player.client, gameId)
+
+      // Act
+      const result = await player.client.gameplay.cancelOrder.mutate({ gameId, turn: 1, orderId: OrderId.create() })
+
+      // Assert
+      expect(result).toBeUndefined()
+      expect(await readOrders(player.client, gameId)).toStrictEqual(initial)
+    })
+
+    it("should succeed when the player cancels the same order twice", async () => {
+      // Arrange
+      await using db = await createIntegrationTestDb()
+      using apiServer = new ApiServer(await createApiStub({ db }))
+      const player = await apiServer.createClient({ authenticated: true })
+      const gameId = await startGame(player)
+      await player.client.gameplay.submitOrder.mutate(claimPlanet(gameId))
+      const initial = await readOrders(player.client, gameId)
+      const orderId = OrderIdSchema.parse(initial.orders[0]?.id)
+      const cancel = { gameId, turn: 1, orderId }
+      await player.client.gameplay.cancelOrder.mutate(cancel)
+
+      // Act
+      const result = await player.client.gameplay.cancelOrder.mutate(cancel)
+
+      // Assert
+      expect(result).toBeUndefined()
+      expect(await readOrders(player.client, gameId)).toStrictEqual({ turn: 1, orders: [] })
+    })
+
+    it("should reject a malformed ID", async () => {
+      // Arrange
+      await using db = await createIntegrationTestDb()
+      using apiServer = new ApiServer(await createApiStub({ db }))
+      const player = await apiServer.createClient({ authenticated: true })
+      const gameId = await startGame(player)
+
+      // Act
+      const result = player.client.gameplay.cancelOrder.mutate({ gameId, turn: 1, orderId: "invalid" })
+
+      // Assert
+      await expect(result).rejects.toMatchObject({ data: { code: "BAD_REQUEST" } })
+    })
+
+    it("should reject an anonymous request", async () => {
+      // Arrange
+      await using db = await createIntegrationTestDb()
+      using apiServer = new ApiServer(await createApiStub({ db }))
+      const { client } = await apiServer.createClient({ authenticated: false })
+
+      // Act
+      const result = client.gameplay.cancelOrder.mutate({ gameId: 1, turn: 1, orderId: OrderId.create() })
+
+      // Assert
+      await expect(result).rejects.toMatchObject({ data: { code: "UNAUTHORIZED" } })
+    })
+
+    it("should reject the request when the player is ready", async () => {
+      // Arrange
+      await using db = await createIntegrationTestDb()
+      using apiServer = new ApiServer(await createApiStub({ db }))
+      const player = await apiServer.createClient({ authenticated: true })
+      const opponent = await apiServer.createClient({ authenticated: true })
+      const gameId = await startGame(player, opponent)
+      await player.client.gameplay.submitOrder.mutate(claimPlanet(gameId))
+      const initial = await readOrders(player.client, gameId)
+      const orderId = OrderIdSchema.parse(initial.orders[0]?.id)
+      const cancel = { gameId, turn: 1, orderId }
+      await player.client.gameplay.updateReadiness.mutate({ gameId, turn: 1, isReady: true })
+
+      // Act
+      const result = player.client.gameplay.cancelOrder.mutate(cancel)
+
+      // Assert
+      await expect(result).rejects.toMatchErrorResponse(CancelOrderErrorResponses[CancelOrderError.PLAYER_READY])
+      expect(await readOrders(player.client, gameId)).toStrictEqual(initial)
+    })
+
+    it("should reject the request for the wrong turn", async () => {
+      // Arrange
+      await using db = await createIntegrationTestDb()
+      using apiServer = new ApiServer(await createApiStub({ db }))
+      const player = await apiServer.createClient({ authenticated: true })
+      const gameId = await startGame(player)
+      await player.client.gameplay.submitOrder.mutate(claimPlanet(gameId))
+      const initial = await readOrders(player.client, gameId)
+      const orderId = OrderIdSchema.parse(initial.orders[0]?.id)
+      const cancel = { gameId, turn: 1, orderId }
+
+      // Act
+      const result = player.client.gameplay.cancelOrder.mutate({ ...cancel, turn: 2 })
+
+      // Assert
+      await expect(result).rejects.toMatchErrorResponse(CancelOrderErrorResponses[CancelOrderError.TURN_NOT_OPEN])
+      expect(await readOrders(player.client, gameId)).toStrictEqual(initial)
+    })
+
+    it("should reject the request after the turn closes", async () => {
+      // Arrange
+      await using db = await createIntegrationTestDb()
+      using apiServer = new ApiServer(await createApiStub({ db }))
+      const player = await apiServer.createClient({ authenticated: true })
+      const gameId = await startGame(player)
+      await player.client.gameplay.submitOrder.mutate(claimPlanet(gameId))
+      const initial = await readOrders(player.client, gameId)
+      const orderId = OrderIdSchema.parse(initial.orders[0]?.id)
+      const cancel = { gameId, turn: 1, orderId }
+      await player.client.gameplay.updateReadiness.mutate({ gameId, turn: 1, isReady: true })
+
+      // Act
+      const result = player.client.gameplay.cancelOrder.mutate(cancel)
+
+      // Assert
+      await expect(result).rejects.toMatchErrorResponse(CancelOrderErrorResponses[CancelOrderError.TURN_NOT_OPEN])
+      expect(await readOrders(player.client, gameId)).toStrictEqual(initial)
+    })
+  })
+
+  describe("orders", () => {
+    it("should send the player's current order list on connection", async () => {
+      // Arrange
+      await using db = await createIntegrationTestDb()
+      using apiServer = new ApiServer(await createApiStub({ db }))
+      const player = await apiServer.createClient({ authenticated: true })
+      const opponent = await apiServer.createClient({ authenticated: true })
+      const gameId = await startGame(player, opponent)
+      const order = claimPlanet(gameId)
+      await player.client.gameplay.submitOrder.mutate(order)
+      await opponent.client.gameplay.submitOrder.mutate(claimPlanet(gameId))
+
+      // Act
+      using stream = subscribeToOrders(player.client, gameId)
+      const initial = await stream.next()
+
+      // Assert
+      expect(initial).toStrictEqual({ turn: 1, orders: [{ ...order, playerId: player.account.id, id: expect.any(String) }] })
+    })
+
+    it("should send the updated list to a connected subscriber when the player submits an order", async () => {
+      // Arrange
+      await using db = await createIntegrationTestDb()
+      using apiServer = new ApiServer(await createApiStub({ db }))
+      const player = await apiServer.createClient({ authenticated: true })
+      const gameId = await startGame(player)
+      await player.client.gameplay.submitOrder.mutate(claimPlanet(gameId))
+      const order = claimPlanet(gameId)
+      using stream = subscribeToOrders(player.client, gameId)
+      const initial = await stream.next()
+
+      // Act
+      await player.client.gameplay.submitOrder.mutate(order)
+      const updated = await stream.next()
+
+      // Assert
+      expect(initial.orders).toHaveLength(1)
+      expect(updated).toStrictEqual({
+        turn: 1,
+        orders: expect.arrayContaining([...initial.orders, { ...order, playerId: player.account.id, id: expect.any(String) }]),
+      })
+      expect(updated.orders).toHaveLength(2)
+    })
+
+    it("should send the updated list to a connected subscriber when the player cancels an order", async () => {
+      // Arrange
+      await using db = await createIntegrationTestDb()
+      using apiServer = new ApiServer(await createApiStub({ db }))
+      const player = await apiServer.createClient({ authenticated: true })
+      const gameId = await startGame(player)
+      await player.client.gameplay.submitOrder.mutate(claimPlanet(gameId))
+      using stream = subscribeToOrders(player.client, gameId)
+      const initial = await stream.next()
+      const orderId = OrderIdSchema.parse(initial.orders[0]?.id)
+      const cancel = { gameId, turn: 1, orderId }
+
+      // Act
+      await player.client.gameplay.cancelOrder.mutate(cancel)
+      const updated = await stream.next()
+
+      // Assert
+      expect(updated).toStrictEqual({ turn: 1, orders: [] })
+    })
+
+    it("should send the current list to a connected subscriber when the turn completes", async () => {
+      // Arrange
+      await using db = await createIntegrationTestDb()
+      using apiServer = new ApiServer(await createApiStub({ db }))
+      const player = await apiServer.createClient({ authenticated: true })
+      const gameId = await startGame(player)
+      await player.client.gameplay.submitOrder.mutate(claimPlanet(gameId))
+      await player.client.gameplay.updateReadiness.mutate({ gameId, turn: 1, isReady: true })
+      const { turnProcessor } = await createTurnProcessorStub({ db })
+      using stream = subscribeToOrders(player.client, gameId)
+      const initial = await stream.next()
+
+      // Act
+      const result = await turnProcessor.processNextDueTurn()
+
+      // Assert
+      expect(result).toBe("processed")
+      expect(initial.turn).toBe(1)
+      expect(initial.orders).toHaveLength(1)
+      expect(await stream.next()).toStrictEqual({ turn: 2, orders: [] })
+    })
+
+    it("should reject an anonymous subscription", async () => {
+      // Arrange
+      await using db = await createIntegrationTestDb()
+      using apiServer = new ApiServer(await createApiStub({ db }))
+      const { client } = await apiServer.createClient({ authenticated: false })
+
+      // Act
+      const result = readOrders(client, branded<GameId>(1))
+
+      // Assert
+      await expect(result).rejects.toMatchObject({ data: { code: "UNAUTHORIZED" } })
+    })
+
+    it("should report a missing turn when a member subscribes before game start", async () => {
+      // Arrange
+      await using db = await createIntegrationTestDb()
+      using apiServer = new ApiServer(await createApiStub({ db }))
+      const player = await apiServer.createClient({ authenticated: true })
+      const { createdGameId } = await player.client.games.create.mutate({ configuration: createGameConfigurationStub() })
+
+      // Act
+      const result = readOrders(player.client, createdGameId)
+
+      // Assert
+      await expect(result).rejects.toMatchErrorResponse(GetOrdersErrorResponses[GetOrdersError.TURN_NOT_FOUND])
+    })
   })
 
   describe("getPlayerView", () => {

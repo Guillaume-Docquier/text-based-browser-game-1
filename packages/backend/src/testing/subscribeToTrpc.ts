@@ -13,6 +13,11 @@ export function subscribeToTurnState(client: TRPCClient<TrpcRouter>, gameId: Gam
   return subscribeToSnapshots<TurnState>((handlers) => client.gameplay.turnState.subscribe({ gameId }, handlers))
 }
 
+export async function readOrders(client: TRPCClient<TrpcRouter>, gameId: GameId): Promise<OrdersForTurn> {
+  using stream = subscribeToOrders(client, gameId)
+  return await stream.next()
+}
+
 export function subscribeToOrders(client: TRPCClient<TrpcRouter>, gameId: GameId): Disposable & { next: () => Promise<OrdersForTurn> } {
   return subscribeToSnapshots<OrdersForTurn>((handlers) => client.gameplay.orders.subscribe({ gameId }, handlers))
 }
