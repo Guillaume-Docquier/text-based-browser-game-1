@@ -115,12 +115,6 @@ describe("gameplay orders", () => {
     const cancel = { gameId, turn: 1, orderId }
 
     // Act & Assert
-    await expect(bob.client.gameplay.cancelOrder.mutate(cancel)).rejects.toMatchErrorResponse(
-      CancelOrderErrorResponses[CancelOrderError.ORDER_NOT_FOUND],
-    )
-    await expect(bob.client.gameplay.cancelOrder.mutate({ ...cancel, orderId: randomUUID() })).rejects.toMatchErrorResponse(
-      CancelOrderErrorResponses[CancelOrderError.ORDER_NOT_FOUND],
-    )
     await alice.client.gameplay.updateReadiness.mutate({ gameId, turn: 1, isReady: true })
     await expect(alice.client.gameplay.submitOrder.mutate(order)).rejects.toMatchErrorResponse(
       SubmitOrderErrorResponses[SubmitOrderError.PLAYER_READY],

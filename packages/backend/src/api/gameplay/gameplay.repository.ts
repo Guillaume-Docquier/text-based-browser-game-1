@@ -15,7 +15,6 @@ import type { Clock } from "#lib/Clock.ts"
 import type { Transaction } from "#lib/db/createDb.ts"
 import { PostgresRepository } from "#lib/db/PostgresRepository.ts"
 import { buildingsTable, ordersTable, planetsTable, playersTable, starsTable, turnsTable, turnsProcessingTable } from "#lib/db/schema.ts"
-import { CancelOrderError, CancelOrderRollbackError } from "./cancelOrder.error.ts"
 import { GetOrdersError } from "./getOrders.error.ts"
 import { GetTurnStateError } from "./getTurnState.error.ts"
 import { PlayerOrdersSchema, type PlayerOrders } from "./PlayerOrders.ts"
@@ -31,7 +30,14 @@ export type ReadinessForUpdate = Branded<
   }>
 >
 
-type OrdersForUpdate = Branded<"OrdersForUpdate", Readonly<{ gameId: GameId; turn: TurnNumber; playerId: PlayerId }>>
+type OrdersForUpdate = Branded<
+  "OrdersForUpdate",
+  Readonly<{
+    gameId: GameId
+    turn: TurnNumber
+    playerId: PlayerId
+  }>
+>
 
 export class GameplayRepository extends PostgresRepository {
   private readonly logger: Logger
@@ -151,41 +157,48 @@ export class GameplayRepository extends PostgresRepository {
   }
 
   public async getOrders({ gameId, playerId }: { gameId: GameId; playerId: PlayerId }): Promise<Result<PlayerOrders, GetOrdersError>> {
-    const latestTurn = this.db
+    const latestTurnSubQuery = this.db
       .select({ gameId: turnsTable.gameId, turn: turnsTable.turn })
       .from(turnsTable)
       .where(eq(turnsTable.gameId, gameId))
       .orderBy(desc(turnsTable.turn))
       .limit(1)
       .as("latest_turn")
-    const rows = await Result.tryCatch(
+
+    const orderRows = await Result.tryCatch(
       this.db
-        .select({ turn: latestTurn.turn, order: ordersTable })
-        .from(latestTurn)
+        .select({ turn: latestTurnSubQuery.turn, order: ordersTable })
+        .from(latestTurnSubQuery)
         .leftJoin(
           ordersTable,
-          and(eq(ordersTable.gameId, latestTurn.gameId), eq(ordersTable.turn, latestTurn.turn), eq(ordersTable.playerId, playerId)),
+          and(
+            eq(ordersTable.gameId, latestTurnSubQuery.gameId),
+            eq(ordersTable.turn, latestTurnSubQuery.turn),
+            eq(ordersTable.playerId, playerId),
+          ),
         )
         .orderBy(ordersTable.id),
     )
-    if (Result.isFailure(rows)) {
-      this.logger.error("Could not read orders", { gameId, playerId, error: rows.error })
+    if (Result.isFailure(orderRows)) {
+      this.logger.error("Could not read orders", { gameId, playerId, error: orderRows.error })
       return Result.Failure(GetOrdersError.UNKNOWN)
     }
-    const first = rows.value[0]
-    if (first === undefined) {
+
+    const orderRow = orderRows.value[0]
+    if (orderRow === undefined) {
       return Result.Failure(GetOrdersError.TURN_NOT_FOUND)
     }
-    const snapshot = PlayerOrdersSchema.safeParse({
-      turn: first.turn,
-      settings: {},
-      orders: rows.value.flatMap(({ order }) => order ?? []).map(({ details, ...columns }) => ({ ...details, ...columns })),
+
+    const playerOrders = PlayerOrdersSchema.safeParse({
+      turn: orderRow.turn,
+      orders: orderRows.value.flatMap(({ order }) => order ?? []).map(({ details, ...columns }) => ({ ...details, ...columns })),
     })
-    if (!snapshot.success) {
-      this.logger.error("Invalid persisted orders", { gameId, playerId, error: snapshot.error })
-      return Result.Failure(GetOrdersError.UNKNOWN)
+    if (!playerOrders.success) {
+      this.logger.error("Invalid persisted orders", { gameId, playerId, error: playerOrders.error })
+      return Result.Failure(GetOrdersError.CORRUPTED_DATA)
     }
-    return Result.Success(snapshot.data)
+
+    return Result.Success(playerOrders.data)
   }
 
   public async getOrdersForUpdate(
@@ -211,6 +224,7 @@ export class GameplayRepository extends PostgresRepository {
     if (player.isReady) {
       return Result.Failure("PLAYER_READY")
     }
+
     return Result.Success(branded({ gameId: latestTurn.gameId, turn: latestTurn.turn, playerId }))
   }
 
@@ -222,7 +236,7 @@ export class GameplayRepository extends PostgresRepository {
   }
 
   public async cancelOrder({ context, orderId }: { context: OrdersForUpdate; orderId: OrderId }, tx: Transaction): Promise<void> {
-    const deleted = await tx
+    await tx
       .delete(ordersTable)
       .where(
         and(
@@ -232,10 +246,6 @@ export class GameplayRepository extends PostgresRepository {
           eq(ordersTable.playerId, context.playerId),
         ),
       )
-      .returning({ id: ordersTable.id })
-    if (deleted.length === 0) {
-      throw new CancelOrderRollbackError(CancelOrderError.ORDER_NOT_FOUND)
-    }
   }
 
   public async getReadinessForUpdate(

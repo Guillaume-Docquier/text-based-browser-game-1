@@ -1,6 +1,7 @@
 import { PlayerViewSchema } from "#api/gameplay/PlayerView.ts"
-import { TurnStateStreamSchema } from "#api/gameplay/TurnState.ts"
+import { TurnStateSchema } from "#api/gameplay/TurnState.ts"
 import { UpdateReadinessErrorResponses } from "#api/gameplay/updateReadiness.error.ts"
+import { makeStreamSchema } from "#api/makeStreamSchema.ts"
 import { NO_OUTPUT, type Trpc, toTrpcOutput } from "#api/trpc.ts"
 import { CancelOrderCommandSchema } from "./cancelOrder.command.ts"
 import { CancelOrderErrorResponses } from "./cancelOrder.error.ts"
@@ -14,7 +15,7 @@ import type { GetPlayerViewUseCase } from "./getPlayerView.useCase.ts"
 import { GetTurnStateErrorResponses } from "./getTurnState.error.ts"
 import { GetTurnStateQuerySchema } from "./getTurnState.query.ts"
 import type { GetTurnStateUseCase } from "./getTurnState.useCase.ts"
-import { PlayerOrdersStreamSchema } from "./PlayerOrders.ts"
+import { PlayerOrdersSchema } from "./PlayerOrders.ts"
 import { SubmitOrderCommandSchema } from "./submitOrder.command.ts"
 import { SubmitOrderErrorResponses } from "./submitOrder.error.ts"
 import type { SubmitOrderUseCase } from "./submitOrder.useCase.ts"
@@ -58,7 +59,7 @@ export function createGameplayRouter({
 
     orders: trpc.inGameProcedure
       .input(GetOrdersQuerySchema)
-      .output(PlayerOrdersStreamSchema)
+      .output(makeStreamSchema(PlayerOrdersSchema))
       .subscription(async function* ({ input, ctx: { playerId }, signal }) {
         for await (const snapshot of getOrdersUseCase.execute(input, { playerId }, signal)) {
           yield await toTrpcOutput(snapshot, GetOrdersErrorResponses)
@@ -75,7 +76,7 @@ export function createGameplayRouter({
 
     turnState: trpc.inGameProcedure
       .input(GetTurnStateQuerySchema)
-      .output(TurnStateStreamSchema)
+      .output(makeStreamSchema(TurnStateSchema))
       .subscription(async function* ({ input, signal }) {
         for await (const snapshot of getTurnStateUseCase.execute(input, signal)) {
           yield await toTrpcOutput(snapshot, GetTurnStateErrorResponses)

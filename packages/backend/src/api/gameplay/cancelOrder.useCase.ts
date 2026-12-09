@@ -24,22 +24,28 @@ export class CancelOrderUseCase {
     this.createTransaction = createTransaction
   }
 
-  public async execute(command: CancelOrderCommand, { playerId }: { playerId: PlayerId }): Promise<Result<void, CancelOrderError>> {
-    const { gameId, turn, orderId } = command
+  public async execute(
+    { gameId, turn, orderId }: CancelOrderCommand,
+    { playerId }: { playerId: PlayerId },
+  ): Promise<Result<void, CancelOrderError>> {
     const result = await this.createTransaction(async (tx) => {
       const context = await this.gameplayRepository.getOrdersForUpdate({ gameId, turn, playerId }, tx)
       if (Result.isFailure(context)) {
         throw new CancelOrderRollbackError(context.error)
       }
+
       await this.gameplayRepository.cancelOrder({ context: context.value, orderId }, tx)
     })
-    if (Result.isSuccess(result)) {
-      return result
+
+    if (Result.isFailure(result)) {
+      if (result.error instanceof CancelOrderRollbackError) {
+        return Result.Failure(result.error.code)
+      }
+
+      this.logger.error("Could not cancel order", { error: result.error })
+      return Result.Failure(CancelOrderError.UNKNOWN)
     }
-    if (result.error instanceof CancelOrderRollbackError) {
-      return Result.Failure(result.error.code)
-    }
-    this.logger.error("Could not cancel order", { error: result.error })
-    return Result.Failure(CancelOrderError.UNKNOWN)
+
+    return result
   }
 }
