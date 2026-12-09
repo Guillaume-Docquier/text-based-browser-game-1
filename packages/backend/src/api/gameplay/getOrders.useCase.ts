@@ -1,14 +1,14 @@
 import type { Result } from "@guillaume-docquier/tools-ts"
 import type { GameId } from "shared/domain/games/GameId.ts"
 import type { PlayerId } from "shared/domain/players/PlayerId.ts"
+import { SnapshotSubscriptions } from "../subscriptions/SnapshotSubscriptions.ts"
 import type { GameplayRepository } from "./gameplay.repository.ts"
 import type { GetOrdersError } from "./getOrders.error.ts"
 import type { GetOrdersQuery } from "./getOrders.query.ts"
-import type { PlayerOrders } from "./PlayerOrders.ts"
-import { SnapshotSubscriptions } from "./SnapshotSubscriptions.ts"
+import type { OrdersForTurn } from "./OrdersForTurn.ts"
 
 export class GetOrdersUseCase {
-  private readonly subscriptions = new SnapshotSubscriptions<string, Result<PlayerOrders, GetOrdersError>>()
+  private readonly subscriptions = new SnapshotSubscriptions<string, Result<OrdersForTurn, GetOrdersError>>()
   private readonly gameplayRepository: GameplayRepository
 
   public constructor({ gameplayRepository }: { gameplayRepository: GameplayRepository }) {
@@ -19,7 +19,7 @@ export class GetOrdersUseCase {
     { gameId }: GetOrdersQuery,
     { playerId }: { playerId: PlayerId },
     signal?: AbortSignal,
-  ): AsyncGenerator<Result<PlayerOrders, GetOrdersError>> {
+  ): AsyncGenerator<Result<OrdersForTurn, GetOrdersError>> {
     return this.subscriptions.subscribe(
       `${gameId}/${playerId}`,
       async () => await this.gameplayRepository.getOrders({ gameId, playerId }),

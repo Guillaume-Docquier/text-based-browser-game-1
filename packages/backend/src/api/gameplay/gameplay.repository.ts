@@ -17,7 +17,7 @@ import { PostgresRepository } from "#lib/db/PostgresRepository.ts"
 import { buildingsTable, ordersTable, planetsTable, playersTable, starsTable, turnsTable, turnsProcessingTable } from "#lib/db/schema.ts"
 import { GetOrdersError } from "./getOrders.error.ts"
 import { GetTurnStateError } from "./getTurnState.error.ts"
-import { PlayerOrdersSchema, type PlayerOrders } from "./PlayerOrders.ts"
+import { OrdersForTurnSchema, type OrdersForTurn } from "./OrdersForTurn.ts"
 import type { TurnState } from "./TurnState.ts"
 
 export type ReadinessForUpdate = Branded<
@@ -156,7 +156,7 @@ export class GameplayRepository extends PostgresRepository {
     })
   }
 
-  public async getOrders({ gameId, playerId }: { gameId: GameId; playerId: PlayerId }): Promise<Result<PlayerOrders, GetOrdersError>> {
+  public async getOrders({ gameId, playerId }: { gameId: GameId; playerId: PlayerId }): Promise<Result<OrdersForTurn, GetOrdersError>> {
     const latestTurnSubQuery = this.db
       .select({ gameId: turnsTable.gameId, turn: turnsTable.turn })
       .from(turnsTable)
@@ -189,7 +189,7 @@ export class GameplayRepository extends PostgresRepository {
       return Result.Failure(GetOrdersError.TURN_NOT_FOUND)
     }
 
-    const playerOrders = PlayerOrdersSchema.safeParse({
+    const playerOrders = OrdersForTurnSchema.safeParse({
       turn: orderRow.turn,
       orders: orderRows.value.flatMap(({ order }) => order ?? []).map(({ details, ...columns }) => ({ ...details, ...columns })),
     })

@@ -1,7 +1,7 @@
 import { PlayerViewSchema } from "#api/gameplay/PlayerView.ts"
 import { TurnStateSchema } from "#api/gameplay/TurnState.ts"
 import { UpdateReadinessErrorResponses } from "#api/gameplay/updateReadiness.error.ts"
-import { streamedOutput } from "#api/streamedOutput.ts"
+import { streamedOutput } from "#api/subscriptions/streamedOutput.ts"
 import { NO_OUTPUT, type Trpc, toTrpcOutput } from "#api/trpc.ts"
 import { CancelOrderCommandSchema } from "./cancelOrder.command.ts"
 import { CancelOrderErrorResponses } from "./cancelOrder.error.ts"
@@ -15,7 +15,7 @@ import type { GetPlayerViewUseCase } from "./getPlayerView.useCase.ts"
 import { GetTurnStateErrorResponses } from "./getTurnState.error.ts"
 import { GetTurnStateQuerySchema } from "./getTurnState.query.ts"
 import type { GetTurnStateUseCase } from "./getTurnState.useCase.ts"
-import { PlayerOrdersSchema } from "./PlayerOrders.ts"
+import { OrdersForTurnSchema } from "./OrdersForTurn.ts"
 import { SubmitOrderCommandSchema } from "./submitOrder.command.ts"
 import { SubmitOrderErrorResponses } from "./submitOrder.error.ts"
 import type { SubmitOrderUseCase } from "./submitOrder.useCase.ts"
@@ -59,7 +59,7 @@ export function createGameplayRouter({
 
     orders: trpc.inGameProcedure
       .input(GetOrdersQuerySchema)
-      .output(streamedOutput(PlayerOrdersSchema))
+      .output(streamedOutput(OrdersForTurnSchema))
       .subscription(async function* ({ input, ctx: { playerId }, signal }) {
         for await (const snapshot of getOrdersUseCase.execute(input, { playerId }, signal)) {
           yield await toTrpcOutput(snapshot, GetOrdersErrorResponses)
