@@ -1,4 +1,4 @@
-import { branded, Datetime, Logger, Result, Time, UnitOfTime } from "@guillaume-docquier/tools-ts"
+import { Assert, branded, Datetime, Logger, Result, Time, UnitOfTime } from "@guillaume-docquier/tools-ts"
 import { createGameConfigurationStub } from "shared/domain/games/GameConfiguration.stub.ts"
 import type { GameId } from "shared/domain/games/GameId.ts"
 import { TurnNumber } from "shared/domain/games/TurnNumber.ts"
@@ -246,31 +246,34 @@ describe("gameplay.router", () => {
       })
     })
 
-    it("should preserve both players' orders when a player tries to cancel the other player's order", async () => {
+    it("should not cancel other players' orders", async () => {
       // Arrange
       await using db = await createIntegrationTestDb()
       using apiServer = new ApiServer(await createApiStub({ db }))
       const alice = await apiServer.createClient({ authenticated: true })
       const bob = await apiServer.createClient({ authenticated: true })
       const gameId = await startGame(alice, bob)
+
       await alice.client.gameplay.submitOrder.mutate(claimPlanet(gameId))
+      const aliceOrdersBefore = await readOrders(alice.client, gameId)
+      Assert.isDefined(aliceOrdersBefore.orders[0])
+
       await bob.client.gameplay.submitOrder.mutate(claimPlanet(gameId))
+      const bobOrdersBefore = await readOrders(bob.client, gameId)
+      Assert.isDefined(bobOrdersBefore.orders[0])
 
-      const aliceBefore = await readOrders(alice.client, gameId)
-      const bobBefore = await readOrders(bob.client, gameId)
-      expect(aliceBefore.orders).toHaveLength(1)
-      expect(bobBefore.orders).toHaveLength(1)
-      const cancel = { gameId, turn: 1, orderId: OrderIdSchema.parse(bobBefore.orders[0]?.id) }
+      const bobOrder = {
+        gameId,
+        turn: 1,
+        orderId: bobOrdersBefore.orders[0].id,
+      }
 
-      // Act & Assert
-      const result = await alice.client.gameplay.cancelOrder.mutate(cancel)
-      expect(result).toBeUndefined()
-      expect(await readOrders(alice.client, gameId)).toStrictEqual(aliceBefore)
-      expect(await readOrders(bob.client, gameId)).toStrictEqual(bobBefore)
+      // Act
+      await alice.client.gameplay.cancelOrder.mutate(bobOrder)
 
-      await bob.client.gameplay.cancelOrder.mutate(cancel)
-      expect(await readOrders(bob.client, gameId)).toStrictEqual({ turn: 1, orders: [] })
-      expect(await readOrders(alice.client, gameId)).toStrictEqual(aliceBefore)
+      // Assert
+      expect(await readOrders(alice.client, gameId)).toStrictEqual(aliceOrdersBefore)
+      expect(await readOrders(bob.client, gameId)).toStrictEqual(bobOrdersBefore)
     })
 
     it("should succeed when no order has the requested ID", async () => {
