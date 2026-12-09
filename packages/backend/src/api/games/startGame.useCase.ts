@@ -58,6 +58,7 @@ export class StartGameUseCase {
       const galaxy = createGalaxy({ galaxyCreationSettings: GalaxyCreationSettings, playerIds: gameForStart.playerIds, rng })
       this.logger.debug("Generated galaxy", { elapsedTime: Timer.since(startTime) })
 
+      const homePlanets = galaxy.systems.flatMap(({ planets }) => planets.filter((planet) => planet.ownerPlayerId !== null))
       await this.gamesRepository.startGame(
         {
           context: gameForStart,
@@ -66,16 +67,10 @@ export class StartGameUseCase {
           turnEndsAt,
           rngState: { generatorState: UInt32.random(), spareNormal: null },
           galaxy,
-          buildings: galaxy.systems.flatMap(({ planets }) =>
-            planets
-              .filter((planet) => planet.ownerPlayerId !== null)
-              .map((planet) => ({
-                id: BuildingId.create(),
-                planetId: planet.id,
-                area: AreaNumber.create(1),
-                type: BuildingType.COMMAND_CENTER,
-              })),
-          ),
+          buildings: homePlanets.flatMap((planet) => [
+            { id: BuildingId.create(), planetId: planet.id, area: AreaNumber.create(1), type: BuildingType.COMMAND_CENTER },
+            { id: BuildingId.create(), planetId: planet.id, area: AreaNumber.create(2), type: BuildingType.TRADE_CENTER },
+          ]),
         },
         tx,
       )
