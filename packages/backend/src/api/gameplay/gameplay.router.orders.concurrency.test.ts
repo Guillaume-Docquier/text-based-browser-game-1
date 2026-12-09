@@ -39,6 +39,7 @@ describe("Order changes at turn closure", () => {
     }
     const change = changes[operation]()
     await concurrency.waitForBlockedQuery({ blockedBy: closingPid, command: "select", table: turnsTable, lock: "row" })
+
     // Assert
     await Promise.all([
       expect(change).rejects.toMatchObject({ data: { code: "CONFLICT" }, message: "The turn is not open." }),
