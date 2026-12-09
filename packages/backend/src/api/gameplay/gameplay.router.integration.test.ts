@@ -188,8 +188,8 @@ describe("gameplay.router", () => {
           homePlanets.map(({ id }) => ({
             id: expect.any(String),
             planetId: id,
-            area: 1,
             type: BuildingType.COMMAND_CENTER,
+            area: 1,
           })),
         ),
       )
