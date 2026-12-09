@@ -1,8 +1,14 @@
-import { randomUUID } from "node:crypto"
 import { createGameConfigurationStub } from "shared/domain/games/GameConfiguration.stub.ts"
 import { OrderIdSchema } from "shared/domain/orders/OrderId.ts"
 import { OrderType } from "shared/domain/orders/OrderType.ts"
+import { BuildingId } from "shared/domain/world/buildings/BuildingId.ts"
 import { BuildingType } from "shared/domain/world/buildings/BuildingType.ts"
+import { PlanetId } from "shared/domain/world/planets/PlanetId.ts"
+import { ResourceId } from "shared/domain/world/resources/ResourceId.ts"
+import { ResourceOwnership } from "shared/domain/world/resources/ResourceOwnership.ts"
+import { ShipId } from "shared/domain/world/ships/ShipId.ts"
+import { ShipType } from "shared/domain/world/ships/ShipType.ts"
+import { v4 } from "uuid"
 import { describe, expect, it } from "vitest"
 import { createApiStub } from "#api/createApi.stub.ts"
 import { ApiServer } from "#testing/ApiServer.ts"
@@ -40,14 +46,14 @@ describe("gameplay orders", () => {
     const structure = {
       ...gameTurn,
       type: OrderType.BUILD_STRUCTURE,
-      planetId: randomUUID(),
+      planetId: PlanetId.create(),
       area: 1,
       buildingType: BuildingType.COMMAND_CENTER,
     }
-    const clientSuppliedId = randomUUID()
+    const clientSuppliedId = v4()
     const untrustedSubmission = { ...structure, id: clientSuppliedId, playerId: bob.account.id }
     await alice.client.gameplay.submitOrder.mutate(untrustedSubmission)
-    const ship = { ...gameTurn, type: OrderType.BUILD_SHIP }
+    const ship = { ...gameTurn, type: OrderType.BUILD_SHIP, shipyardId: BuildingId.create(), shipType: ShipType.SCOUT }
     await bob.client.gameplay.submitOrder.mutate(ship)
     const { turnProcessor } = await createTurnProcessorStub({ db })
 
@@ -104,7 +110,9 @@ describe("gameplay orders", () => {
     const { createdGameId: gameId } = await alice.client.games.create.mutate({ configuration: createGameConfigurationStub() })
     await bob.client.games.join.mutate({ gameId })
     await alice.client.games.startGame.mutate({ gameId })
-    const order = { gameId, turn: 1, type: OrderType.MOVE_SHIP }
+    const shipId = ShipId.create()
+    const planetId = PlanetId.create()
+    const order = { gameId, turn: 1, type: OrderType.MOVE_SHIP, shipId, destinationId: { type: "planet" as const, planetId } }
     await alice.client.gameplay.submitOrder.mutate(order)
     using stream = subscribeToOrders(alice.client, gameId)
     const orderId = OrderIdSchema.parse((await stream.next()).orders[0]?.id)
@@ -126,8 +134,15 @@ describe("gameplay orders", () => {
       CancelOrderErrorResponses[CancelOrderError.TURN_NOT_OPEN],
     )
     await alice.client.gameplay.cancelOrder.mutate(cancel)
-    for (const type of [OrderType.CLAIM_PLANET, OrderType.LOAD_CARGO, OrderType.UNLOAD_CARGO, OrderType.DONATE_RESOURCE]) {
-      await expect(alice.client.gameplay.submitOrder.mutate({ gameId, turn: 1, type })).resolves.toBeUndefined()
+    const resourceIds = [ResourceId.create()]
+    for (const details of [
+      { type: OrderType.CLAIM_PLANET, shipId },
+      { type: OrderType.LOAD_CARGO, shipId, cargoIds: resourceIds },
+      { type: OrderType.UNLOAD_CARGO, shipId, cargoIds: resourceIds, unloadOwnership: ResourceOwnership.PRIVATE },
+      { type: OrderType.DONATE_RESOURCE, planetId, resourceIds },
+      { type: OrderType.REFINE_RESOURCES, buildingId: BuildingId.create(), resourceIds, outputOwnership: ResourceOwnership.PRIVATE },
+    ]) {
+      await expect(alice.client.gameplay.submitOrder.mutate({ gameId, turn: 1, ...details })).resolves.toBeUndefined()
     }
     const invalidStructure = { gameId, turn: 1, type: OrderType.BUILD_STRUCTURE }
     // @ts-expect-error Exercise the parser with the required construction fields missing.

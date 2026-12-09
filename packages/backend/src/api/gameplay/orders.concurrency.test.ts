@@ -1,6 +1,8 @@
 import { createGameConfigurationStub } from "shared/domain/games/GameConfiguration.stub.ts"
 import { OrderIdSchema } from "shared/domain/orders/OrderId.ts"
 import { OrderType } from "shared/domain/orders/OrderType.ts"
+import { BuildingId } from "shared/domain/world/buildings/BuildingId.ts"
+import { ShipType } from "shared/domain/world/ships/ShipType.ts"
 import { describe, expect, it } from "vitest"
 import { createApiStub } from "#api/createApi.stub.ts"
 import { playersTable, turnsTable } from "#lib/db/schema.ts"
@@ -17,7 +19,7 @@ describe("Order changes at turn closure", () => {
     const { client, account } = await server.createClient({ authenticated: true })
     const { createdGameId: gameId } = await client.games.create.mutate({ configuration: createGameConfigurationStub() })
     await client.games.startGame.mutate({ gameId })
-    const order = { gameId, turn: 1, type: OrderType.BUILD_SHIP }
+    const order = { gameId, turn: 1, type: OrderType.BUILD_SHIP, shipyardId: BuildingId.create(), shipType: ShipType.SCOUT }
     await client.gameplay.submitOrder.mutate(order)
     using initialStream = subscribeToOrders(client, gameId)
     const id = OrderIdSchema.parse((await initialStream.next()).orders[0]?.id)

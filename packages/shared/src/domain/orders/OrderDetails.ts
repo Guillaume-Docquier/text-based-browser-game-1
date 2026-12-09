@@ -5,6 +5,7 @@ import { ClaimPlanetOrderDetailsSchema } from "#shared/domain/orders/details/Cla
 import { DonateResourceOrderDetailsSchema } from "#shared/domain/orders/details/DonateResourceOrderDetails.ts"
 import { LoadCargoOrderDetailsSchema } from "#shared/domain/orders/details/LoadCargoOrderDetails.ts"
 import { MoveShipOrderDetailsSchema } from "#shared/domain/orders/details/MoveShipOrderDetails.ts"
+import { RefineResourcesOrderDetailsSchema } from "#shared/domain/orders/details/RefineResourcesOrderDetails.ts"
 import { UnloadCargoOrderDetailsSchema } from "#shared/domain/orders/details/UnloadCargoOrderDetails.ts"
 
 export type OrderDetails = z.infer<typeof OrderDetailsSchema>
@@ -16,4 +17,5 @@ export const OrderDetailsSchema = z.discriminatedUnion("type", [
   UnloadCargoOrderDetailsSchema,
   DonateResourceOrderDetailsSchema,
   ClaimPlanetOrderDetailsSchema,
+  RefineResourcesOrderDetailsSchema,
 ])
