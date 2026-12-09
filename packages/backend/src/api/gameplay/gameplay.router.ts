@@ -1,7 +1,7 @@
 import { PlayerViewSchema } from "#api/gameplay/PlayerView.ts"
 import { TurnStateSchema } from "#api/gameplay/TurnState.ts"
 import { UpdateReadinessErrorResponses } from "#api/gameplay/updateReadiness.error.ts"
-import { makeStreamSchema } from "#api/makeStreamSchema.ts"
+import { streamedOutput } from "#api/streamedOutput.ts"
 import { NO_OUTPUT, type Trpc, toTrpcOutput } from "#api/trpc.ts"
 import { CancelOrderCommandSchema } from "./cancelOrder.command.ts"
 import { CancelOrderErrorResponses } from "./cancelOrder.error.ts"
@@ -59,7 +59,7 @@ export function createGameplayRouter({
 
     orders: trpc.inGameProcedure
       .input(GetOrdersQuerySchema)
-      .output(makeStreamSchema(PlayerOrdersSchema))
+      .output(streamedOutput(PlayerOrdersSchema))
       .subscription(async function* ({ input, ctx: { playerId }, signal }) {
         for await (const snapshot of getOrdersUseCase.execute(input, { playerId }, signal)) {
           yield await toTrpcOutput(snapshot, GetOrdersErrorResponses)
@@ -76,7 +76,7 @@ export function createGameplayRouter({
 
     turnState: trpc.inGameProcedure
       .input(GetTurnStateQuerySchema)
-      .output(makeStreamSchema(TurnStateSchema))
+      .output(streamedOutput(TurnStateSchema))
       .subscription(async function* ({ input, signal }) {
         for await (const snapshot of getTurnStateUseCase.execute(input, signal)) {
           yield await toTrpcOutput(snapshot, GetTurnStateErrorResponses)
