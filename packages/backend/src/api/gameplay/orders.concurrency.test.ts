@@ -6,7 +6,7 @@ import { createApiStub } from "#api/createApi.stub.ts"
 import { playersTable, turnsTable } from "#lib/db/schema.ts"
 import { ApiServer } from "#testing/ApiServer.ts"
 import { createConcurrencyTestDb } from "#testing/createConcurrencyTestDb.ts"
-import { subscribeToOrders } from "#testing/readTurnState.ts"
+import { subscribeToOrders } from "#testing/subscribeToTrpc.ts"
 
 describe("Order changes at turn closure", () => {
   it.each(["submit", "cancel"] as const)("should reject %s after concurrent readiness closes the turn", async (operation) => {

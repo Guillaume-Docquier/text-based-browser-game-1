@@ -8,7 +8,7 @@ import { createDb } from "#lib/db/createDb.ts"
 import { ApiServer } from "#testing/ApiServer.ts"
 import { createConcurrencyTestDb } from "#testing/createConcurrencyTestDb.ts"
 import { createPostgresPoolDisposal } from "#testing/createPostgresPoolDisposal.ts"
-import { subscribeToTurnState } from "#testing/readTurnState.ts"
+import { subscribeToTurnState } from "#testing/subscribeToTrpc.ts"
 
 describe("Turn State notifications", () => {
   it("should refresh both open streams when Readiness changes during an older Turn State read", async () => {
@@ -96,7 +96,7 @@ describe("Turn State notifications", () => {
     // Act
     await admin.execute(sql`ALTER DATABASE ${databaseName} ALLOW_CONNECTIONS false`)
     const killed = await writer.query<{ disconnected: boolean }>(
-      "SELECT pg_terminate_backend(pid, 5000) AS disconnected FROM pg_stat_activity WHERE datname = current_database() AND application_name = 'turn-state-listener'",
+      "SELECT pg_terminate_backend(pid, 5000) AS disconnected FROM pg_stat_activity WHERE datname = current_database() AND application_name = 'turn_state_changed'",
     )
     expect(killed.rows).toStrictEqual([{ disconnected: true }])
     await writer.query("UPDATE players SET is_ready = false WHERE game_id = $1 AND player_id = $2", [gameId, bob.account.id])

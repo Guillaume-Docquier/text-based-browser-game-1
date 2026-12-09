@@ -10,7 +10,7 @@ import { playersTable, turnsTable } from "#lib/db/schema.ts"
 import type { AuthenticatedApiClient } from "#testing/ApiClient.ts"
 import { ApiServer } from "#testing/ApiServer.ts"
 import { createConcurrencyTestDb } from "#testing/createConcurrencyTestDb.ts"
-import { readTurnState } from "#testing/readTurnState.ts"
+import { readTurnState } from "#testing/subscribeToTrpc.ts"
 import { createTurnProcessorStub } from "#turn-processing/TurnProcessor.stub.ts"
 
 describe("TurnProcessor concurrency", () => {

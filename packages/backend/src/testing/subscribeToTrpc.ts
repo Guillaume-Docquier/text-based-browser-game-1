@@ -1,7 +1,8 @@
 import { Assert } from "@guillaume-docquier/tools-ts"
 import type { TRPCClient } from "@trpc/client"
 import type { GameId } from "shared/domain/games/GameId.ts"
-import type { PlayerOrders, TrpcRouter, TurnState } from "#api/types.ts"
+// CONSTRAINT: We import from #api/types.ts because we need the Zod output type, which is slightly different from the input type.
+import type { OrdersForTurn, TrpcRouter, TurnState } from "#api/types.ts"
 
 export async function readTurnState(client: TRPCClient<TrpcRouter>, gameId: GameId): Promise<TurnState> {
   using stream = subscribeToTurnState(client, gameId)
@@ -12,8 +13,8 @@ export function subscribeToTurnState(client: TRPCClient<TrpcRouter>, gameId: Gam
   return subscribeToSnapshots<TurnState>((handlers) => client.gameplay.turnState.subscribe({ gameId }, handlers))
 }
 
-export function subscribeToOrders(client: TRPCClient<TrpcRouter>, gameId: GameId): Disposable & { next: () => Promise<PlayerOrders> } {
-  return subscribeToSnapshots<PlayerOrders>((handlers) => client.gameplay.orders.subscribe({ gameId }, handlers))
+export function subscribeToOrders(client: TRPCClient<TrpcRouter>, gameId: GameId): Disposable & { next: () => Promise<OrdersForTurn> } {
+  return subscribeToSnapshots<OrdersForTurn>((handlers) => client.gameplay.orders.subscribe({ gameId }, handlers))
 }
 
 function subscribeToSnapshots<T>(

@@ -30,7 +30,7 @@ export class PostgresNotificationListener implements NotificationListener, Async
     while (!this.stop.signal.aborted) {
       const client = new Client({
         connectionString: this.databaseUrl,
-        application_name: channel === "turn_state_changed" ? "turn-state-listener" : channel + "-listener",
+        application_name: channel,
         connectionTimeoutMillis: 5000,
         // CONSTRAINT: Detects silent PostgreSQL disconnects, like if Postgres goes down. keepAlive is off by default. This is not tested because it is hard to test.
         keepAlive: true,

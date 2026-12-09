@@ -12,7 +12,7 @@ import { ControlledClock } from "#lib/ControlledClock.ts"
 import type { NotificationHandlers, NotificationListener } from "#lib/db/PostgresNotificationListener.ts"
 import { ApiServer } from "#testing/ApiServer.ts"
 import { createIntegrationTestDb } from "#testing/createIntegrationTestDb.ts"
-import { readTurnState, subscribeToTurnState } from "#testing/readTurnState.ts"
+import { readTurnState, subscribeToTurnState } from "#testing/subscribeToTrpc.ts"
 import { TurnsRepository } from "#turn-processing/turns.repository.ts"
 import { GetTurnStateError, GetTurnStateErrorResponses } from "./getTurnState.error.ts"
 
