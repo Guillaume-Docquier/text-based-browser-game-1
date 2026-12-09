@@ -63,9 +63,12 @@ describe("Planet view", () => {
       await expect.element(details.getByText("Empty area")).toBeVisible()
     })
     await page.mark("Move the selection and then clear it", async () => {
+      const buildingImage = area(1).getByAltText("").element()
+      const widthBeforeClick = buildingImage.getBoundingClientRect().width
       await area(1).click()
       await expect.element(area(3)).toHaveAttribute("aria-pressed", "false")
       await expect.element(area(1)).toHaveAttribute("aria-pressed", "true")
+      expect(buildingImage.getBoundingClientRect().width).toBe(widthBeforeClick)
       await expect.element(details.getByRole("heading", { name: "Area 1" })).toBeVisible()
       await expect.element(details.getByText("Command center")).toBeVisible()
       await expect.element(details.getByText("Allows 1 construction per turn.")).toBeVisible()
