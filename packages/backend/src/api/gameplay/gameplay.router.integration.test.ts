@@ -246,6 +246,33 @@ describe("gameplay.router", () => {
       })
     })
 
+    it("should preserve both players' orders when a player tries to cancel the other player's order", async () => {
+      // Arrange
+      await using db = await createIntegrationTestDb()
+      using apiServer = new ApiServer(await createApiStub({ db }))
+      const alice = await apiServer.createClient({ authenticated: true })
+      const bob = await apiServer.createClient({ authenticated: true })
+      const gameId = await startGame(alice, bob)
+      await alice.client.gameplay.submitOrder.mutate(claimPlanet(gameId))
+      await bob.client.gameplay.submitOrder.mutate(claimPlanet(gameId))
+
+      const aliceBefore = await readOrders(alice.client, gameId)
+      const bobBefore = await readOrders(bob.client, gameId)
+      expect(aliceBefore.orders).toHaveLength(1)
+      expect(bobBefore.orders).toHaveLength(1)
+      const cancel = { gameId, turn: 1, orderId: OrderIdSchema.parse(bobBefore.orders[0]?.id) }
+
+      // Act & Assert
+      const result = await alice.client.gameplay.cancelOrder.mutate(cancel)
+      expect(result).toBeUndefined()
+      expect(await readOrders(alice.client, gameId)).toStrictEqual(aliceBefore)
+      expect(await readOrders(bob.client, gameId)).toStrictEqual(bobBefore)
+
+      await bob.client.gameplay.cancelOrder.mutate(cancel)
+      expect(await readOrders(bob.client, gameId)).toStrictEqual({ turn: 1, orders: [] })
+      expect(await readOrders(alice.client, gameId)).toStrictEqual(aliceBefore)
+    })
+
     it("should succeed when no order has the requested ID", async () => {
       // Arrange
       await using db = await createIntegrationTestDb()
