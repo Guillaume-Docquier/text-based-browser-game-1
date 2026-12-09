@@ -8,8 +8,8 @@ import type { GetOrdersQuery } from "./getOrders.query.ts"
 import type { OrdersForTurn } from "./OrdersForTurn.ts"
 
 export class GetOrdersUseCase {
-  private readonly subscriptions = new SnapshotSubscriptions<string, Result<OrdersForTurn, GetOrdersError>>()
   private readonly gameplayRepository: GameplayRepository
+  private readonly subscriptions = new SnapshotSubscriptions<string, Result<OrdersForTurn, GetOrdersError>>()
 
   public constructor({ gameplayRepository }: { gameplayRepository: GameplayRepository }) {
     this.gameplayRepository = gameplayRepository
@@ -27,11 +27,11 @@ export class GetOrdersUseCase {
     )
   }
 
-  public refresh({ gameId, playerId }: { gameId: GameId; playerId?: PlayerId | undefined }): void {
+  public async refresh({ gameId, playerId }: { gameId: GameId; playerId?: PlayerId | undefined }): Promise<void> {
     if (playerId === undefined) {
       this.subscriptions.refreshMatching((key) => key.startsWith(`${gameId}/`))
     } else {
-      void this.subscriptions.refresh(`${gameId}/${playerId}`)
+      await this.subscriptions.refresh(`${gameId}/${playerId}`)
     }
   }
 

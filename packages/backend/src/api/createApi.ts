@@ -1,5 +1,4 @@
 import { type Logger, Rethrow } from "@guillaume-docquier/tools-ts"
-import { typedParse } from "@guillaume-docquier/tools-ts/schemas"
 import type { TRPCError } from "@trpc/server"
 import { createExpressMiddleware } from "@trpc/server/adapters/express"
 import compression from "compression"
@@ -32,6 +31,12 @@ import type { Clock } from "#lib/Clock.ts"
 import type { CreateTransaction } from "#lib/db/createDb.ts"
 import type { NotificationListener } from "#lib/db/PostgresNotificationListener.ts"
 import { createTrpc, createTrpcContext } from "./trpc.ts"
+
+const TurnStateChangedSchema = z.coerce.number().pipe(GameIdSchema)
+const OrdersChangedSchema = z.object({
+  gameId: GameIdSchema,
+  playerId: PlayerIdSchema.optional(),
+})
 
 export async function createApi({
   createTransaction,
@@ -67,18 +72,16 @@ export async function createApi({
 
   notificationListener.listen("turn_state_changed", {
     onPayload: (payload) => {
-      const gameId = typedParse(GameIdSchema, Number(payload))
-      void useCases.getTurnStateUseCase.subscriptions.refresh(gameId)
+      void useCases.getTurnStateUseCase.refresh(TurnStateChangedSchema.parse(payload))
     },
     onReady: () => {
-      useCases.getTurnStateUseCase.subscriptions.listenerReady()
+      useCases.getTurnStateUseCase.listenerReady()
     },
   })
 
-  const ordersChanged = z.object({ gameId: GameIdSchema, playerId: PlayerIdSchema.optional() })
   notificationListener.listen("orders_changed", {
     onPayload: (payload) => {
-      useCases.getOrdersUseCase.refresh(ordersChanged.parse(JSON.parse(payload)))
+      void useCases.getOrdersUseCase.refresh(OrdersChangedSchema.parse(JSON.parse(payload)))
     },
     onReady: () => {
       useCases.getOrdersUseCase.listenerReady()
