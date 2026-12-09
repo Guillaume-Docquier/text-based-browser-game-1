@@ -213,7 +213,7 @@ export const buildingsTable = pgTable(
     planetId: planetIdColumn("planet_id").notNull(),
     area: areaNumberColumn("area").notNull(),
     type: buildingTypeEnum("type").notNull(),
-    details: jsonb("details").$type<BuildingDetails["details"]>().notNull(),
+    details: jsonb("details").$type<Omit<BuildingDetails, "type">>().notNull(),
   },
   (table) => [
     primaryKey({ columns: [table.gameId, table.id] }),
@@ -233,7 +233,7 @@ export const ordersTable = pgTable(
     turn: turnNumberColumn("turn").notNull(),
     playerId: playerIdColumn("player_id").notNull(),
     type: orderTypeEnum("type").notNull(),
-    details: jsonb("details").$type<OrderDetails["details"]>().notNull(),
+    details: jsonb("details").$type<Omit<OrderDetails, "type">>().notNull(),
   },
   (table) => [
     primaryKey({ columns: [table.gameId, table.id] }),

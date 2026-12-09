@@ -35,7 +35,6 @@ const meta = {
         planetId: "terra",
         area: 1,
         type: BuildingType.COMMAND_CENTER,
-        details: {},
       }),
     ],
     ownerName: "Mira",

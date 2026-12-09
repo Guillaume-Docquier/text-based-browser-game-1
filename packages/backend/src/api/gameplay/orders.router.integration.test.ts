@@ -40,16 +40,14 @@ describe("gameplay orders", () => {
     const structure = {
       ...gameTurn,
       type: OrderType.BUILD_STRUCTURE,
-      details: {
-        planetId: randomUUID(),
-        area: 1,
-        buildingType: BuildingType.COMMAND_CENTER,
-      },
+      planetId: randomUUID(),
+      area: 1,
+      buildingType: BuildingType.COMMAND_CENTER,
     }
     const clientSuppliedId = randomUUID()
     const untrustedSubmission = { ...structure, id: clientSuppliedId, playerId: bob.account.id }
     await alice.client.gameplay.submitOrder.mutate(untrustedSubmission)
-    const ship = { ...gameTurn, type: OrderType.BUILD_SHIP, details: {} }
+    const ship = { ...gameTurn, type: OrderType.BUILD_SHIP }
     await bob.client.gameplay.submitOrder.mutate(ship)
     const { turnProcessor } = await createTurnProcessorStub({ db })
 
@@ -110,7 +108,7 @@ describe("gameplay orders", () => {
     const { createdGameId: gameId } = await alice.client.games.create.mutate({ configuration: createGameConfigurationStub() })
     await bob.client.games.join.mutate({ gameId })
     await alice.client.games.startGame.mutate({ gameId })
-    const order = { gameId, turn: 1, type: OrderType.MOVE_SHIP, details: {} }
+    const order = { gameId, turn: 1, type: OrderType.MOVE_SHIP }
     await alice.client.gameplay.submitOrder.mutate(order)
     using stream = subscribeToOrders(alice.client, gameId)
     const orderId = OrderIdSchema.parse((await stream.next()).orders[0]?.id)
@@ -139,9 +137,9 @@ describe("gameplay orders", () => {
     )
     await alice.client.gameplay.cancelOrder.mutate(cancel)
     for (const type of [OrderType.CLAIM_PLANET, OrderType.LOAD_CARGO, OrderType.UNLOAD_CARGO, OrderType.DONATE_RESOURCE]) {
-      await expect(alice.client.gameplay.submitOrder.mutate({ gameId, turn: 1, type, details: {} })).resolves.toBeUndefined()
+      await expect(alice.client.gameplay.submitOrder.mutate({ gameId, turn: 1, type })).resolves.toBeUndefined()
     }
-    const invalidStructure = { gameId, turn: 1, type: OrderType.BUILD_STRUCTURE, details: {} }
+    const invalidStructure = { gameId, turn: 1, type: OrderType.BUILD_STRUCTURE }
     // @ts-expect-error Exercise the parser with the required construction fields missing.
     await expect(alice.client.gameplay.submitOrder.mutate(invalidStructure)).rejects.toMatchObject({
       data: { code: "BAD_REQUEST" },

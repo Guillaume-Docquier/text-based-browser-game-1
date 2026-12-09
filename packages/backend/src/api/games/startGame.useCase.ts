@@ -76,7 +76,6 @@ export class StartGameUseCase {
                   planetId: planet.id,
                   area: 1,
                   type: BuildingType.COMMAND_CENTER,
-                  details: {},
                 }),
               ),
           ),

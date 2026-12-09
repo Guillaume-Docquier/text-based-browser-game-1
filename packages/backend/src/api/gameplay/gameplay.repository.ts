@@ -88,7 +88,7 @@ export class GameplayRepository extends PostgresRepository {
             .orderBy(buildingsTable.planetId, buildingsTable.area)
 
           return {
-            buildings: buildings.map((row) => BuildingSchema.parse(row)),
+            buildings: buildings.map(({ details, ...columns }) => BuildingSchema.parse({ ...details, ...columns })),
             player: { id: player.id, color: player.color, credits: player.credits },
             opponents,
             galaxy: toGalaxyModel({ stars, planets }),
@@ -179,7 +179,7 @@ export class GameplayRepository extends PostgresRepository {
     const snapshot = PlayerOrdersSchema.safeParse({
       turn: first.turn,
       settings: {},
-      orders: rows.value.flatMap(({ order }) => order ?? []),
+      orders: rows.value.flatMap(({ order }) => order ?? []).map(({ details, ...columns }) => ({ ...details, ...columns })),
     })
     if (!snapshot.success) {
       this.logger.error("Invalid persisted orders", { gameId, playerId, error: snapshot.error })
@@ -215,7 +215,7 @@ export class GameplayRepository extends PostgresRepository {
   }
 
   public async insertOrder(
-    { context, id, type, details }: { context: OrdersForUpdate; id: OrderId } & OrderDetails,
+    { context, id, type, ...details }: { context: OrdersForUpdate; id: OrderId } & OrderDetails,
     tx: Transaction,
   ): Promise<void> {
     await tx.insert(ordersTable).values({ ...context, id, type, details })

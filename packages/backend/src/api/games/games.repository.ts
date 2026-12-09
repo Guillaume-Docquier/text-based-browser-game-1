@@ -251,9 +251,16 @@ export class GamesRepository extends PostgresRepository {
     for (let index = 0; index < planets.length; index += PLANET_INSERT_BATCH_SIZE) {
       await tx.insert(planetsTable).values(planets.slice(index, index + PLANET_INSERT_BATCH_SIZE))
     }
-    await tx
-      .insert(buildingsTable)
-      .values(startGameModel.buildings.map((building) => ({ ...building, gameId: startGameModel.context.gameId })))
+    await tx.insert(buildingsTable).values(
+      startGameModel.buildings.map(({ id, planetId, area, type, ...details }) => ({
+        gameId: startGameModel.context.gameId,
+        id,
+        planetId,
+        area,
+        type,
+        details,
+      })),
+    )
   }
 
   public async getGameListings(
