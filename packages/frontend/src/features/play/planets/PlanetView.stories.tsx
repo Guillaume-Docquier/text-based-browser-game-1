@@ -1,9 +1,10 @@
-import { typedParse } from "@guillaume-docquier/tools-ts/schemas"
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import type { ReactElement } from "react"
-import { BuildingSchema } from "shared/domain/world/buildings/Building.ts"
+import { BuildingId } from "shared/domain/world/buildings/BuildingId.ts"
 import { BuildingType } from "shared/domain/world/buildings/BuildingType.ts"
+import { AreaNumber } from "shared/domain/world/planets/AreaNumber.ts"
 import { createPlanetStub } from "shared/domain/world/planets/Planet.stub.ts"
+import { PlanetId } from "shared/domain/world/planets/PlanetId.ts"
 import { PlanetSize } from "shared/domain/world/planets/PlanetSize.ts"
 import { fn } from "storybook/test"
 import { PlanetView } from "./PlanetView.tsx"
@@ -30,12 +31,12 @@ const meta = {
       metalDeposit: 1240,
     }),
     buildings: [
-      typedParse(BuildingSchema, {
-        id: "50492218-8a1e-40e7-b7f9-bdc4fa01b13e",
-        planetId: "terra",
-        area: 1,
+      {
+        id: BuildingId.create(),
+        planetId: PlanetId.create(),
+        area: AreaNumber.create(1),
         type: BuildingType.COMMAND_CENTER,
-      }),
+      },
     ],
     ownerName: "Mira",
     onBack: fn(),

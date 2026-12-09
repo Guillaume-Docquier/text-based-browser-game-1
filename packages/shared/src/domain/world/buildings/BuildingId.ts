@@ -1,5 +1,10 @@
 import { branded, type Branded } from "@guillaume-docquier/tools-ts"
+import { typedParse } from "@guillaume-docquier/tools-ts/schemas"
+import { v4 } from "uuid"
 import { z } from "zod"
 
-export type BuildingId = Branded<"BuildingId", string>
 export const BuildingIdSchema = z.uuid().transform(branded<BuildingId>)
+export type BuildingId = Branded<"BuildingId", string>
+export const BuildingId = {
+  create: (): BuildingId => typedParse(BuildingIdSchema, v4()),
+}
