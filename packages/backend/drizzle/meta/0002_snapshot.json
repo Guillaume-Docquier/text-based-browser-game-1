@@ -1,6 +1,6 @@
 {
-  "id": "9b73732a-4da8-4ebe-bba8-47930a9f7699",
-  "prevId": "b1c61e93-1033-4185-9e67-9042eb6764de",
+  "id": "d4f73b71-3a82-4d90-a44f-eadf98e9ef8d",
+  "prevId": "b68ba6fa-57d5-480d-9181-5f3fa5c040ad",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -104,6 +104,13 @@
         "area": {
           "name": "area",
           "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "type": {
+          "name": "type",
+          "type": "building_type",
+          "typeSchema": "public",
           "primaryKey": false,
           "notNull": true
         },
@@ -282,6 +289,13 @@
         "player_id": {
           "name": "player_id",
           "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "type": {
+          "name": "type",
+          "type": "order_type",
+          "typeSchema": "public",
           "primaryKey": false,
           "notNull": true
         },
@@ -887,6 +901,17 @@
     }
   },
   "enums": {
+    "public.building_type": {
+      "name": "building_type",
+      "schema": "public",
+      "values": [
+        "COMMAND_CENTER",
+        "TRADE_CENTER",
+        "SHIPYARD",
+        "MINE",
+        "REFINERY"
+      ]
+    },
     "public.game_status": {
       "name": "game_status",
       "schema": "public",
@@ -895,6 +920,19 @@
         "READY_TO_START",
         "IN_PROGRESS",
         "ENDED"
+      ]
+    },
+    "public.order_type": {
+      "name": "order_type",
+      "schema": "public",
+      "values": [
+        "BUILD_STRUCTURE",
+        "BUILD_SHIP",
+        "MOVE_SHIP",
+        "LOAD_CARGO",
+        "UNLOAD_CARGO",
+        "DONATE_RESOURCE",
+        "CLAIM_PLANET"
       ]
     },
     "public.planet_biome": {

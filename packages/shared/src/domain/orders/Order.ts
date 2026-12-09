@@ -5,11 +5,12 @@ import { OrderDetailsSchema } from "#shared/domain/orders/OrderDetails.ts"
 import { OrderIdSchema } from "#shared/domain/orders/OrderId.ts"
 import { PlayerIdSchema } from "#shared/domain/players/PlayerId.ts"
 
-export type Order = z.infer<typeof OrderSchema>
-export const OrderSchema = z.object({
+export const OrderContextSchema = z.object({
   gameId: GameIdSchema,
   id: OrderIdSchema,
   turn: TurnNumberSchema,
   playerId: PlayerIdSchema,
-  details: OrderDetailsSchema,
 })
+
+export type Order = z.infer<typeof OrderSchema>
+export const OrderSchema = z.intersection(OrderContextSchema, OrderDetailsSchema)

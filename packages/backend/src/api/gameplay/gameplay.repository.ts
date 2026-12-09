@@ -6,6 +6,7 @@ import type { OrderDetails } from "shared/domain/orders/OrderDetails.ts"
 import type { OrderId } from "shared/domain/orders/OrderId.ts"
 import type { PlayerId } from "shared/domain/players/PlayerId.ts"
 import { TurnStatus } from "shared/domain/turns/TurnStatus.ts"
+import { BuildingSchema } from "shared/domain/world/buildings/Building.ts"
 import type { Star } from "shared/domain/world/stars/Star.ts"
 import { GetPlayerViewError, GetPlayerViewRollbackError } from "#api/gameplay/getPlayerView.error.ts"
 import type { PlayerView } from "#api/gameplay/PlayerView.ts"
@@ -87,7 +88,7 @@ export class GameplayRepository extends PostgresRepository {
             .orderBy(buildingsTable.planetId, buildingsTable.area)
 
           return {
-            buildings,
+            buildings: buildings.map((row) => BuildingSchema.parse(row)),
             player: { id: player.id, color: player.color, credits: player.credits },
             opponents,
             galaxy: toGalaxyModel({ stars, planets }),
@@ -214,10 +215,10 @@ export class GameplayRepository extends PostgresRepository {
   }
 
   public async insertOrder(
-    { context, id, details }: { context: OrdersForUpdate; id: OrderId; details: OrderDetails },
+    { context, id, type, details }: { context: OrdersForUpdate; id: OrderId } & OrderDetails,
     tx: Transaction,
   ): Promise<void> {
-    await tx.insert(ordersTable).values({ ...context, id, details })
+    await tx.insert(ordersTable).values({ ...context, id, type, details })
   }
 
   public async cancelOrder({ context, orderId }: { context: OrdersForUpdate; orderId: OrderId }, tx: Transaction): Promise<void> {

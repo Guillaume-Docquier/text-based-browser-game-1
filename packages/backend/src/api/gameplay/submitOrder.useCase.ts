@@ -26,13 +26,13 @@ export class SubmitOrderUseCase {
   }
 
   public async execute(command: SubmitOrderCommand, { playerId }: { playerId: PlayerId }): Promise<Result<void, SubmitOrderError>> {
-    const { gameId, turn, details } = command
+    const { gameId, turn, ...orderDetails } = command
     const result = await this.createTransaction(async (tx) => {
       const context = await this.gameplayRepository.getOrdersForUpdate({ gameId, turn, playerId }, tx)
       if (Result.isFailure(context)) {
         throw new SubmitOrderRollbackError(context.error)
       }
-      await this.gameplayRepository.insertOrder({ context: context.value, id: OrderId.create(), details }, tx)
+      await this.gameplayRepository.insertOrder({ context: context.value, id: OrderId.create(), ...orderDetails }, tx)
     })
     if (Result.isSuccess(result)) {
       return result

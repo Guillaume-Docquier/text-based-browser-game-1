@@ -7,7 +7,5 @@ import { PlanetIdSchema } from "#shared/domain/world/planets/PlanetId.ts"
 export type BuildStructureOrderDetails = z.infer<typeof BuildStructureOrderDetailsSchema>
 export const BuildStructureOrderDetailsSchema = z.object({
   type: z.literal(OrderType.BUILD_STRUCTURE),
-  planetId: PlanetIdSchema,
-  area: AreaNumberSchema,
-  buildingType: BuildingTypeSchema,
+  details: z.object({ planetId: PlanetIdSchema, area: AreaNumberSchema, buildingType: BuildingTypeSchema }),
 })

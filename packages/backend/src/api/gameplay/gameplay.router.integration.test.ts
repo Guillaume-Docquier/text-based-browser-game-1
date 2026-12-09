@@ -116,7 +116,7 @@ describe("gameplay.router", () => {
         gameId: createdGameId,
         player: { id: branded(player.account.id), color: PlayerColor.TURQUOISE, credits: branded(100) },
         opponents: {},
-        buildings: [expect.objectContaining({ details: { type: BuildingType.COMMAND_CENTER }, area: 1 })],
+        buildings: [expect.objectContaining({ type: BuildingType.COMMAND_CENTER, details: {}, area: 1 })],
         galaxy: expect.any(Object), // INTENT: Verified by the snapshot test
         turn: TurnNumber.create(1),
       })
@@ -189,7 +189,8 @@ describe("gameplay.router", () => {
             id: expect.any(String),
             planetId: id,
             area: 1,
-            details: { type: BuildingType.COMMAND_CENTER },
+            type: BuildingType.COMMAND_CENTER,
+            details: {},
           })),
         ),
       )

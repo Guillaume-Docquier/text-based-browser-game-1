@@ -18,9 +18,11 @@ import {
 import type { Alias } from "shared/domain/accounts/Alias.ts"
 import { GameStatus } from "shared/domain/games/GameStatus.ts"
 import type { OrderDetails } from "shared/domain/orders/OrderDetails.ts"
+import { OrderType } from "shared/domain/orders/OrderType.ts"
 import { PlayerColor } from "shared/domain/players/PlayerColor.ts"
 import { TurnStatus } from "shared/domain/turns/TurnStatus.ts"
 import type { BuildingDetails } from "shared/domain/world/buildings/BuildingDetails.ts"
+import { BuildingType } from "shared/domain/world/buildings/BuildingType.ts"
 import type { Planet } from "shared/domain/world/planets/Planet.ts"
 import { PlanetBiome } from "shared/domain/world/planets/PlanetBiome.ts"
 import { PlanetPreset } from "shared/domain/world/planets/PlanetPreset.ts"
@@ -44,6 +46,8 @@ function pgEnumify<TEnumLike extends string>(enumLike: Record<string, TEnumLike>
 }
 
 export const gameStatusEnum = pgEnum("game_status", pgEnumify(GameStatus))
+export const buildingTypeEnum = pgEnum("building_type", pgEnumify(BuildingType))
+export const orderTypeEnum = pgEnum("order_type", pgEnumify(OrderType))
 export const turnStatusEnum = pgEnum("turn_status", pgEnumify(TurnStatus))
 export const starPresetEnum = pgEnum("star_preset", pgEnumify(StarPreset))
 export const planetPresetEnum = pgEnum("planet_preset", pgEnumify(PlanetPreset))
@@ -208,7 +212,8 @@ export const buildingsTable = pgTable(
     id: buildingIdColumn("id").notNull(),
     planetId: planetIdColumn("planet_id").notNull(),
     area: areaNumberColumn("area").notNull(),
-    details: jsonb("details").$type<BuildingDetails>().notNull(),
+    type: buildingTypeEnum("type").notNull(),
+    details: jsonb("details").$type<BuildingDetails["details"]>().notNull(),
   },
   (table) => [
     primaryKey({ columns: [table.gameId, table.id] }),
@@ -227,7 +232,8 @@ export const ordersTable = pgTable(
     id: orderIdColumn("id").notNull(),
     turn: turnNumberColumn("turn").notNull(),
     playerId: playerIdColumn("player_id").notNull(),
-    details: jsonb("details").$type<OrderDetails>().notNull(),
+    type: orderTypeEnum("type").notNull(),
+    details: jsonb("details").$type<OrderDetails["details"]>().notNull(),
   },
   (table) => [
     primaryKey({ columns: [table.gameId, table.id] }),

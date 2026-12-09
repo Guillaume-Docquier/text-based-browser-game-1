@@ -5,9 +5,11 @@ import { AreaNumberSchema } from "#shared/domain/world/planets/AreaNumber.ts"
 import { PlanetIdSchema } from "#shared/domain/world/planets/PlanetId.ts"
 
 export type Building = z.infer<typeof BuildingSchema>
-export const BuildingSchema = z.object({
-  id: BuildingIdSchema,
-  planetId: PlanetIdSchema,
-  area: AreaNumberSchema,
-  details: BuildingDetailsSchema,
-})
+export const BuildingSchema = z.intersection(
+  z.object({
+    id: BuildingIdSchema,
+    planetId: PlanetIdSchema,
+    area: AreaNumberSchema,
+  }),
+  BuildingDetailsSchema,
+)
