@@ -1,12 +1,14 @@
 import { Assert, branded, type Branded, type Logger, Result, type RngState, Time, UnitOfTime } from "@guillaume-docquier/tools-ts"
-import { and, asc, eq, isNull, lte } from "drizzle-orm"
+import { and, asc, eq, isNull, lte, sql } from "drizzle-orm"
 import type { GameId } from "shared/domain/games/GameId.ts"
 import type { TurnNumber } from "shared/domain/games/TurnNumber.ts"
 import { TurnStatus } from "shared/domain/turns/TurnStatus.ts"
-import type { TurnState } from "shared/turn-resolution/TurnState.ts"
+import type { GameStateDelta } from "shared/turn-resolution/game-state-deltas/GameStateDelta.ts"
+import type { GameState } from "shared/turn-resolution/GameState.ts"
 import type { Transaction } from "#lib/db/createDb.ts"
 import { PostgresRepository } from "#lib/db/PostgresRepository.ts"
-import { gamesTable, planetsTable, playersTable, turnsProcessingTable, turnsTable } from "#lib/db/schema.ts"
+import { accountsTable, gamesTable, planetsTable, playersTable, turnsProcessingTable, turnsTable } from "#lib/db/schema.ts"
+import { getGameBuildings } from "#lib/db/world/buildings/getGameBuildings.ts"
 import { couldNot } from "#lib/errors.ts"
 
 export type TurnForProcessing = Branded<
@@ -22,15 +24,14 @@ export type StartTurnProcessingModel = {
   processingStartedAt: Date
 }
 
-export type TurnToProcessModel = TurnState & {
+export type TurnToProcessModel = GameState & {
   readonly closedAt: Date
   readonly turnInterval: Time
   readonly rngState: RngState<number>
 }
 
 export type ProcessedTurnModel = {
-  gameId: GameId
-  turn: TurnNumber
+  gameStateDelta: GameStateDelta
   processedAt: Date
   rngState: RngState<number>
   nextTurn: TurnNumber
@@ -115,22 +116,19 @@ export class TurnsRepository extends PostgresRepository {
     Assert.isTrue(games.length === 1)
     Assert.isDefined(games[0])
 
-    const players = await tx
-      .select({ id: playersTable.playerId })
+    const { gameId } = startTurnProcessingModel.turn
+    const playerRows = await tx
+      .select({ id: playersTable.playerId, alias: accountsTable.alias, color: playersTable.color, credits: playersTable.credits })
       .from(playersTable)
-      .where(eq(playersTable.gameId, startTurnProcessingModel.turn.gameId))
+      .innerJoin(accountsTable, eq(accountsTable.id, playersTable.playerId))
+      .where(eq(playersTable.gameId, gameId))
       .orderBy(asc(playersTable.playerId))
-    const planets = await tx
-      .select({
-        id: planetsTable.id,
-        name: planetsTable.name,
-        ownerPlayerId: planetsTable.ownerPlayerId,
-        x: planetsTable.x,
-        y: planetsTable.y,
-      })
-      .from(planetsTable)
-      .where(eq(planetsTable.gameId, startTurnProcessingModel.turn.gameId))
-      .orderBy(asc(planetsTable.id))
+    const players = playerRows.map(({ credits, ...player }) => {
+      Assert.isDefined(credits)
+      return { ...player, credits }
+    })
+    const planets = await tx.select().from(planetsTable).where(eq(planetsTable.gameId, gameId)).orderBy(asc(planetsTable.id))
+    const buildings = await getGameBuildings(gameId, tx)
 
     return {
       ...startTurnProcessingModel.turn,
@@ -142,6 +140,7 @@ export class TurnsRepository extends PostgresRepository {
       },
       players,
       planets,
+      buildings,
     }
   }
 
@@ -184,18 +183,13 @@ export class TurnsRepository extends PostgresRepository {
     processedTurnModel: ProcessedTurnModel,
     db: PostgresRepository["db"] = this.db,
   ): Promise<Result<{ saved: true }, string>> {
+    const { gameId, turn } = processedTurnModel.gameStateDelta
     const saveResult = await Result.tryCatch(
       db.transaction(async (tx) => {
         const updatedTurns = await tx
           .update(turnsTable)
           .set({ status: TurnStatus.COMPLETED })
-          .where(
-            and(
-              eq(turnsTable.gameId, processedTurnModel.gameId),
-              eq(turnsTable.turn, processedTurnModel.turn),
-              eq(turnsTable.status, TurnStatus.PROCESSING),
-            ),
-          )
+          .where(and(eq(turnsTable.gameId, gameId), eq(turnsTable.turn, turn), eq(turnsTable.status, TurnStatus.PROCESSING)))
           .returning()
         Assert.isTrue(updatedTurns.length === 1)
 
@@ -204,20 +198,21 @@ export class TurnsRepository extends PostgresRepository {
           .set({ processingEndedAt: processedTurnModel.processedAt })
           .where(
             and(
-              eq(turnsProcessingTable.gameId, processedTurnModel.gameId),
-              eq(turnsProcessingTable.turn, processedTurnModel.turn),
+              eq(turnsProcessingTable.gameId, gameId),
+              eq(turnsProcessingTable.turn, turn),
               isNull(turnsProcessingTable.processingEndedAt),
             ),
           )
           .returning()
         Assert.isTrue(updatedProcessingRows.length === 1)
 
-        await tx.update(playersTable).set({ isReady: false }).where(eq(playersTable.gameId, processedTurnModel.gameId))
+        await applyGameStateDelta(processedTurnModel.gameStateDelta, tx)
+        await tx.update(playersTable).set({ isReady: false }).where(eq(playersTable.gameId, gameId))
 
         const insertedTurns = await tx
           .insert(turnsTable)
           .values({
-            gameId: processedTurnModel.gameId,
+            gameId,
             turn: processedTurnModel.nextTurn,
             status: TurnStatus.COLLECTING_ACTIONS,
             startedAt: processedTurnModel.processedAt,
@@ -229,7 +224,7 @@ export class TurnsRepository extends PostgresRepository {
         Assert.isTrue(insertedTurns.length === 1)
 
         await tx.insert(turnsProcessingTable).values({
-          gameId: processedTurnModel.gameId,
+          gameId,
           turn: processedTurnModel.nextTurn,
           scheduledFor: processedTurnModel.nextTurnScheduledFor,
         })
@@ -242,5 +237,16 @@ export class TurnsRepository extends PostgresRepository {
     }
 
     return Result.Success({ saved: true })
+  }
+}
+
+async function applyGameStateDelta({ gameId, players }: GameStateDelta, tx: Transaction): Promise<void> {
+  for (const playerDelta of players.values()) {
+    const updated = await tx
+      .update(playersTable)
+      .set({ credits: sql`${playersTable.credits} + ${playerDelta.creditsDelta}` })
+      .where(and(eq(playersTable.gameId, gameId), eq(playersTable.playerId, playerDelta.id)))
+      .returning({ id: playersTable.playerId })
+    Assert.isTrue(updated.length === 1)
   }
 }

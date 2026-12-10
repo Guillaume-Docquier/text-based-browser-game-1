@@ -2,7 +2,6 @@ import { Datetime, Time, UnitOfTime, branded, UInt32 } from "@guillaume-docquier
 import { createGameConfigurationStub } from "shared/domain/games/GameConfiguration.stub.ts"
 import { MAX_NB_SEATS } from "shared/domain/games/GameConfiguration.ts"
 import { GameStatus } from "shared/domain/games/GameStatus.ts"
-import type { Player } from "shared/domain/players/Player.ts"
 import { PlayerColor } from "shared/domain/players/PlayerColor.ts"
 import type { PlayerId } from "shared/domain/players/PlayerId.ts"
 import { PlanetBiome } from "shared/domain/world/planets/PlanetBiome.ts"
@@ -11,6 +10,7 @@ import { PlanetSize } from "shared/domain/world/planets/PlanetSize.ts"
 import { describe, expect, it } from "vitest"
 import { createApiStub } from "#api/createApi.stub.ts"
 import { CreateGameError, CreateGameErrorResponses } from "#api/games/createGame.error.ts"
+import type { GameDetailsPlayer } from "#api/games/GameDetails.ts"
 import { GetGameByIdError, GetGameByIdErrorResponses } from "#api/games/getGameById.error.ts"
 import { JoinGameError, JoinGameErrorResponses } from "#api/games/joinGame.error.ts"
 import { LeaveGameError, LeaveGameErrorResponses } from "#api/games/leaveGame.error.ts"
@@ -304,7 +304,7 @@ describe("games.router", () => {
       expect(createGameResult).toStrictEqual<typeof createGameResult>({ createdGameId: expect.any(Number) })
 
       const createdGame = await creator.client.games.getDetails.query({ gameId: createGameResult.createdGameId })
-      const expectedCreator: Player = {
+      const expectedCreator: GameDetailsPlayer = {
         id: branded(creator.account.id),
         alias: creator.account.alias,
         color: PlayerColor.TURQUOISE,
@@ -408,7 +408,7 @@ describe("games.router", () => {
       const lobby = await viewer.client.games.getDetails.query({ gameId: createdGameId })
 
       // Assert
-      const expectedCreator: Player = {
+      const expectedCreator: GameDetailsPlayer = {
         id: branded(creator.account.id),
         alias: creator.account.alias,
         color: PlayerColor.TURQUOISE,
@@ -447,7 +447,7 @@ describe("games.router", () => {
       const lobby = await anonymous.client.games.getDetails.query({ gameId: createdGameId })
 
       // Assert
-      const expectedCreator: Player = {
+      const expectedCreator: GameDetailsPlayer = {
         id: branded(creator.account.id),
         alias: creator.account.alias,
         color: PlayerColor.TURQUOISE,
@@ -602,12 +602,12 @@ describe("games.router", () => {
 
       // Assert
       const joinedLobby = await joiner.client.games.getDetails.query({ gameId: createdGameId })
-      const expectedCreator: Player = {
+      const expectedCreator: GameDetailsPlayer = {
         id: branded(creator.account.id),
         alias: creator.account.alias,
         color: PlayerColor.TURQUOISE,
       }
-      const expectedJoiner: Player = {
+      const expectedJoiner: GameDetailsPlayer = {
         id: branded(joiner.account.id),
         alias: joiner.account.alias,
         color: PlayerColor.PINK,
@@ -731,7 +731,7 @@ describe("games.router", () => {
 
       // Assert
       const leftLobby = await leaver.client.games.getDetails.query({ gameId: createdGameId })
-      const expectedCreator: Player = {
+      const expectedCreator: GameDetailsPlayer = {
         id: branded(creator.account.id),
         alias: creator.account.alias,
         color: PlayerColor.TURQUOISE,

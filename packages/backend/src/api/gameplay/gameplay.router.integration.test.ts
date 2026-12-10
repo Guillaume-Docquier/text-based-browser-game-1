@@ -556,7 +556,10 @@ describe("gameplay.router", () => {
         gameId: createdGameId,
         player: { id: branded(player.account.id), color: PlayerColor.TURQUOISE, credits: branded(100) },
         opponents: {},
-        buildings: [expect.objectContaining({ type: BuildingType.COMMAND_CENTER, area: 1 })],
+        buildings: [
+          expect.objectContaining({ type: BuildingType.COMMAND_CENTER, area: 1 }),
+          expect.objectContaining({ type: BuildingType.TRADE_CENTER, area: 2 }),
+        ],
         galaxy: expect.any(Object), // INTENT: Verified by the snapshot test
         turn: TurnNumber.create(1),
       })
@@ -601,7 +604,7 @@ describe("gameplay.router", () => {
       })
     })
 
-    it("should persist one command center on area 1 of each home planet across API sessions", async () => {
+    it("should persist a command center on area 1 and a trade center on area 2 of each home planet across API sessions", async () => {
       // Arrange
       await using db = await createIntegrationTestDb()
       using firstServer = new ApiServer(await createApiStub({ db }))
@@ -622,18 +625,14 @@ describe("gameplay.router", () => {
       // Assert
       const homePlanets = view.galaxy.systems.flatMap(({ planets }) => planets).filter(({ ownerPlayerId }) => ownerPlayerId !== null)
       expect(homePlanets).toHaveLength(2)
-      expect(view.buildings).toHaveLength(2)
-      expect(view.buildings).toStrictEqual(
-        expect.arrayContaining(
-          homePlanets.map(({ id }) => ({
-            id: expect.any(String),
-            planetId: id,
-            type: BuildingType.COMMAND_CENTER,
-            area: 1,
-          })),
-        ),
-      )
-      expect(new Set(view.buildings.map(({ id }) => id)).size).toBe(2)
+      expect(view.buildings).toHaveLength(4)
+      for (const planet of homePlanets) {
+        expect(view.buildings.filter(({ planetId }) => planetId === planet.id)).toStrictEqual([
+          { id: expect.any(String), planetId: planet.id, type: BuildingType.COMMAND_CENTER, area: 1 },
+          { id: expect.any(String), planetId: planet.id, type: BuildingType.TRADE_CENTER, area: 2 },
+        ])
+      }
+      expect(new Set(view.buildings.map(({ id }) => id)).size).toBe(4)
       expect(reopened.buildings).toStrictEqual(view.buildings)
     })
 

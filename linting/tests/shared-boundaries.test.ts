@@ -111,7 +111,7 @@ describe("shared module boundaries", () => {
 
     it.each(["planTurn.ts", "planTurn.test.ts"])("should reject Turn Resolution imports in %s", async (file) => {
       // Arrange
-      const fixture = { path: `${directory}/${file}`, code: typeImport("turn-resolution/TurnState.ts", "TurnState") }
+      const fixture = { path: `${directory}/${file}`, code: typeImport("turn-resolution/GameState.ts", "GameState") }
 
       // Act
       const diagnostics = await session.lint(fixture)
@@ -153,7 +153,8 @@ describe("shared module boundaries", () => {
     it.each([
       ["resolveTurn.ts", []],
       ["resolveTurn.test.ts", []],
-      ["TurnState.ts", []],
+      ["GameState.ts", []],
+      ["TurnState.ts", invalidRoot],
       ["internal/resolveTurn.test.ts", []],
       ["resolveTurn.extra.test.ts", invalidRoot],
     ] as const)("should enforce the module root file list for %s", async (file, expected) => {
@@ -193,9 +194,20 @@ describe("shared module boundaries", () => {
       expect(diagnostics).toStrictEqual([])
     })
 
-    it.each(["resolveTurn.ts", "resolveTurn.test.ts"])("should allow Turn Planning imports in %s", async (file) => {
+    it.each(["resolveTurn.ts", "resolveTurn.test.ts"])("should reject Turn Planning imports in %s", async (file) => {
       // Arrange
       const fixture = { path: `${directory}/${file}`, code: typeImport("turn-planning/TurnPlan.ts", "TurnPlan") }
+
+      // Act
+      const diagnostics = await session.lint(fixture)
+
+      // Assert
+      expect(diagnostics).toStrictEqual(forbidden)
+    })
+
+    it.each(["resolveTurn.ts", "resolveTurn.test.ts"])("should allow Game Rules imports in %s", async (file) => {
+      // Arrange
+      const fixture = { path: `${directory}/${file}`, code: typeImport("game-rules/effects/Effect.ts", "Effect") }
 
       // Act
       const diagnostics = await session.lint(fixture)
@@ -211,6 +223,25 @@ describe("shared module boundaries", () => {
     ] as const)("should allow Testing imports only in tests and stubs (%s)", async (file, expected) => {
       // Arrange
       const fixture = { path: `${directory}/${file}`, code: testingImport }
+
+      // Act
+      const diagnostics = await session.lint(fixture)
+
+      // Assert
+      expect(diagnostics).toStrictEqual(expected)
+    })
+  })
+
+  describe("game-rules", () => {
+    it.each([
+      ["game-rules/effects/Effect.ts", "Effect", []],
+      ["domain/games/GameId.ts", "GameId", []],
+      ["turn-resolution/GameState.ts", "GameState", forbidden],
+      ["turn-planning/TurnPlan.ts", "TurnPlan", forbidden],
+      ["galaxy-creation/GalaxyCreationSettings.ts", "GalaxyCreationSettings", forbidden],
+    ] as const)("should enforce the dependency rule for imports from %s", async (target, name, expected) => {
+      // Arrange
+      const fixture = { path: "packages/shared/src/game-rules/buildings/buildingToEffects.ts", code: typeImport(target, name) }
 
       // Act
       const diagnostics = await session.lint(fixture)

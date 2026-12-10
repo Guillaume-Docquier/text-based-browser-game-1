@@ -6,7 +6,6 @@ import type { OrderDetails } from "shared/domain/orders/OrderDetails.ts"
 import type { OrderId } from "shared/domain/orders/OrderId.ts"
 import type { PlayerId } from "shared/domain/players/PlayerId.ts"
 import { TurnStatus } from "shared/domain/turns/TurnStatus.ts"
-import { BuildingSchema } from "shared/domain/world/buildings/Building.ts"
 import type { Star } from "shared/domain/world/stars/Star.ts"
 import { GetPlayerViewError, GetPlayerViewRollbackError } from "#api/gameplay/getPlayerView.error.ts"
 import type { PlayerView } from "#api/gameplay/PlayerView.ts"
@@ -14,7 +13,8 @@ import { UpdateReadinessError, UpdateReadinessRollbackError } from "#api/gamepla
 import type { Clock } from "#lib/Clock.ts"
 import type { Transaction } from "#lib/db/createDb.ts"
 import { PostgresRepository } from "#lib/db/PostgresRepository.ts"
-import { buildingsTable, ordersTable, planetsTable, playersTable, starsTable, turnsTable, turnsProcessingTable } from "#lib/db/schema.ts"
+import { ordersTable, planetsTable, playersTable, starsTable, turnsTable, turnsProcessingTable } from "#lib/db/schema.ts"
+import { getGameBuildings } from "#lib/db/world/buildings/getGameBuildings.ts"
 import { GetOrdersError } from "./getOrders.error.ts"
 import { GetTurnStateError } from "./getTurnState.error.ts"
 import { OrdersForTurnSchema, type OrdersForTurn } from "./OrdersForTurn.ts"
@@ -87,14 +87,10 @@ export class GameplayRepository extends PostgresRepository {
           const stars = await tx.select().from(starsTable).where(eq(starsTable.gameId, gameId)).orderBy(starsTable.id)
           const planets = await tx.select().from(planetsTable).where(eq(planetsTable.gameId, gameId)).orderBy(planetsTable.id)
 
-          const buildings = await tx
-            .select()
-            .from(buildingsTable)
-            .where(eq(buildingsTable.gameId, gameId))
-            .orderBy(buildingsTable.planetId, buildingsTable.area)
+          const buildings = await getGameBuildings(gameId, tx)
 
           return {
-            buildings: buildings.map(({ details, ...columns }) => BuildingSchema.parse({ ...details, ...columns })),
+            buildings,
             player: { id: player.id, color: player.color, credits: player.credits },
             opponents,
             galaxy: toGalaxyModel({ stars, planets }),

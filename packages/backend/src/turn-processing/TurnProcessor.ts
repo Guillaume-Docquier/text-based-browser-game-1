@@ -93,17 +93,16 @@ export class TurnProcessor {
     return "processed"
   }
 
-  private processTurn({ gameId, turn, closedAt, turnInterval, rngState, players, planets }: TurnToProcessModel): ProcessedTurnModel {
+  private processTurn({ closedAt, turnInterval, rngState, ...gameState }: TurnToProcessModel): ProcessedTurnModel {
     const rng = Rng.fromState(rngState, mulberry32Prng)
-    resolveTurn({ gameId, turn, players, planets }, rng)
+    const gameStateDelta = resolveTurn(gameState, rng)
 
     const processedAt = this.clock.now()
     return {
-      gameId,
-      turn,
+      gameStateDelta,
       processedAt,
       rngState: rng.getState(),
-      nextTurn: TurnNumber.create(turn + 1),
+      nextTurn: TurnNumber.create(gameState.turn + 1),
       nextTurnScheduledFor: getNextTurnScheduledFor({ turnClosedAt: closedAt, processedAt, turnInterval }),
     }
   }
