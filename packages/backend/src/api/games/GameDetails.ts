@@ -9,6 +9,9 @@ const GameConfigurationDetailsSchema = z.object({
   turnIntervalSeconds: z.number(),
 })
 
+const GameDetailsPlayerSchema = PlayerSchema.pick({ id: true, alias: true, color: true })
+export type GameDetailsPlayer = z.infer<typeof GameDetailsPlayerSchema>
+
 export type GameDetails = z.infer<typeof GameDetailsSchema>
 export const GameDetailsSchema = z.object({
   id: GameIdSchema,
@@ -16,8 +19,8 @@ export const GameDetailsSchema = z.object({
   createdAt: z.date(),
   startedAt: z.date().nullable(),
   endedAt: z.date().nullable(),
-  creator: PlayerSchema,
-  players: z.array(PlayerSchema).readonly(),
+  creator: GameDetailsPlayerSchema,
+  players: z.array(GameDetailsPlayerSchema).readonly(),
   status: z.enum(GameStatus),
   canJoin: z.boolean(),
   canLeave: z.boolean(),

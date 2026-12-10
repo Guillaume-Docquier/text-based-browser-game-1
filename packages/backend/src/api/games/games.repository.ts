@@ -15,7 +15,6 @@ import type { GameConfiguration } from "shared/domain/games/GameConfiguration.ts
 import type { GameId } from "shared/domain/games/GameId.ts"
 import type { GameStatus } from "shared/domain/games/GameStatus.ts"
 import { TurnNumber } from "shared/domain/games/TurnNumber.ts"
-import type { Player } from "shared/domain/players/Player.ts"
 import type { PlayerColor } from "shared/domain/players/PlayerColor.ts"
 import type { PlayerId } from "shared/domain/players/PlayerId.ts"
 import { TurnStatus } from "shared/domain/turns/TurnStatus.ts"
@@ -23,7 +22,7 @@ import type { Building } from "shared/domain/world/buildings/Building.ts"
 import type { Galaxy } from "shared/domain/world/Galaxy.ts"
 import { CreditRules } from "shared/game-rules/credits/CreditRules.ts"
 import type { GameCreationConfirmation } from "#api/games/GameCreationConfirmation.ts"
-import type { GameDetails } from "#api/games/GameDetails.ts"
+import type { GameDetails, GameDetailsPlayer } from "#api/games/GameDetails.ts"
 import { GetGameByIdError } from "#api/games/getGameById.error.ts"
 import { GetGameListingsError } from "#api/games/getGameListings.error.ts"
 import type { Transaction } from "#lib/db/createDb.ts"
@@ -444,7 +443,7 @@ function toCreateGameRow(createGameModel: CreateGameModel): CreateGameRow {
   }
 }
 
-function toGameDetailsWithoutOps({ gameRow, players }: { gameRow: GameRow; players: Player[] }): GameDetailsWithoutOps {
+function toGameDetailsWithoutOps({ gameRow, players }: { gameRow: GameRow; players: GameDetailsPlayer[] }): GameDetailsWithoutOps {
   const creator = players.find((player) => player.id === branded(gameRow.createdByAccountId))
   Assert.isDefined(creator)
 

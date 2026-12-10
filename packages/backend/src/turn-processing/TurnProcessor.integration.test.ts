@@ -1,6 +1,7 @@
 import { Datetime, Result, Time, UnitOfTime } from "@guillaume-docquier/tools-ts"
 import { createGameConfigurationStub } from "shared/domain/games/GameConfiguration.stub.ts"
 import { TurnNumber } from "shared/domain/games/TurnNumber.ts"
+import { Credits } from "shared/domain/players/Credits.ts"
 import { afterEach, describe, expect, vi, it } from "vitest"
 import { createApiStub } from "#api/createApi.stub.ts"
 import { ControlledClock } from "#lib/ControlledClock.ts"
@@ -126,6 +127,7 @@ describe("TurnProcessor", () => {
       const playerView = await player.client.gameplay.getPlayerView.query({ gameId: createdGameId })
       expect(playerView).toStrictEqual<typeof playerView>({
         ...initialPlayerView,
+        player: { ...initialPlayerView.player, credits: Credits.create(105) },
         turn: TurnNumber.create(2),
       })
       expect(await readTurnState(player.client, createdGameId)).toMatchObject({
@@ -345,7 +347,7 @@ class FailingTurnsRepository extends TurnsRepository {
   }
 
   public override async saveProcessedTurn(processedTurn: ProcessedTurnModel): Promise<Result<{ saved: true }, string>> {
-    if (processedTurn.gameId === this.failingGameId && this.shouldFail) {
+    if (processedTurn.gameStateDelta.gameId === this.failingGameId && this.shouldFail) {
       return Result.Failure("Expected turn save failure")
     }
 
