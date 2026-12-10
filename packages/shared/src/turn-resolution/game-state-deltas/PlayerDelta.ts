@@ -3,8 +3,8 @@ import { CreditsDelta } from "#shared/turn-resolution/game-state-deltas/CreditsD
 
 export type PlayerDelta = {
   id: PlayerId
-  credits: CreditsDelta
+  creditsDelta: CreditsDelta
 }
 export const PlayerDelta = {
-  create: (id: PlayerId): PlayerDelta => ({ id, credits: CreditsDelta.create(0) }),
+  create: (id: PlayerId): PlayerDelta => ({ id, creditsDelta: CreditsDelta.create(0) }),
 }

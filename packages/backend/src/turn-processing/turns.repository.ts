@@ -244,7 +244,7 @@ async function applyGameStateDelta({ gameId, players }: GameStateDelta, tx: Tran
   for (const playerDelta of players.values()) {
     const updated = await tx
       .update(playersTable)
-      .set({ credits: sql`${playersTable.credits} + ${playerDelta.credits}` })
+      .set({ credits: sql`${playersTable.credits} + ${playerDelta.creditsDelta}` })
       .where(and(eq(playersTable.gameId, gameId), eq(playersTable.playerId, playerDelta.id)))
       .returning({ id: playersTable.playerId })
     Assert.isTrue(updated.length === 1)

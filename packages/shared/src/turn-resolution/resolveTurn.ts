@@ -27,7 +27,7 @@ function applyEffect(gameStateDelta: GameStateDelta, effect: Effect): void {
   switch (effect.type) {
     case EffectType.GRANT_CREDITS: {
       const playerDelta = gameStateDelta.players.getOrInsertComputed(effect.playerId, () => PlayerDelta.create(effect.playerId))
-      playerDelta.credits = CreditsDelta.create(playerDelta.credits + effect.credits)
+      playerDelta.creditsDelta = CreditsDelta.create(playerDelta.creditsDelta + effect.credits)
       break
     }
     default:
