@@ -10,6 +10,7 @@ import { AreaNumber } from "#shared/domain/world/planets/AreaNumber.ts"
 import { createPlanetStub } from "#shared/domain/world/planets/Planet.stub.ts"
 import type { Planet } from "#shared/domain/world/planets/Planet.ts"
 import { createSeededRng } from "#shared/testing/createSeededRng.ts"
+import { CreditsDelta } from "#shared/turn-resolution/game-state-deltas/CreditsDelta.ts"
 import { resolveTurn } from "#shared/turn-resolution/resolveTurn.ts"
 
 describe("resolveTurn", () => {
@@ -40,10 +41,10 @@ describe("resolveTurn", () => {
     const delta = resolveTurn(gameState, createSeededRng())
 
     // Assert
-    expect(delta.players).toStrictEqual(
+    expect(delta.players).toStrictEqual<typeof delta.players>(
       new Map([
-        [alice.id, { id: alice.id, creditsDelta: 15 }],
-        [bob.id, { id: bob.id, creditsDelta: 5 }],
+        [alice.id, { id: alice.id, creditsDelta: CreditsDelta.create(15) }],
+        [bob.id, { id: bob.id, creditsDelta: CreditsDelta.create(5) }],
       ]),
     )
   })
