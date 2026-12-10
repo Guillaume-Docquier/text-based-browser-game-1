@@ -3,7 +3,7 @@ import { and, asc, eq, isNull, lte } from "drizzle-orm"
 import type { GameId } from "shared/domain/games/GameId.ts"
 import type { TurnNumber } from "shared/domain/games/TurnNumber.ts"
 import { TurnStatus } from "shared/domain/turns/TurnStatus.ts"
-import type { TurnState } from "shared/turn-resolution/TurnState.ts"
+import type { GameState } from "shared/turn-resolution/GameState.ts"
 import type { Transaction } from "#lib/db/createDb.ts"
 import { PostgresRepository } from "#lib/db/PostgresRepository.ts"
 import { gamesTable, planetsTable, playersTable, turnsProcessingTable, turnsTable } from "#lib/db/schema.ts"
@@ -22,7 +22,7 @@ export type StartTurnProcessingModel = {
   processingStartedAt: Date
 }
 
-export type TurnToProcessModel = TurnState & {
+export type TurnToProcessModel = GameState & {
   readonly closedAt: Date
   readonly turnInterval: Time
   readonly rngState: RngState<number>

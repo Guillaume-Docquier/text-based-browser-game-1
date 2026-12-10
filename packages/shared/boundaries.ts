@@ -9,13 +9,14 @@ const Elements = {
   GALAXY_CREATION: { type: "galaxy-creation", pattern: "src/galaxy-creation" },
   TURN_PLANNING: { type: "turn-planning", pattern: "src/turn-planning" },
   TURN_RESOLUTION: { type: "turn-resolution", pattern: "src/turn-resolution" },
+  GAME_RULES: { type: "game-rules", pattern: "src/game-rules" },
 } as const
 const TestFiles = { category: "stubs-and-tests", pattern: ["**/*.stub.ts", "**/*.test.ts"] } as const
 
 export const restrictedModules = [
   { ...Elements.GALAXY_CREATION, rootFiles: ["GalaxyCreationSettings.ts", "createGalaxy.ts"], suite: "createGalaxy.test.ts", prefix: "GC" },
   { ...Elements.TURN_PLANNING, rootFiles: ["TurnPlan.ts", "planTurn.ts"], suite: "planTurn.test.ts", prefix: "TP" },
-  { ...Elements.TURN_RESOLUTION, rootFiles: ["TurnState.ts", "resolveTurn.ts"], suite: "resolveTurn.test.ts", prefix: "TR" },
+  { ...Elements.TURN_RESOLUTION, rootFiles: ["GameState.ts", "resolveTurn.ts"], suite: "resolveTurn.test.ts", prefix: "TR" },
 ]
 
 export const Boundaries = {
@@ -39,9 +40,10 @@ export const Boundaries = {
       policy({ from: element(Elements.TESTING), onlyAllow: [Elements.TESTING, Elements.DOMAIN] }),
       policy({ from: element(Elements.GALAXY_CREATION), onlyAllow: [Elements.GALAXY_CREATION, Elements.DOMAIN] }),
       policy({ from: element(Elements.TURN_PLANNING), onlyAllow: [Elements.TURN_PLANNING, Elements.DOMAIN] }),
+      policy({ from: element(Elements.GAME_RULES), onlyAllow: [Elements.GAME_RULES, Elements.DOMAIN] }),
       policy({
         from: element(Elements.TURN_RESOLUTION),
-        onlyAllow: [Elements.TURN_RESOLUTION, Elements.TURN_PLANNING, Elements.DOMAIN],
+        onlyAllow: [Elements.TURN_RESOLUTION, Elements.GAME_RULES, Elements.DOMAIN],
       }),
     ]),
   ),

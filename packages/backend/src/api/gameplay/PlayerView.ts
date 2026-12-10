@@ -1,10 +1,10 @@
 import { GameIdSchema } from "shared/domain/games/GameId.ts"
 import { TurnNumberSchema } from "shared/domain/games/TurnNumber.ts"
+import { CreditsSchema } from "shared/domain/players/Credits.ts"
 import { PlayerColorSchema } from "shared/domain/players/PlayerColor.ts"
 import { PlayerIdSchema } from "shared/domain/players/PlayerId.ts"
 import { BuildingSchema } from "shared/domain/world/buildings/Building.ts"
 import { GalaxySchema } from "shared/domain/world/Galaxy.ts"
-import { CreditsSchema } from "shared/turn-planning/credits/Credits.ts"
 import { z } from "zod"
 
 export type PlayerViewPlayer = z.infer<typeof PlayerViewPlayerSchema>
