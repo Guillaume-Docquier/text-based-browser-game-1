@@ -42,8 +42,8 @@ describe("resolveTurn", () => {
     // Assert
     expect(delta.players).toStrictEqual(
       new Map([
-        [alice.id, { id: alice.id, credits: 15 }],
-        [bob.id, { id: bob.id, credits: 5 }],
+        [alice.id, { id: alice.id, creditsDelta: 15 }],
+        [bob.id, { id: bob.id, creditsDelta: 5 }],
       ]),
     )
   })
