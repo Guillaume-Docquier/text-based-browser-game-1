@@ -1,4 +1,5 @@
 import type { Ability } from "#shared/domain/world/buildings/abilities/Ability.ts"
+import { BuildShipAbility } from "#shared/domain/world/buildings/abilities/variants/BuildShipAbility.ts"
 import { BuildingType } from "#shared/domain/world/buildings/BuildingType.ts"
 import type { Modifier } from "#shared/domain/world/buildings/modifiers/Modifier.ts"
 import { ConstructionCapacityModifier } from "#shared/domain/world/buildings/modifiers/variants/ConstructionCapacityModifier.ts"
@@ -29,7 +30,7 @@ export const BuildingTraits: Record<BuildingType, BuildingTrait> = {
     passives: [],
   },
   [BuildingType.SHIPYARD]: {
-    abilities: [],
+    abilities: [BuildShipAbility.create()],
     modifiers: [],
     passives: [],
   },
