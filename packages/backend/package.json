@@ -36,7 +36,7 @@
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.1",
-    "@inquirer/prompts": "^8.8.1",
+    "@inquirer/prompts": "^8.8.2",
     "@testcontainers/postgresql": "^12.2.2",
     "@trpc/client": "^11.19.0",
     "@types/compression": "^1.8.1",
@@ -45,7 +45,7 @@
     "@types/pg": "^8.23.1",
     "@vitest/coverage-v8": "catalog:",
     "drizzle-kit": "^0.31.11",
-    "eventsource": "^5.1.5",
+    "eventsource": "^5.1.7",
     "testcontainers": "^12.2.2",
     "typescript": "catalog:",
     "vitest": "catalog:"
