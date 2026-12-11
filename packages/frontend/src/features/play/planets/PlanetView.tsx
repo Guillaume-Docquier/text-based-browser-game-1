@@ -4,8 +4,8 @@ import { type ReactElement, useState } from "react"
 import { BuildingTraits } from "shared/game-rules/buildings/BuildingTraits.ts"
 import { Button } from "@/components/button.tsx"
 import { PLANET_BIOME_COLORS } from "@/features/play/galaxy/star-system/planetBiomeColors.ts"
+import { BuildingTraitItems } from "./building-traits/BuildingTraitItems.tsx"
 import { BUILDING_PRESENTATION } from "./buildingPresentation.ts"
-import { BuildingTraitItems } from "./BuildingTraitItems.tsx"
 import { metalProduction, remainingDeposit } from "./planetMetal.ts"
 
 type PlanetViewProps = { planet: Planet; buildings: readonly Building[]; ownerName: string | undefined; onBack: () => void }
