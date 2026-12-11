@@ -14,12 +14,12 @@ type BuildingPresentation = {
 export const BUILDING_PRESENTATION: Record<BuildingType, BuildingPresentation> = {
   [BuildingType.COMMAND_CENTER]: {
     name: "Command center",
-    description: "Allows 1 construction per turn.",
+    description: "Planetary headquarters.",
     art: commandCenterArt,
   },
   [BuildingType.TRADE_CENTER]: {
     name: "Trade center",
-    description: "A market where people buy and sell goods. Generates credits.",
+    description: "A market where people buy and sell goods.",
     art: tradeCenterArt,
   },
   [BuildingType.SHIPYARD]: {
