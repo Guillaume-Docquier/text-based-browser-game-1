@@ -1,10 +1,13 @@
-import { Distance, noop, UnitOfDistance } from "@guillaume-docquier/tools-ts"
+import { Distance, Logger, noop, UnitOfDistance } from "@guillaume-docquier/tools-ts"
 import type { Meta, StoryObj } from "@storybook/react-vite"
-import { type ReactElement, useState } from "react"
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
+import { type PropsWithChildren, type ReactElement, useState } from "react"
 import { createPlanetStub } from "shared/domain/world/planets/Planet.stub.ts"
 import { createStarStub } from "shared/domain/world/stars/Star.stub.ts"
 import { createStarSystemStub } from "shared/domain/world/StarSystem.stub.ts"
 import { StarSystemSchema } from "shared/domain/world/StarSystem.ts"
+import { createBackendApiClient } from "@/lib/api/BackendApiClient.ts"
+import { BackendApiClientProvider } from "@/lib/api/BackendApiClientContext.tsx"
 import { createPlayGameContextStub } from "../PlayContext.stub.ts"
 import { PlayGameContextProvider } from "../PlayContext.tsx"
 import { GalaxyPage } from "./GalaxyPage.tsx"
@@ -30,6 +33,18 @@ const context = createPlayGameContextStub({
   },
 })
 
+function GalaxyStoryProviders({ children }: PropsWithChildren): ReactElement {
+  const [queryClient] = useState(() => new QueryClient())
+  const [backendApiClient] = useState(() =>
+    createBackendApiClient({ baseUrl: "http://localhost", queryClient, logger: Logger.get(), isDevelopment: false }),
+  )
+  return (
+    <QueryClientProvider client={queryClient}>
+      <BackendApiClientProvider backendApiClient={backendApiClient}>{children}</BackendApiClientProvider>
+    </QueryClientProvider>
+  )
+}
+
 const meta = {
   title: "Application/Galaxy Page",
   component: GalaxyPage,
@@ -40,11 +55,13 @@ const meta = {
   },
   decorators: [
     (Story): ReactElement => (
-      <PlayGameContextProvider {...context}>
-        <div className="flex" style={{ width: 600, height: 600 }}>
-          <Story />
-        </div>
-      </PlayGameContextProvider>
+      <GalaxyStoryProviders>
+        <PlayGameContextProvider {...context}>
+          <div className="flex" style={{ width: 600, height: 600 }}>
+            <Story />
+          </div>
+        </PlayGameContextProvider>
+      </GalaxyStoryProviders>
     ),
   ],
 } satisfies Meta<typeof GalaxyPage>

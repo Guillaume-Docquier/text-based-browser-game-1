@@ -7,7 +7,7 @@ import { Button } from "@/components/button.tsx"
 import { GalaxyMap } from "@/features/play/galaxy/GalaxyMap.tsx"
 import { getPlanetOwnerName } from "@/features/play/galaxy/star-system/getPlanetOwnerName.ts"
 import { StarSystemMap } from "@/features/play/galaxy/star-system/StarSystemMap.tsx"
-import { PlanetView } from "@/features/play/planets/PlanetView.tsx"
+import { ConstructionPlanetView } from "@/features/play/planets/ConstructionPlanetView.tsx"
 import { usePlayGameContext } from "@/features/play/PlayContext.tsx"
 
 type GalaxyView = { type: "galaxy" } | { type: "star-system"; starId: StarId; transition: "entering" | "exiting" }
@@ -61,7 +61,7 @@ export function GalaxyPage({
 
   if (target !== undefined) {
     return (
-      <PlanetView
+      <ConstructionPlanetView
         key={target.planet.id}
         planet={target.planet}
         buildings={playerView.buildings.filter((building) => building.planetId === target.planet.id)}

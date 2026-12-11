@@ -37,6 +37,10 @@ describe("PlayGameLayout", () => {
       },
     }
     worker.use(
+      sse<{ connected: string; message: string }>("*/trpc/gameplay.orders", ({ client }) => {
+        client.send({ event: "connected", data: "{}" })
+        client.send({ data: JSON.stringify({ turn: 1, orders: [] }) })
+      }),
       sse<{ connected: string; message: string }>("*/trpc/gameplay.turnState", ({ client }) => {
         connections++
         disconnect = (): void => {

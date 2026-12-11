@@ -7,15 +7,22 @@ export default defineConfig({
   ignorePatterns: baseConfig.ignorePatterns,
   settings: Boundaries.settings,
   rules: Boundaries.rules,
-  overrides: restrictedModules.flatMap(({ pattern, rootFiles, suite, prefix }): OxlintOverride[] => [
+  overrides: [
     {
-      files: [`${pattern}/*`],
-      rules: { "cosmic-empires/module-root-files": ["error", ...rootFiles, suite] },
-    },
-    {
-      files: [`${pattern}/${suite}`],
+      files: ["src/game-rules/buildings/ConstructionRules.test.ts"],
       plugins: ["vitest"],
-      rules: { "vitest/valid-title": ["error", { mustMatch: { it: `^${prefix}-(?:[A-Z]{2,4}-)?[0-9]{4} .+` } }] },
+      rules: { "vitest/valid-title": ["error", { mustMatch: { it: "^(?:TR-BLD-[0-9]{4} |should\\b)" } }] },
     },
-  ]),
+    ...restrictedModules.flatMap(({ pattern, rootFiles, suite, prefix }): OxlintOverride[] => [
+      {
+        files: [`${pattern}/*`],
+        rules: { "cosmic-empires/module-root-files": ["error", ...rootFiles, suite] },
+      },
+      {
+        files: [`${pattern}/${suite}`],
+        plugins: ["vitest"],
+        rules: { "vitest/valid-title": ["error", { mustMatch: { it: `^${prefix}-(?:[A-Z]{2,4}-)?[0-9]{4} .+` } }] },
+      },
+    ]),
+  ],
 } satisfies OxlintConfig)

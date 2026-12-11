@@ -1,19 +1,22 @@
-import type { GameDetails, PlayerView, TurnState } from "@api-types"
+import type { GameDetails, OrdersForTurn, PlayerView, TurnState } from "@api-types"
 import { Assert } from "@guillaume-docquier/tools-ts"
 import { createContext, type PropsWithChildren, type ReactElement, useContext, useEffect, useState } from "react"
 import { GameStatus } from "shared/domain/games/GameStatus.ts"
 import { TurnStatus } from "shared/domain/turns/TurnStatus.ts"
+import { useConstructionDraft, type ConstructionDraft } from "./useConstructionDraft.ts"
 
 export type PlayGameData = {
+  orders?: OrdersForTurn | undefined
   gameDetails: GameDetails
   turnState: TurnState
   playerView: PlayerView
 }
 
-type PlayGameContextValue = PlayGameData & {
-  canTakeAction: boolean
-  isCurrentPlayerReady: boolean
-}
+type PlayGameContextValue = PlayGameData &
+  ConstructionDraft & {
+    canTakeAction: boolean
+    isCurrentPlayerReady: boolean
+  }
 
 const PlayContext = createContext<PlayGameContextValue | undefined>(undefined)
 
@@ -27,7 +30,13 @@ export const usePlayGameContext = (): PlayGameContextValue => {
   return context
 }
 
-export function PlayGameContextProvider({ gameDetails, turnState, playerView, children }: PropsWithChildren<PlayGameData>): ReactElement {
+export function PlayGameContextProvider({
+  gameDetails,
+  turnState,
+  playerView,
+  orders,
+  children,
+}: PropsWithChildren<PlayGameData>): ReactElement {
   const beforeDeadline = useBeforeDeadline(turnState.turnEndsAt)
   const canTakeAction =
     gameDetails.status === GameStatus.IN_PROGRESS &&
@@ -37,7 +46,16 @@ export function PlayGameContextProvider({ gameDetails, turnState, playerView, ch
   const isCurrentPlayerReady = turnState.readinessByPlayerId[playerView.player.id]
   Assert.isDefined(isCurrentPlayerReady)
 
-  const value = { gameDetails, turnState, playerView, canTakeAction, isCurrentPlayerReady }
+  const constructionDraft = useConstructionDraft(playerView, orders, canTakeAction && !isCurrentPlayerReady)
+  const value = {
+    gameDetails,
+    turnState,
+    playerView,
+    orders,
+    canTakeAction,
+    isCurrentPlayerReady,
+    ...constructionDraft,
+  }
   return <PlayContext.Provider value={value}>{children}</PlayContext.Provider>
 }
 

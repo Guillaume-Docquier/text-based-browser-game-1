@@ -5,6 +5,7 @@ import { TurnNumber } from "shared/domain/games/TurnNumber.ts"
 import { OrderId, OrderIdSchema } from "shared/domain/orders/OrderId.ts"
 import { OrderType } from "shared/domain/orders/OrderType.ts"
 import { PlayerColor } from "shared/domain/players/PlayerColor.ts"
+import { PlayerIdSchema } from "shared/domain/players/PlayerId.ts"
 import { TurnStatus } from "shared/domain/turns/TurnStatus.ts"
 import { BuildingType } from "shared/domain/world/buildings/BuildingType.ts"
 import { ShipId } from "shared/domain/world/ships/ShipId.ts"
@@ -101,6 +102,97 @@ describe("gameplay.router", () => {
     expect(bobInitialTurnState).toStrictEqual<typeof aliceInitialTurnState>(aliceInitialTurnState)
     await expect.poll(aliceStream.next).toStrictEqual<typeof aliceInitialTurnState>(expectedTurnState)
     await expect.poll(bobStream.next).toStrictEqual<typeof aliceInitialTurnState>(expectedTurnState)
+  })
+
+  describe("building construction", () => {
+    it("should persist private orders, releases canceled capacity, and resolves only the retained construction", async () => {
+      // Arrange
+      await using db = await createIntegrationTestDb()
+      const clock = new ControlledClock()
+      using apiServer = new ApiServer(await createApiStub({ db, clock }))
+      const player = await apiServer.createClient({ authenticated: true })
+      const opponent = await apiServer.createClient({ authenticated: true })
+      const gameId = await startGame(player, opponent)
+      const before = await player.client.gameplay.getPlayerView.query({ gameId })
+      const planet = before.galaxy.systems.flatMap((system) => system.planets).find((planet) => planet.ownerPlayerId === before.player.id)
+      Assert.isDefined(planet)
+      const order = { gameId, turn: 1, type: OrderType.BUILD_STRUCTURE, planetId: planet.id, area: 3, buildingType: BuildingType.MINE }
+      const { turnProcessor } = await createTurnProcessorStub({ db, clock })
+
+      // Act & Assert
+      await player.client.gameplay.submitOrder.mutate(order)
+      const pending = await readOrders(player.client, gameId)
+      expect(pending.orders).toStrictEqual([{ ...order, playerId: player.account.id, id: expect.any(String) }])
+      expect(await readOrders(opponent.client, gameId)).toStrictEqual({ turn: 1, orders: [] })
+      expect((await opponent.client.gameplay.getPlayerView.query({ gameId })).buildings).toStrictEqual(before.buildings)
+      expect((await player.client.gameplay.getPlayerView.query({ gameId })).player.credits).toBe(100)
+      await expect(player.client.gameplay.submitOrder.mutate({ ...order, area: 4 })).rejects.toMatchObject({
+        message: "All construction capacity on this planet has been used this turn.",
+      })
+      const orderId = OrderIdSchema.parse(pending.orders[0]?.id)
+      await opponent.client.gameplay.cancelOrder.mutate({ gameId, turn: 1, orderId })
+      expect(await readOrders(player.client, gameId)).toStrictEqual(pending)
+      await player.client.gameplay.updateReadiness.mutate({ gameId, turn: 1, isReady: true })
+      await expect(player.client.gameplay.cancelOrder.mutate({ gameId, turn: 1, orderId })).rejects.toMatchObject({
+        message: "Cancel readiness before changing orders.",
+      })
+      await expect(player.client.gameplay.submitOrder.mutate({ ...order, area: 4 })).rejects.toMatchObject({
+        message: "Cancel readiness before changing orders.",
+      })
+      await player.client.gameplay.updateReadiness.mutate({ gameId, turn: 1, isReady: false })
+      await player.client.gameplay.cancelOrder.mutate({ gameId, turn: 1, orderId })
+      expect(await readOrders(player.client, gameId)).toStrictEqual({ turn: 1, orders: [] })
+      await player.client.gameplay.submitOrder.mutate({ ...order, area: 4, buildingType: BuildingType.REFINERY })
+      const retained = await readOrders(player.client, gameId)
+      await player.client.gameplay.updateReadiness.mutate({ gameId, turn: 1, isReady: true })
+      await opponent.client.gameplay.updateReadiness.mutate({ gameId, turn: 1, isReady: true })
+      expect(await turnProcessor.processNextDueTurn()).toBe("processed")
+      const after = await player.client.gameplay.getPlayerView.query({ gameId })
+      expect(after.turn).toBe(2)
+      expect(after.player.credits).toBe(93)
+      expect(after.buildings).toStrictEqual(
+        expect.arrayContaining([
+          ...before.buildings,
+          { id: retained.orders[0]?.id, planetId: planet.id, area: 4, type: BuildingType.REFINERY },
+        ]),
+      )
+      expect(after.buildings).toHaveLength(before.buildings.length + 1)
+      expect(await readOrders(player.client, gameId)).toStrictEqual({ turn: 2, orders: [] })
+      expect((await opponent.client.gameplay.getPlayerView.query({ gameId })).buildings).toStrictEqual(after.buildings)
+      await player.client.gameplay.submitOrder.mutate({ ...order, turn: 2 })
+      expect((await readOrders(player.client, gameId)).orders).toHaveLength(1)
+    })
+
+    it("should reject command centers, foreign planets, occupied areas, and areas outside the surface", async () => {
+      // Arrange
+      await using db = await createIntegrationTestDb()
+      using apiServer = new ApiServer(await createApiStub({ db }))
+      const player = await apiServer.createClient({ authenticated: true })
+      const opponent = await apiServer.createClient({ authenticated: true })
+      const gameId = await startGame(player, opponent)
+      const view = await player.client.gameplay.getPlayerView.query({ gameId })
+      const planets = view.galaxy.systems.flatMap((system) => system.planets)
+      const own = planets.find((planet) => planet.ownerPlayerId === view.player.id)
+      const opponentId = PlayerIdSchema.parse(opponent.account.id)
+      const foreign = planets.find((planet) => planet.ownerPlayerId === opponentId)
+      Assert.isDefined(own)
+      Assert.isDefined(foreign)
+      const order = { gameId, turn: 1, type: OrderType.BUILD_STRUCTURE, planetId: own.id, area: 2, buildingType: BuildingType.MINE }
+      // Act & Assert
+      await expect(
+        player.client.gameplay.submitOrder.mutate({ ...order, buildingType: BuildingType.COMMAND_CENTER }),
+      ).rejects.toMatchObject({ message: "A Command Center cannot be built with a build order." })
+      await expect(player.client.gameplay.submitOrder.mutate({ ...order, planetId: foreign.id })).rejects.toMatchObject({
+        message: "You must own this planet to build here.",
+      })
+      await expect(player.client.gameplay.submitOrder.mutate({ ...order, area: 1 })).rejects.toMatchObject({
+        message: "This area already has a building or a build order.",
+      })
+      await expect(player.client.gameplay.submitOrder.mutate({ ...order, area: own.area + 1 })).rejects.toMatchObject({
+        message: "This area does not exist on the planet.",
+      })
+      expect(await readOrders(player.client, gameId)).toStrictEqual({ turn: 1, orders: [] })
+    })
   })
 
   describe("submitOrder", () => {
