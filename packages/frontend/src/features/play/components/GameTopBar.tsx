@@ -11,7 +11,7 @@ import { useRefreshClientData } from "@/lib/api/useRefreshClientData.ts"
 import { useLogger } from "@/lib/LoggerContext.tsx"
 
 export function GameTopBar(): ReactElement {
-  const { gameDetails, playerView, turnState } = usePlayGameContext()
+  const { gameDetails, playerView, turnState, committedCost, draftedCost } = usePlayGameContext()
   return (
     <header className="shrink-0 border-b border-border/70 bg-background/80 px-4 sm:px-6">
       <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 sm:h-[calc(6rem-1px)] sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
@@ -28,7 +28,7 @@ export function GameTopBar(): ReactElement {
           <TurnControl />
         </div>
         <div className="col-start-2 row-start-1 min-w-0 justify-self-end sm:col-start-3">
-          <CreditBalance total={playerView.player.credits} committed={0} drafted={0} />
+          <CreditBalance total={playerView.player.credits} committed={committedCost} drafted={draftedCost} />
         </div>
       </div>
     </header>

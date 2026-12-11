@@ -1,4 +1,5 @@
 import type { inferRouterInputs, inferRouterOutputs } from "@trpc/server"
+import type { OrderType } from "shared/domain/orders/OrderType.ts"
 import type { TrpcRouter } from "./createApi.ts"
 
 type TrpcRouterInput = inferRouterInputs<TrpcRouter>
@@ -15,6 +16,7 @@ export type GameConfigurationDetails = GameDetails["configuration"]
 export type GameListing = TrpcRouterOutput["games"]["getListings"][number]
 
 export type OrdersForTurn = TrpcRouterOutput["gameplay"]["orders"] extends AsyncIterable<infer Snapshot> ? Snapshot : never
+export type BuildStructureOrder = Extract<OrdersForTurn["orders"][number], { type: typeof OrderType.BUILD_STRUCTURE }>
 export type TurnState = TrpcRouterOutput["gameplay"]["turnState"] extends AsyncIterable<infer Snapshot> ? Snapshot : never
 export type PlayerView = TrpcRouterOutput["gameplay"]["getPlayerView"]
 export type Building = PlayerView["buildings"][number]

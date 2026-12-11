@@ -2,6 +2,7 @@ import { Assert, type Rng } from "@guillaume-docquier/tools-ts"
 import { buildingToEffects } from "#shared/game-rules/buildings/buildingToEffects.ts"
 import type { Effect } from "#shared/game-rules/effects/Effect.ts"
 import { EffectType } from "#shared/game-rules/effects/EffectType.ts"
+import { orderToEffects } from "#shared/game-rules/orders/orderToEffects.ts"
 import { CreditsDelta } from "#shared/turn-resolution/game-state-deltas/CreditsDelta.ts"
 import { GameStateDelta } from "#shared/turn-resolution/game-state-deltas/GameStateDelta.ts"
 import { PlayerDelta } from "#shared/turn-resolution/game-state-deltas/PlayerDelta.ts"
@@ -14,6 +15,8 @@ export function resolveTurn(gameState: GameState, _rng: Rng): GameStateDelta {
     // oxlint-disable-next-line typescript/no-non-null-assertion -- All buildings are expected to be on planets
     buildingToEffects({ playerId: planetsById.get(building.planetId)!.ownerPlayerId, building }),
   )
+
+  effects.push(...gameState.orders.flatMap(orderToEffects))
 
   const gameStateDelta = GameStateDelta.create(gameState)
   for (const effect of effects) {
@@ -30,7 +33,15 @@ function applyEffect(gameStateDelta: GameStateDelta, effect: Effect): void {
       playerDelta.creditsDelta = CreditsDelta.create(playerDelta.creditsDelta + effect.credits)
       break
     }
+    case EffectType.SPEND_CREDITS: {
+      const playerDelta = gameStateDelta.players.getOrInsertComputed(effect.playerId, () => PlayerDelta.create(effect.playerId))
+      playerDelta.creditsDelta = CreditsDelta.create(playerDelta.creditsDelta - effect.credits)
+      break
+    }
+    case EffectType.CONSTRUCT_BUILDING:
+      gameStateDelta.buildings.push(effect.building)
+      break
     default:
-      Assert.isExhausted(effect.type)
+      Assert.isExhausted(effect)
   }
 }

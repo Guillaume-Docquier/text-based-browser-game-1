@@ -6,8 +6,9 @@ import { TurnStatus } from "shared/domain/turns/TurnStatus.ts"
 import type { GameStateDelta } from "shared/turn-resolution/game-state-deltas/GameStateDelta.ts"
 import type { GameState } from "shared/turn-resolution/GameState.ts"
 import type { Transaction } from "#lib/db/createDb.ts"
+import { getTurnOrders } from "#lib/db/orders/getTurnOrders.ts"
 import { PostgresRepository } from "#lib/db/PostgresRepository.ts"
-import { accountsTable, gamesTable, planetsTable, playersTable, turnsProcessingTable, turnsTable } from "#lib/db/schema.ts"
+import { accountsTable, buildingsTable, gamesTable, planetsTable, playersTable, turnsProcessingTable, turnsTable } from "#lib/db/schema.ts"
 import { getGameBuildings } from "#lib/db/world/buildings/getGameBuildings.ts"
 import { couldNot } from "#lib/errors.ts"
 
@@ -129,6 +130,7 @@ export class TurnsRepository extends PostgresRepository {
     })
     const planets = await tx.select().from(planetsTable).where(eq(planetsTable.gameId, gameId)).orderBy(asc(planetsTable.id))
     const buildings = await getGameBuildings(gameId, tx)
+    const orders = await getTurnOrders(startTurnProcessingModel.turn, tx)
 
     return {
       ...startTurnProcessingModel.turn,
@@ -141,6 +143,7 @@ export class TurnsRepository extends PostgresRepository {
       players,
       planets,
       buildings,
+      orders,
     }
   }
 
@@ -240,7 +243,12 @@ export class TurnsRepository extends PostgresRepository {
   }
 }
 
-async function applyGameStateDelta({ gameId, players }: GameStateDelta, tx: Transaction): Promise<void> {
+async function applyGameStateDelta({ gameId, players, buildings }: GameStateDelta, tx: Transaction): Promise<void> {
+  if (buildings.length > 0) {
+    await tx
+      .insert(buildingsTable)
+      .values(buildings.map(({ id, planetId, area, type, ...details }) => ({ gameId, id, planetId, area, type, details })))
+  }
   for (const playerDelta of players.values()) {
     const updated = await tx
       .update(playersTable)

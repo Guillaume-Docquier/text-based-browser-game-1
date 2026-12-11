@@ -10,10 +10,10 @@ The turn processing pipeline doesn't know much about how turns are resolved. It 
 
 1. `TurnProcessor` works on 2 tables: `turnsTable` and `turnsProcessingTable`. When a turn is created, a row is inserted in both tables immediately.
 1. `TurnProcessor` promotes closed Turns rows from `COLLECTING_ACTIONS` to `AWAITING_PROCESSING`. Turns can also be closed and their scheduling updated by unanimous Readiness via the `packages/backend/src/api/`.
-1. Through `TurnsRepository`, the worker claims a turnsProcessing row by locking the row, moves the Turns row to `PROCESSING`, and loads the game state and random-generator state.
+1. Through `TurnsRepository`, the worker claims a turnsProcessing row by locking the row, moves the Turns row to `PROCESSING`, and loads the game state, the current turn’s persisted orders, and random-generator state.
 1. The worker then unlocks the turnsProcessing row after setting the processing startDate, which prevents other workers from processing it.
-1. The worker calls `resolveTurn` with the game state and the restored random generator. Empty turns make no changes to either.
-1. In one transaction, the worker marks the Turn `COMPLETED`, resets Readiness, and creates the next Turn and its queue row. It carries the random-generator state forward.
+1. The worker calls `resolveTurn` with the game state and the restored random generator. Resolution returns player credit deltas and newly constructed buildings.
+1. In one transaction, the worker persists the returned deltas, marks the Turn `COMPLETED`, resets Readiness, and creates the next Turn and its queue row. It carries the random-generator state forward.
 
 The diagram shows the successful resolution path.
 
@@ -27,8 +27,8 @@ sequenceDiagram
           P3->>P1: claim queued AWAITING_PROCESSING Turn
           alt Turn found
             P1->>P3: game state and random-generator state
-            P3->>P2: resolve Turn
-            P2->>P3: no game state changes
+            P3->>P2: resolve Turn with persisted Orders
+            P2->>P3: Game State Deltas
             P3->>P1: complete Turn, reset Readiness, and queue next Turn with RNG state
           end
         end

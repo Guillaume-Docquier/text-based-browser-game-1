@@ -18,6 +18,15 @@ const { Interactive } = composeStories(stories, {
 })
 
 describe("Galaxy page camera", () => {
+  it("should open planet details from a star system and return", async () => {
+    await Interactive.run()
+    await page.getByRole("button", { name: "View Sol Star System" }).click()
+    await page.getByRole("button", { name: "View Terra details", exact: true }).click()
+    await expect.element(page.getByRole("heading", { name: "Terra", exact: true })).toBeVisible()
+    await page.getByRole("button", { name: "Back to star system" }).click()
+    await expect.element(page.getByRole("group", { name: "Sol Star System map" })).toBeVisible()
+  })
+
   it("should preserve Galaxy zoom and the centered star after a Star System round trip", async () => {
     await page.viewport(900, 800)
     await Interactive.run()

@@ -12,6 +12,7 @@ export function createPlayGameContextStub({ galaxy = { systems: [] } }: { galaxy
   const turn = TurnNumber.create(1)
   const player = createPlayerStub()
   return {
+    orders: { turn, orders: [] },
     gameDetails: {
       id: gameId,
       configuration: { name: "Story game", nbSeats: 1, turnIntervalSeconds: 3600 },
