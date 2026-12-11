@@ -1,9 +1,11 @@
 import type { Building, Planet } from "@api-types"
 import { ArrowLeft } from "lucide-react"
 import { type ReactElement, useState } from "react"
+import { BuildingTraits } from "shared/game-rules/buildings/BuildingTraits.ts"
 import { Button } from "@/components/button.tsx"
 import { PLANET_BIOME_COLORS } from "@/features/play/galaxy/star-system/planetBiomeColors.ts"
 import { BUILDING_PRESENTATION } from "./buildingPresentation.ts"
+import { BuildingTraitItems } from "./BuildingTraitItems.tsx"
 import { metalProduction, remainingDeposit } from "./planetMetal.ts"
 
 type PlanetViewProps = { planet: Planet; buildings: readonly Building[]; ownerName: string | undefined; onBack: () => void }
@@ -14,7 +16,6 @@ export function PlanetView({ planet, buildings, ownerName, onBack }: PlanetViewP
   const displayed = pinned ?? preview
   const buildingsByArea = new Map<number, Building>(buildings.map((building) => [building.area, building]))
   const displayedBuilding = displayed === undefined ? undefined : buildingsByArea.get(displayed)
-  const presentation = displayedBuilding === undefined ? undefined : BUILDING_PRESENTATION[displayedBuilding.type]
 
   return (
     <section aria-label="Planet view" className="@container flex min-w-0 flex-1 flex-col overflow-auto bg-background">
@@ -42,12 +43,15 @@ export function PlanetView({ planet, buildings, ownerName, onBack }: PlanetViewP
             }}
           />
         </section>
-        <section aria-label="Area details" aria-live="polite" className="min-h-24 bg-background p-5">
+        <section aria-label="Area details" aria-live="polite" className="min-h-24 min-w-0 bg-background p-5">
           {displayed !== undefined && (
             <>
               <h2 className="font-heading text-xl font-semibold">Area {displayed}</h2>
-              <p className="mt-1 text-sm">{presentation?.name ?? "Empty area"}</p>
-              {presentation !== undefined && <p className="mt-1 text-sm text-muted-foreground">{presentation.description}</p>}
+              {displayedBuilding === undefined ? (
+                <p className="mt-1 text-sm">Empty area</p>
+              ) : (
+                <BuildingDetails building={displayedBuilding} />
+              )}
             </>
           )}
         </section>
@@ -60,6 +64,22 @@ export function PlanetView({ planet, buildings, ownerName, onBack }: PlanetViewP
         ))}
       </div>
     </section>
+  )
+}
+
+function BuildingDetails({ building }: { building: Building }): ReactElement {
+  const presentation = BUILDING_PRESENTATION[building.type]
+  return (
+    <>
+      <div className="mt-4 flex flex-wrap items-center gap-3">
+        <img src={presentation.art} alt="" className="size-16 shrink-0 object-contain" />
+        <div className="min-w-0 flex-1 basis-32">
+          <h3 className="font-heading text-lg font-semibold">{presentation.name}</h3>
+          <p className="mt-1 text-sm text-muted-foreground">{presentation.description}</p>
+        </div>
+      </div>
+      <BuildingTraitItems traits={BuildingTraits[building.type]} />
+    </>
   )
 }
 

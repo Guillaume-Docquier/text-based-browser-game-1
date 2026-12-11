@@ -48,3 +48,36 @@ export const Interactive: Story = {}
 export const Unclaimed: Story = {
   args: { buildings: [], planet: createPlanetStub({ id: "atlas", name: "Atlas", area: 2, metalDeposit: 0 }), ownerName: undefined },
 }
+
+export const CommandCenter: Story = {
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Area 1" }))
+  },
+}
+
+export const TradeCenter: Story = {
+  args: {
+    buildings: [{ ...meta.args.buildings[0], type: BuildingType.TRADE_CENTER, area: AreaNumber.create(3) }],
+  },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Area 3" }))
+  },
+}
+
+export const Shipyard: Story = {
+  args: {
+    buildings: [{ ...meta.args.buildings[0], type: BuildingType.SHIPYARD, area: AreaNumber.create(2) }],
+  },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Area 2" }))
+  },
+}
+
+export const Mine: Story = {
+  args: {
+    buildings: [{ ...meta.args.buildings[0], type: BuildingType.MINE, area: AreaNumber.create(4) }],
+  },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Area 4" }))
+  },
+}

@@ -3,10 +3,35 @@ import { describe, expect, it } from "vitest"
 import { type Locator, page } from "vitest/browser"
 import * as stories from "./PlanetView.stories.tsx"
 
-const { Interactive, Unclaimed } = composeStories(stories)
+const { Interactive, Unclaimed, TradeCenter, Shipyard, Mine } = composeStories(stories)
 const area = (number: number): Locator => page.getByRole("button", { name: `Area ${number}`, exact: true })
 
 describe("Planet view", () => {
+  it("should show a trade center's income and a shipyard's placeholder editor", async () => {
+    await TradeCenter.run()
+    const details = page.getByRole("region", { name: "Area details" })
+    await page.mark("Read the selected trade center's income", async () => {
+      await expect.element(details.getByRole("heading", { name: "Trade center" })).toBeVisible()
+      await expect.element(details.getByRole("listitem")).toHaveTextContent("Income per turn+5 credits")
+    })
+    await Shipyard.run()
+    await page.mark("Inspect the ship order placeholder", async () => {
+      await expect.element(details.getByRole("heading", { name: "Build ship" })).toBeVisible()
+      await expect.element(details.getByRole("combobox", { name: "Ship type" })).toBeDisabled()
+      await expect.element(details.getByText("Scout")).toBeVisible()
+      await expect.element(details.getByText("X credits")).toBeVisible()
+      await expect.element(details.getByRole("button", { name: "Submit build order" })).toBeDisabled()
+    })
+  })
+
+  it("should show a building without traits using only its presentation", async () => {
+    await Mine.run()
+    const details = page.getByRole("region", { name: "Area details" })
+    await expect.element(details.getByRole("heading", { name: "Mine" })).toBeVisible()
+    await expect.element(details.getByText("A drill site above an ore deposit.")).toBeVisible()
+    await expect.element(details.getByRole("list")).not.toBeInTheDocument()
+  })
+
   it("should number the surface clockwise", async () => {
     await Interactive.run()
     await page.mark("Inspect the planet and its surface sites", async () => {
@@ -71,7 +96,8 @@ describe("Planet view", () => {
       expect(buildingImage.getBoundingClientRect().width).toBe(widthBeforeClick)
       await expect.element(details.getByRole("heading", { name: "Area 1" })).toBeVisible()
       await expect.element(details.getByText("Command center")).toBeVisible()
-      await expect.element(details.getByText("Allows 1 construction per turn.")).toBeVisible()
+      await expect.element(details.getByText("Planetary headquarters.")).toBeVisible()
+      await expect.element(details.getByRole("listitem")).toHaveTextContent("Construction capacity+1")
       await area(1).click()
       await expect.element(area(1)).toHaveAttribute("aria-pressed", "false")
       await expect.element(details).toBeEmptyDOMElement()
