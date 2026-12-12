@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest"
 import { type Locator, page } from "vitest/browser"
 import * as stories from "./PlanetView.stories.tsx"
 
-const { Interactive, Unclaimed, TradeCenter, Shipyard, Mine } = composeStories(stories)
+const { Interactive, Unclaimed, TradeCenter, Shipyard, Mine, InsufficientCredits } = composeStories(stories)
 const area = (number: number): Locator => page.getByRole("button", { name: `Area ${number}`, exact: true })
 
 describe("Planet view", () => {
@@ -30,6 +30,15 @@ describe("Planet view", () => {
     await expect.element(details.getByRole("heading", { name: "Mine" })).toBeVisible()
     await expect.element(details.getByText("A drill site above an ore deposit.")).toBeVisible()
     await expect.element(details.getByRole("list")).not.toBeInTheDocument()
+  })
+
+  it("should keep an unaffordable selection out of the hex and the credit balance", async () => {
+    await InsufficientCredits.run()
+    await expect.element(page.getByRole("button", { name: "Submit construction" })).toBeDisabled()
+    await expect.element(area(3)).toHaveAccessibleDescription("Empty area")
+    await expect
+      .element(page.getByRole("meter", { name: "Available credits" }))
+      .toHaveAttribute("aria-valuetext", "9 of 9 credits available")
   })
 
   it("should number the surface clockwise", async () => {

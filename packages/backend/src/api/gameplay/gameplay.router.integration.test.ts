@@ -104,6 +104,44 @@ describe("gameplay.router", () => {
   })
 
   describe("submitOrder", () => {
+    it("should enforce ownership, buildability, surface occupancy and capacity before persisting a construction order", async () => {
+      // Arrange
+      await using db = await createIntegrationTestDb()
+      using apiServer = new ApiServer(await createApiStub({ db }))
+      const alice = await apiServer.createClient({ authenticated: true })
+      const bob = await apiServer.createClient({ authenticated: true })
+      const gameId = await startGame(alice, bob)
+      const view = await alice.client.gameplay.getPlayerView.query({ gameId })
+      const home = view.galaxy.systems.flatMap((system) => system.planets).find((planet) => planet.ownerPlayerId === view.player.id)
+      Assert.isDefined(home)
+      const order = {
+        gameId,
+        turn: view.turn,
+        type: OrderType.BUILD_STRUCTURE,
+        planetId: home.id,
+        area: 3,
+        buildingType: BuildingType.MINE,
+      }
+      const invalid = SubmitOrderErrorResponses[SubmitOrderError.INVALID_CONSTRUCTION]
+
+      // Act & Assert
+      await expect(bob.client.gameplay.submitOrder.mutate(order)).rejects.toMatchErrorResponse(invalid)
+      for (const attempt of [
+        { ...order, area: 1 },
+        { ...order, area: home.area + 1 },
+        { ...order, buildingType: BuildingType.COMMAND_CENTER },
+      ]) {
+        await expect(alice.client.gameplay.submitOrder.mutate(attempt)).rejects.toMatchErrorResponse(invalid)
+      }
+      await alice.client.gameplay.submitOrder.mutate(order)
+      await expect(alice.client.gameplay.submitOrder.mutate(order)).rejects.toMatchErrorResponse(invalid)
+      await expect(alice.client.gameplay.submitOrder.mutate({ ...order, area: 4 })).rejects.toMatchErrorResponse(invalid)
+      expect((await readOrders(alice.client, gameId)).orders).toStrictEqual([
+        { ...order, id: expect.any(String), playerId: alice.account.id },
+      ])
+      expect((await readOrders(bob.client, gameId)).orders).toStrictEqual([])
+    })
+
     it("should accept a valid payload and add the order to the player's order list", async () => {
       // Arrange
       await using db = await createIntegrationTestDb()

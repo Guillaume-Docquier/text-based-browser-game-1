@@ -1,7 +1,9 @@
-import { Datetime, Result, Time, UnitOfTime } from "@guillaume-docquier/tools-ts"
+import { Assert, Datetime, Result, Time, UnitOfTime } from "@guillaume-docquier/tools-ts"
 import { createGameConfigurationStub } from "shared/domain/games/GameConfiguration.stub.ts"
 import { TurnNumber } from "shared/domain/games/TurnNumber.ts"
+import { OrderType } from "shared/domain/orders/OrderType.ts"
 import { Credits } from "shared/domain/players/Credits.ts"
+import { BuildingType } from "shared/domain/world/buildings/BuildingType.ts"
 import { afterEach, describe, expect, vi, it } from "vitest"
 import { createApiStub } from "#api/createApi.stub.ts"
 import { ControlledClock } from "#lib/ControlledClock.ts"
@@ -100,6 +102,47 @@ describe("TurnProcessor", () => {
   })
 
   describe("processNextDueTurn", () => {
+    it("should place a purchased trade center once and start its income the following turn", async () => {
+      // Arrange
+      await using db = await createIntegrationTestDb()
+      const clock = new ControlledClock()
+      using apiServer = new ApiServer(await createApiStub({ db, clock }))
+      const { client } = await apiServer.createClient({ authenticated: true })
+      const { createdGameId: gameId } = await client.games.create.mutate({
+        configuration: createGameConfigurationStub({ mapGenerationSeed: 1234 }),
+      })
+      await client.games.startGame.mutate({ gameId })
+      const initial = await client.gameplay.getPlayerView.query({ gameId })
+      const home = initial.galaxy.systems.flatMap((system) => system.planets).find((planet) => planet.ownerPlayerId === initial.player.id)
+      Assert.isDefined(home)
+      await client.gameplay.submitOrder.mutate({
+        gameId,
+        turn: 1,
+        type: OrderType.BUILD_STRUCTURE,
+        planetId: home.id,
+        area: 3,
+        buildingType: BuildingType.TRADE_CENTER,
+      })
+      const { turnProcessor } = await createTurnProcessorStub({ db, clock })
+
+      // Act
+      await client.gameplay.updateReadiness.mutate({ gameId, turn: 1, isReady: true })
+      await turnProcessor.processNextDueTurn()
+      const built = await client.gameplay.getPlayerView.query({ gameId })
+      await client.gameplay.updateReadiness.mutate({ gameId, turn: 2, isReady: true })
+      await turnProcessor.processNextDueTurn()
+      const following = await client.gameplay.getPlayerView.query({ gameId })
+
+      // Assert
+      expect(built.buildings).toStrictEqual([
+        ...initial.buildings,
+        { id: expect.any(String), planetId: home.id, area: 3, type: BuildingType.TRADE_CENTER },
+      ])
+      expect(built.player.credits).toBe(100)
+      expect(following.buildings).toStrictEqual(built.buildings)
+      expect(following.player.credits).toBe(110)
+    })
+
     it("should process the current turn and queue the next one", async () => {
       // Arrange
       await using db = await createIntegrationTestDb()

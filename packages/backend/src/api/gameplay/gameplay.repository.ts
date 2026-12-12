@@ -6,12 +6,15 @@ import type { OrderDetails } from "shared/domain/orders/OrderDetails.ts"
 import type { OrderId } from "shared/domain/orders/OrderId.ts"
 import type { PlayerId } from "shared/domain/players/PlayerId.ts"
 import { TurnStatus } from "shared/domain/turns/TurnStatus.ts"
+import type { PlanetId } from "shared/domain/world/planets/PlanetId.ts"
 import type { Star } from "shared/domain/world/stars/Star.ts"
+import type { ConstructionSite } from "shared/game-rules/buildings/construction.ts"
 import { GetPlayerViewError, GetPlayerViewRollbackError } from "#api/gameplay/getPlayerView.error.ts"
 import type { PlayerView } from "#api/gameplay/PlayerView.ts"
 import { UpdateReadinessError, UpdateReadinessRollbackError } from "#api/gameplay/updateReadiness.error.ts"
 import type { Clock } from "#lib/Clock.ts"
 import type { Transaction } from "#lib/db/createDb.ts"
+import { getTurnOrders } from "#lib/db/orders/getTurnOrders.ts"
 import { PostgresRepository } from "#lib/db/PostgresRepository.ts"
 import { ordersTable, planetsTable, playersTable, starsTable, turnsTable, turnsProcessingTable } from "#lib/db/schema.ts"
 import { getGameBuildings } from "#lib/db/world/buildings/getGameBuildings.ts"
@@ -222,6 +225,26 @@ export class GameplayRepository extends PostgresRepository {
     }
 
     return Result.Success(branded({ gameId: latestTurn.gameId, turn: latestTurn.turn, playerId }))
+  }
+
+  public async getConstructionSite(context: OrdersForUpdate, planetId: PlanetId, tx: Transaction): Promise<ConstructionSite> {
+    const { gameId, playerId } = context
+    const [planet] = await tx
+      .select()
+      .from(planetsTable)
+      .where(and(eq(planetsTable.gameId, gameId), eq(planetsTable.id, planetId)))
+    const [player] = await tx
+      .select({ credits: playersTable.credits })
+      .from(playersTable)
+      .where(and(eq(playersTable.gameId, gameId), eq(playersTable.playerId, playerId)))
+    Assert.isDefined(player?.credits)
+    return {
+      planet,
+      credits: player.credits,
+      playerId,
+      buildings: await getGameBuildings(gameId, tx, planetId),
+      orders: await getTurnOrders(context, tx),
+    }
   }
 
   public async insertOrder(

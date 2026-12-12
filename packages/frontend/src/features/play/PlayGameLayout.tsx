@@ -7,9 +7,11 @@ import { PageHeader } from "@/features/PageHeader.tsx"
 import { GameLayout, GameLayoutSkeleton } from "@/features/play/components/GameLayout.tsx"
 import { PlayGameContextProvider } from "@/features/play/PlayContext.tsx"
 import { useGameDetailsQuery } from "@/lib/api/useGameDetailsQuery.ts"
+import { useOrdersSubscription } from "@/lib/api/useOrdersSubscription.ts"
 import { usePlayerViewQuery } from "@/lib/api/usePlayerViewQuery.ts"
 import { useTurnStateSubscription } from "@/lib/api/useTurnStateSubscription.ts"
 import { useLogger } from "@/lib/LoggerContext.tsx"
+import type { PlayGameData } from "./PlayContext.tsx"
 
 export function PlayGameLayout({ gameId }: { gameId: GameId }): ReactElement {
   const logger = useLogger()
@@ -61,8 +63,20 @@ export function PlayGameLayout({ gameId }: { gameId: GameId }): ReactElement {
     return <GameLayoutSkeleton />
   }
 
+  return <PlayWithOrders gameDetails={gameDetailsQuery.data} playerView={playerViewQuery.data} turnState={turnStateSubscription.data} />
+}
+
+function PlayWithOrders(data: Omit<PlayGameData, "ordersForTurn">): ReactElement {
+  const gameId = data.playerView.gameId
+  const orders = useOrdersSubscription(gameId)
+  if (orders.status === "error") {
+    return <GameLoadError message={orders.error.message} onRetry={orders.reset} />
+  }
+  if (orders.data === undefined) {
+    return <GameLayoutSkeleton />
+  }
   return (
-    <PlayGameContextProvider gameDetails={gameDetailsQuery.data} playerView={playerViewQuery.data} turnState={turnStateSubscription.data}>
+    <PlayGameContextProvider key={gameId} {...data} ordersForTurn={orders.data}>
       <GameLayout gameId={gameId}>
         <Outlet />
       </GameLayout>

@@ -59,8 +59,8 @@ export class GalaxyPage extends GamePage {
     return branded(index === "last" ? this.ownStars.last() : this.ownStars.nth(index))
   }
 
-  public opponentSystem(name: string): Locator {
-    return this.page.getByRole("button", { name: `View ${name} Star System with opponents' planets`, exact: true })
+  public opponentSystem(name: string): StarLocator {
+    return branded(this.page.getByRole("button", { name: `View ${name} Star System with opponents' planets`, exact: true }))
   }
 
   public async openStarSystem(star: StarLocator): Promise<void> {
@@ -81,6 +81,35 @@ export class GalaxyPage extends GamePage {
 
   public async openPlanetProfile(planet: PlanetLocator): Promise<void> {
     await planet.click()
+  }
+
+  public surfaceArea(area: number): Locator {
+    return this.planetView.getByRole("button", { name: `Area ${area}`, exact: true })
+  }
+
+  public get credits(): Locator {
+    return this.page.getByRole("meter", { name: "Available credits" })
+  }
+
+  public get cancelConstructionButton(): Locator {
+    return this.planetView.getByRole("button", { name: "Cancel construction" })
+  }
+
+  public async selectArea(area: number): Promise<void> {
+    await this.surfaceArea(area).click()
+  }
+
+  public async chooseBuilding(name: string): Promise<void> {
+    await this.planetView.getByRole("combobox", { name: "Building" }).click()
+    await this.page.getByRole("option", { name, exact: true }).click()
+  }
+
+  public async submitConstruction(): Promise<void> {
+    await this.planetView.getByRole("button", { name: "Submit construction" }).click()
+  }
+
+  public async cancelConstruction(): Promise<void> {
+    await this.cancelConstructionButton.click()
   }
 
   public async reload(): Promise<void> {

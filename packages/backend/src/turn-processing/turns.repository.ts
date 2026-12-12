@@ -3,11 +3,13 @@ import { and, asc, eq, isNull, lte, sql } from "drizzle-orm"
 import type { GameId } from "shared/domain/games/GameId.ts"
 import type { TurnNumber } from "shared/domain/games/TurnNumber.ts"
 import { TurnStatus } from "shared/domain/turns/TurnStatus.ts"
+import { BuildingId } from "shared/domain/world/buildings/BuildingId.ts"
 import type { GameStateDelta } from "shared/turn-resolution/game-state-deltas/GameStateDelta.ts"
 import type { GameState } from "shared/turn-resolution/GameState.ts"
 import type { Transaction } from "#lib/db/createDb.ts"
+import { getTurnOrders } from "#lib/db/orders/getTurnOrders.ts"
 import { PostgresRepository } from "#lib/db/PostgresRepository.ts"
-import { accountsTable, gamesTable, planetsTable, playersTable, turnsProcessingTable, turnsTable } from "#lib/db/schema.ts"
+import { accountsTable, buildingsTable, gamesTable, planetsTable, playersTable, turnsProcessingTable, turnsTable } from "#lib/db/schema.ts"
 import { getGameBuildings } from "#lib/db/world/buildings/getGameBuildings.ts"
 import { couldNot } from "#lib/errors.ts"
 
@@ -141,6 +143,7 @@ export class TurnsRepository extends PostgresRepository {
       players,
       planets,
       buildings,
+      orders: await getTurnOrders(startTurnProcessingModel.turn, tx),
     }
   }
 
@@ -240,7 +243,19 @@ export class TurnsRepository extends PostgresRepository {
   }
 }
 
-async function applyGameStateDelta({ gameId, players }: GameStateDelta, tx: Transaction): Promise<void> {
+async function applyGameStateDelta({ gameId, players, constructedBuildings }: GameStateDelta, tx: Transaction): Promise<void> {
+  if (constructedBuildings.length > 0) {
+    await tx.insert(buildingsTable).values(
+      constructedBuildings.map(({ type, planetId, area, ...details }) => ({
+        gameId,
+        id: BuildingId.create(),
+        type,
+        planetId,
+        area,
+        details,
+      })),
+    )
+  }
   for (const playerDelta of players.values()) {
     const updated = await tx
       .update(playersTable)

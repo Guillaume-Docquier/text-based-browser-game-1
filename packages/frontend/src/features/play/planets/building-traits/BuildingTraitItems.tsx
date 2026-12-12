@@ -5,7 +5,11 @@ import { renderAbility } from "./abilities/renderAbility.tsx"
 import { renderModifier } from "./modifiers/renderModifier.tsx"
 import { renderPassive } from "./passives/renderPassive.tsx"
 
-export function BuildingTraitItems({ traits }: { traits: (typeof BuildingTraits)[BuildingType] }): ReactElement | null {
+export function BuildingTraitItems({
+  traits,
+}: {
+  traits: Pick<(typeof BuildingTraits)[BuildingType], "modifiers" | "passives" | "abilities">
+}): ReactElement | null {
   const items = [...traits.modifiers.map(renderModifier), ...traits.passives.map(renderPassive), ...traits.abilities.map(renderAbility)]
   if (items.length === 0) {
     return null
