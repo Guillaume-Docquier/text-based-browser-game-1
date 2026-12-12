@@ -1,6 +1,5 @@
 import { type Enumify, Result } from "@guillaume-docquier/tools-ts"
 import type { BuildStructureOrderDetails } from "#shared/domain/orders/details/BuildStructureOrderDetails.ts"
-import { OrderType } from "#shared/domain/orders/OrderType.ts"
 import type { PlayerId } from "#shared/domain/players/PlayerId.ts"
 import type { Building } from "#shared/domain/world/buildings/Building.ts"
 import { ModifierType } from "#shared/domain/world/buildings/modifiers/ModifierType.ts"
@@ -19,7 +18,8 @@ export const BuildOrderError = {
 export function constructionCapacity(buildings: ReadonlyArray<Pick<Building, "type">>): number {
   return buildings
     .flatMap(({ type }) => BuildingTraits[type].modifiers)
-    .reduce((total, modifier) => total + (modifier.type === ModifierType.CONSTRUCTION_CAPACITY ? modifier.quantity : 0), 0)
+    .filter(({ type }) => type === ModifierType.CONSTRUCTION_CAPACITY)
+    .reduce((total, { quantity }) => total + quantity, 0)
 }
 
 export function committedConstructionCost(orders: readonly BuildStructureOrderDetails[]): number {
@@ -70,8 +70,4 @@ function isAreaAvailable(
   orders: BuildOrderContext["orders"],
 ): boolean {
   return target <= areaCount && !buildings.some(({ area }) => area === target) && !orders.some(({ area }) => area === target)
-}
-
-export function isBuildOrder<T extends { type: string }>(order: T): order is Extract<T, { type: typeof OrderType.BUILD_STRUCTURE }> {
-  return order.type === OrderType.BUILD_STRUCTURE
 }

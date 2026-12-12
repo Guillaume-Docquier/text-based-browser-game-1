@@ -5,7 +5,6 @@ import type { ConstructionOrder } from "shared/domain/orders/details/BuildStruct
 import { OrderSchema } from "shared/domain/orders/Order.ts"
 import { OrderType } from "shared/domain/orders/OrderType.ts"
 import type { PlayerId } from "shared/domain/players/PlayerId.ts"
-import { isBuildOrder } from "shared/game-rules/buildings/buildOrderRules.ts"
 import type { Transaction } from "#lib/db/createDb.ts"
 import { ordersTable } from "#lib/db/schema.ts"
 
@@ -34,5 +33,5 @@ export async function getConstructionOrders(
   return rows
     .filter(isCommittedOrder)
     .map(({ details, ...columns }) => OrderSchema.parse({ ...details, ...columns }))
-    .filter(isBuildOrder)
+    .filter((order): order is ConstructionOrder => order.type === OrderType.BUILD_STRUCTURE)
 }

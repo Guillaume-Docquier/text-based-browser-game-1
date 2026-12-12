@@ -12,8 +12,9 @@ import {
 } from "react"
 import { GameStatus } from "shared/domain/games/GameStatus.ts"
 import type { BuildStructureOrderDetails, ConstructionOrder } from "shared/domain/orders/details/BuildStructureOrderDetails.ts"
+import { OrderType } from "shared/domain/orders/OrderType.ts"
 import { TurnStatus } from "shared/domain/turns/TurnStatus.ts"
-import { committedConstructionCost, isBuildOrder, validateBuildOrder } from "shared/game-rules/buildings/buildOrderRules.ts"
+import { committedConstructionCost, validateBuildOrder } from "shared/game-rules/buildings/buildOrderRules.ts"
 
 export type PlayGameData = {
   gameDetails: GameDetails
@@ -60,7 +61,9 @@ export function PlayGameContextProvider({
   Assert.isDefined(isCurrentPlayerReady)
 
   const hasCurrentOrders = ordersForTurn?.turn === playerView.turn
-  const constructionOrders = hasCurrentOrders ? ordersForTurn.orders.filter(isBuildOrder) : []
+  const constructionOrders = hasCurrentOrders
+    ? ordersForTurn.orders.filter((order): order is ConstructionOrder => order.type === OrderType.BUILD_STRUCTURE)
+    : []
   const canEditConstruction = canTakeAction && !isCurrentPlayerReady && hasCurrentOrders
   const constructionDraft =
     canEditConstruction && constructionChoice !== undefined
