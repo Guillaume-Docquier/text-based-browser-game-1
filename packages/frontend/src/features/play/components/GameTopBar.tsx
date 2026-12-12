@@ -1,5 +1,6 @@
 import { RefreshCw } from "lucide-react"
 import { type ReactElement, useEffect, useState } from "react"
+import { BuildingTraits } from "shared/game-rules/buildings/BuildingTraits.ts"
 import { Alert, AlertDescription, AlertTitle } from "@/components/alert.tsx"
 import { Button } from "@/components/button.tsx"
 import { useUpdateReadinessAction } from "@/features/play/actions/useUpdateReadinessAction.ts"
@@ -11,7 +12,8 @@ import { useRefreshClientData } from "@/lib/api/useRefreshClientData.ts"
 import { useLogger } from "@/lib/LoggerContext.tsx"
 
 export function GameTopBar(): ReactElement {
-  const { gameDetails, playerView, turnState } = usePlayGameContext()
+  const { gameDetails, playerView, turnState, committedCredits, constructionDraft } = usePlayGameContext()
+  const draftedCredits = constructionDraft === undefined ? 0 : BuildingTraits[constructionDraft.buildingType].baseCost
   return (
     <header className="shrink-0 border-b border-border/70 bg-background/80 px-4 sm:px-6">
       <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 sm:h-[calc(6rem-1px)] sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
@@ -28,7 +30,7 @@ export function GameTopBar(): ReactElement {
           <TurnControl />
         </div>
         <div className="col-start-2 row-start-1 min-w-0 justify-self-end sm:col-start-3">
-          <CreditBalance total={playerView.player.credits} committed={0} drafted={0} />
+          <CreditBalance total={playerView.player.credits} committed={committedCredits} drafted={draftedCredits} />
         </div>
       </div>
     </header>

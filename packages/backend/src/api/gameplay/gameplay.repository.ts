@@ -4,14 +4,18 @@ import type { GameId } from "shared/domain/games/GameId.ts"
 import type { TurnNumber } from "shared/domain/games/TurnNumber.ts"
 import type { OrderDetails } from "shared/domain/orders/OrderDetails.ts"
 import type { OrderId } from "shared/domain/orders/OrderId.ts"
+import { OrderType } from "shared/domain/orders/OrderType.ts"
 import type { PlayerId } from "shared/domain/players/PlayerId.ts"
 import { TurnStatus } from "shared/domain/turns/TurnStatus.ts"
+import type { PlanetId } from "shared/domain/world/planets/PlanetId.ts"
 import type { Star } from "shared/domain/world/stars/Star.ts"
+import type { BuildOrderContext } from "shared/game-rules/buildings/buildOrderRules.ts"
 import { GetPlayerViewError, GetPlayerViewRollbackError } from "#api/gameplay/getPlayerView.error.ts"
 import type { PlayerView } from "#api/gameplay/PlayerView.ts"
 import { UpdateReadinessError, UpdateReadinessRollbackError } from "#api/gameplay/updateReadiness.error.ts"
 import type { Clock } from "#lib/Clock.ts"
 import type { Transaction } from "#lib/db/createDb.ts"
+import { getConstructionOrders, isCommittedOrder } from "#lib/db/orders/getConstructionOrders.ts"
 import { PostgresRepository } from "#lib/db/PostgresRepository.ts"
 import { ordersTable, planetsTable, playersTable, starsTable, turnsTable, turnsProcessingTable } from "#lib/db/schema.ts"
 import { getGameBuildings } from "#lib/db/world/buildings/getGameBuildings.ts"
@@ -30,7 +34,7 @@ export type ReadinessForUpdate = Branded<
   }>
 >
 
-type OrdersForUpdate = Branded<
+export type OrdersForUpdate = Branded<
   "OrdersForUpdate",
   Readonly<{
     gameId: GameId
@@ -187,7 +191,9 @@ export class GameplayRepository extends PostgresRepository {
 
     const playerOrders = OrdersForTurnSchema.safeParse({
       turn: orderRow.turn,
-      orders: orderRows.value.flatMap(({ order }) => order ?? []).map(({ details, ...columns }) => ({ ...details, ...columns })),
+      orders: orderRows.value
+        .flatMap(({ order }) => (order !== null && isCommittedOrder(order) ? [order] : []))
+        .map(({ details, ...columns }) => ({ ...details, ...columns })),
     })
     if (!playerOrders.success) {
       this.logger.error("Invalid persisted orders", { gameId, playerId, error: playerOrders.error })
@@ -224,11 +230,32 @@ export class GameplayRepository extends PostgresRepository {
     return Result.Success(branded({ gameId: latestTurn.gameId, turn: latestTurn.turn, playerId }))
   }
 
+  public async getConstructionContext(
+    { context, planetId }: { context: OrdersForUpdate; planetId: PlanetId },
+    tx: Transaction,
+  ): Promise<BuildOrderContext> {
+    const { gameId, playerId } = context
+    const [player] = await tx
+      .select({ credits: playersTable.credits })
+      .from(playersTable)
+      .where(and(eq(playersTable.gameId, gameId), eq(playersTable.playerId, playerId)))
+    Assert.isDefined(player?.credits)
+
+    const [planet] = await tx
+      .select({ id: planetsTable.id, area: planetsTable.area, ownerPlayerId: planetsTable.ownerPlayerId })
+      .from(planetsTable)
+      .where(and(eq(planetsTable.gameId, gameId), eq(planetsTable.id, planetId)))
+    const buildings = await getGameBuildings(gameId, tx, planetId)
+    const orders = await getConstructionOrders(context, tx)
+    return { playerId, credits: player.credits, planet, buildings, orders }
+  }
+
   public async insertOrder(
     { context, id, type, ...details }: { context: OrdersForUpdate; id: OrderId } & OrderDetails,
     tx: Transaction,
   ): Promise<void> {
-    await tx.insert(ordersTable).values({ ...context, id, type, details })
+    const storedDetails = type === OrderType.BUILD_STRUCTURE ? { ...details, constructionValidated: true as const } : details
+    await tx.insert(ordersTable).values({ ...context, id, type, details: storedDetails })
   }
 
   public async cancelOrder({ context, orderId }: { context: OrdersForUpdate; orderId: OrderId }, tx: Transaction): Promise<void> {

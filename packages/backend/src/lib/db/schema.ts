@@ -233,7 +233,7 @@ export const ordersTable = pgTable(
     turn: turnNumberColumn("turn").notNull(),
     playerId: playerIdColumn("player_id").notNull(),
     type: orderTypeEnum("type").notNull(),
-    details: jsonb("details").$type<Omit<OrderDetails, "type">>().notNull(),
+    details: jsonb("details").$type<Omit<OrderDetails, "type"> & { constructionValidated?: true }>().notNull(),
   },
   (table) => [
     primaryKey({ columns: [table.gameId, table.id] }),

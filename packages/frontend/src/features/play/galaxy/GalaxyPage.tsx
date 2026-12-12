@@ -7,6 +7,7 @@ import { Button } from "@/components/button.tsx"
 import { GalaxyMap } from "@/features/play/galaxy/GalaxyMap.tsx"
 import { getPlanetOwnerName } from "@/features/play/galaxy/star-system/getPlanetOwnerName.ts"
 import { StarSystemMap } from "@/features/play/galaxy/star-system/StarSystemMap.tsx"
+import { PlanetConstructionView } from "@/features/play/planets/PlanetConstructionView.tsx"
 import { PlanetView } from "@/features/play/planets/PlanetView.tsx"
 import { usePlayGameContext } from "@/features/play/PlayContext.tsx"
 
@@ -20,7 +21,7 @@ export function GalaxyPage({
   planetId: PlanetId | undefined
   onChangePlanet: (id: PlanetId | undefined) => void
 }): ReactElement {
-  const { gameDetails, playerView } = usePlayGameContext()
+  const { gameDetails, playerView, hasCurrentOrders } = usePlayGameContext()
   const target = findPlanetTarget(playerView.galaxy.systems, planetId)
   const [view, setView] = useState<GalaxyView>({ type: "galaxy" })
   const [galaxyResetSignal, setGalaxyResetSignal] = useState(0)
@@ -60,16 +61,29 @@ export function GalaxyPage({
   }
 
   if (target !== undefined) {
+    const ownerName = getPlanetOwnerName(target.planet, gameDetails.players)
+    const backToSystem = (): void => {
+      showStarSystem(target.system)
+      onChangePlanet(undefined)
+    }
+
+    if (target.planet.ownerPlayerId === playerView.player.id && hasCurrentOrders) {
+      return (
+        <PlanetConstructionView
+          key={`${target.planet.id}:${playerView.turn}`}
+          planet={target.planet}
+          ownerName={ownerName}
+          onBack={backToSystem}
+        />
+      )
+    }
     return (
       <PlanetView
         key={target.planet.id}
         planet={target.planet}
         buildings={playerView.buildings.filter((building) => building.planetId === target.planet.id)}
-        ownerName={getPlanetOwnerName(target.planet, gameDetails.players)}
-        onBack={() => {
-          showStarSystem(target.system)
-          onChangePlanet(undefined)
-        }}
+        ownerName={ownerName}
+        onBack={backToSystem}
       />
     )
   }

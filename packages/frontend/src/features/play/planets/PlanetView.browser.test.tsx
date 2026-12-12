@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest"
 import { type Locator, page } from "vitest/browser"
 import * as stories from "./PlanetView.stories.tsx"
 
-const { Interactive, Unclaimed, TradeCenter, Shipyard, Mine } = composeStories(stories)
+const { Interactive, Unclaimed, TradeCenter, Shipyard, Mine, LowCredits } = composeStories(stories)
 const area = (number: number): Locator => page.getByRole("button", { name: `Area ${number}`, exact: true })
 
 describe("Planet view", () => {
@@ -103,6 +103,55 @@ describe("Planet view", () => {
       await expect.element(details).toBeEmptyDOMElement()
       await area(2).hover()
       await expect.element(details.getByRole("heading", { name: "Area 2" })).toBeVisible()
+    })
+  })
+
+  it("should move a construction cost from draft to committed and return it after cancellation", async () => {
+    await Interactive.run()
+    const balance = page.getByRole("meter", { name: "Available credits" })
+    const details = page.getByRole("region", { name: "Area details" })
+    const attributes = page.getByRole("region", { name: "Planet attributes" })
+
+    await page.mark("Draft construction on Area 3", async () => {
+      await area(3).click()
+      await details.getByRole("combobox", { name: "Building" }).click()
+      await page.getByRole("option", { name: "Trade center" }).click()
+      await expect.element(area(3)).toHaveAccessibleDescription("Trade center")
+      await expect.element(balance).toHaveAttribute("aria-valuetext", "100 of 100 credits available, 5 drafted")
+    })
+    await page.mark("Commit construction and check the capacity limit", async () => {
+      await details.getByRole("button", { name: "Submit construction" }).click()
+      await expect.element(balance).toHaveAttribute("aria-valuetext", "95 of 100 credits available")
+      await expect.element(attributes.getByText("1 / 1 used")).toBeVisible()
+      await expect.element(details.getByText("Committed cost 5 credits")).toBeVisible()
+      await area(4).click()
+      await expect.element(details.getByRole("combobox", { name: "Building" })).toBeDisabled()
+      await expect.element(details.getByRole("button", { name: "Submit construction" })).toBeDisabled()
+      await expect.element(details.getByText("You have used all construction capacity on this planet.")).toBeVisible()
+    })
+    await page.mark("Cancel the order and release the area and capacity", async () => {
+      await area(3).click()
+      await details.getByRole("button", { name: "Cancel construction" }).click()
+      await expect.element(area(3)).toHaveAccessibleDescription("Empty area")
+      await expect.element(balance).toHaveAttribute("aria-valuetext", "100 of 100 credits available")
+      await expect.element(attributes.getByText("0 / 1 used")).toBeVisible()
+      await expect.element(details.getByRole("combobox", { name: "Building" })).toBeEnabled()
+    })
+  })
+
+  it("should keep the area empty and the balance unchanged when the selected building costs too much", async () => {
+    await LowCredits.run()
+    const details = page.getByRole("region", { name: "Area details" })
+    await page.mark("Choose a building that exceeds available credits", async () => {
+      await area(3).click()
+      await details.getByRole("combobox", { name: "Building" }).click()
+      await page.getByRole("option", { name: "Refinery" }).click()
+      await expect.element(details.getByText("Insufficient credits")).toBeVisible()
+      await expect.element(details.getByRole("button", { name: "Submit construction" })).toBeDisabled()
+      await expect.element(area(3)).toHaveAccessibleDescription("Empty area")
+      await expect
+        .element(page.getByRole("meter", { name: "Available credits" }))
+        .toHaveAttribute("aria-valuetext", "6 of 6 credits available")
     })
   })
 

@@ -1,5 +1,7 @@
-import { Assert, type Rng } from "@guillaume-docquier/tools-ts"
+import type { Rng } from "@guillaume-docquier/tools-ts"
+import type { PlayerId } from "#shared/domain/players/PlayerId.ts"
 import { buildingToEffects } from "#shared/game-rules/buildings/buildingToEffects.ts"
+import { buildOrderToEffects } from "#shared/game-rules/buildings/buildOrderToEffects.ts"
 import type { Effect } from "#shared/game-rules/effects/Effect.ts"
 import { EffectType } from "#shared/game-rules/effects/EffectType.ts"
 import { CreditsDelta } from "#shared/turn-resolution/game-state-deltas/CreditsDelta.ts"
@@ -19,18 +21,30 @@ export function resolveTurn(gameState: GameState, _rng: Rng): GameStateDelta {
   for (const effect of effects) {
     applyEffect(gameStateDelta, effect)
   }
+  for (const order of gameState.constructionOrders) {
+    for (const effect of buildOrderToEffects(order)) {
+      applyEffect(gameStateDelta, effect)
+    }
+  }
 
   return gameStateDelta
 }
 
 function applyEffect(gameStateDelta: GameStateDelta, effect: Effect): void {
   switch (effect.type) {
-    case EffectType.GRANT_CREDITS: {
-      const playerDelta = gameStateDelta.players.getOrInsertComputed(effect.playerId, () => PlayerDelta.create(effect.playerId))
-      playerDelta.creditsDelta = CreditsDelta.create(playerDelta.creditsDelta + effect.credits)
+    case EffectType.GRANT_CREDITS:
+      applyCreditsDelta(gameStateDelta, effect.playerId, effect.credits)
       break
-    }
-    default:
-      Assert.isExhausted(effect.type)
+    case EffectType.SPEND_CREDITS:
+      applyCreditsDelta(gameStateDelta, effect.playerId, 0 - effect.credits)
+      break
+    case EffectType.CONSTRUCT_BUILDING:
+      gameStateDelta.constructedBuildings.push(effect.building)
+      break
   }
+}
+
+function applyCreditsDelta(gameStateDelta: GameStateDelta, playerId: PlayerId, amount: number): void {
+  const playerDelta = gameStateDelta.players.getOrInsertComputed(playerId, () => PlayerDelta.create(playerId))
+  playerDelta.creditsDelta = CreditsDelta.create(playerDelta.creditsDelta + amount)
 }

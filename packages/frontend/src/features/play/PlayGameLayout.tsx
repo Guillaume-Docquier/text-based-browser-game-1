@@ -7,6 +7,7 @@ import { PageHeader } from "@/features/PageHeader.tsx"
 import { GameLayout, GameLayoutSkeleton } from "@/features/play/components/GameLayout.tsx"
 import { PlayGameContextProvider } from "@/features/play/PlayContext.tsx"
 import { useGameDetailsQuery } from "@/lib/api/useGameDetailsQuery.ts"
+import { useOrdersSubscription } from "@/lib/api/useOrdersSubscription.ts"
 import { usePlayerViewQuery } from "@/lib/api/usePlayerViewQuery.ts"
 import { useTurnStateSubscription } from "@/lib/api/useTurnStateSubscription.ts"
 import { useLogger } from "@/lib/LoggerContext.tsx"
@@ -15,6 +16,7 @@ export function PlayGameLayout({ gameId }: { gameId: GameId }): ReactElement {
   const logger = useLogger()
   const gameDetailsQuery = useGameDetailsQuery(gameId)
   const turnStateSubscription = useTurnStateSubscription(gameId)
+  const ordersSubscription = useOrdersSubscription(gameId)
   const playerViewQuery = usePlayerViewQuery(gameId, turnStateSubscription.data?.turn)
 
   if (gameDetailsQuery.isPending || playerViewQuery.isPending) {
@@ -62,7 +64,12 @@ export function PlayGameLayout({ gameId }: { gameId: GameId }): ReactElement {
   }
 
   return (
-    <PlayGameContextProvider gameDetails={gameDetailsQuery.data} playerView={playerViewQuery.data} turnState={turnStateSubscription.data}>
+    <PlayGameContextProvider
+      gameDetails={gameDetailsQuery.data}
+      playerView={playerViewQuery.data}
+      turnState={turnStateSubscription.data}
+      ordersForTurn={ordersSubscription.data}
+    >
       <GameLayout gameId={gameId}>
         <Outlet />
       </GameLayout>
