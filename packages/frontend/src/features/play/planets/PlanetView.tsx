@@ -1,26 +1,51 @@
 import type { Building, Planet } from "@api-types"
 import { ArrowLeft } from "lucide-react"
 import { type ReactElement, useState } from "react"
+import type { BuildStructureOrderDetails, ConstructionOrder } from "shared/domain/orders/details/BuildStructureOrderDetails.ts"
+import type { OrderId } from "shared/domain/orders/OrderId.ts"
+import { OrderType } from "shared/domain/orders/OrderType.ts"
+import { AreaNumber } from "shared/domain/world/planets/AreaNumber.ts"
 import { BuildingTraits } from "shared/game-rules/buildings/BuildingTraits.ts"
+import { constructionCapacity } from "shared/game-rules/buildings/buildOrderRules.ts"
+import { Alert, AlertDescription } from "@/components/alert.tsx"
 import { Button } from "@/components/button.tsx"
 import { PLANET_BIOME_COLORS } from "@/features/play/galaxy/star-system/planetBiomeColors.ts"
 import { BuildingTraitItems } from "./building-traits/BuildingTraitItems.tsx"
 import { BUILDING_PRESENTATION } from "./buildingPresentation.ts"
+import { CommittedConstruction, ConstructionEditor } from "./ConstructionEditor.tsx"
 import { metalProduction, remainingDeposit } from "./planetMetal.ts"
+import { PlanetSurfaceGrid, type SurfaceBuilding } from "./PlanetSurfaceGrid.tsx"
 
-type PlanetViewProps = { planet: Planet; buildings: readonly Building[]; ownerName: string | undefined; onBack: () => void }
+type PlanetViewProps = {
+  planet: Planet
+  buildings: readonly Building[]
+  ownerName: string | undefined
+  onBack: () => void
+  construction?: {
+    orders: readonly ConstructionOrder[]
+    choice: BuildStructureOrderDetails | undefined
+    draft: BuildStructureOrderDetails | undefined
+    canEdit: boolean
+    isPending: boolean
+    error: string | undefined
+    onChoose: (details: BuildStructureOrderDetails | undefined) => void
+    onSubmit: (details: BuildStructureOrderDetails) => void
+    onCancel: (id: OrderId) => void
+  }
+}
 
-export function PlanetView({ planet, buildings, ownerName, onBack }: PlanetViewProps): ReactElement {
+export function PlanetView({ planet, buildings, ownerName, onBack, construction }: PlanetViewProps): ReactElement {
   const [pinned, setPinned] = useState<number>()
   const [preview, setPreview] = useState<number>()
   const displayed = pinned ?? preview
-  const buildingsByArea = new Map<number, Building>(buildings.map((building) => [building.area, building]))
-  const displayedBuilding = displayed === undefined ? undefined : buildingsByArea.get(displayed)
+  const totalCapacity = constructionCapacity(buildings)
+  const usedCapacity = construction?.orders.length
+  const surfaceBuildings = getSurfaceBuildings(buildings, construction)
 
   return (
     <section aria-label="Planet view" className="@container flex min-w-0 flex-1 flex-col overflow-auto bg-background">
       <div className="grid grow gap-px bg-border @3xl:grid-cols-[2fr_5fr_2fr]">
-        <PlanetAttributes planet={planet} ownerName={ownerName} />
+        <PlanetAttributes planet={planet} ownerName={ownerName} totalCapacity={totalCapacity} usedCapacity={usedCapacity} />
         <section
           aria-label="Planet surface"
           className="flex min-h-80 flex-col bg-muted p-3"
@@ -32,12 +57,13 @@ export function PlanetView({ planet, buildings, ownerName, onBack }: PlanetViewP
             <ArrowLeft />
             Back to star system
           </Button>
-          <SurfaceGrid
+          <PlanetSurfaceGrid
             count={planet.area}
-            buildingsByArea={buildingsByArea}
+            buildingsByArea={surfaceBuildings}
             selected={pinned}
             onPreview={setPreview}
             onSelect={(area) => {
+              construction?.onChoose(undefined)
               setPreview(undefined)
               setPinned(pinned === area ? undefined : area)
             }}
@@ -47,12 +73,20 @@ export function PlanetView({ planet, buildings, ownerName, onBack }: PlanetViewP
           {displayed !== undefined && (
             <>
               <h2 className="font-heading text-xl font-semibold">Area {displayed}</h2>
-              {displayedBuilding === undefined ? (
-                <p className="mt-1 text-sm">Empty area</p>
-              ) : (
-                <BuildingDetails building={displayedBuilding} />
-              )}
+              <AreaDetails
+                area={displayed}
+                pinned={pinned === displayed}
+                planet={planet}
+                building={buildings.find(({ area }) => area === displayed)}
+                construction={construction}
+                totalCapacity={totalCapacity}
+              />
             </>
+          )}
+          {construction?.error !== undefined && pinned !== undefined && (
+            <Alert variant="destructive" className="mt-3">
+              <AlertDescription>{construction.error}</AlertDescription>
+            </Alert>
           )}
         </section>
       </div>
@@ -64,6 +98,113 @@ export function PlanetView({ planet, buildings, ownerName, onBack }: PlanetViewP
         ))}
       </div>
     </section>
+  )
+}
+
+function getSurfaceBuildings(
+  buildings: readonly Building[],
+  construction: PlanetViewProps["construction"],
+): ReadonlyMap<number, SurfaceBuilding> {
+  const surface = new Map<number, SurfaceBuilding>(buildings.map(({ area, type }) => [area, { type, state: "built" }]))
+  for (const { area, buildingType } of construction?.orders ?? []) {
+    surface.set(area, { type: buildingType, state: "committed" })
+  }
+  if (construction?.draft !== undefined) {
+    const { area, buildingType } = construction.draft
+    surface.set(area, { type: buildingType, state: "draft" })
+  }
+  return surface
+}
+
+function AreaDetails({
+  area,
+  pinned,
+  planet,
+  building,
+  construction,
+  totalCapacity,
+}: {
+  area: number
+  pinned: boolean
+  planet: Planet
+  building: Building | undefined
+  construction: PlanetViewProps["construction"]
+  totalCapacity: number
+}): ReactElement {
+  if (building !== undefined) {
+    return <BuildingDetails building={building} />
+  }
+
+  const order = construction?.orders.find((order) => order.area === area)
+  if (construction === undefined || (!pinned && order === undefined)) {
+    return <p className="mt-1 text-sm">Empty area</p>
+  }
+
+  const disabled = !construction.canEdit || construction.isPending
+  return (
+    <>
+      {order === undefined ? (
+        <AreaConstructionEditor
+          area={area}
+          planetId={planet.id}
+          construction={construction}
+          disabled={disabled}
+          totalCapacity={totalCapacity}
+        />
+      ) : (
+        <CommittedConstruction
+          order={order}
+          canCancel={pinned && !disabled}
+          onCancel={() => {
+            construction.onCancel(order.id)
+          }}
+        />
+      )}
+    </>
+  )
+}
+
+function AreaConstructionEditor({
+  area,
+  planetId,
+  construction,
+  disabled,
+  totalCapacity,
+}: {
+  area: number
+  planetId: Planet["id"]
+  construction: NonNullable<PlanetViewProps["construction"]>
+  disabled: boolean
+  totalCapacity: number
+}): ReactElement {
+  const { choice, draft, orders, onChoose, onSubmit } = construction
+  return (
+    <>
+      {choice === undefined && <p className="mt-1 text-sm">Empty area</p>}
+      <ConstructionEditor
+        value={choice?.buildingType ?? null}
+        isDraftValid={draft !== undefined}
+        capacityFull={orders.length >= totalCapacity}
+        disabled={disabled}
+        onSelect={(buildingType) => {
+          onChoose(
+            buildingType === null
+              ? undefined
+              : {
+                  type: OrderType.BUILD_STRUCTURE,
+                  planetId,
+                  area: AreaNumber.create(area),
+                  buildingType,
+                },
+          )
+        }}
+        onSubmit={() => {
+          if (draft !== undefined) {
+            onSubmit(draft)
+          }
+        }}
+      />
+    </>
   )
 }
 
@@ -83,13 +224,19 @@ function BuildingDetails({ building }: { building: Building }): ReactElement {
   )
 }
 
-function PlanetAttributes({ planet, ownerName }: Pick<PlanetViewProps, "planet" | "ownerName">): ReactElement {
+function PlanetAttributes({
+  planet,
+  ownerName,
+  totalCapacity,
+  usedCapacity,
+}: Pick<PlanetViewProps, "planet" | "ownerName"> & { totalCapacity: number; usedCapacity: number | undefined }): ReactElement {
   const facts = [
     ["Coordinates", planet.coordinates],
     ["Size", formatCategory(planet.size)],
     ["Biome", formatCategory(planet.biome)],
     ["Metal production", `${metalProduction(planet)} / turn`],
     ["Remaining deposit", remainingDeposit(planet)],
+    ["Construction capacity", usedCapacity === undefined ? totalCapacity : `${usedCapacity} / ${totalCapacity} used`],
   ]
   return (
     <section aria-label="Planet attributes" className="min-w-0 bg-background p-5 wrap-anywhere">
@@ -109,84 +256,4 @@ function PlanetAttributes({ planet, ownerName }: Pick<PlanetViewProps, "planet" 
 
 function formatCategory(category: string): string {
   return category.charAt(0) + category.slice(1).toLowerCase()
-}
-
-const CENTER = [0, 0] as const
-const INNER_RING = [
-  [0, -2],
-  [1, -1],
-  [1, 1],
-  [0, 2],
-  [-1, 1],
-  [-1, -1],
-] as const
-const OUTER_RING = [
-  [0, -4],
-  [1, -3],
-  [2, -2],
-  [2, 0],
-  [2, 2],
-  [1, 3],
-  [0, 4],
-  [-1, 3],
-  [-2, 2],
-  [-2, 0],
-  [-2, -2],
-  [-1, -3],
-] as const
-const POSITIONS = [CENTER, ...INNER_RING, ...OUTER_RING]
-const HEXAGON = "polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%)"
-
-function SurfaceGrid({
-  count,
-  buildingsByArea,
-  selected,
-  onPreview,
-  onSelect,
-}: {
-  count: number
-  buildingsByArea: ReadonlyMap<number, Building>
-  selected: number | undefined
-  onPreview: (area: number | undefined) => void
-  onSelect: (area: number) => void
-}): ReactElement {
-  return (
-    <div className="grid flex-1 place-items-center [container-type:size]">
-      <div className="relative aspect-square w-[min(100cqw,100cqh)]">
-        {POSITIONS.slice(0, count).map(([column, halfRow], index) => {
-          const area = index + 1
-          const building = buildingsByArea.get(area)
-          const presentation = building === undefined ? undefined : BUILDING_PRESENTATION[building.type]
-          return (
-            <button
-              key={area}
-              type="button"
-              aria-label={`Area ${area}`}
-              aria-description={presentation?.name ?? "Empty area"}
-              aria-pressed={selected === area}
-              onMouseEnter={() => {
-                onPreview(area)
-              }}
-              onMouseLeave={() => {
-                onPreview(undefined)
-              }}
-              onClick={() => {
-                onSelect(area)
-              }}
-              className="group absolute h-[19%] aspect-[1.1547] -translate-x-1/2 -translate-y-1/2 cursor-pointer bg-muted-foreground/60 hover:bg-foreground aria-pressed:bg-primary focus-visible:bg-ring"
-              style={{ clipPath: HEXAGON, left: `${50 + column * 10 * Math.sqrt(3)}%`, top: `${50 + halfRow * 10}%` }}
-            >
-              <span
-                style={{ clipPath: HEXAGON }}
-                className="absolute inset-px bg-card group-focus-visible:inset-1 group-aria-pressed:inset-0.5 group-aria-pressed:bg-primary"
-              />
-              <span className="absolute inset-px grid place-items-center text-2xl font-light text-muted-foreground group-hover:text-foreground group-aria-pressed:text-primary-foreground">
-                {presentation !== undefined ? <img src={presentation.art} alt="" className="aspect-square w-[63%] object-contain" /> : "+"}
-              </span>
-            </button>
-          )
-        })}
-      </div>
-    </div>
-  )
 }

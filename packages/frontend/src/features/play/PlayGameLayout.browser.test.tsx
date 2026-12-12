@@ -50,6 +50,9 @@ describe("PlayGameLayout", () => {
         client.send({ retry: 20 })
         client.send({ event: "connected", data: "{}" })
       }),
+      sse<{ message: string }>("*/trpc/gameplay.orders", ({ client }) => {
+        client.send({ data: JSON.stringify({ turn: 2, orders: [] }) })
+      }),
       http.get(/\/trpc\//, async ({ request }) => {
         const procedures = new URL(request.url).pathname.slice("/trpc/".length).split(",")
         const results = await Promise.all(
