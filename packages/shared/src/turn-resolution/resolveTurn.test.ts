@@ -14,6 +14,7 @@ import { BuildingType } from "#shared/domain/world/buildings/BuildingType.ts"
 import { AreaNumber } from "#shared/domain/world/planets/AreaNumber.ts"
 import { createPlanetStub } from "#shared/domain/world/planets/Planet.stub.ts"
 import type { Planet } from "#shared/domain/world/planets/Planet.ts"
+import { ShipId } from "#shared/domain/world/ships/ShipId.ts"
 import { createSeededRng } from "#shared/testing/createSeededRng.ts"
 import { CreditsDelta } from "#shared/turn-resolution/game-state-deltas/CreditsDelta.ts"
 import type { GameState } from "#shared/turn-resolution/GameState.ts"
@@ -99,12 +100,20 @@ describe("construction orders", () => {
     const first = constructionTurn(BuildingType.REFINERY, 2, alice)
     const third = constructionTurn(BuildingType.MINE, 3, alice)
     const second = constructionTurn(BuildingType.SHIPYARD)
+    const claim = {
+      id: OrderId.create(),
+      gameId: first.order.gameId,
+      playerId: alice.id,
+      turn: first.order.turn,
+      type: OrderType.CLAIM_PLANET,
+      shipId: ShipId.create(),
+    }
     const state = {
       ...first.gameState,
       planets: [...second.gameState.planets, ...first.gameState.planets, ...third.gameState.planets],
       players: [...first.gameState.players, ...second.gameState.players],
       buildings: [...first.gameState.buildings, ...second.gameState.buildings, ...third.gameState.buildings],
-      orders: [second.order, first.order, third.order],
+      orders: [second.order, first.order, claim, third.order],
     }
 
     // Act
