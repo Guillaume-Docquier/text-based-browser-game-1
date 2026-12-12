@@ -7,8 +7,9 @@ import { Button } from "@/components/button.tsx"
 import { GalaxyMap } from "@/features/play/galaxy/GalaxyMap.tsx"
 import { getPlanetOwnerName } from "@/features/play/galaxy/star-system/getPlanetOwnerName.ts"
 import { StarSystemMap } from "@/features/play/galaxy/star-system/StarSystemMap.tsx"
-import { PlanetView } from "@/features/play/planets/PlanetView.tsx"
+import { PlanetView, type PlanetViewProps } from "@/features/play/planets/PlanetView.tsx"
 import { usePlayGameContext } from "@/features/play/PlayContext.tsx"
+import { useConstructionActions } from "../actions/useConstructionActions.ts"
 
 type GalaxyView = { type: "galaxy" } | { type: "star-system"; starId: StarId; transition: "entering" | "exiting" }
 type PlanetTarget = { readonly system: StarSystem; readonly planet: Planet }
@@ -60,9 +61,10 @@ export function GalaxyPage({
   }
 
   if (target !== undefined) {
+    const View = target.planet.ownerPlayerId === playerView.player.id ? OwnedPlanetView : PlanetView
     return (
-      <PlanetView
-        key={target.planet.id}
+      <View
+        key={`${target.planet.id}/${playerView.turn}`}
         planet={target.planet}
         buildings={playerView.buildings.filter((building) => building.planetId === target.planet.id)}
         ownerName={getPlanetOwnerName(target.planet, gameDetails.players)}
@@ -115,6 +117,24 @@ export function GalaxyPage({
         <MapOverlay systems={playerView.galaxy.systems} selectedSystem={selectedSystem} showGalaxy={showGalaxy} resetView={resetView} />
       </div>
     </section>
+  )
+}
+
+function OwnedPlanetView(props: PlanetViewProps): ReactElement {
+  const { playerView, ordersForTurn, canTakeAction, isCurrentPlayerReady, setDraftedCost } = usePlayGameContext()
+  const actions = useConstructionActions()
+  const current = ordersForTurn.turn === playerView.turn
+  return (
+    <PlanetView
+      {...props}
+      construction={{
+        ...actions,
+        editable: current && canTakeAction && !isCurrentPlayerReady,
+        orders: current ? ordersForTurn.orders : [],
+        player: playerView.player,
+        onDraftCost: setDraftedCost,
+      }}
+    />
   )
 }
 

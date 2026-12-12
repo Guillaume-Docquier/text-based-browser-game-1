@@ -1,6 +1,8 @@
 import { type Logger, Result } from "@guillaume-docquier/tools-ts"
 import { OrderId } from "shared/domain/orders/OrderId.ts"
+import { OrderType } from "shared/domain/orders/OrderType.ts"
 import type { PlayerId } from "shared/domain/players/PlayerId.ts"
+import { canSubmitBuildOrder } from "shared/game-rules/buildings/construction.ts"
 import type { CreateTransaction } from "#lib/db/createDb.ts"
 import type { GameplayRepository } from "./gameplay.repository.ts"
 import type { SubmitOrderCommand } from "./submitOrder.command.ts"
@@ -35,18 +37,22 @@ export class SubmitOrderUseCase {
         throw new SubmitOrderRollbackError(context.error)
       }
 
+      if (orderDetails.type === OrderType.BUILD_STRUCTURE) {
+        const site = await this.gameplayRepository.getConstructionSite(context.value, orderDetails.planetId, tx)
+        if (!canSubmitBuildOrder(orderDetails, site)) {
+          throw new SubmitOrderRollbackError(SubmitOrderError.INVALID_CONSTRUCTION)
+        }
+      }
       await this.gameplayRepository.insertOrder({ context: context.value, id: OrderId.create(), ...orderDetails }, tx)
     })
 
-    if (Result.isFailure(result)) {
-      if (result.error instanceof SubmitOrderRollbackError) {
-        return Result.Failure(result.error.code)
-      }
-
-      this.logger.error("Could not submit order", { error: result.error })
-      return Result.Failure(SubmitOrderError.UNKNOWN)
+    if (Result.isSuccess(result)) {
+      return result
     }
-
-    return result
+    if (result.error instanceof SubmitOrderRollbackError) {
+      return Result.Failure(result.error.code)
+    }
+    this.logger.error("Could not submit order", { error: result.error })
+    return Result.Failure(SubmitOrderError.UNKNOWN)
   }
 }

@@ -6,21 +6,36 @@ import { Button } from "@/components/button.tsx"
 import { PLANET_BIOME_COLORS } from "@/features/play/galaxy/star-system/planetBiomeColors.ts"
 import { BuildingTraitItems } from "./building-traits/BuildingTraitItems.tsx"
 import { BUILDING_PRESENTATION } from "./buildingPresentation.ts"
+import { ConstructionEditor } from "./ConstructionEditor.tsx"
 import { metalProduction, remainingDeposit } from "./planetMetal.ts"
+import { SurfaceGrid } from "./SurfaceGrid.tsx"
+import { usePlanetConstruction, type PlanetConstruction } from "./usePlanetConstruction.ts"
 
-type PlanetViewProps = { planet: Planet; buildings: readonly Building[]; ownerName: string | undefined; onBack: () => void }
+export type PlanetViewProps = {
+  construction?: PlanetConstruction
+  planet: Planet
+  buildings: readonly Building[]
+  ownerName: string | undefined
+  onBack: () => void
+}
 
-export function PlanetView({ planet, buildings, ownerName, onBack }: PlanetViewProps): ReactElement {
+export function PlanetView({ planet, buildings, ownerName, onBack, construction }: PlanetViewProps): ReactElement {
   const [pinned, setPinned] = useState<number>()
   const [preview, setPreview] = useState<number>()
   const displayed = pinned ?? preview
-  const buildingsByArea = new Map<number, Building>(buildings.map((building) => [building.area, building]))
-  const displayedBuilding = displayed === undefined ? undefined : buildingsByArea.get(displayed)
+  const editor = usePlanetConstruction(planet, buildings, construction, pinned)
+  const displayedBuilding = buildings.find((building) => building.area === displayed)
+  const order = editor.committed.find((build) => build.area === displayed)
 
   return (
     <section aria-label="Planet view" className="@container flex min-w-0 flex-1 flex-col overflow-auto bg-background">
       <div className="grid grow gap-px bg-border @3xl:grid-cols-[2fr_5fr_2fr]">
-        <PlanetAttributes planet={planet} ownerName={ownerName} />
+        <PlanetAttributes
+          planet={planet}
+          ownerName={ownerName}
+          capacity={editor.capacity}
+          used={construction === undefined ? undefined : editor.committed.length}
+        />
         <section
           aria-label="Planet surface"
           className="flex min-h-80 flex-col bg-muted p-3"
@@ -34,10 +49,11 @@ export function PlanetView({ planet, buildings, ownerName, onBack }: PlanetViewP
           </Button>
           <SurfaceGrid
             count={planet.area}
-            buildingsByArea={buildingsByArea}
+            buildingsByArea={editor.surface}
             selected={pinned}
             onPreview={setPreview}
             onSelect={(area) => {
+              editor.select(null)
               setPreview(undefined)
               setPinned(pinned === area ? undefined : area)
             }}
@@ -47,10 +63,16 @@ export function PlanetView({ planet, buildings, ownerName, onBack }: PlanetViewP
           {displayed !== undefined && (
             <>
               <h2 className="font-heading text-xl font-semibold">Area {displayed}</h2>
-              {displayedBuilding === undefined ? (
-                <p className="mt-1 text-sm">Empty area</p>
-              ) : (
-                <BuildingDetails building={displayedBuilding} />
+              <AreaContents
+                building={displayedBuilding}
+                order={order}
+                editor={editor}
+                controls={pinned === undefined ? undefined : construction}
+              />
+              {construction?.error !== undefined && (
+                <p role="alert" className="mt-3 text-sm text-destructive">
+                  {construction.error}
+                </p>
               )}
             </>
           )}
@@ -64,6 +86,56 @@ export function PlanetView({ planet, buildings, ownerName, onBack }: PlanetViewP
         ))}
       </div>
     </section>
+  )
+}
+
+function AreaContents({
+  building,
+  order,
+  editor,
+  controls,
+}: {
+  building: Building | undefined
+  order: ReturnType<typeof usePlanetConstruction>["committed"][number] | undefined
+  editor: ReturnType<typeof usePlanetConstruction>
+  controls: PlanetConstruction | undefined
+}): ReactElement {
+  if (building !== undefined) {
+    return <BuildingDetails building={building} />
+  }
+  if (order !== undefined) {
+    return (
+      <div className="mt-4 space-y-3">
+        <h3 className="font-heading text-lg font-semibold">{BUILDING_PRESENTATION[order.buildingType].name}</h3>
+        <p className="text-sm">Committed cost: {BuildingTraits[order.buildingType].baseCost} credits</p>
+        {controls !== undefined && (
+          <Button
+            variant="outline"
+            disabled={!controls.editable || controls.pending}
+            onClick={() => {
+              controls.cancel(order.id)
+            }}
+          >
+            Cancel construction
+          </Button>
+        )}
+      </div>
+    )
+  }
+  return (
+    <>
+      <p className="mt-1 text-sm">Empty area</p>
+      {controls !== undefined && (
+        <ConstructionEditor
+          selected={editor.selected}
+          onSelect={editor.select}
+          onSubmit={editor.submit}
+          full={editor.full}
+          affordable={editor.affordable}
+          disabled={!controls.editable || controls.pending}
+        />
+      )}
+    </>
   )
 }
 
@@ -83,13 +155,19 @@ function BuildingDetails({ building }: { building: Building }): ReactElement {
   )
 }
 
-function PlanetAttributes({ planet, ownerName }: Pick<PlanetViewProps, "planet" | "ownerName">): ReactElement {
+function PlanetAttributes({
+  planet,
+  ownerName,
+  capacity,
+  used,
+}: Pick<PlanetViewProps, "planet" | "ownerName"> & { capacity: number; used: number | undefined }): ReactElement {
   const facts = [
     ["Coordinates", planet.coordinates],
     ["Size", formatCategory(planet.size)],
     ["Biome", formatCategory(planet.biome)],
     ["Metal production", `${metalProduction(planet)} / turn`],
     ["Remaining deposit", remainingDeposit(planet)],
+    ["Construction capacity", used === undefined ? capacity : `${used} / ${capacity} used`],
   ]
   return (
     <section aria-label="Planet attributes" className="min-w-0 bg-background p-5 wrap-anywhere">
@@ -109,84 +187,4 @@ function PlanetAttributes({ planet, ownerName }: Pick<PlanetViewProps, "planet" 
 
 function formatCategory(category: string): string {
   return category.charAt(0) + category.slice(1).toLowerCase()
-}
-
-const CENTER = [0, 0] as const
-const INNER_RING = [
-  [0, -2],
-  [1, -1],
-  [1, 1],
-  [0, 2],
-  [-1, 1],
-  [-1, -1],
-] as const
-const OUTER_RING = [
-  [0, -4],
-  [1, -3],
-  [2, -2],
-  [2, 0],
-  [2, 2],
-  [1, 3],
-  [0, 4],
-  [-1, 3],
-  [-2, 2],
-  [-2, 0],
-  [-2, -2],
-  [-1, -3],
-] as const
-const POSITIONS = [CENTER, ...INNER_RING, ...OUTER_RING]
-const HEXAGON = "polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%)"
-
-function SurfaceGrid({
-  count,
-  buildingsByArea,
-  selected,
-  onPreview,
-  onSelect,
-}: {
-  count: number
-  buildingsByArea: ReadonlyMap<number, Building>
-  selected: number | undefined
-  onPreview: (area: number | undefined) => void
-  onSelect: (area: number) => void
-}): ReactElement {
-  return (
-    <div className="grid flex-1 place-items-center [container-type:size]">
-      <div className="relative aspect-square w-[min(100cqw,100cqh)]">
-        {POSITIONS.slice(0, count).map(([column, halfRow], index) => {
-          const area = index + 1
-          const building = buildingsByArea.get(area)
-          const presentation = building === undefined ? undefined : BUILDING_PRESENTATION[building.type]
-          return (
-            <button
-              key={area}
-              type="button"
-              aria-label={`Area ${area}`}
-              aria-description={presentation?.name ?? "Empty area"}
-              aria-pressed={selected === area}
-              onMouseEnter={() => {
-                onPreview(area)
-              }}
-              onMouseLeave={() => {
-                onPreview(undefined)
-              }}
-              onClick={() => {
-                onSelect(area)
-              }}
-              className="group absolute h-[19%] aspect-[1.1547] -translate-x-1/2 -translate-y-1/2 cursor-pointer bg-muted-foreground/60 hover:bg-foreground aria-pressed:bg-primary focus-visible:bg-ring"
-              style={{ clipPath: HEXAGON, left: `${50 + column * 10 * Math.sqrt(3)}%`, top: `${50 + halfRow * 10}%` }}
-            >
-              <span
-                style={{ clipPath: HEXAGON }}
-                className="absolute inset-px bg-card group-focus-visible:inset-1 group-aria-pressed:inset-0.5 group-aria-pressed:bg-primary"
-              />
-              <span className="absolute inset-px grid place-items-center text-2xl font-light text-muted-foreground group-hover:text-foreground group-aria-pressed:text-primary-foreground">
-                {presentation !== undefined ? <img src={presentation.art} alt="" className="aspect-square w-[63%] object-contain" /> : "+"}
-              </span>
-            </button>
-          )
-        })}
-      </div>
-    </div>
-  )
 }
