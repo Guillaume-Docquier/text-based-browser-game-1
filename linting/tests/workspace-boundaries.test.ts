@@ -161,7 +161,7 @@ describe("workspace boundaries", () => {
       behavior: "a frontend wildcard re-export from a backend package path",
       path: frontend,
       code: `
-        // oxlint-disable-next-line oxc/no-barrel-file -- Isolate the workspace boundary for wildcard re-exports.
+        // oxlint-disable-next-line eslint-js/no-restricted-syntax -- Isolate the workspace boundary for wildcard re-exports.
         export * from "backend/src/api/createApi.ts"
       `,
     },

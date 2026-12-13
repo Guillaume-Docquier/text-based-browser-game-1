@@ -105,21 +105,21 @@ describe("global lint rules in source files", () => {
           code: `
             export * from "node:assert/strict"
           `,
-          diagnostic: "oxc(no-barrel-file)",
+          diagnostic: "eslint-js(no-restricted-syntax)",
         },
         {
           name: "type-only wildcard re-exports",
           code: `
             export type * from "@guillaume-docquier/tools-ts"
           `,
-          diagnostic: "oxc(no-barrel-file)",
+          diagnostic: "eslint-js(no-restricted-syntax)",
         },
         {
           name: "namespace re-exports",
           code: `
             export * as react from "react"
           `,
-          diagnostic: "oxc(no-barrel-file)",
+          diagnostic: "eslint-js(no-restricted-syntax)",
         },
         {
           name: "named re-exports",

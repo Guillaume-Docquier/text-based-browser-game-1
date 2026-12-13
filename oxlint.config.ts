@@ -20,10 +20,6 @@ const restrictedSyntax = [
     message: "Use an if statement to set optional properties on a typed object.",
   },
   { selector: "ImportExpression", message: "Use a static import declaration." },
-  {
-    selector: "ExportNamedDeclaration[source]",
-    message: "Import directly from the module that defines the binding.",
-  },
 ] satisfies NonNullable<OxlintConfig["rules"]>[string]
 
 export default defineConfig({
@@ -42,6 +38,7 @@ export default defineConfig({
     "eslint-js/no-restricted-syntax": restrictedSyntax,
     "import/no-default-export": "error",
     "import/no-namespace": "error",
+    "oxc/no-barrel-file": "off",
     "unicorn/prefer-export-from": "error",
   },
   overrides: [
