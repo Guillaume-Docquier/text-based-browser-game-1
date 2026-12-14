@@ -222,8 +222,8 @@ importers:
         specifier: ^1.0.28
         version: 1.0.28(oxfmt@0.82.0)
       '@guillaume-docquier/oxlint':
-        specifier: ^1.12.0
-        version: 1.12.0(oxlint-plugin-eslint@1.94.0)(oxlint-tsgolint@7.0.2009)(oxlint@1.97.0(oxlint-tsgolint@7.0.2009))
+        specifier: ^1.13.0
+        version: 1.13.0(oxlint-plugin-eslint@1.94.0)(oxlint-tsgolint@7.0.2009)(oxlint@1.97.0(oxlint-tsgolint@7.0.2009))
       '@guillaume-docquier/show-me':
         specifier: ^1.7.1
         version: 1.7.1(graphology-types@0.24.8)
@@ -1514,8 +1514,8 @@ packages:
     peerDependencies:
       oxfmt: '>=0.77.0'
 
-  '@guillaume-docquier/oxlint@1.12.0':
-    resolution: {integrity: sha512-ZqwpH9/YM/shLkHAiByef6VPqqbE166U2GXI3cTJiYTK9QWMHgULUnxxEZB/HLIucV9mp8n0tny6AxCvMJxAfg==}
+  '@guillaume-docquier/oxlint@1.13.0':
+    resolution: {integrity: sha512-vcaTAgsbHkVjKv9ZQUhONxp9eqoIZ0Q8+j2JQn3tiuvArAJP37zfcioj2kFK6eHVoS6/SRNyvaKrON95FWM3Dg==}
     peerDependencies:
       oxlint: ^1.90.0
       oxlint-plugin-eslint: ^1.94.0
@@ -7764,7 +7764,7 @@ snapshots:
     dependencies:
       oxfmt: 0.82.0
 
-  '@guillaume-docquier/oxlint@1.12.0(oxlint-plugin-eslint@1.94.0)(oxlint-tsgolint@7.0.2009)(oxlint@1.97.0(oxlint-tsgolint@7.0.2009))':
+  '@guillaume-docquier/oxlint@1.13.0(oxlint-plugin-eslint@1.94.0)(oxlint-tsgolint@7.0.2009)(oxlint@1.97.0(oxlint-tsgolint@7.0.2009))':
     dependencies:
       oxlint: 1.97.0(oxlint-tsgolint@7.0.2009)
       oxlint-plugin-eslint: 1.94.0

@@ -38,7 +38,6 @@ export default defineConfig({
     "eslint-js/no-restricted-syntax": restrictedSyntax,
     "import/no-default-export": "error",
     "import/no-namespace": "error",
-    "oxc/no-barrel-file": "off",
     "unicorn/prefer-export-from": "error",
   },
   overrides: [

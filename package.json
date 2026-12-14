@@ -35,7 +35,7 @@
   },
   "devDependencies": {
     "@guillaume-docquier/oxfmt": "^1.0.28",
-    "@guillaume-docquier/oxlint": "^1.12.0",
+    "@guillaume-docquier/oxlint": "^1.13.0",
     "@guillaume-docquier/show-me": "^1.7.1",
     "@guillaume-docquier/tools-ts": "catalog:",
     "@types/node": "^26.6.11",
