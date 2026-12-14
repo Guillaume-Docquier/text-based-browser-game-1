@@ -2,7 +2,6 @@ import { type Branded, Assert, branded, type Logger, Result } from "@guillaume-d
 import { and, desc, eq, gt } from "drizzle-orm"
 import type { GameId } from "shared/domain/games/GameId.ts"
 import type { TurnNumber } from "shared/domain/games/TurnNumber.ts"
-import type { OrderDetails } from "shared/domain/orders/OrderDetails.ts"
 import type { OrderId } from "shared/domain/orders/OrderId.ts"
 import type { PlayerId } from "shared/domain/players/PlayerId.ts"
 import { TurnStatus } from "shared/domain/turns/TurnStatus.ts"
@@ -18,6 +17,7 @@ import { getGameBuildings } from "#lib/db/world/buildings/getGameBuildings.ts"
 import { GetOrdersError } from "./getOrders.error.ts"
 import { GetTurnStateError } from "./getTurnState.error.ts"
 import { OrdersForTurnSchema, type OrdersForTurn } from "./OrdersForTurn.ts"
+import type { OrdersForUpdate } from "./submitOrder.repository.ts"
 import type { TurnState } from "./TurnState.ts"
 
 export type ReadinessForUpdate = Branded<
@@ -27,15 +27,6 @@ export type ReadinessForUpdate = Branded<
     playerId: PlayerId
     turn: TurnNumber
     players: ReadonlyArray<{ id: PlayerId; isReady: boolean }>
-  }>
->
-
-type OrdersForUpdate = Branded<
-  "OrdersForUpdate",
-  Readonly<{
-    gameId: GameId
-    turn: TurnNumber
-    playerId: PlayerId
   }>
 >
 
@@ -195,40 +186,6 @@ export class GameplayRepository extends PostgresRepository {
     }
 
     return Result.Success(playerOrders.data)
-  }
-
-  public async getOrdersForUpdate(
-    { gameId, turn, playerId }: { gameId: GameId; turn: TurnNumber; playerId: PlayerId },
-    tx: Transaction,
-  ): Promise<Result<OrdersForUpdate, "TURN_NOT_OPEN" | "PLAYER_READY">> {
-    const [latestTurn] = await tx
-      .select({ gameId: turnsTable.gameId, turn: turnsTable.turn, status: turnsTable.status, endsAt: turnsTable.endsAt })
-      .from(turnsTable)
-      .where(eq(turnsTable.gameId, gameId))
-      .orderBy(desc(turnsTable.turn))
-      .limit(1)
-      .for("no key update")
-    if (latestTurn?.turn !== turn || latestTurn.status !== TurnStatus.COLLECTING_ACTIONS || latestTurn.endsAt <= this.clock.now()) {
-      return Result.Failure("TURN_NOT_OPEN")
-    }
-
-    const [player] = await tx
-      .select({ isReady: playersTable.isReady })
-      .from(playersTable)
-      .where(and(eq(playersTable.gameId, gameId), eq(playersTable.playerId, playerId)))
-    Assert.isDefined(player)
-    if (player.isReady) {
-      return Result.Failure("PLAYER_READY")
-    }
-
-    return Result.Success(branded({ gameId: latestTurn.gameId, turn: latestTurn.turn, playerId }))
-  }
-
-  public async insertOrder(
-    { context, id, type, ...details }: { context: OrdersForUpdate; id: OrderId } & OrderDetails,
-    tx: Transaction,
-  ): Promise<void> {
-    await tx.insert(ordersTable).values({ ...context, id, type, details })
   }
 
   public async cancelOrder({ context, orderId }: { context: OrdersForUpdate; orderId: OrderId }, tx: Transaction): Promise<void> {

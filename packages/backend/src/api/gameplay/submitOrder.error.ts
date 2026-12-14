@@ -6,12 +6,27 @@ export type SubmitOrderError = Enumify<typeof SubmitOrderError>
 export const SubmitOrderError = {
   TURN_NOT_OPEN: "TURN_NOT_OPEN",
   PLAYER_READY: "PLAYER_READY",
+  PLANET_DOES_NOT_EXIST: "PLANET_DOES_NOT_EXIST",
+  PLANET_NOT_OWNED: "PLANET_NOT_OWNED",
+  AREA_DOES_NOT_EXIST: "AREA_DOES_NOT_EXIST",
+  AREA_ALREADY_IN_USE: "AREA_ALREADY_IN_USE",
+  INSUFFICIENT_CONSTRUCTION_CAPACITY: "INSUFFICIENT_CONSTRUCTION_CAPACITY",
+  INSUFFICIENT_CREDITS: "INSUFFICIENT_CREDITS",
   UNKNOWN: "UNKNOWN",
 } as const
 
 export const SubmitOrderErrorResponses: Record<SubmitOrderError, TrpcErrorResponse> = {
   [SubmitOrderError.TURN_NOT_OPEN]: { code: "CONFLICT", message: "The turn is not open." },
   [SubmitOrderError.PLAYER_READY]: { code: "CONFLICT", message: "Cancel readiness before changing orders." },
+  [SubmitOrderError.PLANET_DOES_NOT_EXIST]: { code: "BAD_REQUEST", message: "This planet does not exist." },
+  [SubmitOrderError.PLANET_NOT_OWNED]: { code: "BAD_REQUEST", message: "You must own the planet before building on it." },
+  [SubmitOrderError.AREA_DOES_NOT_EXIST]: { code: "BAD_REQUEST", message: "The area does not exist." },
+  [SubmitOrderError.AREA_ALREADY_IN_USE]: { code: "BAD_REQUEST", message: "The area is already in use." },
+  [SubmitOrderError.INSUFFICIENT_CONSTRUCTION_CAPACITY]: {
+    code: "BAD_REQUEST",
+    message: "This planet does not have enough construction capacity to build this structure.",
+  },
+  [SubmitOrderError.INSUFFICIENT_CREDITS]: { code: "BAD_REQUEST", message: "You do not have enough credits to build this structure." },
   [SubmitOrderError.UNKNOWN]: { code: "INTERNAL_SERVER_ERROR", message: "Orders could not be changed." },
 }
 

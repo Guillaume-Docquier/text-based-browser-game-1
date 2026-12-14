@@ -1,3 +1,4 @@
+import { Credits } from "shared/domain/players/Credits.ts"
 import { BuildShipAbility } from "shared/domain/world/buildings/abilities/variants/BuildShipAbility.ts"
 import { ConstructionCapacityModifier } from "shared/domain/world/buildings/modifiers/variants/ConstructionCapacityModifier.ts"
 import { IncomePassive } from "shared/domain/world/buildings/passives/variants/IncomePassive.ts"
@@ -12,6 +13,7 @@ describe("Building traits", () => {
     await render(
       <BuildingTraitItems
         traits={{
+          cost: Credits.create(0),
           abilities: [BuildShipAbility.create()],
           passives: [IncomePassive.create(CreditRules.income(9)), IncomePassive.create(CreditRules.income(2))],
           modifiers: [ConstructionCapacityModifier.create(3), ConstructionCapacityModifier.create(1)],

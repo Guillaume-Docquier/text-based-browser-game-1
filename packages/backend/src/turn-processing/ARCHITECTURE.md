@@ -28,8 +28,8 @@ sequenceDiagram
           alt Turn found
             P1->>P3: game state and random-generator state
             P3->>P2: resolve Turn
-            P2->>P3: no game state changes
-            P3->>P1: complete Turn, reset Readiness, and queue next Turn with RNG state
+            P2->>P3: game state deltas
+            P3->>P1: complete Turn, apply game state deltas, reset Readiness, and queue next Turn with RNG state
           end
         end
 ```
