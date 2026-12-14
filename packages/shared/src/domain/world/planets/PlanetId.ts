@@ -6,5 +6,5 @@ import { z } from "zod"
 export const PlanetIdSchema = z.string().transform(branded<PlanetId>)
 export type PlanetId = Branded<"PlanetId", string>
 export const PlanetId = {
-  create: (): PlanetId => typedParse(PlanetIdSchema, v4()),
+  create: (id = v4()): PlanetId => typedParse(PlanetIdSchema, id),
 }

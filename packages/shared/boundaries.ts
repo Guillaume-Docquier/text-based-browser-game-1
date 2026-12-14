@@ -16,7 +16,12 @@ const TestFiles = { category: "stubs-and-tests", pattern: ["**/*.stub.ts", "**/*
 export const restrictedModules = [
   { ...Elements.GALAXY_CREATION, rootFiles: ["GalaxyCreationSettings.ts", "createGalaxy.ts"], suite: "createGalaxy.test.ts", prefix: "GC" },
   { ...Elements.TURN_PLANNING, rootFiles: ["TurnPlan.ts", "planTurn.ts"], suite: "planTurn.test.ts", prefix: "TP" },
-  { ...Elements.TURN_RESOLUTION, rootFiles: ["GameState.ts", "resolveTurn.ts"], suite: "resolveTurn.test.ts", prefix: "TR" },
+  {
+    ...Elements.TURN_RESOLUTION,
+    rootFiles: ["GameState.ts", "GameState.stub.ts", "resolveTurn.ts"],
+    suite: "resolveTurn.test.ts",
+    prefix: "TR",
+  },
 ]
 
 export const Boundaries = {

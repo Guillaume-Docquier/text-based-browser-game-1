@@ -6,5 +6,5 @@ import { z } from "zod"
 export const OrderIdSchema = z.uuid().transform(branded<OrderId>)
 export type OrderId = Branded<"OrderId", string>
 export const OrderId = {
-  create: (): OrderId => typedParse(OrderIdSchema, v4()),
+  create: (id = v4()): OrderId => typedParse(OrderIdSchema, id),
 }
