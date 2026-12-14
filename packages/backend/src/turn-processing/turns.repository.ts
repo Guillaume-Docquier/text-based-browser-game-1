@@ -2,13 +2,15 @@ import { Assert, branded, type Branded, type Logger, Result, type RngState, Time
 import { and, asc, eq, isNull, lte, sql } from "drizzle-orm"
 import type { GameId } from "shared/domain/games/GameId.ts"
 import type { TurnNumber } from "shared/domain/games/TurnNumber.ts"
+import { OrderSchema } from "shared/domain/orders/Order.ts"
 import { TurnStatus } from "shared/domain/turns/TurnStatus.ts"
 import type { GameStateDelta } from "shared/turn-resolution/game-state-deltas/GameStateDelta.ts"
 import type { GameState } from "shared/turn-resolution/GameState.ts"
 import type { Transaction } from "#lib/db/createDb.ts"
 import { PostgresRepository } from "#lib/db/PostgresRepository.ts"
-import { accountsTable, gamesTable, planetsTable, playersTable, turnsProcessingTable, turnsTable } from "#lib/db/schema.ts"
+import { accountsTable, gamesTable, ordersTable, planetsTable, playersTable, turnsProcessingTable, turnsTable } from "#lib/db/schema.ts"
 import { getGameBuildings } from "#lib/db/world/buildings/getGameBuildings.ts"
+import { insertGameBuildings } from "#lib/db/world/buildings/insertGameBuildings.ts"
 import { couldNot } from "#lib/errors.ts"
 
 export type TurnForProcessing = Branded<
@@ -129,6 +131,12 @@ export class TurnsRepository extends PostgresRepository {
     })
     const planets = await tx.select().from(planetsTable).where(eq(planetsTable.gameId, gameId)).orderBy(asc(planetsTable.id))
     const buildings = await getGameBuildings(gameId, tx)
+    const orderRows = await tx
+      .select()
+      .from(ordersTable)
+      .where(and(eq(ordersTable.gameId, gameId), eq(ordersTable.turn, startTurnProcessingModel.turn.turn)))
+      .orderBy(ordersTable.id)
+    const orders = orderRows.map(({ details, ...columns }) => OrderSchema.parse({ ...details, ...columns }))
 
     return {
       ...startTurnProcessingModel.turn,
@@ -141,6 +149,7 @@ export class TurnsRepository extends PostgresRepository {
       players,
       planets,
       buildings,
+      orders,
     }
   }
 
@@ -240,7 +249,9 @@ export class TurnsRepository extends PostgresRepository {
   }
 }
 
-async function applyGameStateDelta({ gameId, players }: GameStateDelta, tx: Transaction): Promise<void> {
+async function applyGameStateDelta({ gameId, players, newBuildings }: GameStateDelta, tx: Transaction): Promise<void> {
+  await insertGameBuildings(gameId, newBuildings, tx)
+
   for (const playerDelta of players.values()) {
     const updated = await tx
       .update(playersTable)

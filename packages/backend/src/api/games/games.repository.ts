@@ -27,16 +27,8 @@ import { GetGameByIdError } from "#api/games/getGameById.error.ts"
 import { GetGameListingsError } from "#api/games/getGameListings.error.ts"
 import type { Transaction } from "#lib/db/createDb.ts"
 import { PostgresRepository } from "#lib/db/PostgresRepository.ts"
-import {
-  accountsTable,
-  buildingsTable,
-  gamesTable,
-  playersTable,
-  turnsTable,
-  turnsProcessingTable,
-  starsTable,
-  planetsTable,
-} from "#lib/db/schema.ts"
+import { accountsTable, gamesTable, playersTable, turnsTable, turnsProcessingTable, starsTable, planetsTable } from "#lib/db/schema.ts"
+import { insertGameBuildings } from "#lib/db/world/buildings/insertGameBuildings.ts"
 import { CreateGameError } from "./createGame.error.ts"
 import { JoinGameError, JoinGameRollbackError } from "./joinGame.error.ts"
 import { LeaveGameError, LeaveGameRollbackError } from "./leaveGame.error.ts"
@@ -253,16 +245,7 @@ export class GamesRepository extends PostgresRepository {
     for (let index = 0; index < planets.length; index += PLANET_INSERT_BATCH_SIZE) {
       await tx.insert(planetsTable).values(planets.slice(index, index + PLANET_INSERT_BATCH_SIZE))
     }
-    await tx.insert(buildingsTable).values(
-      startGameModel.buildings.map(({ id, planetId, area, type, ...details }) => ({
-        gameId: startGameModel.context.gameId,
-        id,
-        planetId,
-        area,
-        type,
-        details,
-      })),
-    )
+    await insertGameBuildings(startGameModel.context.gameId, startGameModel.buildings, tx)
   }
 
   public async getGameListings(

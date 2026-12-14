@@ -471,7 +471,17 @@ describe("gameplay.router", () => {
       using apiServer = new ApiServer(await createApiStub({ db }))
       const player = await apiServer.createClient({ authenticated: true })
       const gameId = await startGame(player)
-      await player.client.gameplay.submitOrder.mutate(claimPlanet(gameId))
+      const view = await player.client.gameplay.getPlayerView.query({ gameId })
+      const homeBuilding = view.buildings[0]
+      Assert.isDefined(homeBuilding)
+      await player.client.gameplay.submitOrder.mutate({
+        gameId,
+        turn: 1,
+        type: OrderType.BUILD_STRUCTURE,
+        planetId: homeBuilding.planetId,
+        area: 3,
+        buildingType: BuildingType.MINE,
+      })
       await player.client.gameplay.updateReadiness.mutate({ gameId, turn: 1, isReady: true })
       const { turnProcessor } = await createTurnProcessorStub({ db })
       using stream = subscribeToOrders(player.client, gameId)
