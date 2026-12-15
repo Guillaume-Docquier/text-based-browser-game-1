@@ -45,6 +45,7 @@ CREATE TABLE "orders" (
 	"turn" integer NOT NULL,
 	"player_id" uuid NOT NULL,
 	"type" "order_type" NOT NULL,
+	"cost" integer NOT NULL,
 	"details" jsonb NOT NULL,
 	CONSTRAINT "orders_game_id_id_pk" PRIMARY KEY("game_id","id")
 );

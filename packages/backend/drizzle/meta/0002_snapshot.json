@@ -1,6 +1,6 @@
 {
-  "id": "03a03aa8-6c3d-4afb-8747-9bff6742fe6e",
-  "prevId": "a0f5da8d-aecc-4a89-ad93-3c4d76a005e2",
+  "id": "1ba257ec-1e31-497c-b0cb-f5110a959a66",
+  "prevId": "797377e6-ddac-4b68-b1bd-6aa977863b55",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -296,6 +296,12 @@
           "name": "type",
           "type": "order_type",
           "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "cost": {
+          "name": "cost",
+          "type": "integer",
           "primaryKey": false,
           "notNull": true
         },

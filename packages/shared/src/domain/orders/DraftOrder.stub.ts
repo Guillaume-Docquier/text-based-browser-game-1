@@ -1,0 +1,38 @@
+import type { UnbrandedProperties } from "@guillaume-docquier/tools-ts"
+import { GameId } from "#shared/domain/games/GameId.ts"
+import { TurnNumber } from "#shared/domain/games/TurnNumber.ts"
+import type { DraftOrderOfType } from "#shared/domain/orders/DraftOrder.ts"
+import { OrderType } from "#shared/domain/orders/OrderType.ts"
+import { PlayerId } from "#shared/domain/players/PlayerId.ts"
+import { BuildingType } from "#shared/domain/world/buildings/BuildingType.ts"
+import { AreaNumber } from "#shared/domain/world/planets/AreaNumber.ts"
+import { PlanetId } from "#shared/domain/world/planets/PlanetId.ts"
+import { ShipId } from "#shared/domain/world/ships/ShipId.ts"
+
+type DraftOrderStubOfType<T extends OrderType> = Partial<UnbrandedProperties<DraftOrderOfType<T>>>
+
+export function createBuildStructureDraftOrderStub(
+  order?: DraftOrderStubOfType<typeof OrderType.BUILD_STRUCTURE>,
+): DraftOrderOfType<typeof OrderType.BUILD_STRUCTURE> {
+  return {
+    type: OrderType.BUILD_STRUCTURE,
+    gameId: GameId.create(order?.gameId ?? 1),
+    turn: TurnNumber.create(order?.turn ?? 1),
+    playerId: PlayerId.create(order?.playerId),
+    buildingType: order?.buildingType ?? BuildingType.COMMAND_CENTER,
+    planetId: PlanetId.create(order?.planetId),
+    area: AreaNumber.create(order?.area ?? 1),
+  }
+}
+
+export function createClaimPlanetDraftOrderStub(
+  order?: DraftOrderStubOfType<typeof OrderType.CLAIM_PLANET>,
+): DraftOrderOfType<typeof OrderType.CLAIM_PLANET> {
+  return {
+    type: OrderType.CLAIM_PLANET,
+    gameId: GameId.create(order?.gameId ?? 1),
+    turn: TurnNumber.create(order?.turn ?? 1),
+    playerId: PlayerId.create(order?.playerId),
+    shipId: ShipId.create(order?.shipId),
+  }
+}

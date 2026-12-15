@@ -1,16 +1,21 @@
-import type { GameDetails, PlayerView, TurnState } from "@api-types"
+import type { GameDetails, OrdersForTurn, PlayerView, TurnState } from "@api-types"
 import { Assert } from "@guillaume-docquier/tools-ts"
 import { createContext, type PropsWithChildren, type ReactElement, useContext, useEffect, useState } from "react"
 import { GameStatus } from "shared/domain/games/GameStatus.ts"
+import type { Order } from "shared/domain/orders/Order.ts"
 import { TurnStatus } from "shared/domain/turns/TurnStatus.ts"
+import { OrderDraftProvider } from "./orders/OrderDraftContext.tsx"
 
 export type PlayGameData = {
   gameDetails: GameDetails
   turnState: TurnState
   playerView: PlayerView
+  ordersForTurn: OrdersForTurn
 }
 
-type PlayGameContextValue = PlayGameData & {
+type PlayGameContextValue = Omit<PlayGameData, "ordersForTurn"> & {
+  committedOrders: readonly Order[] | undefined
+  canChangeOrders: boolean
   canTakeAction: boolean
   isCurrentPlayerReady: boolean
 }
@@ -27,7 +32,13 @@ export const usePlayGameContext = (): PlayGameContextValue => {
   return context
 }
 
-export function PlayGameContextProvider({ gameDetails, turnState, playerView, children }: PropsWithChildren<PlayGameData>): ReactElement {
+export function PlayGameContextProvider({
+  gameDetails,
+  turnState,
+  playerView,
+  ordersForTurn,
+  children,
+}: PropsWithChildren<PlayGameData>): ReactElement {
   const beforeDeadline = useBeforeDeadline(turnState.turnEndsAt)
   const canTakeAction =
     gameDetails.status === GameStatus.IN_PROGRESS &&
@@ -37,8 +48,14 @@ export function PlayGameContextProvider({ gameDetails, turnState, playerView, ch
   const isCurrentPlayerReady = turnState.readinessByPlayerId[playerView.player.id]
   Assert.isDefined(isCurrentPlayerReady)
 
-  const value = { gameDetails, turnState, playerView, canTakeAction, isCurrentPlayerReady }
-  return <PlayContext.Provider value={value}>{children}</PlayContext.Provider>
+  const committedOrders = ordersForTurn.turn === playerView.turn ? ordersForTurn.orders : undefined
+  const canChangeOrders = canTakeAction && !isCurrentPlayerReady && committedOrders !== undefined
+  const value = { gameDetails, turnState, playerView, canTakeAction, isCurrentPlayerReady, committedOrders, canChangeOrders }
+  return (
+    <PlayContext.Provider value={value}>
+      <OrderDraftProvider>{children}</OrderDraftProvider>
+    </PlayContext.Provider>
+  )
 }
 
 function useBeforeDeadline(deadline: string): boolean {

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest"
 import { type Locator, page } from "vitest/browser"
 import * as stories from "./PlanetView.stories.tsx"
 
-const { Interactive, Unclaimed, TradeCenter, Shipyard, Mine } = composeStories(stories)
+const { Interactive, Unclaimed, TradeCenter, Shipyard, Mine, LockedIn } = composeStories(stories)
 const area = (number: number): Locator => page.getByRole("button", { name: `Area ${number}`, exact: true })
 
 describe("Planet view", () => {
@@ -104,6 +104,75 @@ describe("Planet view", () => {
       await area(2).hover()
       await expect.element(details.getByRole("heading", { name: "Area 2" })).toBeVisible()
     })
+  })
+
+  it("should preview only affordable selections and clear them when leaving the area", async () => {
+    await Interactive.run({ args: { ...Interactive.args, credits: 7 } })
+    const balance = page.getByRole("meter", { name: "Available credits" })
+    const select = page.getByRole("combobox", { name: "Building" })
+    const submit = page.getByRole("button", { name: "Submit construction" })
+    await page.mark("Draft a mine with the exact credits available", async () => {
+      await area(3).click()
+      await select.click()
+      await page.getByRole("option", { name: "Mine" }).click()
+      await expect.element(area(3)).toHaveAccessibleDescription("Mine, draft construction")
+      await expect.element(balance).toHaveAttribute("aria-valuetext", "7 of 7 credits available, 7 drafted")
+      await expect.element(page.getByText("0 / 1 used")).toBeVisible()
+      await expect.element(submit).toBeEnabled()
+    })
+    await page.mark("Choose a more expensive building", async () => {
+      await select.click()
+      await page.getByRole("option", { name: "Refinery" }).click()
+      await expect.element(page.getByText("12 credits")).toBeVisible()
+      await expect.element(page.getByRole("alert")).toHaveTextContent("Not enough available credits.")
+      await expect.element(area(3)).toHaveAccessibleDescription("Empty area")
+      await expect.element(balance).toHaveAttribute("aria-valuetext", "7 of 7 credits available")
+      await expect.element(submit).toBeDisabled()
+    })
+    await page.mark("Move to another area with an affordable draft", async () => {
+      await select.click()
+      await page.getByRole("option", { name: "Trade center" }).click()
+      await expect.element(area(3)).toHaveAccessibleDescription("Trade center, draft construction")
+      await area(4).click()
+      await expect.element(area(3)).toHaveAccessibleDescription("Empty area")
+      await expect.element(balance).toHaveAttribute("aria-valuetext", "7 of 7 credits available")
+      await expect.element(submit).toBeDisabled()
+    })
+  })
+
+  it("should reserve capacity only for committed construction and release it on cancellation", async () => {
+    await Interactive.run()
+    const select = page.getByRole("combobox", { name: "Building" })
+    const submit = page.getByRole("button", { name: "Submit construction" })
+    await page.mark("Commit a command center without immediately gaining its capacity", async () => {
+      await area(3).click()
+      await select.click()
+      await page.getByRole("option", { name: "Command center" }).click()
+      await submit.click()
+      await expect.element(page.getByText("1 / 1 used")).toBeVisible()
+      await expect.element(page.getByText("9 credits")).toBeVisible()
+      await area(4).click()
+      await expect.element(page.getByRole("alert")).toHaveTextContent("You have used all construction capacity on this planet.")
+      await expect.element(select).toBeDisabled()
+      await expect.element(submit).toBeDisabled()
+    })
+    await page.mark("Cancel and choose a new site", async () => {
+      await area(3).click()
+      await page.getByRole("button", { name: "Cancel construction" }).click()
+      await expect.element(page.getByText("0 / 1 used")).toBeVisible()
+      await area(4).click()
+      await expect.element(select).toBeEnabled()
+    })
+  })
+
+  it("should prevent locked-in players from canceling or drafting orders", async () => {
+    await LockedIn.run()
+    await expect.element(page.getByRole("button", { name: "Cancel construction" })).toBeDisabled()
+    await Interactive.run({ args: { ...Interactive.args, locked: true } })
+    await area(4).click()
+    await expect.element(page.getByText("0 / 1 used")).toBeVisible()
+    await expect.element(page.getByRole("combobox", { name: "Building" })).toBeDisabled()
+    await expect.element(page.getByRole("button", { name: "Submit construction" })).toBeDisabled()
   })
 
   it("should show only available sites and zero production for a depleted planet", async () => {

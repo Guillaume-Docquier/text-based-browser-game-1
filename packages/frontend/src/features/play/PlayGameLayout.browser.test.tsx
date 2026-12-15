@@ -1,6 +1,8 @@
 import { Assert, Logger } from "@guillaume-docquier/tools-ts"
 import { http, HttpResponse } from "msw"
 import { sse } from "msw/sse"
+import { createBuildStructureOrderStub, createClaimPlanetOrderStub } from "shared/domain/orders/Order.stub.ts"
+import type { Order } from "shared/domain/orders/Order.ts"
 import { describe, expect, it } from "vitest"
 import { page } from "vitest/browser"
 import { LoggerProvider } from "@/lib/LoggerContext.tsx"
@@ -21,6 +23,7 @@ describe("PlayGameLayout", () => {
     let isReady = false
     let readinessRequest: unknown
     let sendSnapshot: () => void
+    let sendOrders: (orders?: Order[]) => void
     let disconnect: () => void
     let connections = 0
     const worlds = [
@@ -37,6 +40,13 @@ describe("PlayGameLayout", () => {
       },
     }
     worker.use(
+      sse<{ connected: string; message: string }>("*/trpc/gameplay.orders", ({ client }) => {
+        sendOrders = (orders = []): void => {
+          client.send({ data: JSON.stringify({ turn: liveTurn, orders }) })
+        }
+        client.send({ event: "connected", data: "{}" })
+        sendOrders()
+      }),
       sse<{ connected: string; message: string }>("*/trpc/gameplay.turnState", ({ client }) => {
         connections++
         disconnect = (): void => {
@@ -82,12 +92,17 @@ describe("PlayGameLayout", () => {
       await expect.element(lockIn).toBeDisabled()
       await expect.poll(() => worldRequests).toBe(2)
       liveTurn = 3
+      const order = { gameId: playerView.gameId, turn: liveTurn, playerId: playerView.player.id }
+      sendOrders([createBuildStructureOrderStub({ ...order, cost: 4 }), createClaimPlanetOrderStub({ ...order, cost: 8 })])
       sendSnapshot()
       await expect.element(page.getByText("Turn 3", { exact: true })).toBeVisible()
       await expect.element(lockIn).toBeDisabled()
       expect(worldRequests).toBe(2)
       nextWorld.resolve(3)
       await expect.element(lockIn).toBeEnabled()
+      await expect
+        .element(page.getByRole("meter", { name: "Available credits" }))
+        .toHaveAttribute("aria-valuetext", "88 of 100 credits available")
     })
     await page.mark("Lock in and receive the updated readiness without loading the world", async () => {
       await lockIn.click()
@@ -109,6 +124,8 @@ describe("PlayGameLayout", () => {
       await expect.poll(() => connections).toBe(3)
       sendSnapshot()
       await expect.element(page.getByText("Turn 8", { exact: true })).toBeVisible()
+      await expect.element(page.getByText("Updating credits…")).toBeVisible()
+      sendOrders()
       await expect
         .element(page.getByRole("meter", { name: "Available credits" }))
         .toHaveAttribute("aria-valuetext", "72 of 72 credits available")

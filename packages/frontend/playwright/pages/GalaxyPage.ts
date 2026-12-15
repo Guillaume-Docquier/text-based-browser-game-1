@@ -23,6 +23,7 @@ export class GalaxyPage extends GamePage {
 
   public readonly starSystemMap: Locator
   public readonly planetView: Locator
+  public readonly cancelConstructionButton: Locator
 
   public readonly ownedPlanets: Locator
   public readonly unclaimedPlanets: Locator
@@ -45,6 +46,7 @@ export class GalaxyPage extends GamePage {
     this.unclaimedPlanets = page.getByRole("button", { name: /^View .+ details$/ })
 
     this.planetView = page.getByRole("region", { name: "Planet view" })
+    this.cancelConstructionButton = this.planetView.getByRole("button", { name: "Cancel construction" })
   }
 
   public get sol(): StarLocator {
@@ -59,8 +61,8 @@ export class GalaxyPage extends GamePage {
     return branded(index === "last" ? this.ownStars.last() : this.ownStars.nth(index))
   }
 
-  public opponentSystem(name: string): Locator {
-    return this.page.getByRole("button", { name: `View ${name} Star System with opponents' planets`, exact: true })
+  public opponentSystem(name: string): StarLocator {
+    return branded(this.page.getByRole("button", { name: `View ${name} Star System with opponents' planets`, exact: true }))
   }
 
   public async openStarSystem(star: StarLocator): Promise<void> {
@@ -81,6 +83,27 @@ export class GalaxyPage extends GamePage {
 
   public async openPlanetProfile(planet: PlanetLocator): Promise<void> {
     await planet.click()
+  }
+
+  public area(number: number): Locator {
+    return this.planetView.getByRole("button", { name: `Area ${number}`, exact: true })
+  }
+
+  public async selectArea(number: number): Promise<void> {
+    await this.area(number).click()
+  }
+
+  public async chooseBuilding(name: string): Promise<void> {
+    await this.planetView.getByRole("combobox", { name: "Building" }).click()
+    await this.page.getByRole("option", { name, exact: true }).click()
+  }
+
+  public async submitConstruction(): Promise<void> {
+    await this.planetView.getByRole("button", { name: "Submit construction" }).click()
+  }
+
+  public async cancelConstruction(): Promise<void> {
+    await this.cancelConstructionButton.click()
   }
 
   public async reload(): Promise<void> {

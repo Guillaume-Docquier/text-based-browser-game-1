@@ -1,3 +1,4 @@
+import type { OmitOverUnion } from "@guillaume-docquier/tools-ts"
 import { ne, sql } from "drizzle-orm"
 import {
   bigint,
@@ -19,7 +20,6 @@ import type { Alias } from "shared/domain/accounts/Alias.ts"
 import { GameStatus } from "shared/domain/games/GameStatus.ts"
 import type { OrderDetails } from "shared/domain/orders/OrderDetails.ts"
 import { OrderType } from "shared/domain/orders/OrderType.ts"
-import type { Credits } from "shared/domain/players/Credits.ts"
 import { PlayerColor } from "shared/domain/players/PlayerColor.ts"
 import { TurnStatus } from "shared/domain/turns/TurnStatus.ts"
 import type { BuildingDetails } from "shared/domain/world/buildings/BuildingDetails.ts"
@@ -36,6 +36,7 @@ import { orderIdColumn } from "#lib/db/orders/orderIdColumn.ts"
 import { areaNumberColumn } from "#lib/db/planets/areaNumberColumn.ts"
 import { planetIdColumn } from "#lib/db/planets/planetIdColumn.ts"
 import { planetNameColumn } from "#lib/db/planets/planetNameColumn.ts"
+import { creditsColumn } from "#lib/db/players/creditsColumn.ts"
 import { playerIdColumn } from "#lib/db/players/playerIdColumn.ts"
 import { starIdColumn } from "#lib/db/stars/starIdColumn.ts"
 import { buildingIdColumn } from "#lib/db/world/buildings/buildingIdColumn.ts"
@@ -93,7 +94,7 @@ export const playersTable = pgTable(
       .notNull()
       .references(() => accountsTable.id, { onDelete: "cascade" }),
     color: playerColorEnum("color").notNull(),
-    credits: integer("credits").$type<Credits>(),
+    credits: creditsColumn("credits"),
     isReady: boolean("is_ready").notNull().default(false),
     joinedAt: timestamp("joined_at").defaultNow().notNull(),
   },
@@ -233,7 +234,8 @@ export const ordersTable = pgTable(
     turn: turnNumberColumn("turn").notNull(),
     playerId: playerIdColumn("player_id").notNull(),
     type: orderTypeEnum("type").notNull(),
-    details: jsonb("details").$type<Omit<OrderDetails, "type">>().notNull(),
+    cost: creditsColumn("cost").notNull(),
+    details: jsonb("details").$type<OmitOverUnion<OrderDetails, "type">>().notNull(),
   },
   (table) => [
     primaryKey({ columns: [table.gameId, table.id] }),

@@ -144,7 +144,7 @@ describe("gameplay.router", () => {
       // Assert
       expect(await readOrders(player.client, gameId)).toStrictEqual({
         turn: 1,
-        orders: [{ ...order, playerId: player.account.id, id: expect.any(String) }],
+        orders: [{ ...order, cost: 7, playerId: player.account.id, id: expect.any(String) }],
       })
     })
 
@@ -187,11 +187,11 @@ describe("gameplay.router", () => {
       await player.client.gameplay.submitOrder.mutate(replacement)
       expect(await readOrders(player.client, gameId)).toStrictEqual({
         turn: 1,
-        orders: [{ ...replacement, playerId: player.account.id, id: expect.any(String) }],
+        orders: [{ ...replacement, cost: 10, playerId: player.account.id, id: expect.any(String) }],
       })
     })
 
-    it("should assign the order ID and player ID when the client supplies its own", async () => {
+    it("should assign the order ID, player ID and cost when the client supplies its own", async () => {
       // Arrange
       await using db = await createIntegrationTestDb()
       using apiServer = new ApiServer(await createApiStub({ db }))
@@ -199,7 +199,7 @@ describe("gameplay.router", () => {
       const opponent = await apiServer.createClient({ authenticated: true })
       const gameId = await startGame(player, opponent)
       const order = await buildMine(player, gameId)
-      const submission = { ...order, id: OrderId.create(), playerId: opponent.account.id }
+      const submission = { ...order, id: OrderId.create(), playerId: opponent.account.id, cost: 1 }
 
       // Act
       await player.client.gameplay.submitOrder.mutate(submission)
@@ -208,7 +208,7 @@ describe("gameplay.router", () => {
       const snapshot = await readOrders(player.client, gameId)
       const id = OrderIdSchema.parse(snapshot.orders[0]?.id)
       expect(id).not.toBe(submission.id)
-      expect(snapshot).toStrictEqual({ turn: 1, orders: [{ ...order, id, playerId: player.account.id }] })
+      expect(snapshot).toStrictEqual({ turn: 1, orders: [{ ...order, id, playerId: player.account.id, cost: 7 }] })
     })
 
     it("should reject an invalid payload without adding an order", async () => {
@@ -314,7 +314,7 @@ describe("gameplay.router", () => {
       // Assert
       expect(await readOrders(player.client, gameId)).toStrictEqual({
         turn: 2,
-        orders: [{ ...retained, playerId: player.account.id, id: expect.any(String) }],
+        orders: [{ ...retained, cost: 7, playerId: player.account.id, id: expect.any(String) }],
       })
     })
 
@@ -490,7 +490,7 @@ describe("gameplay.router", () => {
       const initial = await stream.next()
 
       // Assert
-      expect(initial).toStrictEqual({ turn: 1, orders: [{ ...order, playerId: player.account.id, id: expect.any(String) }] })
+      expect(initial).toStrictEqual({ turn: 1, orders: [{ ...order, cost: 7, playerId: player.account.id, id: expect.any(String) }] })
     })
 
     it("should send the updated list to a connected subscriber when the player submits an order", async () => {
@@ -514,7 +514,7 @@ describe("gameplay.router", () => {
       expect(initial.orders).toHaveLength(1)
       expect(updated).toStrictEqual({
         turn: 2,
-        orders: expect.arrayContaining([...initial.orders, { ...order, playerId: player.account.id, id: expect.any(String) }]),
+        orders: expect.arrayContaining([...initial.orders, { ...order, cost: 7, playerId: player.account.id, id: expect.any(String) }]),
       })
       expect(updated.orders).toHaveLength(2)
     })

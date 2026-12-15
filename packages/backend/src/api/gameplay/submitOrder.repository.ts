@@ -2,12 +2,12 @@ import { type Branded, Assert, branded, Result } from "@guillaume-docquier/tools
 import { and, desc, eq } from "drizzle-orm"
 import type { GameId } from "shared/domain/games/GameId.ts"
 import type { TurnNumber } from "shared/domain/games/TurnNumber.ts"
-import { OrderSchema, type OrderOfType } from "shared/domain/orders/Order.ts"
+import type { DraftOrderOfType } from "shared/domain/orders/DraftOrder.ts"
+import { type Order, OrderSchema } from "shared/domain/orders/Order.ts"
 import type { OrderType } from "shared/domain/orders/OrderType.ts"
-import type { ValidOrder } from "shared/domain/orders/ValidOrder.ts"
 import type { PlayerId } from "shared/domain/players/PlayerId.ts"
 import { TurnStatus } from "shared/domain/turns/TurnStatus.ts"
-import type { BuildStructureOrderValidationContext } from "shared/game-rules/orders/validators/validateBuildStructureOrder.ts"
+import type { BuildStructureOrderFinalizationContext } from "shared/game-rules/orders/finalizers/finalizeBuildStructureOrder.ts"
 import type { Clock } from "#lib/Clock.ts"
 import type { Transaction } from "#lib/db/createDb.ts"
 import { ordersTable, planetsTable, playersTable, turnsTable } from "#lib/db/schema.ts"
@@ -57,14 +57,14 @@ export class SubmitOrderRepository {
     return Result.Success(branded({ gameId: latestTurn.gameId, turn: latestTurn.turn, playerId }))
   }
 
-  public async insertOrder({ gameId, turn, playerId, id, type, ...details }: ValidOrder, tx: Transaction): Promise<void> {
-    await tx.insert(ordersTable).values({ gameId, turn, playerId, id, type, details })
+  public async insertOrder({ gameId, turn, playerId, id, type, cost, ...details }: Order, tx: Transaction): Promise<void> {
+    await tx.insert(ordersTable).values({ gameId, turn, playerId, id, type, cost, details })
   }
 
-  public async getBuildStructureOrderValidationContext(
-    { gameId, turn, playerId, planetId }: OrderOfType<typeof OrderType.BUILD_STRUCTURE>,
+  public async getBuildStructureOrderFinalizationContext(
+    { gameId, turn, playerId, planetId }: DraftOrderOfType<typeof OrderType.BUILD_STRUCTURE>,
     tx: Transaction,
-  ): Promise<BuildStructureOrderValidationContext> {
+  ): Promise<BuildStructureOrderFinalizationContext> {
     const [target] = await tx
       .select({ planet: planetsTable, credits: playersTable.credits })
       .from(planetsTable)
