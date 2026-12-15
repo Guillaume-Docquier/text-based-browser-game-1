@@ -4,15 +4,9 @@ import type { PlayerId } from "shared/domain/players/PlayerId.ts"
 import { BodyRefType } from "shared/domain/world/BodyRefType.ts"
 import type { PlanetId } from "shared/domain/world/planets/PlanetId.ts"
 import { NavigationStateType } from "shared/domain/world/ships/NavigationStateType.ts"
-import { ShipType } from "shared/domain/world/ships/ShipType.ts"
 import type { StarId } from "shared/domain/world/stars/StarId.ts"
 import { PLAYER_COLOR_HEX } from "@/lib/playerColorHex.ts"
-
-const names = {
-  [ShipType.TRANSPORT]: "Transport",
-  [ShipType.SCOUT]: "Scout",
-  [ShipType.COLONY]: "Colony ship",
-}
+import { SHIP_PRESENTATION } from "./shipPresentation.ts"
 
 export type StationedShip = {
   ship: Ship
@@ -38,7 +32,7 @@ export function stationedShips(ships: readonly Ship[], players: readonly Player[
     Assert.isDefined(owner)
     const entry = {
       ship,
-      name: names[ship.type],
+      name: SHIP_PRESENTATION[ship.type].name,
       ownerName: owner.alias,
       color: PLAYER_COLOR_HEX[owner.color],
       own: owner.id === currentPlayerId,

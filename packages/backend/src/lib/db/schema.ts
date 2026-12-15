@@ -4,7 +4,6 @@ import {
   bigint,
   boolean,
   check,
-  uuid,
   doublePrecision,
   foreignKey,
   index,
@@ -31,7 +30,6 @@ import { PlanetBiome } from "shared/domain/world/planets/PlanetBiome.ts"
 import { PlanetPreset } from "shared/domain/world/planets/PlanetPreset.ts"
 import { PlanetSize } from "shared/domain/world/planets/PlanetSize.ts"
 import { NavigationStateType } from "shared/domain/world/ships/NavigationStateType.ts"
-import type { ShipId } from "shared/domain/world/ships/ShipId.ts"
 import { ShipType } from "shared/domain/world/ships/ShipType.ts"
 import { StarPreset } from "shared/domain/world/stars/StarPreset.ts"
 import { accountIdColumn } from "#lib/db/accounts/accountIdColumn.ts"
@@ -45,6 +43,7 @@ import { creditsColumn } from "#lib/db/players/creditsColumn.ts"
 import { playerIdColumn } from "#lib/db/players/playerIdColumn.ts"
 import { starIdColumn } from "#lib/db/stars/starIdColumn.ts"
 import { buildingIdColumn } from "#lib/db/world/buildings/buildingIdColumn.ts"
+import { shipIdColumn } from "#lib/db/world/ships/shipIdColumn.ts"
 
 function pgEnumify<TEnumLike extends string>(enumLike: Record<string, TEnumLike>): [TEnumLike, ...TEnumLike[]] {
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- This is trusted code
@@ -237,7 +236,7 @@ export const shipsTable = pgTable(
   "ships",
   {
     gameId: gameIdColumn("game_id").notNull(),
-    id: uuid("id").$type<ShipId>().notNull(),
+    id: shipIdColumn("id").notNull(),
     ownerPlayerId: playerIdColumn("owner_player_id").notNull(),
     type: shipTypeEnum("type").notNull(),
     navigation: navigationStateEnum("navigation").notNull(),

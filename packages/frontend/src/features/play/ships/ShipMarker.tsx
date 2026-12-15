@@ -1,12 +1,6 @@
-import { Eye, Flag, Truck } from "lucide-react"
 import type { ReactElement } from "react"
-import { ShipType } from "shared/domain/world/ships/ShipType.ts"
-
-const symbols = {
-  [ShipType.SCOUT]: Eye,
-  [ShipType.COLONY]: Flag,
-  [ShipType.TRANSPORT]: Truck,
-}
+import type { ShipType } from "shared/domain/world/ships/ShipType.ts"
+import { SHIP_PRESENTATION } from "./shipPresentation.ts"
 
 type MarkerProps = {
   size: number
@@ -39,7 +33,7 @@ export function ShipMarker(props: MarkerProps): ReactElement {
 
 function MarkerContent(props: MarkerProps): ReactElement {
   if ("type" in props) {
-    const Icon = symbols[props.type]
+    const { Icon } = SHIP_PRESENTATION[props.type]
     return <Icon x={16} y={20} size={18} color={props.color} strokeWidth={2.5} />
   }
   return (

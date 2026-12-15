@@ -3,8 +3,10 @@ import type { Meta, StoryObj } from "@storybook/react-vite"
 import { useState } from "react"
 import { createPlayerStub } from "shared/domain/players/Player.stub.ts"
 import { PlayerColor } from "shared/domain/players/PlayerColor.ts"
+import { BodyRef } from "shared/domain/world/BodyRef.ts"
 import { createPlanetStub } from "shared/domain/world/planets/Planet.stub.ts"
 import { PlanetBiome } from "shared/domain/world/planets/PlanetBiome.ts"
+import { NavigationState } from "shared/domain/world/ships/NavigationState.ts"
 import { createShipStub } from "shared/domain/world/ships/Ship.stub.ts"
 import { ShipType } from "shared/domain/world/ships/ShipType.ts"
 import { createStarStub } from "shared/domain/world/stars/Star.stub.ts"
@@ -21,11 +23,13 @@ const player = createPlayerStub({ alias: "Mira" })
 const opponent = createPlayerStub({ alias: "Leo", color: PlayerColor.PURPLE })
 const players = [player, opponent]
 const orbit = Distance.in(Distance.create(5, UnitOfDistance.ASTRONOMICAL_UNITS), UnitOfDistance.LIGHT_YEARS)
+const terra = createPlanetStub({ id: "terra", name: "Terra", coordinates: "5:4:2", x: orbit, y: 0 })
+const atTerra = NavigationState.stationed({ at: BodyRef.planet({ planetId: terra.id }) })
 const system = StarSystemSchema.parse(
   createStarSystemStub({
     star: createStarStub({ id: "00000000-0000-4000-8000-000000000001", name: "Sol" }),
     planets: [
-      createPlanetStub({ id: "terra", name: "Terra", coordinates: "5:4:2", x: orbit, y: 0 }),
+      terra,
       createPlanetStub({ id: "00000000-0000-4000-8000-000000000003", name: "Mars", biome: PlanetBiome.VOLCANIC, x: -orbit * 2, y: 0 }),
     ],
   }),
@@ -85,10 +89,10 @@ export const StationedShips: Story = {
   args: {
     stations: stationedShips(
       [
-        createShipStub({ ownerPlayerId: player.id, type: ShipType.SCOUT }),
-        createShipStub({ ownerPlayerId: player.id }),
-        createShipStub({ ownerPlayerId: opponent.id, type: ShipType.COLONY }),
-        createShipStub({ ownerPlayerId: player.id }),
+        createShipStub({ ownerPlayerId: player.id, type: ShipType.SCOUT, navigation: atTerra }),
+        createShipStub({ ownerPlayerId: player.id, navigation: atTerra }),
+        createShipStub({ ownerPlayerId: opponent.id, type: ShipType.COLONY, navigation: atTerra }),
+        createShipStub({ ownerPlayerId: player.id, navigation: atTerra }),
       ],
       players,
       player.id,

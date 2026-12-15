@@ -12,6 +12,6 @@ export function createShipStub({ id, ownerPlayerId, type, navigation }: Partial<
     id: ShipId.create(id),
     ownerPlayerId: PlayerId.create(ownerPlayerId),
     type: type ?? ShipType.TRANSPORT,
-    navigation: navigation ?? NavigationState.stationed({ at: BodyRef.planet({ planetId: PlanetId.create("terra") }) }),
+    navigation: navigation ?? NavigationState.stationed({ at: BodyRef.planet({ planetId: PlanetId.create() }) }),
   }
 }
