@@ -124,7 +124,7 @@ describe("PlayGameLayout", () => {
       await expect.poll(() => connections).toBe(3)
       sendSnapshot()
       await expect.element(page.getByText("Turn 8", { exact: true })).toBeVisible()
-      await expect.element(page.getByText("Updating credits…")).toBeVisible()
+      await expect.element(page.getByText("Updating credits...")).toBeVisible()
       sendOrders()
       await expect
         .element(page.getByRole("meter", { name: "Available credits" }))

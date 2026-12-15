@@ -39,8 +39,7 @@ export function AreaDetails({ planet, buildings, area, construction, actions }: 
         <BuildStructureEditor
           key={String(canChangeOrders)}
           area={area}
-          planet={planet}
-          buildings={buildings}
+          planetId={planet.id}
           full={used >= capacity}
           action={actions.submit}
         />

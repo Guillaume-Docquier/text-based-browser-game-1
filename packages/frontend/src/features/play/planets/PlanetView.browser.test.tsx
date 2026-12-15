@@ -1,4 +1,6 @@
 import { composeStories } from "@storybook/react-vite"
+import { createBuildingStub } from "shared/domain/world/buildings/Building.stub.ts"
+import { BuildingType } from "shared/domain/world/buildings/BuildingType.ts"
 import { describe, expect, it } from "vitest"
 import { type Locator, page } from "vitest/browser"
 import * as stories from "./PlanetView.stories.tsx"
@@ -107,17 +109,27 @@ describe("Planet view", () => {
   })
 
   it("should preview only affordable selections and clear them when leaving the area", async () => {
-    await Interactive.run({ args: { ...Interactive.args, credits: 7 } })
+    await Interactive.run({
+      args: {
+        ...Interactive.args,
+        credits: 12,
+        committed: true,
+        buildings: [
+          createBuildingStub({ planetId: "terra", area: 1, type: BuildingType.COMMAND_CENTER }),
+          createBuildingStub({ planetId: "terra", area: 2, type: BuildingType.COMMAND_CENTER }),
+        ],
+      },
+    })
     const balance = page.getByRole("meter", { name: "Available credits" })
     const select = page.getByRole("combobox", { name: "Building" })
     const submit = page.getByRole("button", { name: "Submit construction" })
     await page.mark("Draft a mine with the exact credits available", async () => {
-      await area(3).click()
+      await area(4).click()
       await select.click()
       await page.getByRole("option", { name: "Mine" }).click()
-      await expect.element(area(3)).toHaveAccessibleDescription("Mine, draft construction")
-      await expect.element(balance).toHaveAttribute("aria-valuetext", "7 of 7 credits available, 7 drafted")
-      await expect.element(page.getByText("0 / 1 used")).toBeVisible()
+      await expect.element(area(4)).toHaveAccessibleDescription("Mine, draft construction")
+      await expect.element(balance).toHaveAttribute("aria-valuetext", "7 of 12 credits available, 7 drafted")
+      await expect.element(page.getByText("1 / 2 used")).toBeVisible()
       await expect.element(submit).toBeEnabled()
     })
     await page.mark("Choose a more expensive building", async () => {
@@ -125,17 +137,17 @@ describe("Planet view", () => {
       await page.getByRole("option", { name: "Refinery" }).click()
       await expect.element(page.getByText("12 credits")).toBeVisible()
       await expect.element(page.getByRole("alert")).toHaveTextContent("Not enough available credits.")
-      await expect.element(area(3)).toHaveAccessibleDescription("Empty area")
-      await expect.element(balance).toHaveAttribute("aria-valuetext", "7 of 7 credits available")
+      await expect.element(area(4)).toHaveAccessibleDescription("Empty area")
+      await expect.element(balance).toHaveAttribute("aria-valuetext", "7 of 12 credits available")
       await expect.element(submit).toBeDisabled()
     })
     await page.mark("Move to another area with an affordable draft", async () => {
       await select.click()
       await page.getByRole("option", { name: "Trade center" }).click()
-      await expect.element(area(3)).toHaveAccessibleDescription("Trade center, draft construction")
-      await area(4).click()
-      await expect.element(area(3)).toHaveAccessibleDescription("Empty area")
-      await expect.element(balance).toHaveAttribute("aria-valuetext", "7 of 7 credits available")
+      await expect.element(area(4)).toHaveAccessibleDescription("Trade center, draft construction")
+      await area(5).click()
+      await expect.element(area(4)).toHaveAccessibleDescription("Empty area")
+      await expect.element(balance).toHaveAttribute("aria-valuetext", "7 of 12 credits available")
       await expect.element(submit).toBeDisabled()
     })
   })

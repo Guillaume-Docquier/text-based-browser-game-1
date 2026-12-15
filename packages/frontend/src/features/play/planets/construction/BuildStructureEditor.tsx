@@ -1,23 +1,17 @@
-import type { Building, Planet } from "@api-types"
-import { Result } from "@guillaume-docquier/tools-ts"
 import { type ReactElement, useState } from "react"
 import type { BuildStructureOrderDetails } from "shared/domain/orders/details/BuildStructureOrderDetails.ts"
-import type { DraftOrderOfType } from "shared/domain/orders/DraftOrder.ts"
 import { OrderType } from "shared/domain/orders/OrderType.ts"
 import type { Credits } from "shared/domain/players/Credits.ts"
 import { BuildingType } from "shared/domain/world/buildings/BuildingType.ts"
 import type { AreaNumber } from "shared/domain/world/planets/AreaNumber.ts"
+import type { PlanetId } from "shared/domain/world/planets/PlanetId.ts"
 import { calculateBuildStructureOrderCost } from "shared/game-rules/orders/cost-calculators/calculateBuildStructureOrderCost.ts"
-import {
-  type BuildStructureOrderFinalizationContext,
-  BuildStructureOrderValidationError,
-  finalizeBuildStructureOrder,
-} from "shared/game-rules/orders/finalizers/finalizeBuildStructureOrder.ts"
 import { Alert, AlertDescription } from "@/components/alert.tsx"
 import { Button } from "@/components/button.tsx"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/select.tsx"
 import type { SubmitOrderAction } from "../../actions/useSubmitOrderAction.ts"
 import { usePreviewOrder } from "../../orders/OrderDraftContext.tsx"
+import { useCreditBalance } from "../../orders/useCreditBalance.ts"
 import { usePlayGameContext } from "../../PlayContext.tsx"
 import { BUILDING_PRESENTATION } from "../buildingPresentation.ts"
 
@@ -25,25 +19,25 @@ const choices = Object.values(BuildingType).map((value) => ({ value, label: BUIL
 
 type EditorProps = {
   area: AreaNumber
-  planet: Planet
-  buildings: readonly Building[]
+  planetId: PlanetId
   full: boolean
   action: SubmitOrderAction
 }
 
-export function BuildStructureEditor({ area, planet, buildings, full, action }: EditorProps): ReactElement {
+export function BuildStructureEditor({ area, planetId, full, action }: EditorProps): ReactElement {
   const { canChangeOrders } = usePlayGameContext()
   const [selection, select] = useState<BuildStructureOrderDetails>()
-  const { cost, canSubmit, insufficientCredits } = useBuildPreview(selection, planet, buildings)
-  const disabled = full || !canChangeOrders || action.isPending
+  const canBuild = canChangeOrders && !full
+  const { cost, canSubmit, insufficientCredits } = useBuildPreview(canBuild ? selection : undefined)
+
   return (
     <div className="mt-4 space-y-4 border-t pt-4 text-sm">
       <ConstructionLimits full={full} />
       <BuildingPicker
-        disabled={disabled}
+        disabled={!canBuild || action.isPending}
         selection={selection}
         onSelect={(buildingType) => {
-          select({ type: OrderType.BUILD_STRUCTURE, planetId: planet.id, area, buildingType })
+          select({ type: OrderType.BUILD_STRUCTURE, planetId, area, buildingType })
         }}
       />
       {cost !== undefined && (
@@ -60,9 +54,9 @@ export function BuildStructureEditor({ area, planet, buildings, full, action }: 
       <Button
         type="button"
         className="h-auto min-h-9 w-full whitespace-normal"
-        disabled={disabled || !canSubmit}
+        disabled={!canSubmit || action.isPending}
         onClick={() => {
-          if (selection !== undefined && canSubmit) {
+          if (selection !== undefined) {
             action.submit(selection)
           }
         }}
@@ -76,6 +70,19 @@ export function BuildStructureEditor({ area, planet, buildings, full, action }: 
       )}
     </div>
   )
+}
+
+function useBuildPreview(selection: BuildStructureOrderDetails | undefined): {
+  cost: Credits | undefined
+  canSubmit: boolean
+  insufficientCredits: boolean
+} {
+  const { gameId, turn, player } = usePlayGameContext().playerView
+  const balance = useCreditBalance()
+  const cost = selection === undefined ? undefined : calculateBuildStructureOrderCost({ ...selection, gameId, turn, playerId: player.id })
+  const affordable = cost === undefined ? undefined : balance?.canAfford(cost)
+  usePreviewOrder(selection, affordable === true ? cost : undefined)
+  return { cost, canSubmit: affordable === true, insufficientCredits: affordable === false }
 }
 
 function ConstructionLimits({ full }: { full: boolean }): ReactElement {
@@ -127,39 +134,4 @@ function BuildingPicker({
       </Select>
     </div>
   )
-}
-
-type BuildPreview = { cost: Credits; affordable: boolean }
-
-function getBuildPreview(
-  draft: DraftOrderOfType<typeof OrderType.BUILD_STRUCTURE>,
-  context: BuildStructureOrderFinalizationContext,
-): BuildPreview | undefined {
-  const result = finalizeBuildStructureOrder(draft, context)
-  if (Result.isSuccess(result)) {
-    return { cost: result.value.cost, affordable: true }
-  }
-  if (result.error === BuildStructureOrderValidationError.INSUFFICIENT_CREDITS) {
-    return { cost: calculateBuildStructureOrderCost(draft), affordable: false }
-  }
-  return undefined
-}
-
-function useBuildPreview(
-  selection: BuildStructureOrderDetails | undefined,
-  planet: Planet,
-  buildings: readonly Building[],
-): { cost: Credits | undefined; canSubmit: boolean; insufficientCredits: boolean } {
-  const { playerView, committedOrders, canChangeOrders } = usePlayGameContext()
-  const { gameId, turn, player } = playerView
-  const preview =
-    selection !== undefined && canChangeOrders && committedOrders !== undefined
-      ? getBuildPreview(
-          { ...selection, gameId, turn, playerId: player.id },
-          { player, planet, planetBuildings: buildings, committedOrders },
-        )
-      : undefined
-  const canSubmit = preview?.affordable === true
-  usePreviewOrder(selection, canSubmit ? preview.cost : undefined)
-  return { cost: preview?.cost, canSubmit, insufficientCredits: preview?.affordable === false }
 }

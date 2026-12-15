@@ -29,8 +29,6 @@ Components submit turn actions through hooks in [`src/features/play/actions`](sr
 
 The play layout subscribes to the player's private orders once per game. Use committed orders only when their turn matches the Player View. The HUD sums the costs the server recorded at submission. A valid selection in the active editor adds a temporary preview through `usePreviewOrder`. Closing the editor clears that preview.
 
-The construction editor uses `finalizeBuildStructureOrder` to check a Draft Order and preview its cost. It discards the preview ID. If the player lacks credits, the editor uses `calculateBuildStructureOrderCost` to show the price. The server finalizes the order again on submission and stores its own ID and cost.
-
 Use `canChangeOrders` for submission and cancellation. Readiness controls use `canTakeAction` so a player can still cancel lock in.
 
 ## Player Identity
