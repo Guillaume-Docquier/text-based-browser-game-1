@@ -1,41 +1,49 @@
-import { type Logger, Result } from "@guillaume-docquier/tools-ts"
-import { OrderId } from "shared/domain/orders/OrderId.ts"
+import { type Logger, NotImplementedError, Result } from "@guillaume-docquier/tools-ts"
+import type { DraftOrder } from "shared/domain/orders/DraftOrder.ts"
+import type { Order } from "shared/domain/orders/Order.ts"
+import { OrderType } from "shared/domain/orders/OrderType.ts"
 import type { PlayerId } from "shared/domain/players/PlayerId.ts"
-import type { CreateTransaction } from "#lib/db/createDb.ts"
-import type { GameplayRepository } from "./gameplay.repository.ts"
+import { finalizeBuildStructureOrder } from "shared/game-rules/orders/finalizers/finalizeBuildStructureOrder.ts"
+import type { CreateTransaction, Transaction } from "#lib/db/createDb.ts"
 import type { SubmitOrderCommand } from "./submitOrder.command.ts"
 import { SubmitOrderError, SubmitOrderRollbackError } from "./submitOrder.error.ts"
+import type { SubmitOrderRepository } from "./submitOrder.repository.ts"
 
 export class SubmitOrderUseCase {
   private readonly logger: Logger
-  private readonly gameplayRepository: GameplayRepository
+  private readonly submitOrderRepository: SubmitOrderRepository
   private readonly createTransaction: CreateTransaction
 
   public constructor({
     logger,
-    gameplayRepository,
+    submitOrderRepository,
     createTransaction,
   }: {
     logger: Logger
-    gameplayRepository: GameplayRepository
+    submitOrderRepository: SubmitOrderRepository
     createTransaction: CreateTransaction
   }) {
     this.logger = logger.child({ scope: "submit-order" })
-    this.gameplayRepository = gameplayRepository
+    this.submitOrderRepository = submitOrderRepository
     this.createTransaction = createTransaction
   }
 
   public async execute(
     { gameId, turn, ...orderDetails }: SubmitOrderCommand,
     { playerId }: { playerId: PlayerId },
-  ): Promise<Result<void, SubmitOrderError>> {
+  ): Promise<Result<void, string>> {
     const result = await this.createTransaction(async (tx) => {
-      const context = await this.gameplayRepository.getOrdersForUpdate({ gameId, turn, playerId }, tx)
+      const context = await this.submitOrderRepository.getOrdersForUpdate({ gameId, turn, playerId }, tx)
       if (Result.isFailure(context)) {
         throw new SubmitOrderRollbackError(context.error)
       }
 
-      await this.gameplayRepository.insertOrder({ context: context.value, id: OrderId.create(), ...orderDetails }, tx)
+      const finalizationResult = await this.finalizeOrder({ ...context.value, ...orderDetails }, tx)
+      if (Result.isFailure(finalizationResult)) {
+        throw new SubmitOrderRollbackError(finalizationResult.error)
+      }
+
+      await this.submitOrderRepository.insertOrder(finalizationResult.value, tx)
     })
 
     if (Result.isFailure(result)) {
@@ -48,5 +56,21 @@ export class SubmitOrderUseCase {
     }
 
     return result
+  }
+
+  // CONSTRAINT: codescene flags this with high cyclomatic complexity, but the method is simple. @codescene(disable:"Complex Method")
+  private async finalizeOrder(order: DraftOrder, tx: Transaction): Promise<Result<Order, SubmitOrderError>> {
+    switch (order.type) {
+      case OrderType.BUILD_STRUCTURE:
+        return finalizeBuildStructureOrder(order, await this.submitOrderRepository.getBuildStructureOrderFinalizationContext(order, tx))
+      case OrderType.CLAIM_PLANET:
+      case OrderType.BUILD_SHIP:
+      case OrderType.MOVE_SHIP:
+      case OrderType.LOAD_CARGO:
+      case OrderType.UNLOAD_CARGO:
+      case OrderType.DONATE_RESOURCE:
+      case OrderType.REFINE_RESOURCES:
+        throw new NotImplementedError({ trackedBy: "https://github.com/Guillaume-Docquier/text-based-browser-game-1/issues/723" })
+    }
   }
 }

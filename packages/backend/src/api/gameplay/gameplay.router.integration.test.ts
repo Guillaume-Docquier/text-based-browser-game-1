@@ -7,12 +7,15 @@ import { OrderType } from "shared/domain/orders/OrderType.ts"
 import { PlayerColor } from "shared/domain/players/PlayerColor.ts"
 import { TurnStatus } from "shared/domain/turns/TurnStatus.ts"
 import { BuildingType } from "shared/domain/world/buildings/BuildingType.ts"
+import { AreaNumber } from "shared/domain/world/planets/AreaNumber.ts"
+import { PlanetId } from "shared/domain/world/planets/PlanetId.ts"
 import { ShipId } from "shared/domain/world/ships/ShipId.ts"
 import { describe, expect, it } from "vitest"
 import { createApiStub } from "#api/createApi.stub.ts"
 import { GetPlayerViewError, GetPlayerViewErrorResponses } from "#api/gameplay/getPlayerView.error.ts"
 import { UpdateReadinessError, UpdateReadinessErrorResponses } from "#api/gameplay/updateReadiness.error.ts"
 import { ControlledClock } from "#lib/ControlledClock.ts"
+import type { Database } from "#lib/db/createDb.ts"
 import type { NotificationHandlers, NotificationListener } from "#lib/db/PostgresNotificationListener.ts"
 import type { AuthenticatedApiClient } from "#testing/ApiClient.ts"
 import { ApiServer } from "#testing/ApiServer.ts"
@@ -37,6 +40,29 @@ async function startGame(player: AuthenticatedApiClient, opponent?: Authenticate
 
 function claimPlanet(gameId: GameId): Extract<SubmitOrderCommand, { type: typeof OrderType.CLAIM_PLANET }> {
   return { gameId, turn: TurnNumber.create(1), type: OrderType.CLAIM_PLANET, shipId: ShipId.create() }
+}
+
+type BuildCommand = Extract<SubmitOrderCommand, { type: typeof OrderType.BUILD_STRUCTURE }>
+
+async function buildMine(player: AuthenticatedApiClient, gameId: GameId): Promise<BuildCommand> {
+  const view = await player.client.gameplay.getPlayerView.query({ gameId })
+  const home = view.galaxy.systems.flatMap(({ planets }) => planets).find((planet) => planet.ownerPlayerId === view.player.id)
+  Assert.isDefined(home)
+  return {
+    gameId,
+    turn: TurnNumber.create(1),
+    type: OrderType.BUILD_STRUCTURE,
+    planetId: PlanetId.create(home.id),
+    area: AreaNumber.create(3),
+    buildingType: BuildingType.MINE,
+  }
+}
+
+async function buildSecondCommandCenter(player: AuthenticatedApiClient, order: BuildCommand, db: Database): Promise<void> {
+  await player.client.gameplay.submitOrder.mutate({ ...order, buildingType: BuildingType.COMMAND_CENTER })
+  await player.client.gameplay.updateReadiness.mutate({ gameId: order.gameId, turn: order.turn, isReady: true })
+  const { turnProcessor } = await createTurnProcessorStub({ db })
+  expect(await turnProcessor.processNextDueTurn()).toBe("processed")
 }
 
 describe("gameplay.router", () => {
@@ -110,7 +136,7 @@ describe("gameplay.router", () => {
       using apiServer = new ApiServer(await createApiStub({ db }))
       const player = await apiServer.createClient({ authenticated: true })
       const gameId = await startGame(player)
-      const order = claimPlanet(gameId)
+      const order = await buildMine(player, gameId)
 
       // Act
       await player.client.gameplay.submitOrder.mutate(order)
@@ -118,19 +144,62 @@ describe("gameplay.router", () => {
       // Assert
       expect(await readOrders(player.client, gameId)).toStrictEqual({
         turn: 1,
-        orders: [{ ...order, playerId: player.account.id, id: expect.any(String) }],
+        orders: [{ ...order, cost: 7, playerId: player.account.id, id: expect.any(String) }],
       })
     })
 
-    it("should assign the order ID and player ID when the client supplies its own", async () => {
+    it("should reject builds on missing planets, other players' planets and occupied areas", async () => {
       // Arrange
       await using db = await createIntegrationTestDb()
       using apiServer = new ApiServer(await createApiStub({ db }))
       const player = await apiServer.createClient({ authenticated: true })
       const opponent = await apiServer.createClient({ authenticated: true })
       const gameId = await startGame(player, opponent)
-      const order = claimPlanet(gameId)
-      const submission = { ...order, id: OrderId.create(), playerId: opponent.account.id }
+      const order = await buildMine(player, gameId)
+      const opponentOrder = await buildMine(opponent, gameId)
+
+      // Act & Assert
+      const badRequest = { data: { code: "BAD_REQUEST" } }
+      await expect(player.client.gameplay.submitOrder.mutate({ ...order, planetId: PlanetId.create() })).rejects.toMatchObject(badRequest)
+      await expect(player.client.gameplay.submitOrder.mutate(opponentOrder)).rejects.toMatchObject(badRequest)
+      await expect(player.client.gameplay.submitOrder.mutate({ ...order, area: 1 })).rejects.toMatchObject(badRequest)
+      expect(await readOrders(player.client, gameId)).toStrictEqual({ turn: 1, orders: [] })
+    })
+
+    it("should release the reserved area and construction capacity when a build is canceled", async () => {
+      // Arrange
+      await using db = await createIntegrationTestDb()
+      using apiServer = new ApiServer(await createApiStub({ db }))
+      const player = await apiServer.createClient({ authenticated: true })
+      const gameId = await startGame(player)
+      const order = await buildMine(player, gameId)
+      await player.client.gameplay.submitOrder.mutate(order)
+      const initial = await readOrders(player.client, gameId)
+      const orderId = OrderIdSchema.parse(initial.orders[0]?.id)
+      const replacement = { ...order, buildingType: BuildingType.SHIPYARD }
+
+      // Act & Assert
+      await expect(player.client.gameplay.submitOrder.mutate({ ...order, area: 4 })).rejects.toMatchObject({
+        data: { code: "BAD_REQUEST" },
+      })
+      expect(await readOrders(player.client, gameId)).toStrictEqual(initial)
+      await player.client.gameplay.cancelOrder.mutate({ gameId, turn: 1, orderId })
+      await player.client.gameplay.submitOrder.mutate(replacement)
+      expect(await readOrders(player.client, gameId)).toStrictEqual({
+        turn: 1,
+        orders: [{ ...replacement, cost: 10, playerId: player.account.id, id: expect.any(String) }],
+      })
+    })
+
+    it("should assign the order ID, player ID and cost when the client supplies its own", async () => {
+      // Arrange
+      await using db = await createIntegrationTestDb()
+      using apiServer = new ApiServer(await createApiStub({ db }))
+      const player = await apiServer.createClient({ authenticated: true })
+      const opponent = await apiServer.createClient({ authenticated: true })
+      const gameId = await startGame(player, opponent)
+      const order = await buildMine(player, gameId)
+      const submission = { ...order, id: OrderId.create(), playerId: opponent.account.id, cost: 1 }
 
       // Act
       await player.client.gameplay.submitOrder.mutate(submission)
@@ -139,7 +208,7 @@ describe("gameplay.router", () => {
       const snapshot = await readOrders(player.client, gameId)
       const id = OrderIdSchema.parse(snapshot.orders[0]?.id)
       expect(id).not.toBe(submission.id)
-      expect(snapshot).toStrictEqual({ turn: 1, orders: [{ ...order, id, playerId: player.account.id }] })
+      expect(snapshot).toStrictEqual({ turn: 1, orders: [{ ...order, id, playerId: player.account.id, cost: 7 }] })
     })
 
     it("should reject an invalid payload without adding an order", async () => {
@@ -177,7 +246,7 @@ describe("gameplay.router", () => {
       const player = await apiServer.createClient({ authenticated: true })
       const opponent = await apiServer.createClient({ authenticated: true })
       const gameId = await startGame(player, opponent)
-      const order = claimPlanet(gameId)
+      const order = await buildMine(player, gameId)
       await player.client.gameplay.updateReadiness.mutate({ gameId, turn: 1, isReady: true })
 
       // Act
@@ -194,7 +263,7 @@ describe("gameplay.router", () => {
       using apiServer = new ApiServer(await createApiStub({ db }))
       const player = await apiServer.createClient({ authenticated: true })
       const gameId = await startGame(player)
-      const order = claimPlanet(gameId)
+      const order = await buildMine(player, gameId)
 
       // Act
       const result = player.client.gameplay.submitOrder.mutate({ ...order, turn: 2 })
@@ -210,7 +279,7 @@ describe("gameplay.router", () => {
       using apiServer = new ApiServer(await createApiStub({ db }))
       const player = await apiServer.createClient({ authenticated: true })
       const gameId = await startGame(player)
-      const order = claimPlanet(gameId)
+      const order = await buildMine(player, gameId)
       await player.client.gameplay.updateReadiness.mutate({ gameId, turn: 1, isReady: true })
 
       // Act
@@ -229,11 +298,14 @@ describe("gameplay.router", () => {
       using apiServer = new ApiServer(await createApiStub({ db }))
       const player = await apiServer.createClient({ authenticated: true })
       const gameId = await startGame(player)
-      await player.client.gameplay.submitOrder.mutate(claimPlanet(gameId))
+      const mine = await buildMine(player, gameId)
+      await buildSecondCommandCenter(player, mine, db)
+      const order = { ...mine, turn: 2, area: 4 }
+      await player.client.gameplay.submitOrder.mutate(order)
       const initial = await readOrders(player.client, gameId)
       const orderId = OrderIdSchema.parse(initial.orders[0]?.id)
-      const cancel = { gameId, turn: 1, orderId }
-      const retained = claimPlanet(gameId)
+      const cancel = { gameId, turn: 2, orderId }
+      const retained = { ...order, area: 5 }
       await player.client.gameplay.submitOrder.mutate(retained)
 
       // Act
@@ -241,8 +313,8 @@ describe("gameplay.router", () => {
 
       // Assert
       expect(await readOrders(player.client, gameId)).toStrictEqual({
-        turn: 1,
-        orders: [{ ...retained, playerId: player.account.id, id: expect.any(String) }],
+        turn: 2,
+        orders: [{ ...retained, cost: 7, playerId: player.account.id, id: expect.any(String) }],
       })
     })
 
@@ -254,11 +326,11 @@ describe("gameplay.router", () => {
       const bob = await apiServer.createClient({ authenticated: true })
       const gameId = await startGame(alice, bob)
 
-      await alice.client.gameplay.submitOrder.mutate(claimPlanet(gameId))
+      await alice.client.gameplay.submitOrder.mutate(await buildMine(alice, gameId))
       const aliceOrdersBefore = await readOrders(alice.client, gameId)
       Assert.isDefined(aliceOrdersBefore.orders[0])
 
-      await bob.client.gameplay.submitOrder.mutate(claimPlanet(gameId))
+      await bob.client.gameplay.submitOrder.mutate(await buildMine(bob, gameId))
       const bobOrdersBefore = await readOrders(bob.client, gameId)
       Assert.isDefined(bobOrdersBefore.orders[0])
 
@@ -282,7 +354,7 @@ describe("gameplay.router", () => {
       using apiServer = new ApiServer(await createApiStub({ db }))
       const player = await apiServer.createClient({ authenticated: true })
       const gameId = await startGame(player)
-      await player.client.gameplay.submitOrder.mutate(claimPlanet(gameId))
+      await player.client.gameplay.submitOrder.mutate(await buildMine(player, gameId))
       const initial = await readOrders(player.client, gameId)
 
       // Act
@@ -299,7 +371,7 @@ describe("gameplay.router", () => {
       using apiServer = new ApiServer(await createApiStub({ db }))
       const player = await apiServer.createClient({ authenticated: true })
       const gameId = await startGame(player)
-      await player.client.gameplay.submitOrder.mutate(claimPlanet(gameId))
+      await player.client.gameplay.submitOrder.mutate(await buildMine(player, gameId))
       const initial = await readOrders(player.client, gameId)
       const orderId = OrderIdSchema.parse(initial.orders[0]?.id)
       const cancel = { gameId, turn: 1, orderId }
@@ -347,7 +419,7 @@ describe("gameplay.router", () => {
       const player = await apiServer.createClient({ authenticated: true })
       const opponent = await apiServer.createClient({ authenticated: true })
       const gameId = await startGame(player, opponent)
-      await player.client.gameplay.submitOrder.mutate(claimPlanet(gameId))
+      await player.client.gameplay.submitOrder.mutate(await buildMine(player, gameId))
       const initial = await readOrders(player.client, gameId)
       const orderId = OrderIdSchema.parse(initial.orders[0]?.id)
       const cancel = { gameId, turn: 1, orderId }
@@ -367,7 +439,7 @@ describe("gameplay.router", () => {
       using apiServer = new ApiServer(await createApiStub({ db }))
       const player = await apiServer.createClient({ authenticated: true })
       const gameId = await startGame(player)
-      await player.client.gameplay.submitOrder.mutate(claimPlanet(gameId))
+      await player.client.gameplay.submitOrder.mutate(await buildMine(player, gameId))
       const initial = await readOrders(player.client, gameId)
       const orderId = OrderIdSchema.parse(initial.orders[0]?.id)
       const cancel = { gameId, turn: 1, orderId }
@@ -386,7 +458,7 @@ describe("gameplay.router", () => {
       using apiServer = new ApiServer(await createApiStub({ db }))
       const player = await apiServer.createClient({ authenticated: true })
       const gameId = await startGame(player)
-      await player.client.gameplay.submitOrder.mutate(claimPlanet(gameId))
+      await player.client.gameplay.submitOrder.mutate(await buildMine(player, gameId))
       const initial = await readOrders(player.client, gameId)
       const orderId = OrderIdSchema.parse(initial.orders[0]?.id)
       const cancel = { gameId, turn: 1, orderId }
@@ -409,16 +481,16 @@ describe("gameplay.router", () => {
       const player = await apiServer.createClient({ authenticated: true })
       const opponent = await apiServer.createClient({ authenticated: true })
       const gameId = await startGame(player, opponent)
-      const order = claimPlanet(gameId)
+      const order = await buildMine(player, gameId)
       await player.client.gameplay.submitOrder.mutate(order)
-      await opponent.client.gameplay.submitOrder.mutate(claimPlanet(gameId))
+      await opponent.client.gameplay.submitOrder.mutate(await buildMine(opponent, gameId))
 
       // Act
       using stream = subscribeToOrders(player.client, gameId)
       const initial = await stream.next()
 
       // Assert
-      expect(initial).toStrictEqual({ turn: 1, orders: [{ ...order, playerId: player.account.id, id: expect.any(String) }] })
+      expect(initial).toStrictEqual({ turn: 1, orders: [{ ...order, cost: 7, playerId: player.account.id, id: expect.any(String) }] })
     })
 
     it("should send the updated list to a connected subscriber when the player submits an order", async () => {
@@ -427,8 +499,10 @@ describe("gameplay.router", () => {
       using apiServer = new ApiServer(await createApiStub({ db }))
       const player = await apiServer.createClient({ authenticated: true })
       const gameId = await startGame(player)
-      await player.client.gameplay.submitOrder.mutate(claimPlanet(gameId))
-      const order = claimPlanet(gameId)
+      const mine = await buildMine(player, gameId)
+      await buildSecondCommandCenter(player, mine, db)
+      const order = { ...mine, turn: 2, area: 5 }
+      await player.client.gameplay.submitOrder.mutate({ ...order, area: 4 })
       using stream = subscribeToOrders(player.client, gameId)
       const initial = await stream.next()
 
@@ -439,8 +513,8 @@ describe("gameplay.router", () => {
       // Assert
       expect(initial.orders).toHaveLength(1)
       expect(updated).toStrictEqual({
-        turn: 1,
-        orders: expect.arrayContaining([...initial.orders, { ...order, playerId: player.account.id, id: expect.any(String) }]),
+        turn: 2,
+        orders: expect.arrayContaining([...initial.orders, { ...order, cost: 7, playerId: player.account.id, id: expect.any(String) }]),
       })
       expect(updated.orders).toHaveLength(2)
     })
@@ -451,7 +525,7 @@ describe("gameplay.router", () => {
       using apiServer = new ApiServer(await createApiStub({ db }))
       const player = await apiServer.createClient({ authenticated: true })
       const gameId = await startGame(player)
-      await player.client.gameplay.submitOrder.mutate(claimPlanet(gameId))
+      await player.client.gameplay.submitOrder.mutate(await buildMine(player, gameId))
       using stream = subscribeToOrders(player.client, gameId)
       const initial = await stream.next()
       const orderId = OrderIdSchema.parse(initial.orders[0]?.id)
@@ -471,7 +545,17 @@ describe("gameplay.router", () => {
       using apiServer = new ApiServer(await createApiStub({ db }))
       const player = await apiServer.createClient({ authenticated: true })
       const gameId = await startGame(player)
-      await player.client.gameplay.submitOrder.mutate(claimPlanet(gameId))
+      const view = await player.client.gameplay.getPlayerView.query({ gameId })
+      const homeBuilding = view.buildings[0]
+      Assert.isDefined(homeBuilding)
+      await player.client.gameplay.submitOrder.mutate({
+        gameId,
+        turn: 1,
+        type: OrderType.BUILD_STRUCTURE,
+        planetId: homeBuilding.planetId,
+        area: 3,
+        buildingType: BuildingType.MINE,
+      })
       await player.client.gameplay.updateReadiness.mutate({ gameId, turn: 1, isReady: true })
       const { turnProcessor } = await createTurnProcessorStub({ db })
       using stream = subscribeToOrders(player.client, gameId)

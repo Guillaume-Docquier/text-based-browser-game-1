@@ -16,6 +16,7 @@ import { createGameplayRouter } from "#api/gameplay/gameplay.router.ts"
 import { GetOrdersUseCase } from "#api/gameplay/getOrders.useCase.ts"
 import { GetPlayerViewUseCase } from "#api/gameplay/getPlayerView.useCase.ts"
 import { GetTurnStateUseCase } from "#api/gameplay/getTurnState.useCase.ts"
+import type { SubmitOrderRepository } from "#api/gameplay/submitOrder.repository.ts"
 import { SubmitOrderUseCase } from "#api/gameplay/submitOrder.useCase.ts"
 import { UpdateReadinessUseCase } from "#api/gameplay/updateReadiness.useCase.ts"
 import { CreateGameUseCase } from "#api/games/createGame.useCase.ts"
@@ -52,6 +53,7 @@ export async function createApi({
   accountsRepository: AccountsRepository
   gamesRepository: GamesRepository
   gameplayRepository: GameplayRepository
+  submitOrderRepository: SubmitOrderRepository
 }): Promise<Express> {
   const applicationServices = { ...services, createTransaction }
   const useCases = {

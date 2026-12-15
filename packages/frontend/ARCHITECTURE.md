@@ -25,6 +25,12 @@ Keep recovery simple. For a rare race condition or brief outage, it is acceptabl
 
 Components submit turn actions through hooks in [`src/features/play/actions`](src/features/play/actions/) and pass only action-specific data, such as `{ isReady }`. Each action hook wraps its API mutation and uses `useActionTarget()` to get the game ID and turn number from the Player View the player acted on. Use that turn even if Turn State received over SSE reports a newer one. See [backend action validation](../backend/ARCHITECTURE.md#validating-player-actions).
 
+## Orders
+
+The play layout subscribes to the player's private orders once per game. Use committed orders only when their turn matches the Player View. The HUD sums the costs the server recorded at submission. A valid selection in the active editor adds a temporary preview through `usePreviewOrder`. Closing the editor clears that preview.
+
+Use `canChangeOrders` for submission and cancellation. Readiness controls use `canTakeAction` so a player can still cancel lock in.
+
 ## Player Identity
 
 - Display the current player's username exactly like every other player's username. Do not replace it with "You" or add a badge, pill, or other marker explaining that it is the current player.

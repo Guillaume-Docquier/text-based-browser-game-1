@@ -4,12 +4,14 @@ import { EffectType } from "#shared/game-rules/effects/EffectType.ts"
 
 export type GrantCreditsEffect = {
   type: typeof EffectType.GRANT_CREDITS
+  sourceRef: string
   playerId: PlayerId
   credits: Credits
 }
 export const GrantCreditsEffect = {
-  create: ({ playerId, credits }: { playerId: PlayerId; credits: Credits }): GrantCreditsEffect => ({
+  create: ({ sourceRef, playerId, credits }: Omit<GrantCreditsEffect, "type">): GrantCreditsEffect => ({
     type: EffectType.GRANT_CREDITS,
+    sourceRef,
     playerId,
     credits,
   }),

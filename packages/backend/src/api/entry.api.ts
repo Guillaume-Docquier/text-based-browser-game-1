@@ -8,6 +8,7 @@ import type { AuthProvider } from "#api/auth/AuthProvider.ts"
 import { ClerkAuthProvider } from "#api/auth/ClerkAuthProvider.ts"
 import { TestHeaderAuthProvider } from "#api/auth/TestHeaderAuthProvider.ts"
 import { GameplayRepository } from "#api/gameplay/gameplay.repository.ts"
+import { SubmitOrderRepository } from "#api/gameplay/submitOrder.repository.ts"
 import { GamesRepository } from "#api/games/games.repository.ts"
 import type { PortListeningMessage } from "#api/PortListeningMessage.ts"
 import { AuthProviderKind } from "#lib/AuthProviderKind.ts"
@@ -44,6 +45,7 @@ async function main(): Promise<void> {
     accountsRepository: new AccountsRepository({ db, logger }),
     gamesRepository: new GamesRepository({ db, logger }),
     gameplayRepository: new GameplayRepository({ db, logger, clock }),
+    submitOrderRepository: new SubmitOrderRepository({ clock }),
   }
 
   const authService = new AuthService({

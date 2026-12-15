@@ -4,23 +4,28 @@ import type { CreateTransaction } from "#lib/db/createDb.ts"
 import type { CancelOrderCommand } from "./cancelOrder.command.ts"
 import { CancelOrderError, CancelOrderRollbackError } from "./cancelOrder.error.ts"
 import type { GameplayRepository } from "./gameplay.repository.ts"
+import type { SubmitOrderRepository } from "./submitOrder.repository.ts"
 
 export class CancelOrderUseCase {
   private readonly logger: Logger
   private readonly gameplayRepository: GameplayRepository
+  private readonly submitOrderRepository: SubmitOrderRepository
   private readonly createTransaction: CreateTransaction
 
   public constructor({
     logger,
     gameplayRepository,
+    submitOrderRepository,
     createTransaction,
   }: {
     logger: Logger
     gameplayRepository: GameplayRepository
+    submitOrderRepository: SubmitOrderRepository
     createTransaction: CreateTransaction
   }) {
     this.logger = logger.child({ scope: "cancel-order" })
     this.gameplayRepository = gameplayRepository
+    this.submitOrderRepository = submitOrderRepository
     this.createTransaction = createTransaction
   }
 
@@ -29,7 +34,7 @@ export class CancelOrderUseCase {
     { playerId }: { playerId: PlayerId },
   ): Promise<Result<void, CancelOrderError>> {
     const result = await this.createTransaction(async (tx) => {
-      const context = await this.gameplayRepository.getOrdersForUpdate({ gameId, turn, playerId }, tx)
+      const context = await this.submitOrderRepository.getOrdersForUpdate({ gameId, turn, playerId }, tx)
       if (Result.isFailure(context)) {
         throw new CancelOrderRollbackError(context.error)
       }

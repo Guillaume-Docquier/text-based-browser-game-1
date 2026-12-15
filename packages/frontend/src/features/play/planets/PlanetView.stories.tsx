@@ -1,28 +1,104 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
-import type { ReactElement } from "react"
+import { type ComponentProps, type ReactElement, useState } from "react"
+import { createBuildStructureOrderStub } from "shared/domain/orders/Order.stub.ts"
+import type { Order } from "shared/domain/orders/Order.ts"
+import { OrderType } from "shared/domain/orders/OrderType.ts"
+import { Credits } from "shared/domain/players/Credits.ts"
 import { BuildingId } from "shared/domain/world/buildings/BuildingId.ts"
 import { BuildingType } from "shared/domain/world/buildings/BuildingType.ts"
 import { AreaNumber } from "shared/domain/world/planets/AreaNumber.ts"
 import { createPlanetStub } from "shared/domain/world/planets/Planet.stub.ts"
 import { PlanetId } from "shared/domain/world/planets/PlanetId.ts"
 import { PlanetSize } from "shared/domain/world/planets/PlanetSize.ts"
-import { fn } from "storybook/test"
+import { calculateBuildStructureOrderCost } from "shared/game-rules/orders/cost-calculators/calculateBuildStructureOrderCost.ts"
+import { fn, within } from "storybook/test"
+import { CreditBalance } from "../components/CreditBalance.tsx"
+import { useCreditBalance } from "../orders/useCreditBalance.ts"
+import { createPlayGameContextStub } from "../PlayContext.stub.ts"
+import { PlayGameContextProvider } from "../PlayContext.tsx"
 import { PlanetView } from "./PlanetView.tsx"
+
+const game = createPlayGameContextStub()
+const ownerPlayerId = game.playerView.player.id
+type StoryProps = ComponentProps<typeof PlanetView> & { credits?: number; committed?: boolean; locked?: boolean }
+
+function StoryCredits(): ReactElement | null {
+  const balance = useCreditBalance()
+  return balance === undefined ? null : (
+    <div className="flex justify-end border-b bg-background px-5 py-2">
+      <CreditBalance {...balance} />
+    </div>
+  )
+}
+
+function InteractivePlanet({ credits = 100, committed = false, locked = false, ...props }: StoryProps): ReactElement {
+  const [turnEndsAt] = useState(() => new Date(Date.now() + 3600000).toISOString())
+  const [orders, setOrders] = useState<Order[]>(() =>
+    committed
+      ? [
+          createBuildStructureOrderStub({
+            playerId: ownerPlayerId,
+            planetId: props.planet.id,
+            area: 3,
+            buildingType: BuildingType.TRADE_CENTER,
+            cost: 5,
+          }),
+        ]
+      : [],
+  )
+  const player = { ...game.playerView.player, credits: Credits.create(credits) }
+  return (
+    <PlayGameContextProvider
+      {...game}
+      playerView={{ ...game.playerView, player, buildings: [...props.buildings] }}
+      ordersForTurn={{ turn: game.playerView.turn, orders }}
+      turnState={{
+        ...game.turnState,
+        turnEndsAt,
+        readinessByPlayerId: { [ownerPlayerId]: locked },
+      }}
+    >
+      <div className="flex h-screen flex-col">
+        <StoryCredits />
+        <PlanetView
+          {...props}
+          actions={{
+            submit: {
+              isPending: false,
+              error: null,
+              submit: (details) => {
+                if (details.type === OrderType.BUILD_STRUCTURE) {
+                  const draft = { ...details, playerId: ownerPlayerId, gameId: game.playerView.gameId, turn: game.playerView.turn }
+                  setOrders([...orders, createBuildStructureOrderStub({ ...draft, cost: calculateBuildStructureOrderCost(draft) })])
+                }
+              },
+            },
+            cancel: {
+              isPending: false,
+              error: null,
+              cancel: (id) => {
+                setOrders(orders.filter((order) => order.id !== id))
+              },
+            },
+          }}
+        />
+      </div>
+    </PlayGameContextProvider>
+  )
+}
 
 const meta = {
   title: "Application/PlanetView",
   component: PlanetView,
   parameters: { layout: "fullscreen" },
-  decorators: [
-    (Story): ReactElement => (
-      <div className="flex h-screen">
-        <Story />
-      </div>
-    ),
-  ],
+  render: InteractivePlanet,
   args: {
+    credits: 100,
+    locked: false,
+    committed: false,
     planet: createPlanetStub({
       id: "terra",
+      ownerPlayerId,
       name: "Terra",
       coordinates: "1:2:1",
       size: PlanetSize.LARGE,
@@ -33,7 +109,7 @@ const meta = {
     buildings: [
       {
         id: BuildingId.create(),
-        planetId: PlanetId.create(),
+        planetId: PlanetId.create("terra"),
         area: AreaNumber.create(1),
         type: BuildingType.COMMAND_CENTER,
       },
@@ -41,7 +117,7 @@ const meta = {
     ownerName: "Mira",
     onBack: fn(),
   },
-} satisfies Meta<typeof PlanetView>
+} satisfies Meta<StoryProps>
 export default meta
 type Story = StoryObj<typeof meta>
 export const Interactive: Story = {}
@@ -80,4 +156,37 @@ export const Mine: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Area 4" }))
   },
+}
+
+export const DraftConstruction: Story = {
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Area 3" }))
+    await userEvent.click(canvas.getByRole("combobox", { name: "Building" }))
+    const body = within(canvasElement.ownerDocument.body)
+    await userEvent.click(await body.findByRole("option", { name: "Trade center" }))
+  },
+}
+
+export const CapacityFull: Story = {
+  args: { committed: true },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Area 4" }))
+  },
+}
+
+export const CommittedConstruction: Story = {
+  args: { committed: true },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Area 3" }))
+  },
+}
+
+export const InsufficientCredits: Story = {
+  args: { credits: 4 },
+  play: DraftConstruction.play,
+}
+
+export const LockedIn: Story = {
+  args: { committed: true, locked: true },
+  play: CommittedConstruction.play,
 }

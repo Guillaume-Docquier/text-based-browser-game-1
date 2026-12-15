@@ -11,12 +11,12 @@ export function buildingToEffects({ playerId, building }: { playerId: PlayerId |
     return []
   }
 
-  return BuildingTraits[building.type].passives.map((passive) => passiveToEffect(playerId, passive))
+  return BuildingTraits[building.type].passives.map((passive) => passiveToEffect(building.id, playerId, passive))
 }
 
-function passiveToEffect(playerId: PlayerId, passive: Passive): Effect {
+function passiveToEffect(sourceRef: string, playerId: PlayerId, passive: Passive): Effect {
   switch (passive.type) {
     case PassiveType.INCOME:
-      return GrantCreditsEffect.create({ playerId, credits: passive.credits })
+      return GrantCreditsEffect.create({ sourceRef, playerId, credits: passive.credits })
   }
 }

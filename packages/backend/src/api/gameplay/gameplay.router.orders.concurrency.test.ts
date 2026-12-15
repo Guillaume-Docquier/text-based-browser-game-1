@@ -1,8 +1,8 @@
+import { Assert } from "@guillaume-docquier/tools-ts"
 import { createGameConfigurationStub } from "shared/domain/games/GameConfiguration.stub.ts"
 import { OrderIdSchema } from "shared/domain/orders/OrderId.ts"
 import { OrderType } from "shared/domain/orders/OrderType.ts"
-import { BuildingId } from "shared/domain/world/buildings/BuildingId.ts"
-import { ShipType } from "shared/domain/world/ships/ShipType.ts"
+import { BuildingType } from "shared/domain/world/buildings/BuildingType.ts"
 import { describe, expect, it } from "vitest"
 import { createApiStub } from "#api/createApi.stub.ts"
 import { playersTable, turnsTable } from "#lib/db/schema.ts"
@@ -17,9 +17,21 @@ describe("Order changes at turn closure", () => {
     const { db, concurrency } = postgres
     using server = new ApiServer(await createApiStub({ db }))
     const { client, account } = await server.createClient({ authenticated: true })
-    const { createdGameId: gameId } = await client.games.create.mutate({ configuration: createGameConfigurationStub() })
+    const { createdGameId: gameId } = await client.games.create.mutate({
+      configuration: createGameConfigurationStub({ mapGenerationSeed: 1234 }),
+    })
     await client.games.startGame.mutate({ gameId })
-    const order = { gameId, turn: 1, type: OrderType.BUILD_SHIP, shipyardId: BuildingId.create(), shipType: ShipType.SCOUT }
+    const view = await client.gameplay.getPlayerView.query({ gameId })
+    const homeBuilding = view.buildings[0]
+    Assert.isDefined(homeBuilding)
+    const order = {
+      gameId,
+      turn: 1,
+      type: OrderType.BUILD_STRUCTURE,
+      planetId: homeBuilding.planetId,
+      area: 3,
+      buildingType: BuildingType.MINE,
+    }
     await client.gameplay.submitOrder.mutate(order)
     using initialStream = subscribeToOrders(client, gameId)
     const id = OrderIdSchema.parse((await initialStream.next()).orders[0]?.id)
@@ -47,6 +59,6 @@ describe("Order changes at turn closure", () => {
       closing,
     ])
     using stream = subscribeToOrders(client, gameId)
-    expect(await stream.next()).toStrictEqual({ turn: 1, orders: [{ ...order, id, playerId: account.id }] })
+    expect(await stream.next()).toStrictEqual({ turn: 1, orders: [{ ...order, cost: 7, id, playerId: account.id }] })
   })
 })

@@ -2,5 +2,7 @@ import type { Enumify } from "@guillaume-docquier/tools-ts"
 
 export type EffectType = Enumify<typeof EffectType>
 export const EffectType = {
+  SPEND_CREDITS: "SPEND_CREDITS",
   GRANT_CREDITS: "GRANT_CREDITS",
+  BUILD_STRUCTURE: "BUILD_STRUCTURE",
 } as const

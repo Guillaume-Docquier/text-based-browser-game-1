@@ -11,6 +11,8 @@
       <excludeFolder url="file://$MODULE_DIR$/packages/shared/src/galaxy-creation/.stryker/sandboxes" />
       <excludeFolder url="file://$MODULE_DIR$/packages/shared/src/galaxy-creation/.stryker/reports" />
       <excludeFolder url="file://$MODULE_DIR$/packages/shared/coverage" />
+      <excludeFolder url="file://$MODULE_DIR$/packages/shared/src/turn-resolution/.stryker/reports" />
+      <excludeFolder url="file://$MODULE_DIR$/packages/shared/src/turn-resolution/.stryker/sandboxes" />
     </content>
     <orderEntry type="inheritedJdk" />
     <orderEntry type="sourceFolder" forTests="false" />
