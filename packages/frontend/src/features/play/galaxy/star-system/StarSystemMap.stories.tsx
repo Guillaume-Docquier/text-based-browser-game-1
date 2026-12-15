@@ -2,8 +2,11 @@ import { Distance, noop, UnitOfDistance } from "@guillaume-docquier/tools-ts"
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { useState } from "react"
 import { createPlayerStub } from "shared/domain/players/Player.stub.ts"
+import { PlayerColor } from "shared/domain/players/PlayerColor.ts"
 import { createPlanetStub } from "shared/domain/world/planets/Planet.stub.ts"
 import { PlanetBiome } from "shared/domain/world/planets/PlanetBiome.ts"
+import { createShipStub } from "shared/domain/world/ships/Ship.stub.ts"
+import { ShipType } from "shared/domain/world/ships/ShipType.ts"
 import { createStarStub } from "shared/domain/world/stars/Star.stub.ts"
 import { createStarSystemStub } from "shared/domain/world/StarSystem.stub.ts"
 import { StarSystemSchema } from "shared/domain/world/StarSystem.ts"
@@ -11,15 +14,18 @@ import { createGalaxy } from "shared/galaxy-creation/createGalaxy.ts"
 import { GalaxyCreationSettings } from "shared/galaxy-creation/GalaxyCreationSettings.ts"
 import { createSeededRng } from "shared/testing/createSeededRng.ts"
 import { Button } from "@/components/button.tsx"
+import { stationedShips } from "../../ships/stationedShips.ts"
 import { StarSystemMap } from "./StarSystemMap.tsx"
 
-const player = createPlayerStub()
+const player = createPlayerStub({ alias: "Mira" })
+const opponent = createPlayerStub({ alias: "Leo", color: PlayerColor.PURPLE })
+const players = [player, opponent]
 const orbit = Distance.in(Distance.create(5, UnitOfDistance.ASTRONOMICAL_UNITS), UnitOfDistance.LIGHT_YEARS)
 const system = StarSystemSchema.parse(
   createStarSystemStub({
     star: createStarStub({ id: "00000000-0000-4000-8000-000000000001", name: "Sol" }),
     planets: [
-      createPlanetStub({ id: "00000000-0000-4000-8000-000000000002", name: "Terra", x: orbit, y: 0 }),
+      createPlanetStub({ id: "terra", name: "Terra", coordinates: "5:4:2", x: orbit, y: 0 }),
       createPlanetStub({ id: "00000000-0000-4000-8000-000000000003", name: "Mars", biome: PlanetBiome.VOLCANIC, x: -orbit * 2, y: 0 }),
     ],
   }),
@@ -30,7 +36,8 @@ const meta = {
   component: StarSystemMap,
   args: {
     system,
-    players: [player],
+    players,
+    stations: stationedShips([], players, player.id),
     resetSignal: 0,
     onSelectGalaxy: noop,
     onSelectPlanet: noop,
@@ -70,6 +77,22 @@ export const Interactive: Story = {
         </div>
       </div>
     )
+  },
+}
+
+export const StationedShips: Story = {
+  ...Interactive,
+  args: {
+    stations: stationedShips(
+      [
+        createShipStub({ ownerPlayerId: player.id, type: ShipType.SCOUT }),
+        createShipStub({ ownerPlayerId: player.id }),
+        createShipStub({ ownerPlayerId: opponent.id, type: ShipType.COLONY }),
+        createShipStub({ ownerPlayerId: player.id }),
+      ],
+      players,
+      player.id,
+    ),
   },
 }
 

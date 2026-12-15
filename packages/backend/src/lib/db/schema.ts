@@ -3,6 +3,8 @@ import { ne, sql } from "drizzle-orm"
 import {
   bigint,
   boolean,
+  check,
+  uuid,
   doublePrecision,
   foreignKey,
   index,
@@ -28,6 +30,9 @@ import type { Planet } from "shared/domain/world/planets/Planet.ts"
 import { PlanetBiome } from "shared/domain/world/planets/PlanetBiome.ts"
 import { PlanetPreset } from "shared/domain/world/planets/PlanetPreset.ts"
 import { PlanetSize } from "shared/domain/world/planets/PlanetSize.ts"
+import type { ShipId } from "shared/domain/world/ships/ShipId.ts"
+import { NavigationState } from "shared/domain/world/ships/ShipNavigation.ts"
+import { ShipType } from "shared/domain/world/ships/ShipType.ts"
 import { StarPreset } from "shared/domain/world/stars/StarPreset.ts"
 import { accountIdColumn } from "#lib/db/accounts/accountIdColumn.ts"
 import { gameIdColumn } from "#lib/db/games/gameIdColumn.ts"
@@ -47,6 +52,8 @@ function pgEnumify<TEnumLike extends string>(enumLike: Record<string, TEnumLike>
 }
 
 export const gameStatusEnum = pgEnum("game_status", pgEnumify(GameStatus))
+export const shipTypeEnum = pgEnum("ship_type", pgEnumify(ShipType))
+export const navigationStateEnum = pgEnum("navigation_state", pgEnumify(NavigationState))
 export const buildingTypeEnum = pgEnum("building_type", pgEnumify(BuildingType))
 export const orderTypeEnum = pgEnum("order_type", pgEnumify(OrderType))
 export const turnStatusEnum = pgEnum("turn_status", pgEnumify(TurnStatus))
@@ -223,6 +230,47 @@ export const buildingsTable = pgTable(
       foreignColumns: [planetsTable.gameId, planetsTable.id],
     }).onDelete("cascade"),
     unique("buildings_planet_area_unique").on(table.gameId, table.planetId, table.area),
+  ],
+)
+
+export const shipsTable = pgTable(
+  "ships",
+  {
+    gameId: gameIdColumn("game_id").notNull(),
+    id: uuid("id").$type<ShipId>().notNull(),
+    ownerPlayerId: playerIdColumn("owner_player_id").notNull(),
+    type: shipTypeEnum("type").notNull(),
+    navigation: navigationStateEnum("navigation").notNull(),
+    atStarId: starIdColumn("at_star_id"),
+    atPlanetId: planetIdColumn("at_planet_id"),
+    originStarId: starIdColumn("origin_star_id"),
+    originPlanetId: planetIdColumn("origin_planet_id"),
+    destinationStarId: starIdColumn("destination_star_id"),
+    destinationPlanetId: planetIdColumn("destination_planet_id"),
+  },
+  (table) => [
+    primaryKey({ columns: [table.gameId, table.id] }),
+    foreignKey({ columns: [table.gameId, table.ownerPlayerId], foreignColumns: [playersTable.gameId, playersTable.playerId] }).onDelete(
+      "cascade",
+    ),
+    foreignKey({ columns: [table.gameId, table.atStarId], foreignColumns: [starsTable.gameId, starsTable.id] }),
+    foreignKey({ columns: [table.gameId, table.atPlanetId], foreignColumns: [planetsTable.gameId, planetsTable.id] }),
+    foreignKey({ columns: [table.gameId, table.originStarId], foreignColumns: [starsTable.gameId, starsTable.id] }),
+    foreignKey({ columns: [table.gameId, table.originPlanetId], foreignColumns: [planetsTable.gameId, planetsTable.id] }),
+    foreignKey({ columns: [table.gameId, table.destinationStarId], foreignColumns: [starsTable.gameId, starsTable.id] }),
+    foreignKey({ columns: [table.gameId, table.destinationPlanetId], foreignColumns: [planetsTable.gameId, planetsTable.id] }),
+    check(
+      "ships_navigation_bodies",
+      sql`
+      case ${table.navigation}
+        when 'STATIONED' then num_nonnulls(${table.atStarId}, ${table.atPlanetId}) = 1
+          and num_nonnulls(${table.originStarId}, ${table.originPlanetId}, ${table.destinationStarId}, ${table.destinationPlanetId}) = 0
+        when 'IN_TRANSIT' then num_nonnulls(${table.atStarId}, ${table.atPlanetId}) = 0
+          and num_nonnulls(${table.originStarId}, ${table.originPlanetId}) = 1
+          and num_nonnulls(${table.destinationStarId}, ${table.destinationPlanetId}) = 1
+        else false
+      end`,
+    ),
   ],
 )
 

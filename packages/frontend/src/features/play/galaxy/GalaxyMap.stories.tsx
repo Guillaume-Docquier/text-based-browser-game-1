@@ -1,14 +1,23 @@
-import { branded, noop } from "@guillaume-docquier/tools-ts"
+import { noop } from "@guillaume-docquier/tools-ts"
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { useState } from "react"
+import { createPlayerStub } from "shared/domain/players/Player.stub.ts"
 import { createGalaxyStub } from "shared/domain/world/Galaxy.stub.ts"
 import { GalaxySchema } from "shared/domain/world/Galaxy.ts"
+import { createPlanetStub } from "shared/domain/world/planets/Planet.stub.ts"
+import { createShipStub } from "shared/domain/world/ships/Ship.stub.ts"
+import { NavigationState } from "shared/domain/world/ships/ShipNavigation.ts"
 import { createStarStub } from "shared/domain/world/stars/Star.stub.ts"
 import { StarPreset } from "shared/domain/world/stars/StarPreset.ts"
 import { createStarSystemStub } from "shared/domain/world/StarSystem.stub.ts"
 import { Button } from "@/components/button.tsx"
+import { stationedShips } from "../ships/stationedShips.ts"
 import { GalaxyMap } from "./GalaxyMap.tsx"
 
+const player = createPlayerStub()
+const opponent = createPlayerStub()
+const rival = createPlayerStub()
+const mars = createPlanetStub({ id: "mars" })
 const meta = {
   title: "Application/Galaxy Map",
   component: GalaxyMap,
@@ -17,12 +26,25 @@ const meta = {
       createGalaxyStub({
         systems: [
           createStarSystemStub({
+            planets: [createPlanetStub({ id: "terra" }), mars],
             star: createStarStub({ id: "00000000-0000-4000-8000-000000000001", name: "Sol", preset: StarPreset.SOL, x: 30, y: 40 }),
           }),
         ],
       }),
     ),
-    currentPlayerId: branded("00000000-0000-4000-8000-000000000002"),
+    currentPlayerId: player.id,
+    stations: stationedShips(
+      [
+        createShipStub({ ownerPlayerId: player.id }),
+        createShipStub({ ownerPlayerId: opponent.id }),
+        createShipStub({
+          ownerPlayerId: rival.id,
+          navigation: { type: NavigationState.STATIONED, at: { type: "PLANET", planetId: mars.id } },
+        }),
+      ],
+      [player, opponent, rival],
+      player.id,
+    ),
     resetSignal: 0,
     onSelectSystem: noop,
   },

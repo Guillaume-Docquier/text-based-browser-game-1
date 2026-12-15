@@ -10,6 +10,8 @@ import { BuildingType } from "shared/domain/world/buildings/BuildingType.ts"
 import { AreaNumber } from "shared/domain/world/planets/AreaNumber.ts"
 import { PlanetId } from "shared/domain/world/planets/PlanetId.ts"
 import { ShipId } from "shared/domain/world/ships/ShipId.ts"
+import { NavigationState } from "shared/domain/world/ships/ShipNavigation.ts"
+import { ShipType } from "shared/domain/world/ships/ShipType.ts"
 import { describe, expect, it } from "vitest"
 import { createApiStub } from "#api/createApi.stub.ts"
 import { GetPlayerViewError, GetPlayerViewErrorResponses } from "#api/gameplay/getPlayerView.error.ts"
@@ -640,6 +642,7 @@ describe("gameplay.router", () => {
         gameId: createdGameId,
         player: { id: branded(player.account.id), color: PlayerColor.TURQUOISE, credits: branded(100) },
         opponents: {},
+        ships: [expect.objectContaining({ type: ShipType.TRANSPORT, ownerPlayerId: player.account.id })],
         buildings: [
           expect.objectContaining({ type: BuildingType.COMMAND_CENTER, area: 1 }),
           expect.objectContaining({ type: BuildingType.TRADE_CENTER, area: 2 }),
@@ -686,6 +689,40 @@ describe("gameplay.router", () => {
         [firstOpponent.account.id]: { id: firstOpponent.account.id, color: PlayerColor.PINK },
         [secondOpponent.account.id]: { id: secondOpponent.account.id, color: PlayerColor.YELLOW },
       })
+    })
+
+    it("should keep one distinct transport at each player's home across turns and API sessions", async () => {
+      // Arrange
+      await using db = await createIntegrationTestDb()
+      using firstServer = new ApiServer(await createApiStub({ db }))
+      using secondServer = new ApiServer(await createApiStub({ db }))
+      const alice = await firstServer.createClient({ authenticated: true })
+      const bob = await secondServer.createClient({ authenticated: true })
+      const gameId = await startGame(alice, bob)
+      const initial = await alice.client.gameplay.getPlayerView.query({ gameId })
+      const { turnProcessor } = await createTurnProcessorStub({ db })
+
+      // Act
+      await alice.client.gameplay.updateReadiness.mutate({ gameId, turn: 1, isReady: true })
+      await bob.client.gameplay.updateReadiness.mutate({ gameId, turn: 1, isReady: true })
+      await turnProcessor.processNextDueTurn()
+      const reopened = await bob.client.gameplay.getPlayerView.query({ gameId })
+
+      // Assert
+      const homes = initial.galaxy.systems.flatMap(({ planets }) => planets).filter(({ ownerPlayerId }) => ownerPlayerId !== null)
+      expect(homes).toHaveLength(2)
+      expect(initial.ships).toHaveLength(2)
+      expect(new Set(initial.ships.map(({ id }) => id)).size).toBe(2)
+      for (const planet of homes) {
+        expect(initial.ships).toContainEqual({
+          id: expect.any(String),
+          type: ShipType.TRANSPORT,
+          ownerPlayerId: planet.ownerPlayerId,
+          navigation: { type: NavigationState.STATIONED, at: { type: "PLANET", planetId: planet.id } },
+        })
+      }
+      expect(reopened.turn).toBe(2)
+      expect(reopened.ships).toStrictEqual(initial.ships)
     })
 
     it("should persist a command center on area 1 and a trade center on area 2 of each home planet across API sessions", async () => {

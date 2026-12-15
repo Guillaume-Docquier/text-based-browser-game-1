@@ -3,6 +3,8 @@ import type { KeyboardEvent, ReactElement } from "react"
 import type { PlayerId } from "shared/domain/players/PlayerId.ts"
 import { starStyle } from "@/features/play/galaxy/starStyle.ts"
 import { useMapPanZoom } from "@/features/play/galaxy/useMapPanZoom.ts"
+import { ShipMarker } from "../ships/ShipMarker.tsx"
+import type { Stations } from "../ships/stationedShips.ts"
 
 const GALAXY_SIZE = 1_000
 const GALAXY_PADDING = 25
@@ -24,11 +26,13 @@ const MAJOR_GRID_LINES = Array.from({ length: REGION_COUNT_PER_AXIS + 1 }, (_, i
 
 export function GalaxyMap({
   galaxy,
+  stations,
   currentPlayerId,
   resetSignal,
   onSelectSystem,
 }: {
   galaxy: Galaxy
+  stations: Stations
   currentPlayerId: PlayerId
   resetSignal: number
   onSelectSystem: (system: StarSystem) => void
@@ -81,19 +85,51 @@ export function GalaxyMap({
       </defs>
       <g
         transform={panZoom.transform}
-        clipPath="url(#galaxy-bounds)"
         className={panZoom.isCentering ? "transition-transform ease-in-out" : undefined}
         style={panZoom.isCentering ? { transitionDuration: `${panZoom.centeringDurationMs}ms` } : undefined}
         onTransitionEnd={panZoom.onTransformTransitionEnd}
       >
-        <rect x={-GALAXY_PADDING} y={-GALAXY_PADDING} width={GALAXY_MAP_SIZE} height={GALAXY_MAP_SIZE} fill="#05080f" />
-        <GalaxyGrid />
-        <GalaxyRegions onSelect={selectRegion} />
+        <g clipPath="url(#galaxy-bounds)">
+          <rect x={-GALAXY_PADDING} y={-GALAXY_PADDING} width={GALAXY_MAP_SIZE} height={GALAXY_MAP_SIZE} fill="#05080f" />
+          <GalaxyGrid />
+          <GalaxyRegions onSelect={selectRegion} />
+          {galaxy.systems.map((system) => (
+            <GalaxyStar key={system.star.id} system={system} currentPlayerId={currentPlayerId} onSelect={selectSystem} />
+          ))}
+        </g>
         {galaxy.systems.map((system) => (
-          <GalaxyStar key={system.star.id} system={system} currentPlayerId={currentPlayerId} onSelect={selectSystem} />
+          <SystemShipCounts key={system.star.id} system={system} stations={stations} size={panZoom.markerSize} />
         ))}
       </g>
     </svg>
+  )
+}
+
+function SystemShipCounts({ system, stations, size }: { system: StarSystem; stations: Stations; size: number }): ReactElement | null {
+  const { star, planets } = system
+  const ships = [...(stations.stars.get(star.id) ?? []), ...planets.flatMap(({ id }) => stations.planets.get(id) ?? [])]
+  if (ships.length === 0) {
+    return null
+  }
+
+  const mine = ships.filter(({ own }) => own)
+  const others = ships.length - mine.length
+  const offset = mine.length > 0 && others > 0 ? size / 2 : 0
+  const x = star.x * LIGHT_YEAR_SIZE - size / 2
+  const y = star.y * LIGHT_YEAR_SIZE - 4 - size * 1.1
+  return (
+    <g pointerEvents="none" role="img" aria-label={`${star.name} ships: ${mine.length} yours, ${others} others`}>
+      {mine.length > 0 && (
+        <g transform={`translate(${x - offset} ${y})`}>
+          <ShipMarker size={size} own color={mine[0].color} count={mine.length} />
+        </g>
+      )}
+      {others > 0 && (
+        <g transform={`translate(${x + offset} ${y})`}>
+          <ShipMarker size={size} own={false} color="#e5edf6" count={others} />
+        </g>
+      )}
+    </g>
   )
 }
 

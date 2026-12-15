@@ -14,6 +14,7 @@ import type { Transaction } from "#lib/db/createDb.ts"
 import { PostgresRepository } from "#lib/db/PostgresRepository.ts"
 import { ordersTable, planetsTable, playersTable, starsTable, turnsTable, turnsProcessingTable } from "#lib/db/schema.ts"
 import { getGameBuildings } from "#lib/db/world/buildings/getGameBuildings.ts"
+import { getGameShips } from "#lib/db/world/ships/gameShips.ts"
 import { GetOrdersError } from "./getOrders.error.ts"
 import { GetTurnStateError } from "./getTurnState.error.ts"
 import { OrdersForTurnSchema, type OrdersForTurn } from "./OrdersForTurn.ts"
@@ -81,6 +82,7 @@ export class GameplayRepository extends PostgresRepository {
           const buildings = await getGameBuildings(gameId, tx)
 
           return {
+            ships: await getGameShips(gameId, tx),
             buildings,
             player: { id: player.id, color: player.color, credits: player.credits },
             opponents,

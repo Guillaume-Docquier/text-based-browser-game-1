@@ -13,6 +13,19 @@ async function renderMap(): Promise<void> {
 }
 
 describe("Galaxy map camera", () => {
+  it("should combine opponents across planets and place their count to the right of the player's count", async () => {
+    await renderMap()
+    const counts = page.getByRole("img", { name: "Sol ships: 1 yours, 2 others" })
+    await page.mark("Read both counts above Sol", async () => {
+      await expect.element(counts).toHaveTextContent("12")
+      const star = starHitArea(page.getByRole("button", { name: "View Sol Star System" }).element()).getBoundingClientRect()
+      const row = counts.element().getBoundingClientRect()
+      expect(row.x + row.width / 2).toBeCloseTo(star.x + star.width / 2)
+      expect(row.bottom).toBeLessThan(star.top)
+      expect(getComputedStyle(counts.element()).pointerEvents).toBe("none")
+    })
+  })
+
   it("should center and fit a region, refit after wheel zoom, and reset the view", async () => {
     await renderMap()
     const map = page.getByRole("group", { name: "Galaxy map" })

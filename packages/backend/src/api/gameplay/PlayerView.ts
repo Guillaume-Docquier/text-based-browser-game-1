@@ -5,6 +5,7 @@ import { PlayerColorSchema } from "shared/domain/players/PlayerColor.ts"
 import { PlayerIdSchema } from "shared/domain/players/PlayerId.ts"
 import { BuildingSchema } from "shared/domain/world/buildings/Building.ts"
 import { GalaxySchema } from "shared/domain/world/Galaxy.ts"
+import { ShipSchema } from "shared/domain/world/ships/Ship.ts"
 import { z } from "zod"
 
 export type PlayerViewPlayer = z.infer<typeof PlayerViewPlayerSchema>
@@ -26,6 +27,7 @@ export const PlayerViewSchema = z.object({
   player: PlayerViewPlayerSchema,
   opponents: z.record(PlayerIdSchema, PlayerViewOpponentSchema),
   galaxy: GalaxySchema,
+  ships: z.array(ShipSchema),
   buildings: z.array(BuildingSchema),
   turn: TurnNumberSchema,
 })

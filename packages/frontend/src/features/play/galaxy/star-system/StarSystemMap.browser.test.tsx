@@ -5,7 +5,7 @@ import { page, userEvent } from "vitest/browser"
 import { distanceFromMapCenter, starHitArea } from "@/testing/mapGeometry.ts"
 import * as stories from "./StarSystemMap.stories.tsx"
 
-const { Interactive, SolarSystem } = composeStories(stories)
+const { Interactive, SolarSystem, StationedShips } = composeStories(stories)
 
 async function renderMap(): Promise<void> {
   await page.viewport(900, 800)
@@ -14,6 +14,68 @@ async function renderMap(): Promise<void> {
 }
 
 describe("Star System map interactions", () => {
+  it("should preview individual ships over a pinned ship without moving the map", async () => {
+    await page.viewport(900, 800)
+    await StationedShips.run()
+    const reset = page.getByRole("button", { name: "Reset view" })
+    await reset.hover()
+    const transports = page.getByRole("button", { name: /Transport, Mira/ })
+    const scout = page.getByRole("button", { name: /Scout, Mira/ })
+    const colony = page.getByRole("button", { name: /Colony ship, Leo/ })
+    const details = page.getByRole("region", { name: "Ship details" })
+    const planet = page.getByRole("button", { name: "View Terra details" })
+    const before = planet.element().getBoundingClientRect()
+
+    await page.mark("Preview the scout and leave without selecting", async () => {
+      await scout.hover()
+      await expect.element(details).toHaveTextContent("ScoutOwnerMiraLocationTerra (05:04:02)Mass0.25Thrust16Cargo size1 slot")
+      await reset.hover()
+      await expect.element(details).not.toBeInTheDocument()
+    })
+    await page.mark("Preview another owner's ship over the first transport", async () => {
+      await transports.first().click()
+      await colony.hover()
+      await expect.element(details).toHaveTextContent("Colony shipOwnerLeoLocationTerra (05:04:02)Mass4Thrust64Cargo size0 slots")
+      await expect.element(transports.first()).toHaveAttribute("aria-pressed", "true")
+      await reset.hover()
+      await expect.element(details).toHaveTextContent("TransportOwnerMiraLocationTerra (05:04:02)Mass4Thrust64Cargo size4 slots")
+      expect(planet.element().getBoundingClientRect().toJSON()).toStrictEqual(before.toJSON())
+    })
+    await page.mark("Transfer selection to the other transport and clear it", async () => {
+      await transports.last().click()
+      await expect.element(transports.first()).toHaveAttribute("aria-pressed", "false")
+      await expect.element(transports.last()).toHaveAttribute("aria-pressed", "true")
+      await transports.last().click()
+      await expect.element(details).not.toBeInTheDocument()
+    })
+  })
+
+  it("should keep the selected ship through a pan and zoom and clear it on an empty click", async () => {
+    await page.viewport(900, 800)
+    await StationedShips.run()
+    const map = page.getByRole("group", { name: "Sol Star System map" })
+    const scout = page.getByRole("button", { name: /Scout, Mira/ })
+    const size = (): number => scout.element().getBoundingClientRect().width
+    const details = page.getByRole("region", { name: "Ship details" })
+    await page.mark("Select a ship and pan from empty space", async () => {
+      await scout.click()
+      await userEvent.dragAndDrop(map, map, { sourcePosition: { x: 50, y: 50 }, targetPosition: { x: 110, y: 90 } })
+      await expect.element(details).toBeVisible()
+    })
+    await page.mark("Zoom to both limits with the ship selected", async () => {
+      await userEvent.wheel(map, { delta: { y: 3000 } })
+      await expect.poll(size).toBeCloseTo(35, 1)
+      await userEvent.wheel(map, { delta: { y: -3000 } })
+      await expect.poll(size).toBeCloseTo(50, 1)
+      await expect.element(scout).toHaveAttribute("aria-pressed", "true")
+      await expect.element(details).toBeVisible()
+    })
+    await page.mark("Clear selection from the background", async () => {
+      await map.click({ position: { x: 50, y: 50 } })
+      await expect.element(details).not.toBeInTheDocument()
+    })
+  })
+
   it("should display nine distinct Sol bodies on separate orbits", async () => {
     await SolarSystem.run()
     const map = page.getByRole("group", { name: "Sol Star System map" }).element()

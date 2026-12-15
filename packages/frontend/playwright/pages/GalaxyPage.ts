@@ -22,6 +22,7 @@ export class GalaxyPage extends GamePage {
   public readonly sharedStars: Locator
 
   public readonly starSystemMap: Locator
+  public readonly shipDetails: Locator
   public readonly planetView: Locator
   public readonly cancelConstructionButton: Locator
 
@@ -45,6 +46,7 @@ export class GalaxyPage extends GamePage {
     this.ownedPlanets = page.getByRole("button", { name: /^View .+ details, owned by / })
     this.unclaimedPlanets = page.getByRole("button", { name: /^View .+ details$/ })
 
+    this.shipDetails = page.getByRole("region", { name: "Ship details" })
     this.planetView = page.getByRole("region", { name: "Planet view" })
     this.cancelConstructionButton = this.planetView.getByRole("button", { name: "Cancel construction" })
   }
@@ -79,6 +81,14 @@ export class GalaxyPage extends GamePage {
 
   public unclaimedPlanet(index: LocatorIndex): PlanetLocator {
     return branded(index === "last" ? this.unclaimedPlanets.last() : this.unclaimedPlanets.nth(index))
+  }
+
+  public async selectTransportOnMap(): Promise<void> {
+    await this.starSystemMap.getByRole("button", { name: /^Transport,/ }).click()
+  }
+
+  public async selectTransportInHangar(): Promise<void> {
+    await this.planetView.getByRole("button", { name: /^Transport / }).click()
   }
 
   public async openPlanetProfile(planet: PlanetLocator): Promise<void> {

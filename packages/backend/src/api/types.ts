@@ -17,6 +17,7 @@ export type GameListing = TrpcRouterOutput["games"]["getListings"][number]
 export type OrdersForTurn = TrpcRouterOutput["gameplay"]["orders"] extends AsyncIterable<infer Snapshot> ? Snapshot : never
 export type TurnState = TrpcRouterOutput["gameplay"]["turnState"] extends AsyncIterable<infer Snapshot> ? Snapshot : never
 export type PlayerView = TrpcRouterOutput["gameplay"]["getPlayerView"]
+export type Ship = PlayerView["ships"][number]
 export type Building = PlayerView["buildings"][number]
 export type Galaxy = PlayerView["galaxy"]
 export type StarSystem = Galaxy["systems"][number]

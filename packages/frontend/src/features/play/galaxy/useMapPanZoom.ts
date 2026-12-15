@@ -45,6 +45,7 @@ export function useMapPanZoom({ resetSignal, viewportCenter }: { resetSignal: nu
   centeringDurationMs: number
   isCentering: boolean
   isPanning: boolean
+  markerSize: number
   transform: string
   centerOn: (point: Point, options?: CenterOnOptions) => void
   onPointerCancel: (event: PointerEvent<SVGSVGElement>) => void
@@ -55,6 +56,7 @@ export function useMapPanZoom({ resetSignal, viewportCenter }: { resetSignal: nu
   viewportRef: RefObject<SVGSVGElement | null>
 } {
   const [viewportTransform, setViewportTransform] = useState(INITIAL_TRANSFORM)
+  const [pixelsPerUnit, setPixelsPerUnit] = useState(1)
   const [centeringDurationMs, setCenteringDurationMs] = useState(0)
   const [isCentering, setIsCentering] = useState(false)
   const [isPanning, setIsPanning] = useState(false)
@@ -70,6 +72,16 @@ export function useMapPanZoom({ resetSignal, viewportCenter }: { resetSignal: nu
     if (viewport === null) {
       return
     }
+
+    const observer = new ResizeObserver(([entry]) => {
+      const { width, height } = entry.contentRect
+      const bounds = viewport.viewBox.baseVal
+      const scale = Math.min(width / bounds.width, height / bounds.height)
+      if (scale > 0) {
+        setPixelsPerUnit(scale)
+      }
+    })
+    observer.observe(viewport)
 
     const onWheel = (event: WheelEvent): void => {
       event.preventDefault()
@@ -88,6 +100,7 @@ export function useMapPanZoom({ resetSignal, viewportCenter }: { resetSignal: nu
 
     viewport.addEventListener("wheel", onWheel, { passive: false })
     return (): void => {
+      observer.disconnect()
       viewport.removeEventListener("wheel", onWheel)
     }
   }, [])
@@ -198,7 +211,10 @@ export function useMapPanZoom({ resetSignal, viewportCenter }: { resetSignal: nu
     onCentered?.()
   }
 
+  const zoom = Math.log(viewportTransform.scale / MIN_SCALE) / Math.log(MAX_SCALE / MIN_SCALE)
+  const markerPixels = 35 + 15 * zoom
   return {
+    markerSize: markerPixels / (pixelsPerUnit * viewportTransform.scale),
     centeringDurationMs,
     isCentering,
     isPanning,
