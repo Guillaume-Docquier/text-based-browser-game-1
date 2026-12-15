@@ -30,8 +30,8 @@ import type { Planet } from "shared/domain/world/planets/Planet.ts"
 import { PlanetBiome } from "shared/domain/world/planets/PlanetBiome.ts"
 import { PlanetPreset } from "shared/domain/world/planets/PlanetPreset.ts"
 import { PlanetSize } from "shared/domain/world/planets/PlanetSize.ts"
+import { NavigationStateType } from "shared/domain/world/ships/NavigationStateType.ts"
 import type { ShipId } from "shared/domain/world/ships/ShipId.ts"
-import { NavigationState } from "shared/domain/world/ships/ShipNavigation.ts"
 import { ShipType } from "shared/domain/world/ships/ShipType.ts"
 import { StarPreset } from "shared/domain/world/stars/StarPreset.ts"
 import { accountIdColumn } from "#lib/db/accounts/accountIdColumn.ts"
@@ -53,7 +53,7 @@ function pgEnumify<TEnumLike extends string>(enumLike: Record<string, TEnumLike>
 
 export const gameStatusEnum = pgEnum("game_status", pgEnumify(GameStatus))
 export const shipTypeEnum = pgEnum("ship_type", pgEnumify(ShipType))
-export const navigationStateEnum = pgEnum("navigation_state", pgEnumify(NavigationState))
+export const navigationStateEnum = pgEnum("navigation_state", pgEnumify(NavigationStateType))
 export const buildingTypeEnum = pgEnum("building_type", pgEnumify(BuildingType))
 export const orderTypeEnum = pgEnum("order_type", pgEnumify(OrderType))
 export const turnStatusEnum = pgEnum("turn_status", pgEnumify(TurnStatus))
@@ -263,13 +263,13 @@ export const shipsTable = pgTable(
       "ships_navigation_bodies",
       sql`
       case ${table.navigation}
-        when 'STATIONED' then num_nonnulls(${table.atStarId}, ${table.atPlanetId}) = 1
+        when ${NavigationStateType.STATIONED} then num_nonnulls(${table.atStarId}, ${table.atPlanetId}) = 1
           and num_nonnulls(${table.originStarId}, ${table.originPlanetId}, ${table.destinationStarId}, ${table.destinationPlanetId}) = 0
-        when 'IN_TRANSIT' then num_nonnulls(${table.atStarId}, ${table.atPlanetId}) = 0
+        when ${NavigationStateType.IN_TRANSIT} then num_nonnulls(${table.atStarId}, ${table.atPlanetId}) = 0
           and num_nonnulls(${table.originStarId}, ${table.originPlanetId}) = 1
           and num_nonnulls(${table.destinationStarId}, ${table.destinationPlanetId}) = 1
         else false
-      end`,
+      end`.inlineParams(),
     ),
   ],
 )

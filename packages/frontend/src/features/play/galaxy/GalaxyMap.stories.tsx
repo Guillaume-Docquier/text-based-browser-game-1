@@ -2,11 +2,12 @@ import { noop } from "@guillaume-docquier/tools-ts"
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { useState } from "react"
 import { createPlayerStub } from "shared/domain/players/Player.stub.ts"
+import { BodyRef } from "shared/domain/world/BodyRef.ts"
 import { createGalaxyStub } from "shared/domain/world/Galaxy.stub.ts"
 import { GalaxySchema } from "shared/domain/world/Galaxy.ts"
 import { createPlanetStub } from "shared/domain/world/planets/Planet.stub.ts"
+import { NavigationState } from "shared/domain/world/ships/NavigationState.ts"
 import { createShipStub } from "shared/domain/world/ships/Ship.stub.ts"
-import { NavigationState } from "shared/domain/world/ships/ShipNavigation.ts"
 import { createStarStub } from "shared/domain/world/stars/Star.stub.ts"
 import { StarPreset } from "shared/domain/world/stars/StarPreset.ts"
 import { createStarSystemStub } from "shared/domain/world/StarSystem.stub.ts"
@@ -39,7 +40,7 @@ const meta = {
         createShipStub({ ownerPlayerId: opponent.id }),
         createShipStub({
           ownerPlayerId: rival.id,
-          navigation: { type: NavigationState.STATIONED, at: { type: "PLANET", planetId: mars.id } },
+          navigation: NavigationState.stationed({ at: BodyRef.planet({ planetId: mars.id }) }),
         }),
       ],
       [player, opponent, rival],

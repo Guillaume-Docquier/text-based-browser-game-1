@@ -6,11 +6,12 @@ import { OrderId, OrderIdSchema } from "shared/domain/orders/OrderId.ts"
 import { OrderType } from "shared/domain/orders/OrderType.ts"
 import { PlayerColor } from "shared/domain/players/PlayerColor.ts"
 import { TurnStatus } from "shared/domain/turns/TurnStatus.ts"
+import { BodyRef } from "shared/domain/world/BodyRef.ts"
 import { BuildingType } from "shared/domain/world/buildings/BuildingType.ts"
 import { AreaNumber } from "shared/domain/world/planets/AreaNumber.ts"
 import { PlanetId } from "shared/domain/world/planets/PlanetId.ts"
+import { NavigationState } from "shared/domain/world/ships/NavigationState.ts"
 import { ShipId } from "shared/domain/world/ships/ShipId.ts"
-import { NavigationState } from "shared/domain/world/ships/ShipNavigation.ts"
 import { ShipType } from "shared/domain/world/ships/ShipType.ts"
 import { describe, expect, it } from "vitest"
 import { createApiStub } from "#api/createApi.stub.ts"
@@ -718,7 +719,7 @@ describe("gameplay.router", () => {
           id: expect.any(String),
           type: ShipType.TRANSPORT,
           ownerPlayerId: planet.ownerPlayerId,
-          navigation: { type: NavigationState.STATIONED, at: { type: "PLANET", planetId: planet.id } },
+          navigation: NavigationState.stationed({ at: BodyRef.planet({ planetId: planet.id }) }),
         })
       }
       expect(reopened.turn).toBe(2)

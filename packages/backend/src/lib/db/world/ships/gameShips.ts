@@ -1,10 +1,12 @@
 import { Assert } from "@guillaume-docquier/tools-ts"
 import { eq } from "drizzle-orm"
 import type { GameId } from "shared/domain/games/GameId.ts"
-import type { BodyRef } from "shared/domain/world/BodyRef.ts"
+import { BodyRef } from "shared/domain/world/BodyRef.ts"
+import { BodyRefType } from "shared/domain/world/BodyRefType.ts"
 import type { PlanetId } from "shared/domain/world/planets/PlanetId.ts"
+import { NavigationState } from "shared/domain/world/ships/NavigationState.ts"
+import { NavigationStateType } from "shared/domain/world/ships/NavigationStateType.ts"
 import type { Ship } from "shared/domain/world/ships/Ship.ts"
-import { NavigationState, type ShipNavigation } from "shared/domain/world/ships/ShipNavigation.ts"
 import type { StarId } from "shared/domain/world/stars/StarId.ts"
 import type { Transaction } from "#lib/db/createDb.ts"
 import { shipsTable } from "#lib/db/schema.ts"
@@ -17,7 +19,7 @@ export async function insertGameShips(gameId: GameId, ships: readonly Ship[], tx
   await tx.insert(shipsTable).values(
     ships.map(({ navigation, ...ship }) => {
       const row = { gameId, ...ship, navigation: navigation.type }
-      if (navigation.type === NavigationState.STATIONED) {
+      if (navigation.type === NavigationStateType.STATIONED) {
         const at = bodyIds(navigation.at)
         return { ...row, atStarId: at.starId, atPlanetId: at.planetId }
       }
@@ -35,7 +37,7 @@ export async function insertGameShips(gameId: GameId, ships: readonly Ship[], tx
 }
 
 function bodyIds(body: BodyRef): { starId: StarId | null; planetId: PlanetId | null } {
-  return body.type === "STAR" ? { starId: body.starId, planetId: null } : { starId: null, planetId: body.planetId }
+  return body.type === BodyRefType.STAR ? { starId: body.starId, planetId: null } : { starId: null, planetId: body.planetId }
 }
 
 export async function getGameShips(gameId: GameId, tx: Transaction): Promise<Ship[]> {
@@ -48,22 +50,20 @@ export async function getGameShips(gameId: GameId, tx: Transaction): Promise<Shi
   }))
 }
 
-function toNavigation(row: typeof shipsTable.$inferSelect): ShipNavigation {
-  const type = row.navigation
-  if (type === NavigationState.STATIONED) {
-    return { type, at: toBody(row.atStarId, row.atPlanetId) }
+function toNavigation(row: typeof shipsTable.$inferSelect): NavigationState {
+  if (row.navigation === NavigationStateType.STATIONED) {
+    return NavigationState.stationed({ at: toBody(row.atStarId, row.atPlanetId) })
   }
-  return {
-    type,
+  return NavigationState.inTransit({
     origin: toBody(row.originStarId, row.originPlanetId),
     destination: toBody(row.destinationStarId, row.destinationPlanetId),
-  }
+  })
 }
 
 function toBody(starId: StarId | null, planetId: PlanetId | null): BodyRef {
   if (starId !== null) {
-    return { type: "STAR", starId }
+    return BodyRef.star({ starId })
   }
   Assert.isDefined(planetId)
-  return { type: "PLANET", planetId }
+  return BodyRef.planet({ planetId })
 }

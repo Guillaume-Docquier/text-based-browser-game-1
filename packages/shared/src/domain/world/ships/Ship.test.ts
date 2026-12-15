@@ -1,19 +1,21 @@
 import { describe, expect, it } from "vitest"
 import { MoveShipOrderDetailsSchema } from "#shared/domain/orders/details/MoveShipOrderDetails.ts"
 import { OrderType } from "#shared/domain/orders/OrderType.ts"
+import { BodyRef } from "#shared/domain/world/BodyRef.ts"
 import { createPlanetStub } from "#shared/domain/world/planets/Planet.stub.ts"
 import { createStarStub } from "#shared/domain/world/stars/Star.stub.ts"
+import { NavigationState } from "./NavigationState.ts"
+import { NavigationStateType } from "./NavigationStateType.ts"
 import { createShipStub } from "./Ship.stub.ts"
 import { ShipSchema } from "./Ship.ts"
-import { NavigationState } from "./ShipNavigation.ts"
 
-const planet = { type: "PLANET", planetId: createPlanetStub({ id: "terra" }).id } as const
-const star = { type: "STAR", starId: createStarStub({ id: "sol" }).id } as const
+const planet = BodyRef.planet({ planetId: createPlanetStub({ id: "terra" }).id })
+const star = BodyRef.star({ starId: createStarStub({ id: "sol" }).id })
 
 describe("Ship navigation", () => {
   it.each([planet, star])("should accept a $type as a station and a move destination", (destination) => {
     // Arrange
-    const ship = createShipStub({ navigation: { type: NavigationState.STATIONED, at: destination } })
+    const ship = createShipStub({ navigation: NavigationState.stationed({ at: destination }) })
     const order = { type: OrderType.MOVE_SHIP, shipId: ship.id, destination }
 
     // Act
@@ -25,12 +27,23 @@ describe("Ship navigation", () => {
     expect(parsedOrder).toStrictEqual(order)
   })
 
+  it("should preserve the direction of travel between a planet and a star", () => {
+    // Arrange
+    const ship = createShipStub({ navigation: NavigationState.inTransit({ origin: planet, destination: star }) })
+
+    // Act
+    const { navigation } = ShipSchema.parse(ship)
+
+    // Assert
+    expect(navigation).toStrictEqual({ type: NavigationStateType.IN_TRANSIT, origin: planet, destination: star })
+  })
+
   it.each([
-    { type: NavigationState.STATIONED, at: { ...planet, starId: star.starId } },
-    { type: NavigationState.STATIONED, at: planet, destination: star },
-    { type: NavigationState.IN_TRANSIT, origin: planet },
-    { type: NavigationState.IN_TRANSIT, destination: star },
-    { type: NavigationState.IN_TRANSIT, origin: planet, destination: star, at: star },
+    { type: NavigationStateType.STATIONED, at: { ...planet, starId: star.starId } },
+    { type: NavigationStateType.STATIONED, at: planet, destination: star },
+    { type: NavigationStateType.IN_TRANSIT, origin: planet },
+    { type: NavigationStateType.IN_TRANSIT, destination: star },
+    { type: NavigationStateType.IN_TRANSIT, origin: planet, destination: star, at: star },
   ])("should reject incomplete or conflicting navigation %j", (navigation) => {
     // Arrange
     const ship = createShipStub()

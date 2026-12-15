@@ -1,8 +1,9 @@
 import { Assert } from "@guillaume-docquier/tools-ts"
 import { createGameConfigurationStub } from "shared/domain/games/GameConfiguration.stub.ts"
 import { PlayerId } from "shared/domain/players/PlayerId.ts"
+import { BodyRef } from "shared/domain/world/BodyRef.ts"
+import { NavigationState } from "shared/domain/world/ships/NavigationState.ts"
 import { createShipStub } from "shared/domain/world/ships/Ship.stub.ts"
-import { NavigationState } from "shared/domain/world/ships/ShipNavigation.ts"
 import { ShipType } from "shared/domain/world/ships/ShipType.ts"
 import { describe, expect, it } from "vitest"
 import { createApiStub } from "#api/createApi.stub.ts"
@@ -31,15 +32,15 @@ describe("Ship storage", () => {
     const home = system.planets.find(({ ownerPlayerId }) => ownerPlayerId === bobId)
     Assert.isDefined(home)
     const ownerPlayerId = view.player.id
-    const planet = { type: "PLANET", planetId: home.id } as const
-    const star = { type: "STAR", starId: system.star.id } as const
-    const scout = { ownerPlayerId, type: ShipType.SCOUT, navigation: { type: NavigationState.STATIONED, at: planet } } as const
+    const planet = BodyRef.planet({ planetId: home.id })
+    const star = BodyRef.star({ starId: system.star.id })
+    const scout = { ownerPlayerId, type: ShipType.SCOUT, navigation: NavigationState.stationed({ at: planet }) }
     const ships = [
       createShipStub(scout),
       createShipStub(scout),
-      createShipStub({ ownerPlayerId, type: ShipType.COLONY, navigation: { type: NavigationState.STATIONED, at: star } }),
-      createShipStub({ ownerPlayerId, navigation: { type: NavigationState.IN_TRANSIT, origin: planet, destination: star } }),
-      createShipStub({ ownerPlayerId, navigation: { type: NavigationState.IN_TRANSIT, origin: star, destination: planet } }),
+      createShipStub({ ownerPlayerId, type: ShipType.COLONY, navigation: NavigationState.stationed({ at: star }) }),
+      createShipStub({ ownerPlayerId, navigation: NavigationState.inTransit({ origin: planet, destination: star }) }),
+      createShipStub({ ownerPlayerId, navigation: NavigationState.inTransit({ origin: star, destination: planet }) }),
     ]
 
     // Act

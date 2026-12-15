@@ -1,13 +1,14 @@
 import { Assert, Datetime, type Logger, mulberry32Prng, Result, Rng, Timer, UInt32 } from "@guillaume-docquier/tools-ts"
 import type { AccountId } from "shared/domain/accounts/AccountId.ts"
 import { GameStatus } from "shared/domain/games/GameStatus.ts"
+import { BodyRef } from "shared/domain/world/BodyRef.ts"
 import { BuildingId } from "shared/domain/world/buildings/BuildingId.ts"
 import { BuildingType } from "shared/domain/world/buildings/BuildingType.ts"
 import { AreaNumber } from "shared/domain/world/planets/AreaNumber.ts"
 import type { Planet } from "shared/domain/world/planets/Planet.ts"
+import { NavigationState } from "shared/domain/world/ships/NavigationState.ts"
 import type { Ship } from "shared/domain/world/ships/Ship.ts"
 import { ShipId } from "shared/domain/world/ships/ShipId.ts"
-import { NavigationState } from "shared/domain/world/ships/ShipNavigation.ts"
 import { ShipType } from "shared/domain/world/ships/ShipType.ts"
 import { createGalaxy } from "shared/galaxy-creation/createGalaxy.ts"
 import { GalaxyCreationSettings } from "shared/galaxy-creation/GalaxyCreationSettings.ts"
@@ -101,6 +102,6 @@ function startingTransport({ id, ownerPlayerId }: Planet): Ship {
     id: ShipId.create(),
     ownerPlayerId,
     type: ShipType.TRANSPORT,
-    navigation: { type: NavigationState.STATIONED, at: { type: "PLANET", planetId: id } },
+    navigation: NavigationState.stationed({ at: BodyRef.planet({ planetId: id }) }),
   }
 }
