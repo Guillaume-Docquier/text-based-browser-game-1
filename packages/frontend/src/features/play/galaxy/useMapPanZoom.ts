@@ -40,6 +40,9 @@ const MIN_CENTERING_DURATION_MS = 100
 const MAX_CENTERING_DURATION_MS = 350
 const CENTERING_SPEED_VIEWPORT_UNITS_PER_MS = 2
 const CENTERING_FALLBACK_BUFFER_MS = 100
+const MAX_SHIP_MARK_SIZE_PX = 65
+const MIN_SHIP_MARK_SIZE_PX = 20
+const SHIP_MARK_SIZE_SCALER_PX = MAX_SHIP_MARK_SIZE_PX - MIN_SHIP_MARK_SIZE_PX
 
 export function useMapPanZoom({ resetSignal, viewportCenter }: { resetSignal: number; viewportCenter: Point }): {
   centeringDurationMs: number
@@ -212,7 +215,7 @@ export function useMapPanZoom({ resetSignal, viewportCenter }: { resetSignal: nu
   }
 
   const zoom = Math.log(viewportTransform.scale / MIN_SCALE) / Math.log(MAX_SCALE / MIN_SCALE)
-  const markerPixels = 35 + 15 * zoom
+  const markerPixels = MIN_SHIP_MARK_SIZE_PX + SHIP_MARK_SIZE_SCALER_PX * zoom
   return {
     markerSize: markerPixels / (pixelsPerUnit * viewportTransform.scale),
     centeringDurationMs,
