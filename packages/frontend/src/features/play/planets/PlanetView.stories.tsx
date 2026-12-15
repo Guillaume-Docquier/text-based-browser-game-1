@@ -4,12 +4,17 @@ import { createBuildStructureOrderStub } from "shared/domain/orders/Order.stub.t
 import type { Order } from "shared/domain/orders/Order.ts"
 import { OrderType } from "shared/domain/orders/OrderType.ts"
 import { Credits } from "shared/domain/players/Credits.ts"
+import { createPlayerStub } from "shared/domain/players/Player.stub.ts"
+import { BodyRef } from "shared/domain/world/BodyRef.ts"
 import { BuildingId } from "shared/domain/world/buildings/BuildingId.ts"
 import { BuildingType } from "shared/domain/world/buildings/BuildingType.ts"
 import { AreaNumber } from "shared/domain/world/planets/AreaNumber.ts"
 import { createPlanetStub } from "shared/domain/world/planets/Planet.stub.ts"
 import { PlanetId } from "shared/domain/world/planets/PlanetId.ts"
 import { PlanetSize } from "shared/domain/world/planets/PlanetSize.ts"
+import { NavigationState } from "shared/domain/world/ships/NavigationState.ts"
+import { createShipStub } from "shared/domain/world/ships/Ship.stub.ts"
+import { ShipType } from "shared/domain/world/ships/ShipType.ts"
 import { calculateBuildStructureOrderCost } from "shared/game-rules/orders/cost-calculators/calculateBuildStructureOrderCost.ts"
 import { fn, within } from "storybook/test"
 import { CreditBalance } from "../components/CreditBalance.tsx"
@@ -19,7 +24,15 @@ import { PlayGameContextProvider } from "../PlayContext.tsx"
 import { PlanetView } from "./PlanetView.tsx"
 
 const game = createPlayGameContextStub()
+const owner = createPlayerStub({ id: game.playerView.player.id, alias: "Mira" })
 const ownerPlayerId = game.playerView.player.id
+const terraId = PlanetId.create("terra")
+const atTerra = NavigationState.stationed({ at: BodyRef.planet({ planetId: terraId }) })
+const ships = [
+  createShipStub({ ownerPlayerId, type: ShipType.SCOUT, navigation: atTerra }),
+  createShipStub({ ownerPlayerId, navigation: atTerra }),
+  createShipStub({ ownerPlayerId, type: ShipType.SCOUT, navigation: atTerra }),
+]
 type StoryProps = ComponentProps<typeof PlanetView> & { credits?: number; committed?: boolean; locked?: boolean }
 
 function StoryCredits(): ReactElement | null {
@@ -50,7 +63,8 @@ function InteractivePlanet({ credits = 100, committed = false, locked = false, .
   return (
     <PlayGameContextProvider
       {...game}
-      playerView={{ ...game.playerView, player, buildings: [...props.buildings] }}
+      gameDetails={{ ...game.gameDetails, creator: owner, players: [owner] }}
+      playerView={{ ...game.playerView, player, ships, buildings: [...props.buildings] }}
       ordersForTurn={{ turn: game.playerView.turn, orders }}
       turnState={{
         ...game.turnState,
@@ -97,7 +111,7 @@ const meta = {
     locked: false,
     committed: false,
     planet: createPlanetStub({
-      id: "terra",
+      id: terraId,
       ownerPlayerId,
       name: "Terra",
       coordinates: "1:2:1",
@@ -109,7 +123,7 @@ const meta = {
     buildings: [
       {
         id: BuildingId.create(),
-        planetId: PlanetId.create("terra"),
+        planetId: terraId,
         area: AreaNumber.create(1),
         type: BuildingType.COMMAND_CENTER,
       },
@@ -123,6 +137,12 @@ type Story = StoryObj<typeof meta>
 export const Interactive: Story = {}
 export const Unclaimed: Story = {
   args: { buildings: [], planet: createPlanetStub({ id: "atlas", name: "Atlas", area: 2, metalDeposit: 0 }), ownerName: undefined },
+}
+
+export const Transport: Story = {
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Transport Mira" }))
+  },
 }
 
 export const CommandCenter: Story = {

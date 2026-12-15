@@ -9,6 +9,46 @@ const { Interactive, Unclaimed, TradeCenter, Shipyard, Mine, LockedIn } = compos
 const area = (number: number): Locator => page.getByRole("button", { name: `Area ${number}`, exact: true })
 
 describe("Planet view", () => {
+  it("should share selection between the Hangar and the surface without changing a pinned draft on hover", async () => {
+    await page.viewport(1200, 850)
+    await Interactive.run()
+    const transport = page.getByRole("button", { name: "Transport Mira" })
+    const scouts = page.getByRole("button", { name: "Scout Mira" })
+    const details = page.getByRole("region", { name: "Ship details" })
+    const back = page.getByRole("button", { name: "Back to star system" })
+    await page.mark("Preview a transport and leave the Hangar", async () => {
+      await transport.hover()
+      await expect.element(details).toHaveTextContent("TransportOwnerMiraMass4Thrust64Cargo size4 slots")
+      await back.hover()
+      await expect.element(details).not.toBeInTheDocument()
+    })
+    await page.mark("Keep the draft while hovering over a ship", async () => {
+      await area(3).click()
+      await page.getByRole("combobox", { name: "Building" }).click()
+      await page.getByRole("option", { name: "Mine" }).click()
+      await transport.hover()
+      await expect.element(area(3)).toHaveAccessibleDescription("Mine, draft construction")
+      await expect.element(page.getByRole("button", { name: "Submit construction" })).toBeEnabled()
+    })
+    await page.mark("Pin one scout, hover a building, then select the other scout", async () => {
+      await scouts.first().click()
+      await area(1).hover()
+      await expect.element(area(3)).toHaveAccessibleDescription("Empty area")
+      await expect.element(details).toHaveTextContent("ScoutOwnerMiraMass0.25Thrust16Cargo size1 slot")
+      await scouts.last().click()
+      await expect.element(scouts.first()).toHaveAttribute("aria-pressed", "false")
+      await expect.element(scouts.last()).toHaveAttribute("aria-pressed", "true")
+      await scouts.last().click()
+      await expect.element(details).not.toBeInTheDocument()
+    })
+    await page.mark("Transfer the selection back to a building", async () => {
+      await transport.click()
+      await area(1).click()
+      await expect.element(transport).toHaveAttribute("aria-pressed", "false")
+      await expect.element(page.getByRole("heading", { name: "Command center" })).toBeVisible()
+    })
+  })
+
   it("should show a trade center's income and a shipyard's placeholder editor", async () => {
     await TradeCenter.run()
     const details = page.getByRole("region", { name: "Area details" })

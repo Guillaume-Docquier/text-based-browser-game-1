@@ -20,6 +20,7 @@ import type { PlayerId } from "shared/domain/players/PlayerId.ts"
 import { TurnStatus } from "shared/domain/turns/TurnStatus.ts"
 import type { Building } from "shared/domain/world/buildings/Building.ts"
 import type { Galaxy } from "shared/domain/world/Galaxy.ts"
+import type { Ship } from "shared/domain/world/ships/Ship.ts"
 import { CreditRules } from "shared/game-rules/credits/CreditRules.ts"
 import type { GameCreationConfirmation } from "#api/games/GameCreationConfirmation.ts"
 import type { GameDetails, GameDetailsPlayer } from "#api/games/GameDetails.ts"
@@ -29,6 +30,7 @@ import type { Transaction } from "#lib/db/createDb.ts"
 import { PostgresRepository } from "#lib/db/PostgresRepository.ts"
 import { accountsTable, gamesTable, playersTable, turnsTable, turnsProcessingTable, starsTable, planetsTable } from "#lib/db/schema.ts"
 import { insertGameBuildings } from "#lib/db/world/buildings/insertGameBuildings.ts"
+import { insertGameShips } from "#lib/db/world/ships/gameShips.ts"
 import { CreateGameError } from "./createGame.error.ts"
 import { JoinGameError, JoinGameRollbackError } from "./joinGame.error.ts"
 import { LeaveGameError, LeaveGameRollbackError } from "./leaveGame.error.ts"
@@ -113,6 +115,7 @@ export type StartGameModel = {
   readonly startedAt: Date
   readonly turnEndsAt: Date
   readonly rngState: RngState<number>
+  readonly ships: readonly Ship[]
   readonly buildings: readonly Building[]
   readonly galaxy: Galaxy
 }
@@ -245,6 +248,7 @@ export class GamesRepository extends PostgresRepository {
     for (let index = 0; index < planets.length; index += PLANET_INSERT_BATCH_SIZE) {
       await tx.insert(planetsTable).values(planets.slice(index, index + PLANET_INSERT_BATCH_SIZE))
     }
+    await insertGameShips(startGameModel.context.gameId, startGameModel.ships, tx)
     await insertGameBuildings(startGameModel.context.gameId, startGameModel.buildings, tx)
   }
 

@@ -1,9 +1,15 @@
-import { Datetime, type Logger, mulberry32Prng, Result, Rng, Timer, UInt32 } from "@guillaume-docquier/tools-ts"
+import { Assert, Datetime, type Logger, mulberry32Prng, Result, Rng, Timer, UInt32 } from "@guillaume-docquier/tools-ts"
 import type { AccountId } from "shared/domain/accounts/AccountId.ts"
 import { GameStatus } from "shared/domain/games/GameStatus.ts"
+import { BodyRef } from "shared/domain/world/BodyRef.ts"
 import { BuildingId } from "shared/domain/world/buildings/BuildingId.ts"
 import { BuildingType } from "shared/domain/world/buildings/BuildingType.ts"
 import { AreaNumber } from "shared/domain/world/planets/AreaNumber.ts"
+import type { Planet } from "shared/domain/world/planets/Planet.ts"
+import { NavigationState } from "shared/domain/world/ships/NavigationState.ts"
+import type { Ship } from "shared/domain/world/ships/Ship.ts"
+import { ShipId } from "shared/domain/world/ships/ShipId.ts"
+import { ShipType } from "shared/domain/world/ships/ShipType.ts"
 import { createGalaxy } from "shared/galaxy-creation/createGalaxy.ts"
 import { GalaxyCreationSettings } from "shared/galaxy-creation/GalaxyCreationSettings.ts"
 import type { Clock } from "#lib/Clock.ts"
@@ -67,6 +73,7 @@ export class StartGameUseCase {
           turnEndsAt,
           rngState: { generatorState: UInt32.random(), spareNormal: null },
           galaxy,
+          ships: homePlanets.map(startingTransport),
           buildings: homePlanets.flatMap((planet) => [
             { id: BuildingId.create(), planetId: planet.id, area: AreaNumber.create(1), type: BuildingType.COMMAND_CENTER },
             { id: BuildingId.create(), planetId: planet.id, area: AreaNumber.create(2), type: BuildingType.TRADE_CENTER },
@@ -86,5 +93,15 @@ export class StartGameUseCase {
     }
 
     return startGameResult
+  }
+}
+
+function startingTransport({ id, ownerPlayerId }: Planet): Ship {
+  Assert.isDefined(ownerPlayerId)
+  return {
+    id: ShipId.create(),
+    ownerPlayerId,
+    type: ShipType.TRANSPORT,
+    navigation: NavigationState.stationed({ at: BodyRef.planet({ planetId: id }) }),
   }
 }

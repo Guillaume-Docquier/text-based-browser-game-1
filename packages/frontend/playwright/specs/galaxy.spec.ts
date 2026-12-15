@@ -40,6 +40,19 @@ test("the galaxy view distinguishes systems with claimed planets and system view
     await expect(aliceGalaxyPage.unclaimedPlanets).not.toHaveCount(0)
     await expect(aliceGalaxyPage.planetOwnershipLabel(aliceGalaxyPage.unclaimedPlanet(0))).toHaveText("Unclaimed")
   })
+
+  await test.step("Inspect Alice's starting transport on the map and at home", async () => {
+    await aliceGalaxyPage.selectTransportOnMap()
+    await expect(aliceGalaxyPage.shipDetails).toContainText(alice.alias)
+    await expect(aliceGalaxyPage.shipDetails).toContainText(/Location.+\(\d\d:\d\d:\d\d\)/)
+    await aliceGalaxyPage.openPlanetProfile(aliceGalaxyPage.ownedPlanet(0))
+    await aliceGalaxyPage.selectTransportInHangar()
+    await expect(aliceGalaxyPage.shipDetails).toContainText(alice.alias)
+    await expect(aliceGalaxyPage.shipDetails).toContainText("4 slots")
+    await aliceGalaxyPage.backToStarSystem()
+    await expect(aliceGalaxyPage.starSystemMap).toBeVisible()
+    await expect(aliceGalaxyPage.shipDetails).toHaveCount(0)
+  })
 })
 
 test("the galaxy view can be navigated and the star system view can inspect planets", async ({ alice }) => {

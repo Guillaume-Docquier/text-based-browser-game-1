@@ -9,6 +9,7 @@ import { getPlanetOwnerName } from "@/features/play/galaxy/star-system/getPlanet
 import { StarSystemMap } from "@/features/play/galaxy/star-system/StarSystemMap.tsx"
 import { OwnedPlanetView, PlanetView } from "@/features/play/planets/PlanetView.tsx"
 import { usePlayGameContext } from "@/features/play/PlayContext.tsx"
+import { stationedShips } from "../ships/stationedShips.ts"
 
 type GalaxyView = { type: "galaxy" } | { type: "star-system"; starId: StarId; transition: "entering" | "exiting" }
 type PlanetTarget = { readonly system: StarSystem; readonly planet: Planet }
@@ -21,6 +22,7 @@ export function GalaxyPage({
   onChangePlanet: (id: PlanetId | undefined) => void
 }): ReactElement {
   const { gameDetails, playerView } = usePlayGameContext()
+  const stations = stationedShips(playerView.ships, gameDetails.players, playerView.player.id)
   const target = findPlanetTarget(playerView.galaxy.systems, planetId)
   const [view, setView] = useState<GalaxyView>({ type: "galaxy" })
   const [galaxyResetSignal, setGalaxyResetSignal] = useState(0)
@@ -82,6 +84,7 @@ export function GalaxyPage({
           <div className="size-full" inert={selectedSystem !== undefined}>
             <GalaxyMap
               galaxy={playerView.galaxy}
+              stations={stations}
               currentPlayerId={playerView.player.id}
               resetSignal={galaxyResetSignal}
               onSelectSystem={showStarSystem}
@@ -101,6 +104,7 @@ export function GalaxyPage({
               >
                 <StarSystemMap
                   system={selectedSystem}
+                  stations={stations}
                   players={gameDetails.players}
                   resetSignal={starSystemResetSignal}
                   onSelectGalaxy={showGalaxy}

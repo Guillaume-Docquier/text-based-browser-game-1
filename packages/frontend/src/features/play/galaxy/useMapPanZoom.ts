@@ -45,7 +45,10 @@ export function useMapPanZoom({ resetSignal, viewportCenter }: { resetSignal: nu
   centeringDurationMs: number
   isCentering: boolean
   isPanning: boolean
+  pixelsPerUnit: number
+  scale: number
   transform: string
+  zoomProgress: number
   centerOn: (point: Point, options?: CenterOnOptions) => void
   onPointerCancel: (event: PointerEvent<SVGSVGElement>) => void
   onPointerDown: (event: PointerEvent<SVGSVGElement>) => void
@@ -55,6 +58,7 @@ export function useMapPanZoom({ resetSignal, viewportCenter }: { resetSignal: nu
   viewportRef: RefObject<SVGSVGElement | null>
 } {
   const [viewportTransform, setViewportTransform] = useState(INITIAL_TRANSFORM)
+  const [pixelsPerUnit, setPixelsPerUnit] = useState(1)
   const [centeringDurationMs, setCenteringDurationMs] = useState(0)
   const [isCentering, setIsCentering] = useState(false)
   const [isPanning, setIsPanning] = useState(false)
@@ -70,6 +74,16 @@ export function useMapPanZoom({ resetSignal, viewportCenter }: { resetSignal: nu
     if (viewport === null) {
       return
     }
+
+    const observer = new ResizeObserver(([entry]) => {
+      const { width, height } = entry.contentRect
+      const bounds = viewport.viewBox.baseVal
+      const scale = Math.min(width / bounds.width, height / bounds.height)
+      if (scale > 0) {
+        setPixelsPerUnit(scale)
+      }
+    })
+    observer.observe(viewport)
 
     const onWheel = (event: WheelEvent): void => {
       event.preventDefault()
@@ -88,6 +102,7 @@ export function useMapPanZoom({ resetSignal, viewportCenter }: { resetSignal: nu
 
     viewport.addEventListener("wheel", onWheel, { passive: false })
     return (): void => {
+      observer.disconnect()
       viewport.removeEventListener("wheel", onWheel)
     }
   }, [])
@@ -198,11 +213,15 @@ export function useMapPanZoom({ resetSignal, viewportCenter }: { resetSignal: nu
     onCentered?.()
   }
 
+  const { x, y, scale } = viewportTransform
   return {
     centeringDurationMs,
     isCentering,
     isPanning,
-    transform: `translate(${viewportTransform.x} ${viewportTransform.y}) scale(${viewportTransform.scale})`,
+    pixelsPerUnit,
+    scale,
+    transform: `translate(${x} ${y}) scale(${scale})`,
+    zoomProgress: Math.log(scale / MIN_SCALE) / Math.log(MAX_SCALE / MIN_SCALE),
     centerOn,
     onPointerCancel: onPointerEnd,
     onPointerDown,
