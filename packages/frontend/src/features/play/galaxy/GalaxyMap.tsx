@@ -3,6 +3,7 @@ import type { KeyboardEvent, ReactElement } from "react"
 import type { PlayerId } from "shared/domain/players/PlayerId.ts"
 import { starStyle } from "@/features/play/galaxy/starStyle.ts"
 import { useMapPanZoom } from "@/features/play/galaxy/useMapPanZoom.ts"
+import { getShipMarkerSize } from "../ships/getShipMarkerSize.ts"
 import { ShipMarker } from "../ships/ShipMarker.tsx"
 import type { Stations } from "../ships/stationedShips.ts"
 
@@ -38,6 +39,7 @@ export function GalaxyMap({
   onSelectSystem: (system: StarSystem) => void
 }): ReactElement {
   const panZoom = useMapPanZoom({ resetSignal, viewportCenter: GALAXY_VIEWPORT_CENTER })
+  const markerSize = getShipMarkerSize(panZoom)
 
   function selectSystem(system: StarSystem): void {
     panZoom.centerOn(
@@ -98,7 +100,7 @@ export function GalaxyMap({
           ))}
         </g>
         {galaxy.systems.map((system) => (
-          <SystemShipCounts key={system.star.id} system={system} stations={stations} size={panZoom.markerSize} />
+          <SystemShipCounts key={system.star.id} system={system} stations={stations} size={markerSize} />
         ))}
       </g>
     </svg>

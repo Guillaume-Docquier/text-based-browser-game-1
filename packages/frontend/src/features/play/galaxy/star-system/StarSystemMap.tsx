@@ -9,6 +9,7 @@ import { planetImage } from "@/features/play/galaxy/star-system/planetImage.ts"
 import { starImage } from "@/features/play/galaxy/star-system/starImage.ts"
 import { useMapPanZoom } from "@/features/play/galaxy/useMapPanZoom.ts"
 import { PLAYER_COLOR_HEX, UNCLAIMED_COLOR_HEX } from "@/lib/playerColorHex.ts"
+import { getShipMarkerSize } from "../../ships/getShipMarkerSize.ts"
 import { ShipDetails } from "../../ships/ShipDetails.tsx"
 import { ShipMarker } from "../../ships/ShipMarker.tsx"
 import type { StationedShip, Stations } from "../../ships/stationedShips.ts"
@@ -48,10 +49,11 @@ export function StarSystemMap({
   onSelectPlanet: (planet: Planet) => void
 }): ReactElement {
   const panZoom = useMapPanZoom({ resetSignal, viewportCenter: VIEWPORT_CENTER })
+  const markerSize = getShipMarkerSize(panZoom)
   const [selected, setSelected] = useState<ShipId>()
   const [preview, setPreview] = useState<ShipId>()
   const planets = toPlanetViewModels(system)
-  const markers = systemMarkers(system, planets, stations, panZoom.markerSize)
+  const markers = systemMarkers(system, planets, stations, markerSize)
   const displayed = markers.find(({ entry }) => entry.ship.id === (preview ?? selected))
 
   function selectShip(id: ShipId | undefined): void {
@@ -104,7 +106,7 @@ export function StarSystemMap({
               location={location}
               x={x}
               y={y}
-              size={panZoom.markerSize}
+              size={markerSize}
               selected={entry.ship.id === selected}
               highlighted={entry.ship.id === preview}
               onSelect={selectShip}

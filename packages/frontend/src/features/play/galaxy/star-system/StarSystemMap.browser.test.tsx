@@ -64,9 +64,9 @@ describe("Star System map interactions", () => {
     })
     await page.mark("Zoom to both limits with the ship selected", async () => {
       await userEvent.wheel(map, { delta: { y: 3000 } })
-      await expect.poll(size).toBeCloseTo(35, 1)
+      await expect.poll(size).toBeCloseTo(20, 1)
       await userEvent.wheel(map, { delta: { y: -3000 } })
-      await expect.poll(size).toBeCloseTo(50, 1)
+      await expect.poll(size).toBeCloseTo(65, 1)
       await expect.element(scout).toHaveAttribute("aria-pressed", "true")
       await expect.element(details).toBeVisible()
     })

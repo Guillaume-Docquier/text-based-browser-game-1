@@ -40,16 +40,15 @@ const MIN_CENTERING_DURATION_MS = 100
 const MAX_CENTERING_DURATION_MS = 350
 const CENTERING_SPEED_VIEWPORT_UNITS_PER_MS = 2
 const CENTERING_FALLBACK_BUFFER_MS = 100
-const MAX_SHIP_MARK_SIZE_PX = 65
-const MIN_SHIP_MARK_SIZE_PX = 20
-const SHIP_MARK_SIZE_SCALER_PX = MAX_SHIP_MARK_SIZE_PX - MIN_SHIP_MARK_SIZE_PX
 
 export function useMapPanZoom({ resetSignal, viewportCenter }: { resetSignal: number; viewportCenter: Point }): {
   centeringDurationMs: number
   isCentering: boolean
   isPanning: boolean
-  markerSize: number
+  pixelsPerUnit: number
+  scale: number
   transform: string
+  zoomProgress: number
   centerOn: (point: Point, options?: CenterOnOptions) => void
   onPointerCancel: (event: PointerEvent<SVGSVGElement>) => void
   onPointerDown: (event: PointerEvent<SVGSVGElement>) => void
@@ -214,14 +213,15 @@ export function useMapPanZoom({ resetSignal, viewportCenter }: { resetSignal: nu
     onCentered?.()
   }
 
-  const zoom = Math.log(viewportTransform.scale / MIN_SCALE) / Math.log(MAX_SCALE / MIN_SCALE)
-  const markerPixels = MIN_SHIP_MARK_SIZE_PX + SHIP_MARK_SIZE_SCALER_PX * zoom
+  const { x, y, scale } = viewportTransform
   return {
-    markerSize: markerPixels / (pixelsPerUnit * viewportTransform.scale),
     centeringDurationMs,
     isCentering,
     isPanning,
-    transform: `translate(${viewportTransform.x} ${viewportTransform.y}) scale(${viewportTransform.scale})`,
+    pixelsPerUnit,
+    scale,
+    transform: `translate(${x} ${y}) scale(${scale})`,
+    zoomProgress: Math.log(scale / MIN_SCALE) / Math.log(MAX_SCALE / MIN_SCALE),
     centerOn,
     onPointerCancel: onPointerEnd,
     onPointerDown,
