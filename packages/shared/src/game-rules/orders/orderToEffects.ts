@@ -5,6 +5,7 @@ import type { Effect } from "#shared/game-rules/effects/Effect.ts"
 import { BuildStructureEffect } from "#shared/game-rules/effects/variants/BuildStructureEffect.ts"
 import { SpendCreditsEffect } from "#shared/game-rules/effects/variants/SpendCreditsEffect.ts"
 
+// CONSTRAINT: codescene flags this with high cyclomatic complexity, but the method is simple. @codescene(disable:"Complex Method")
 export function orderToEffects(order: Order): Effect[] {
   switch (order.type) {
     case OrderType.BUILD_STRUCTURE:

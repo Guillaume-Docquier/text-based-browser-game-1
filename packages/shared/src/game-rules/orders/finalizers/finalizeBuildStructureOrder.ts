@@ -31,7 +31,7 @@ export function finalizeBuildStructureOrder(
   draftOrder: BuildStructureDraftOrder,
   { player, planet, planetBuildings, committedOrders }: BuildStructureOrderFinalizationContext,
 ): Result<Order, BuildStructureOrderValidationError> {
-  if (draftOrder.playerId !== player.id || draftOrder.planetId !== planet.id || planet.ownerPlayerId !== player.id) {
+  if (draftOrder.playerId !== planet.ownerPlayerId) {
     return Result.Failure(BuildStructureOrderValidationError.PLANET_NOT_OWNED)
   }
   if (draftOrder.area > planet.area) {
@@ -39,12 +39,14 @@ export function finalizeBuildStructureOrder(
   }
 
   const buildings = planetBuildings.filter((building) => building.planetId === planet.id)
-  const committedBuildOrders = committedOrders.filter((order) => order.type === OrderType.BUILD_STRUCTURE)
-  const planetBuilds = committedBuildOrders.filter((build) => build.planetId === planet.id)
-  if ([...buildings, ...planetBuilds].some(({ area }) => area === draftOrder.area)) {
+  const futureBuildings = committedOrders
+    .filter((order) => order.type === OrderType.BUILD_STRUCTURE)
+    .filter((build) => build.planetId === planet.id)
+
+  if ([...buildings, ...futureBuildings].some(({ area }) => area === draftOrder.area)) {
     return Result.Failure(BuildStructureOrderValidationError.AREA_ALREADY_IN_USE)
   }
-  if (planetBuilds.length >= constructionCapacity(buildings)) {
+  if (futureBuildings.length >= constructionCapacity(buildings)) {
     return Result.Failure(BuildStructureOrderValidationError.INSUFFICIENT_CONSTRUCTION_CAPACITY)
   }
 

@@ -3,13 +3,14 @@ import { and, desc, eq } from "drizzle-orm"
 import type { GameId } from "shared/domain/games/GameId.ts"
 import type { TurnNumber } from "shared/domain/games/TurnNumber.ts"
 import type { DraftOrderOfType } from "shared/domain/orders/DraftOrder.ts"
-import { type Order, OrderSchema } from "shared/domain/orders/Order.ts"
+import type { Order } from "shared/domain/orders/Order.ts"
 import type { OrderType } from "shared/domain/orders/OrderType.ts"
 import type { PlayerId } from "shared/domain/players/PlayerId.ts"
 import { TurnStatus } from "shared/domain/turns/TurnStatus.ts"
 import type { BuildStructureOrderFinalizationContext } from "shared/game-rules/orders/finalizers/finalizeBuildStructureOrder.ts"
 import type { Clock } from "#lib/Clock.ts"
 import type { Transaction } from "#lib/db/createDb.ts"
+import { getPlayerOrdersForTurn } from "#lib/db/orders/getOrders.ts"
 import { ordersTable, planetsTable, playersTable, turnsTable } from "#lib/db/schema.ts"
 import { getGameBuildings } from "#lib/db/world/buildings/getGameBuildings.ts"
 import { SubmitOrderError, SubmitOrderRollbackError } from "./submitOrder.error.ts"
@@ -76,16 +77,13 @@ export class SubmitOrderRepository {
     Assert.isDefined(target.credits)
 
     const planetBuildings = await getGameBuildings(gameId, tx, planetId)
-    const orderRows = await tx
-      .select()
-      .from(ordersTable)
-      .where(and(eq(ordersTable.gameId, gameId), eq(ordersTable.turn, turn), eq(ordersTable.playerId, playerId)))
+    const committedOrders = await getPlayerOrdersForTurn(gameId, turn, playerId, tx)
 
     return {
       player: { id: playerId, credits: target.credits },
       planet: target.planet,
       planetBuildings,
-      committedOrders: orderRows.map(({ details, ...columns }) => OrderSchema.parse({ ...details, ...columns })),
+      committedOrders,
     }
   }
 }
