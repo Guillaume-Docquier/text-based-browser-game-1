@@ -13,11 +13,6 @@
 <!-- Do not mention what tests you ran if they are being verified by the CI -->
 <!-- Respect the reviewer's time. Do not go file by file, line by line. That's what the diff is for -->
 
-## Screenshots
-
-<!-- Attach relevant screenshots directly to the PR when UI is involved -->
-<!-- Write N/A if there is nothing to mention -->
-
 ## Deployment
 
 <!-- Are there deployment steps to follow? -->
