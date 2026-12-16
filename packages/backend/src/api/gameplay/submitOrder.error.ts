@@ -1,5 +1,4 @@
 import type { Enumify } from "@guillaume-docquier/tools-ts"
-import { MoveShipOrderValidationError } from "shared/game-rules/orders/finalizers/finalizeMoveShipOrder.ts"
 import type { TrpcErrorResponse } from "#api/trpc.ts"
 import { TransactionRollbackError } from "#lib/db/drizzle/TransactionRollbackError.ts"
 
@@ -12,7 +11,12 @@ export const SubmitOrderError = {
   AREA_DOES_NOT_EXIST: "AREA_DOES_NOT_EXIST",
   AREA_ALREADY_IN_USE: "AREA_ALREADY_IN_USE",
   INSUFFICIENT_CONSTRUCTION_CAPACITY: "INSUFFICIENT_CONSTRUCTION_CAPACITY",
-  ...MoveShipOrderValidationError,
+  SHIP_NOT_FOUND: "SHIP_NOT_FOUND",
+  SHIP_NOT_OWNED: "SHIP_NOT_OWNED",
+  SHIP_UNAVAILABLE: "SHIP_UNAVAILABLE",
+  SHIP_ALREADY_ORDERED: "SHIP_ALREADY_ORDERED",
+  INVALID_DESTINATION: "INVALID_DESTINATION",
+  INSUFFICIENT_CREDITS: "INSUFFICIENT_CREDITS",
   UNKNOWN: "UNKNOWN",
 } as const
 
