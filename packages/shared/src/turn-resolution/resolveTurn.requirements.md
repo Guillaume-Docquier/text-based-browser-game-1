@@ -27,7 +27,7 @@ Next ID number: 0028
 | TR-BSO-0006  | A new building id is deterministic.                                                                                                                                                                   |
 | TR-CC-0007   | A Command Center costs 9 credits to build.                                                                                                                                                            |
 | TR-MINE-0008 | A Mine costs 7 credits to build.                                                                                                                                                                      |
-| TR-MSO-0012  | A Move Ship order sets the ship’s departure speed to 0.5 × √(thrust / empty mass) LY per turn.                                                                                                        |
+| TR-MSO-0012  | A Move Ship order sets the ship’s departure speed to 0.5 × √(thrust / mass) LY per turn.                                                                                                              |
 | TR-MSO-0013  | On the departure turn, a Move Ship order moves the ship in a straight line from its stationed body's position toward the destination by the smaller of its speed and the distance to the destination. |
 | TR-MSO-0014  | If the distance from the origin to the destination is less than or equal to the ship's speed, the ship ends the departure turn stationed at the destination.                                          |
 | TR-MSO-0015  | If the distance from the origin to the destination exceeds the ship's speed, the ship ends the departure turn in transit from its original station to the ordered destination.                        |

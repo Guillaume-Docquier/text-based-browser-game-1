@@ -11,8 +11,8 @@ export function distanceInLy(from: Position, to: Position): number {
 }
 
 export function departureSpeed(type: ShipType): number {
-  const { thrust, emptyMass } = ShipTraits[type]
-  return 0.5 * Math.sqrt(thrust / emptyMass)
+  const { thrust, mass } = ShipTraits[type]
+  return 0.5 * Math.sqrt(thrust / mass)
 }
 
 export type TripEstimate = { distance: number; turns: number; cost: Credits }

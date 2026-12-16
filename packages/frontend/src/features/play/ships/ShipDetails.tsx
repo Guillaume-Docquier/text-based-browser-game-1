@@ -16,7 +16,7 @@ export function ShipDetails({
   actions?: OrderActions | undefined
   canStart?: boolean
 }): ReactElement {
-  const { emptyMass, thrust, cargoSlots } = ShipTraits[entry.ship.type]
+  const { mass, thrust, cargoSlots } = ShipTraits[entry.ship.type]
   const facts = [
     ["Owner", entry.ownerName],
     ...(location === undefined ? [] : [["Location", location]]),
@@ -27,7 +27,7 @@ export function ShipDetails({
           ["Destination", transit.destination],
         ]
       : []),
-    ["Mass", emptyMass],
+    ["Mass", mass],
     ["Thrust", thrust],
     ["Cargo size", `${cargoSlots} ${cargoSlots === 1 ? "slot" : "slots"}`],
   ]

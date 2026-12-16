@@ -314,17 +314,14 @@ describe("ship travel", () => {
     { type: ShipType.TRANSPORT, speed: 2 },
     { type: ShipType.COLONY, speed: 2 },
     { type: ShipType.SCOUT, speed: 4 },
-  ])(
-    "TR-MSO-0012 A Move Ship order sets the ship’s departure speed to 0.5 × √(thrust / empty mass) LY per turn. [$type]",
-    ({ type, speed }) => {
-      // Arrange
-      const { state } = tripFrom10x10({ phase: "departure", type })
-      // Act
-      const delta = resolveTurn(state, createSeededRng())
-      // Assert
-      expect(delta.movedShips).toMatchObject([{ navigation: { speed, turnsTraveled: 1 } }])
-    },
-  )
+  ])("TR-MSO-0012 A Move Ship order sets the ship’s departure speed to 0.5 × √(thrust / mass) LY per turn. [$type]", ({ type, speed }) => {
+    // Arrange
+    const { state } = tripFrom10x10({ phase: "departure", type })
+    // Act
+    const delta = resolveTurn(state, createSeededRng())
+    // Assert
+    expect(delta.movedShips).toMatchObject([{ navigation: { speed, turnsTraveled: 1 } }])
+  })
 
   it.each([
     { dx: 6, dy: -8, x: 11.2, y: 8.4 },
