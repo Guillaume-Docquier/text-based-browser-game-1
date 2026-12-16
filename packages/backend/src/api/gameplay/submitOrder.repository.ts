@@ -15,7 +15,7 @@ import type { Transaction } from "#lib/db/createDb.ts"
 import { getPlayerOrdersForTurn } from "#lib/db/orders/getOrders.ts"
 import { ordersTable, starsTable, planetsTable, playersTable, turnsTable } from "#lib/db/schema.ts"
 import { getGameBuildings } from "#lib/db/world/buildings/getGameBuildings.ts"
-import { getGameShips } from "#lib/db/world/ships/gameShips.ts"
+import { getShipById } from "#lib/db/world/ships/gameShips.ts"
 import { SubmitOrderError, SubmitOrderRollbackError } from "./submitOrder.error.ts"
 
 export type OrdersForUpdate = Branded<
@@ -69,7 +69,7 @@ export class SubmitOrderRepository {
     { gameId, turn, playerId, shipId, destination }: DraftOrderOfType<typeof OrderType.MOVE_SHIP>,
     tx: Transaction,
   ): Promise<MoveShipOrderFinalizationContext> {
-    const [ship] = await getGameShips(gameId, tx, shipId)
+    const ship = await getShipById(gameId, shipId, tx)
     const [player] = await tx
       .select({ credits: playersTable.credits })
       .from(playersTable)

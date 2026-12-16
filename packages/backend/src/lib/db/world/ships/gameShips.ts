@@ -76,20 +76,28 @@ function bodyIds(body: BodyRef): { starId: StarId | null; planetId: PlanetId | n
   return body.type === BodyRefType.STAR ? { starId: body.starId, planetId: null } : { starId: null, planetId: body.planetId }
 }
 
-export async function getGameShips(gameId: GameId, tx: Transaction, shipId?: ShipId): Promise<Ship[]> {
-  const rows = await tx
+export async function getGameShips(gameId: GameId, tx: Transaction): Promise<Ship[]> {
+  const rows = await tx.select().from(shipsTable).where(eq(shipsTable.gameId, gameId)).orderBy(shipsTable.id)
+  return rows.map(toShip)
+}
+
+export async function getShipById(gameId: GameId, shipId: ShipId, tx: Transaction): Promise<Ship | undefined> {
+  const [row] = await tx
     .select()
     .from(shipsTable)
-    .where(and(eq(shipsTable.gameId, gameId), shipId === undefined ? undefined : eq(shipsTable.id, shipId)))
-    .orderBy(shipsTable.id)
-  return rows.map((row) => ({
+    .where(and(eq(shipsTable.gameId, gameId), eq(shipsTable.id, shipId)))
+  return row === undefined ? undefined : toShip(row)
+}
+
+function toShip(row: typeof shipsTable.$inferSelect): Ship {
+  return {
     id: row.id,
     x: row.x,
     y: row.y,
     ownerPlayerId: row.ownerPlayerId,
     type: row.type,
     navigation: toNavigation(row),
-  }))
+  }
 }
 
 function toNavigation(row: typeof shipsTable.$inferSelect): NavigationState {
