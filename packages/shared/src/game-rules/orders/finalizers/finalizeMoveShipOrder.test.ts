@@ -17,7 +17,7 @@ describe("finalizeMoveShipOrder", () => {
     { x: 4, cost: 20, turns: 2 },
     { x: 4.1, cost: 21, turns: 3 },
     { x: 99.00001, cost: 496, turns: 50 },
-  ])("should accept the exact fare after construction for $x LY", ({ x, cost, turns }) => {
+  ])("should accept the exact cost after construction for $x LY", ({ x, cost, turns }) => {
     // Arrange
     const ship = createShipStub()
     const destination = createPlanetStub({ x })

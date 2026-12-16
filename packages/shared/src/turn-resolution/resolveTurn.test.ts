@@ -373,27 +373,27 @@ describe("ship travel", () => {
   )
 
   it.each([
-    { dx: 1, fare: 7 },
-    { dx: 10, fare: 17 },
+    { dx: 1, cost: 7 },
+    { dx: 10, cost: 17 },
   ])(
-    "TR-MSO-0016 A Move Ship order deducts the committed fare from the submitting player's credits once, on the departure turn. [$fare]",
-    ({ dx, fare }) => {
+    "TR-MSO-0016 A Move Ship order deducts the committed cost from the submitting player's credits once, on the departure turn. [$cost]",
+    ({ dx, cost }) => {
       // Arrange
-      const { state, ship } = tripFrom10x10({ phase: "departure", type: ShipType.TRANSPORT, dx, dy: 0, fare })
+      const { state, ship } = tripFrom10x10({ phase: "departure", type: ShipType.TRANSPORT, dx, dy: 0, cost })
       const other = createPlayerStub()
       const start = { ...state, players: [other, ...state.players] }
       // Act
       const delta = resolveTurn(start, createSeededRng())
       // Assert
       expect(delta.players).toStrictEqual(
-        new Map([[ship.ownerPlayerId, { id: ship.ownerPlayerId, creditsDelta: CreditsDelta.create(-fare) }]]),
+        new Map([[ship.ownerPlayerId, { id: ship.ownerPlayerId, creditsDelta: CreditsDelta.create(-cost) }]]),
       )
     },
   )
 
-  it("TR-MSO-0017 The fare deduction adds to all other credit changes for that player during the same turn.", () => {
+  it("TR-MSO-0017 The cost deduction adds to all other credit changes for that player during the same turn.", () => {
     // Arrange
-    const { state, ship, planet } = tripFrom10x10({ phase: "departure", type: ShipType.TRANSPORT, fare: 17 })
+    const { state, ship, planet } = tripFrom10x10({ phase: "departure", type: ShipType.TRANSPORT, cost: 17 })
     const planetId = planet.id
     const building = createBuildingStub({ planetId, type: BuildingType.TRADE_CENTER, area: 1 })
     const build = createBuildStructureOrderStub({
@@ -569,7 +569,7 @@ describe("ship travel", () => {
 
 function tripFrom10x10({
   phase,
-  fare = 17,
+  cost = 17,
   dx = 6,
   dy = 8,
   speed = 2,
@@ -578,7 +578,7 @@ function tripFrom10x10({
   cargoMass = 0,
 }: {
   phase: "departure" | "transit"
-  fare?: number
+  cost?: number
   dx?: number
   dy?: number
   speed?: number
@@ -604,7 +604,7 @@ function tripFrom10x10({
       : NavigationState.inTransit({ origin, destination, speed, turnsTraveled })
   const fraction = (turnsTraveled * speed) / Math.hypot(dx, dy)
   const ship = createShipStub({ ownerPlayerId: player.id, type, cargoMass, navigation, x: 10 + dx * fraction, y: 10 + dy * fraction })
-  const orders = phase === "departure" ? [createMoveShipOrderStub({ shipId: ship.id, destination, playerId: player.id, cost: fare })] : []
+  const orders = phase === "departure" ? [createMoveShipOrderStub({ shipId: ship.id, destination, playerId: player.id, cost })] : []
   const state = createGameStateStub({ players: [player], ships: [ship], planets: [planet], stars: [star], orders })
   return { state, ship, origin, destination, planet, star }
 }

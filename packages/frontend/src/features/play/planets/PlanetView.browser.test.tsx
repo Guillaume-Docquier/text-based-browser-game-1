@@ -261,7 +261,7 @@ describe("Planet view", () => {
       await field.fill("Jun")
       await page.getByRole("option", { name: "Juno (56:95:04)" }).click()
     })
-    await page.mark("Commit the quoted fare and dismiss the card", async () => {
+    await page.mark("Commit the displayed cost and dismiss the card", async () => {
       await expect.element(page.getByText("2.50 LY")).toBeVisible()
       await expect.element(page.getByText("2 turns")).toBeVisible()
       await expect.element(page.getByText("13 credits")).toBeVisible()

@@ -188,7 +188,7 @@ describe("gameplay.router", () => {
       const [planet] = sol.planets
       Assert.isDefined(planet)
       const distance = Math.hypot(ship.x - sol.star.x, ship.y - sol.star.y)
-      const fare = Math.ceil(5 * distance)
+      const cost = Math.ceil(5 * distance)
       const destination = BodyRef.star({ starId: sol.star.id })
       const order = { gameId, shipId: ship.id, type: OrderType.MOVE_SHIP, destination }
       const { turnProcessor } = await createTurnProcessorStub({ db })
@@ -200,7 +200,7 @@ describe("gameplay.router", () => {
         await api.updateReadiness.mutate({ gameId, turn, isReady: true })
         expect(await turnProcessor.processNextDueTurn()).toBe("processed")
         const current = await api.getPlayerView.query({ gameId })
-        expect(current.player.credits).toBe(100 + 5 * turn - fare)
+        expect(current.player.credits).toBe(100 + 5 * turn - cost)
         expect(current.ships).toMatchObject([
           {
             id: ship.id,
