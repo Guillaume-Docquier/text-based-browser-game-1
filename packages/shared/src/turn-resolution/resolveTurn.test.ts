@@ -311,17 +311,14 @@ function planetWithTradeCenters(ownerPlayerId: PlayerId | null, count: number): 
 
 describe("ship travel", () => {
   it.each([
-    { type: ShipType.TRANSPORT, cargoMass: 0, speed: 2 },
-    { type: ShipType.COLONY, cargoMass: 0, speed: 2 },
-    { type: ShipType.SCOUT, cargoMass: 0, speed: 4 },
-    { type: ShipType.TRANSPORT, cargoMass: 5, speed: 4 / 3 },
-    { type: ShipType.TRANSPORT, cargoMass: 12, speed: 1 },
-    { type: ShipType.SCOUT, cargoMass: 0.75, speed: 2 },
+    { type: ShipType.TRANSPORT, speed: 2 },
+    { type: ShipType.COLONY, speed: 2 },
+    { type: ShipType.SCOUT, speed: 4 },
   ])(
-    "TR-MSO-0012 A Move Ship order sets the ship’s departure speed to 0.5 × √(thrust / total mass) LY per turn. Total mass is the empty ship mass plus the mass of cargo aboard at departure. [$type, $cargoMass]",
-    ({ type, cargoMass, speed }) => {
+    "TR-MSO-0012 A Move Ship order sets the ship’s departure speed to 0.5 × √(thrust / empty mass) LY per turn. [$type]",
+    ({ type, speed }) => {
       // Arrange
-      const { state } = tripFrom10x10({ phase: "departure", type, cargoMass })
+      const { state } = tripFrom10x10({ phase: "departure", type })
       // Act
       const delta = resolveTurn(state, createSeededRng())
       // Assert
@@ -546,14 +543,14 @@ describe("ship travel", () => {
   })
 
   it.each([
-    { dx: 0.3123456789, dy: 0.5, cargoMass: 0, turns: 1 },
-    { dx: 0.3123456789, dy: 2.5, cargoMass: 0, turns: 2 },
-    { dx: 8, dy: 0, cargoMass: 5, turns: 6 },
+    { dx: 0.3123456789, dy: 0.5, turns: 1 },
+    { dx: 0.3123456789, dy: 2.5, turns: 2 },
+    { dx: 7.2, dy: 9.6, turns: 6 },
   ])(
     "TR-SHIP-0027 On arrival, the ship’s x and y equal the destination’s exact position and the ship no longer has an active trip. [$turns turns]",
-    ({ dx, dy, cargoMass, turns }) => {
+    ({ dx, dy, turns }) => {
       // Arrange
-      const { state, ship, star, destination } = tripFrom10x10({ phase: "departure", dx, dy, cargoMass, type: ShipType.TRANSPORT })
+      const { state, ship, star, destination } = tripFrom10x10({ phase: "departure", dx, dy, type: ShipType.TRANSPORT })
       // Act
       let delta = resolveTurn(state, createSeededRng())
       for (let turn = 2; turn <= turns; turn++) {
@@ -575,7 +572,6 @@ function tripFrom10x10({
   speed = 2,
   turnsTraveled = 0,
   type = ShipType.TRANSPORT,
-  cargoMass = 0,
 }: {
   phase: "departure" | "transit"
   cost?: number
@@ -584,7 +580,6 @@ function tripFrom10x10({
   speed?: number
   turnsTraveled?: number
   type?: ShipType
-  cargoMass?: number
 }): {
   state: GameState
   ship: ReturnType<typeof createShipStub>
@@ -603,7 +598,7 @@ function tripFrom10x10({
       ? NavigationState.stationed({ at: origin })
       : NavigationState.inTransit({ origin, destination, speed, turnsTraveled })
   const fraction = (turnsTraveled * speed) / Math.hypot(dx, dy)
-  const ship = createShipStub({ ownerPlayerId: player.id, type, cargoMass, navigation, x: 10 + dx * fraction, y: 10 + dy * fraction })
+  const ship = createShipStub({ ownerPlayerId: player.id, type, navigation, x: 10 + dx * fraction, y: 10 + dy * fraction })
   const orders = phase === "departure" ? [createMoveShipOrderStub({ shipId: ship.id, destination, playerId: player.id, cost })] : []
   const state = createGameStateStub({ players: [player], ships: [ship], planets: [planet], stars: [star], orders })
   return { state, ship, origin, destination, planet, star }

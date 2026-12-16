@@ -88,7 +88,6 @@ CREATE TABLE "ships" (
 	"type" "ship_type" NOT NULL,
 	"x" double precision NOT NULL,
 	"y" double precision NOT NULL,
-	"cargo_mass" double precision NOT NULL,
 	"speed" double precision,
 	"turns_traveled" integer,
 	"navigation" "navigation_state" NOT NULL,

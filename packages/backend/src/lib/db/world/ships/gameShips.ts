@@ -86,7 +86,6 @@ export async function getGameShips(gameId: GameId, tx: Transaction, shipId?: Shi
     id: row.id,
     x: row.x,
     y: row.y,
-    cargoMass: row.cargoMass,
     ownerPlayerId: row.ownerPlayerId,
     type: row.type,
     navigation: toNavigation(row),

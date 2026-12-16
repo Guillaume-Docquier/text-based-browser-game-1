@@ -809,7 +809,6 @@ describe("gameplay.router", () => {
           type: ShipType.TRANSPORT,
           x: planet.x,
           y: planet.y,
-          cargoMass: 0,
           ownerPlayerId: planet.ownerPlayerId,
           navigation: NavigationState.stationed({ at: BodyRef.planet({ planetId: planet.id }) }),
         })

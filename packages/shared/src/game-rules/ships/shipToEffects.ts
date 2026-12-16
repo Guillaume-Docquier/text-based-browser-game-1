@@ -20,7 +20,7 @@ export function departureEffect(order: OrderOfType<typeof OrderType.MOVE_SHIP>, 
   const trip = NavigationState.inTransit({
     origin: ship.navigation.at,
     destination: order.destination,
-    speed: departureSpeed(ship),
+    speed: departureSpeed(ship.type),
     turnsTraveled: 0,
   })
   return { type: EffectType.MOVE_SHIP, sourceRef: order.id, ship: advance(ship, trip, bodies) }

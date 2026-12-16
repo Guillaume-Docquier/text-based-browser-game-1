@@ -102,7 +102,6 @@ function startingTransport({ id, x, y, ownerPlayerId }: Planet): Ship {
     id: ShipId.create(),
     x,
     y,
-    cargoMass: 0,
     ownerPlayerId,
     type: ShipType.TRANSPORT,
     navigation: NavigationState.stationed({ at: BodyRef.planet({ planetId: id }) }),

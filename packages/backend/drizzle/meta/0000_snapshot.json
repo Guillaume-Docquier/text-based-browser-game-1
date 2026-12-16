@@ -1,5 +1,5 @@
 {
-  "id": "7fd5229a-e0e5-40aa-98aa-a3c214835b31",
+  "id": "fdda253c-05a3-4a49-b647-09c654ed0019",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -659,12 +659,6 @@
         },
         "y": {
           "name": "y",
-          "type": "double precision",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "cargo_mass": {
-          "name": "cargo_mass",
           "type": "double precision",
           "primaryKey": false,
           "notNull": true

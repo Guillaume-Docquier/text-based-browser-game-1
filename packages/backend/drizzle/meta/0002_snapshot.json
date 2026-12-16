@@ -1,6 +1,6 @@
 {
-  "id": "626dec8a-6005-456e-8b36-c4655140a826",
-  "prevId": "771b1e23-07f9-4d3c-8fd0-2c9ec8656817",
+  "id": "fd92e902-21ed-43b9-a660-0fdea6e7809b",
+  "prevId": "c6b2d48d-98ca-4497-af35-0dd94d0e076c",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -659,12 +659,6 @@
         },
         "y": {
           "name": "y",
-          "type": "double precision",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "cargo_mass": {
-          "name": "cargo_mass",
           "type": "double precision",
           "primaryKey": false,
           "notNull": true

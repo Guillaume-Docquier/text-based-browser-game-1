@@ -241,7 +241,6 @@ export const shipsTable = pgTable(
     type: shipTypeEnum("type").notNull(),
     x: doublePrecision("x").notNull(),
     y: doublePrecision("y").notNull(),
-    cargoMass: doublePrecision("cargo_mass").notNull(),
     speed: doublePrecision("speed"),
     turnsTraveled: integer("turns_traveled"),
     navigation: navigationStateEnum("navigation").notNull(),
