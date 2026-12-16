@@ -4,7 +4,7 @@ import { orderStyle } from "../orders/orderStyle.ts"
 import type { OrderActions } from "../ships/MoveShip.tsx"
 import { ShipDetails } from "../ships/ShipDetails.tsx"
 import { ShipMarker } from "../ships/ShipMarker.tsx"
-import { clipSegment, type Marker, type Route, type Segment } from "./fleetGeometry.ts"
+import { clipSegment, type Marker, type Route, type Segment } from "./shipGeometry.ts"
 import type { ViewBounds } from "./useMapPanZoom.ts"
 
 type Selection = {
@@ -13,7 +13,7 @@ type Selection = {
   select: (id: ShipId | undefined) => void
   hover: (id: ShipId | undefined) => void
 }
-export function useFleetSelection(markers: Marker[]): Selection {
+export function useShipSelection(markers: Marker[]): Selection {
   const [selected, setSelected] = useState<ShipId>()
   const [preview, setPreview] = useState<ShipId>()
   if (selected !== undefined && !markers.some((m) => m.entry.ship.id === selected)) {
@@ -26,7 +26,7 @@ export function useFleetSelection(markers: Marker[]): Selection {
   return { selected, preview, select, hover: setPreview }
 }
 
-export function FleetCard({
+export function ShipCard({
   markers,
   selection,
   actions,
@@ -59,7 +59,7 @@ export function FleetCard({
   )
 }
 
-export function FleetRoutes({ routes, bounds }: { routes: Route[]; bounds: ViewBounds }): ReactElement {
+export function ShipRoutes({ routes, bounds }: { routes: Route[]; bounds: ViewBounds }): ReactElement {
   return (
     <g pointerEvents="none" aria-hidden>
       {routes.map(({ entry, completed, remaining }) => {
@@ -96,7 +96,7 @@ function outsideViewport(x: number, y: number, bounds: ViewBounds): boolean {
   return x < bounds.left || x > bounds.right || y < bounds.top || y > bounds.bottom
 }
 
-export function FleetMarkers({
+export function ShipMarkers({
   markers,
   size,
   selection,

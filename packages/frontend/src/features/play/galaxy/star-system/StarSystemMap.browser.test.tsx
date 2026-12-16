@@ -76,7 +76,7 @@ describe("Star System map interactions", () => {
     })
   })
 
-  it("should show a passing fleet at its resolved position and clip a distant route across the system", async () => {
+  it("should show a passing ship at its resolved position and clip a distant route across the system", async () => {
     await page.viewport(900, 800)
     await PassingThrough.run()
     const map = page.getByRole("group", { name: "Sol Star System map" })
@@ -96,7 +96,7 @@ describe("Star System map interactions", () => {
       expect(marker.x + marker.width / 2).toBeCloseTo(bounds.x + bounds.width / 2, 1)
       expect(marker.y + marker.height / 2).toBeCloseTo(bounds.y + (bounds.height * 5) / 7, 1)
     })
-    await page.mark("Keep the route across the viewport when the fleet is elsewhere", async () => {
+    await page.mark("Keep the route across the viewport when the ship is elsewhere", async () => {
       await CrossingRoute.run()
       await expect.element(ship).not.toBeInTheDocument()
       await expect.poll(() => map.element().querySelector("line")?.getBoundingClientRect().width).toBeCloseTo(600, 1)

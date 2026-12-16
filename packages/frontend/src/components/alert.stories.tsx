@@ -32,7 +32,7 @@ export const Interactive: Story = {
     return (
       <Alert {...args}>
         <InfoIcon />
-        <AlertTitle>Fleet action received</AlertTitle>
+        <AlertTitle>Ship action received</AlertTitle>
         <AlertDescription>Your ships will move when the next turn is processed.</AlertDescription>
         <AlertAction>
           <Button

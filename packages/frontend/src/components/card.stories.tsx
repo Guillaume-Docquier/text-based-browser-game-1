@@ -39,7 +39,7 @@ export const Small: Story = {
     <Card {...args}>
       <CardHeader>
         <CardTitle>Scout report</CardTitle>
-        <CardDescription>No hostile fleets detected.</CardDescription>
+        <CardDescription>No hostile ships detected.</CardDescription>
       </CardHeader>
     </Card>
   ),

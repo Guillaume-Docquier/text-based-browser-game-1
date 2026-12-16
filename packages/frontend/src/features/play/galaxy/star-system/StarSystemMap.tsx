@@ -10,8 +10,8 @@ import { PLAYER_COLOR_HEX, UNCLAIMED_COLOR_HEX } from "@/lib/playerColorHex.ts"
 import { getShipMarkerSize } from "../../ships/getShipMarkerSize.ts"
 import type { OrderActions } from "../../ships/MoveShip.tsx"
 import type { Stations } from "../../ships/stationedShips.ts"
-import { systemPosition, systemFleets, PAN_RADIUS, SYSTEM_CENTER } from "../fleetGeometry.ts"
-import { FleetCard, FleetMarkers, FleetRoutes, useFleetSelection } from "../FleetLayer.tsx"
+import { systemPosition, systemShips, PAN_RADIUS, SYSTEM_CENTER } from "../shipGeometry.ts"
+import { ShipCard, ShipMarkers, ShipRoutes, useShipSelection } from "../ShipLayer.tsx"
 import { getPlanetOwnerName } from "./getPlanetOwnerName.ts"
 
 const CENTER = SYSTEM_CENTER
@@ -54,8 +54,8 @@ export function StarSystemMap({
     { ...system.star, x: CENTER, y: CENTER, radius: STAR_RADIUS, ships: stations.stars.get(system.star.id) },
     ...planets.map((planet) => ({ ...planet, ships: stations.planets.get(planet.id) })),
   ]
-  const { markers, routes } = systemFleets(system, stations, markerSize, bodies)
-  const selection = useFleetSelection(markers)
+  const { markers, routes } = systemShips(system, stations, markerSize, bodies)
+  const selection = useShipSelection(markers)
   const outerOrbitRadius = planets.at(-1)?.orbitRadius ?? 0
   const boundaryRadius = outerOrbitRadius + ORBIT_SPACING * 2
   const viewRadius = boundaryRadius + VIEW_PADDING
@@ -93,12 +93,12 @@ export function StarSystemMap({
           {planets.map((planet) => (
             <OccupiedOrbit key={`orbit-${planet.id}`} radius={planet.orbitRadius} />
           ))}
-          <FleetRoutes routes={routes} bounds={panZoom.bounds} />
+          <ShipRoutes routes={routes} bounds={panZoom.bounds} />
           <SystemBodies system={system} players={players} planets={planets} selectGalaxy={selectGalaxy} onSelectPlanet={onSelectPlanet} />
-          <FleetMarkers markers={markers} size={markerSize} selection={selection} bounds={panZoom.bounds} />
+          <ShipMarkers markers={markers} size={markerSize} selection={selection} bounds={panZoom.bounds} />
         </g>
       </svg>
-      <FleetCard markers={markers} selection={selection} actions={actions} />
+      <ShipCard markers={markers} selection={selection} actions={actions} />
     </div>
   )
 }

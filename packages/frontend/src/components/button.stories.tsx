@@ -6,7 +6,7 @@ const meta = {
   title: "Design System/Button",
   component: Button,
   args: {
-    children: "Launch fleet",
+    children: "Launch ship",
   },
 } satisfies Meta<typeof Button>
 
@@ -35,7 +35,7 @@ export const Sizes: Story = {
       <Button size="sm">Small</Button>
       <Button>Default</Button>
       <Button size="lg">Large</Button>
-      <Button aria-label="Launch fleet" size="icon">
+      <Button aria-label="Launch ship" size="icon">
         <RocketIcon />
       </Button>
     </div>
@@ -49,5 +49,5 @@ export const Disabled: Story = {
 }
 
 export const RenderLink: Story = {
-  render: () => <Button render={<a href="#fleet-details" />}>Fleet details</Button>,
+  render: () => <Button render={<a href="#ship-details" />}>Ship details</Button>,
 }

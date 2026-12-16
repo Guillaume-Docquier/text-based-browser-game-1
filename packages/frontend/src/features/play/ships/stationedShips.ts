@@ -18,7 +18,7 @@ export type Departure = { destination: Destination } & (
   | { state: "draft" }
   | { state: "committed"; order: OrderOfType<typeof OrderType.MOVE_SHIP> }
 )
-export type Fleet = { entry: StationedShip; origin: Destination; destination: Destination }
+export type ShipTrip = { entry: StationedShip; origin: Destination; destination: Destination }
 export type StationedShip = {
   departure?: Departure
   ship: Ship
@@ -29,8 +29,8 @@ export type StationedShip = {
 }
 
 export type Stations = {
-  flights: Fleet[]
-  departures: Fleet[]
+  flights: ShipTrip[]
+  departures: ShipTrip[]
   planets: Map<PlanetId, StationedShip[]>
   stars: Map<StarId, StationedShip[]>
 }
@@ -65,8 +65,8 @@ export function stationedShips(
 ): Stations {
   const planets = new Map<PlanetId, StationedShip[]>()
   const stars = new Map<StarId, StationedShip[]>()
-  const flights: Fleet[] = []
-  const departures: Fleet[] = []
+  const flights: ShipTrip[] = []
+  const departures: ShipTrip[] = []
   for (const ship of ships) {
     const owner = players.find(({ id }) => id === ship.ownerPlayerId)
     Assert.isDefined(owner)

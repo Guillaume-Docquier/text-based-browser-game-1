@@ -1,7 +1,7 @@
 import type { StarSystem } from "@api-types"
 import { Distance, UnitOfDistance } from "@guillaume-docquier/tools-ts"
 import { distanceInLy, type Position } from "shared/game-rules/ships/shipTravel.ts"
-import type { Fleet, StationedShip, Stations } from "../ships/stationedShips.ts"
+import type { ShipTrip, StationedShip, Stations } from "../ships/stationedShips.ts"
 import type { ViewBounds } from "./useMapPanZoom.ts"
 
 export const GALAXY_UNITS_PER_LY = 10
@@ -20,7 +20,7 @@ export type Marker = {
 }
 export type Segment = { from: Position; to: Position }
 export type Route = { entry: StationedShip; completed?: Segment; remaining?: Segment }
-export type MapFleets = { markers: Marker[]; routes: Route[] }
+export type MapShips = { markers: Marker[]; routes: Route[] }
 
 export function systemPosition(star: Position, point: Position): Position {
   return {
@@ -42,12 +42,12 @@ function beside(point: Position, angle: number, distance: number): Position {
   return { x: point.x + distance * Math.cos(angle), y: point.y + distance * Math.sin(angle) }
 }
 
-export function systemFleets(
+export function systemShips(
   system: StarSystem,
   stations: Stations,
   size: number,
   bodies: ReadonlyArray<Position & { radius: number; name: string; coordinates: string; ships: StationedShip[] | undefined }>,
-): MapFleets {
+): MapShips {
   const markers: Marker[] = []
   const routes: Route[] = []
   for (const body of bodies) {
@@ -88,8 +88,8 @@ function galaxyPosition({ x, y }: Position): Position {
   return { x: x * GALAXY_UNITS_PER_LY, y: y * GALAXY_UNITS_PER_LY }
 }
 
-function galaxyMarker(fleet: Fleet, from: Position, to: Position, offset: number): Marker {
-  const { entry, origin, destination } = fleet
+function galaxyMarker(trip: ShipTrip, from: Position, to: Position, offset: number): Marker {
+  const { entry, origin, destination } = trip
   const same = origin.star.id === destination.star.id
   const angle = same ? 0 : direction(from, to)
   const details =
@@ -103,17 +103,17 @@ function galaxyMarker(fleet: Fleet, from: Position, to: Position, offset: number
   return { entry, angle, position: galaxyPosition(entry.ship), ...details }
 }
 
-export function galaxyFleets(stations: Stations, size: number): MapFleets {
+export function galaxyShips(stations: Stations, size: number): MapShips {
   const markers: Marker[] = []
   const routes: Route[] = []
-  for (const fleet of [...stations.flights, ...stations.departures]) {
-    const { entry, origin, destination } = fleet
+  for (const trip of [...stations.flights, ...stations.departures]) {
+    const { entry, origin, destination } = trip
     if (entry.departure?.state === "draft") {
       continue
     }
     const from = galaxyPosition(origin.star)
     const to = galaxyPosition(destination.star)
-    const marker = galaxyMarker(fleet, from, to, 4 + size * 0.7)
+    const marker = galaxyMarker(trip, from, to, 4 + size * 0.7)
     markers.push(marker)
     if (origin.star.id === destination.star.id) {
       continue

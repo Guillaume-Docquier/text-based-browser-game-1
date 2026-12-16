@@ -17,28 +17,28 @@ const { Interactive, LargeList, Disabled } = composeStories(stories, {
 })
 
 describe("SearchSelect", () => {
-  const fleet = page.getByRole("combobox", { name: "Fleet target" })
+  const ship = page.getByRole("combobox", { name: "Ship target" })
   const list = page.getByRole("listbox")
 
   it("should recover from no matches and select a case-insensitive match", async () => {
     await Interactive.run()
 
-    await page.mark("Search for an unknown fleet", async () => {
-      await fleet.click()
-      await fleet.fill("unknown")
+    await page.mark("Search for an unknown ship", async () => {
+      await ship.click()
+      await ship.fill("unknown")
       await expect.element(page.getByRole("status")).toHaveTextContent("No matching options")
     })
 
-    await page.mark("Select the only matching fleet", async () => {
-      await fleet.fill("eXpEdItIoNaRy")
+    await page.mark("Select the only matching ship", async () => {
+      await ship.fill("eXpEdItIoNaRy")
       await expect.element(page.getByRole("option", { name: "Home Guard" })).not.toBeInTheDocument()
-      await page.getByRole("option", { name: "Expeditionary Fleet" }).click()
-      await expect.element(fleet).toHaveValue("Expeditionary Fleet")
+      await page.getByRole("option", { name: "Expeditionary Ship" }).click()
+      await expect.element(ship).toHaveValue("Expeditionary Ship")
       await expect.element(list).not.toBeInTheDocument()
     })
   })
 
-  it("should stop keyboard navigation at the first and last fleets", async () => {
+  it("should stop keyboard navigation at the first and last ships", async () => {
     await Interactive.run()
     await page.getByRole("button", { name: "Previous control" }).click()
 
@@ -46,34 +46,34 @@ describe("SearchSelect", () => {
       await userEvent.tab()
       await expect.element(list).toBeVisible()
       await userEvent.keyboard("{ArrowUp}{Enter}")
-      await expect.element(fleet).toHaveValue("Home Guard")
+      await expect.element(ship).toHaveValue("Home Guard")
       await expect.element(list).not.toBeInTheDocument()
     })
 
     await page.mark("Reopen and advance to the last option", async () => {
-      await fleet.click()
+      await ship.click()
       await userEvent.keyboard("{ArrowDown}{ArrowDown}{ArrowDown}{Enter}")
-      await expect.element(fleet).toHaveValue("Reserve Fleet")
+      await expect.element(ship).toHaveValue("Reserve Ship")
       await expect.element(list).not.toBeInTheDocument()
     })
   })
 
-  it.each(["Escape", "Tab"] as const)("should preserve the selected fleet on %s", async (key) => {
+  it.each(["Escape", "Tab"] as const)("should preserve the selected ship on %s", async (key) => {
     await Interactive.run()
-    await page.mark("Choose a fleet and search for a replacement", async () => {
-      await fleet.click()
-      await page.getByRole("option", { name: "Expeditionary Fleet" }).click()
-      await expect.element(fleet).toHaveValue("Expeditionary Fleet")
-      await fleet.click()
-      await fleet.fill("reserve")
-      await expect.element(page.getByRole("option", { name: "Reserve Fleet" })).toBeVisible()
+    await page.mark("Choose a ship and search for a replacement", async () => {
+      await ship.click()
+      await page.getByRole("option", { name: "Expeditionary Ship" }).click()
+      await expect.element(ship).toHaveValue("Expeditionary Ship")
+      await ship.click()
+      await ship.fill("reserve")
+      await expect.element(page.getByRole("option", { name: "Reserve Ship" })).toBeVisible()
     })
 
     await page.mark("Leave the search without committing the replacement", async () => {
       await userEvent.keyboard(`{${key}}`)
       await expect.element(list).not.toBeInTheDocument()
-      await expect.element(fleet).toHaveValue("Expeditionary Fleet")
-      const focusAfterDismissal = { Escape: fleet, Tab: page.getByRole("button", { name: "Next control" }) }
+      await expect.element(ship).toHaveValue("Expeditionary Ship")
+      const focusAfterDismissal = { Escape: ship, Tab: page.getByRole("button", { name: "Next control" }) }
       await expect.element(focusAfterDismissal[key]).toHaveFocus()
     })
   })
@@ -101,11 +101,11 @@ describe("SearchSelect", () => {
 
   it("should keep the disabled search closed", async () => {
     await Disabled.run()
-    await page.mark("Try to open the disabled fleet list", async () => {
-      await expect.element(fleet).toBeDisabled()
-      await fleet.click({ force: true })
+    await page.mark("Try to open the disabled ship list", async () => {
+      await expect.element(ship).toBeDisabled()
+      await ship.click({ force: true })
       await expect.element(list).not.toBeInTheDocument()
-      await expect.element(fleet).toHaveValue("")
+      await expect.element(ship).toHaveValue("")
     })
   })
 })

@@ -13,7 +13,7 @@ async function renderMap(): Promise<void> {
 }
 
 describe("Galaxy map camera", () => {
-  it("should keep overlapping fleets at one position and pin their read-only details", async () => {
+  it("should keep overlapping ships at one position and pin their read-only details", async () => {
     const { InTransit } = composeStories(stories)
     await page.viewport(900, 800)
     await InTransit.run()

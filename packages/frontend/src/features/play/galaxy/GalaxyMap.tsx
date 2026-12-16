@@ -7,8 +7,8 @@ import { getShipMarkerSize } from "../ships/getShipMarkerSize.ts"
 import type { OrderActions } from "../ships/MoveShip.tsx"
 import { ShipMarker } from "../ships/ShipMarker.tsx"
 import type { Stations } from "../ships/stationedShips.ts"
-import { galaxyFleets, GALAXY_UNITS_PER_LY } from "./fleetGeometry.ts"
-import { FleetCard, FleetMarkers, FleetRoutes, useFleetSelection } from "./FleetLayer.tsx"
+import { galaxyShips, GALAXY_UNITS_PER_LY } from "./shipGeometry.ts"
+import { ShipCard, ShipMarkers, ShipRoutes, useShipSelection } from "./ShipLayer.tsx"
 
 const GALAXY_SIZE = 1_000
 const GALAXY_PADDING = 25
@@ -46,8 +46,8 @@ export function GalaxyMap({
   const panZoom = useMapPanZoom({ resetSignal, viewportCenter: GALAXY_VIEWPORT_CENTER })
   const markerSize = getShipMarkerSize(panZoom)
 
-  const { markers, routes } = galaxyFleets(stations, markerSize)
-  const selection = useFleetSelection(markers)
+  const { markers, routes } = galaxyShips(stations, markerSize)
+  const selection = useShipSelection(markers)
   function selectSystem(system: StarSystem): void {
     selection.select(undefined)
     panZoom.centerOn(
@@ -112,7 +112,7 @@ export function GalaxyMap({
           <g clipPath="url(#galaxy-bounds)">
             <rect x={-GALAXY_PADDING} y={-GALAXY_PADDING} width={GALAXY_MAP_SIZE} height={GALAXY_MAP_SIZE} fill="#05080f" />
             <GalaxyGrid />
-            <FleetRoutes routes={routes} bounds={panZoom.bounds} />
+            <ShipRoutes routes={routes} bounds={panZoom.bounds} />
             <GalaxyRegions onSelect={selectRegion} />
             {galaxy.systems.map((system) => (
               <GalaxyStar key={system.star.id} system={system} currentPlayerId={currentPlayerId} onSelect={selectSystem} />
@@ -121,10 +121,10 @@ export function GalaxyMap({
           {galaxy.systems.map((system) => (
             <SystemShipCounts key={system.star.id} system={system} stations={stations} size={markerSize} />
           ))}
-          <FleetMarkers markers={markers} size={markerSize} selection={selection} bounds={panZoom.bounds} />
+          <ShipMarkers markers={markers} size={markerSize} selection={selection} bounds={panZoom.bounds} />
         </g>
       </svg>
-      <FleetCard galaxy markers={markers} selection={selection} actions={actions} />
+      <ShipCard galaxy markers={markers} selection={selection} actions={actions} />
     </div>
   )
 }

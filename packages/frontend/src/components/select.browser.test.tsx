@@ -16,14 +16,14 @@ const { Interactive, InitialSelection, Disabled } = composeStories(stories, {
 })
 
 describe("Select", () => {
-  it("should select a fleet by keyboard and change it by pointer", async () => {
+  it("should select a ship by keyboard and change it by pointer", async () => {
     await Interactive.run()
     await page.getByRole("button", { name: "Previous control" }).click()
-    const trigger = page.getByRole("combobox", { name: "Fleet" })
+    const trigger = page.getByRole("combobox", { name: "Ship" })
     const list = page.getByRole("listbox")
 
     await page.mark("Choose Home Guard with the keyboard", async () => {
-      await expect.element(trigger.getByText("Choose a fleet", { exact: true })).toBeVisible()
+      await expect.element(trigger.getByText("Choose a ship", { exact: true })).toBeVisible()
       await userEvent.tab()
       await userEvent.keyboard("{Enter}")
       await expect.element(list).toBeVisible()
@@ -32,10 +32,10 @@ describe("Select", () => {
       await expect.element(list).not.toBeInTheDocument()
     })
 
-    await page.mark("Change the selection to Reserve Fleet", async () => {
+    await page.mark("Change the selection to Reserve Ship", async () => {
       await trigger.click()
-      await page.getByRole("option", { name: "Reserve Fleet" }).click()
-      await expect.element(trigger.getByText("Reserve Fleet", { exact: true })).toBeVisible()
+      await page.getByRole("option", { name: "Reserve Ship" }).click()
+      await expect.element(trigger.getByText("Reserve Ship", { exact: true })).toBeVisible()
       await expect.element(list).not.toBeInTheDocument()
     })
   })
@@ -43,9 +43,9 @@ describe("Select", () => {
   it("should retain the initial selection and restore trigger focus on Escape", async () => {
     await InitialSelection.run()
     await page.getByRole("button", { name: "Previous control" }).click()
-    const trigger = page.getByRole("combobox", { name: "Fleet" })
+    const trigger = page.getByRole("combobox", { name: "Ship" })
 
-    await page.mark("Open the preselected fleet and highlight another option", async () => {
+    await page.mark("Open the preselected ship and highlight another option", async () => {
       await userEvent.tab()
       await userEvent.keyboard("{Enter}")
       await expect.element(page.getByRole("option", { name: "Home Guard" })).toHaveAttribute("aria-selected", "true")
@@ -62,7 +62,7 @@ describe("Select", () => {
 
   it("should keep the menu closed when the disabled trigger is clicked", async () => {
     await Disabled.run()
-    const trigger = page.getByRole("combobox", { name: "Fleet" })
+    const trigger = page.getByRole("combobox", { name: "Ship" })
     await page.mark("Try to open the disabled menu", async () => {
       await expect.element(trigger).toBeDisabled()
       await trigger.click({ force: true })
