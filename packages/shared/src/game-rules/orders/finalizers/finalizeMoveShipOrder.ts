@@ -2,11 +2,12 @@ import { type Enumify, Result } from "@guillaume-docquier/tools-ts"
 import type { DraftOrderOfType } from "#shared/domain/orders/DraftOrder.ts"
 import type { Order } from "#shared/domain/orders/Order.ts"
 import { OrderId } from "#shared/domain/orders/OrderId.ts"
-import type { OrderType } from "#shared/domain/orders/OrderType.ts"
+import { OrderType } from "#shared/domain/orders/OrderType.ts"
 import type { Credits } from "#shared/domain/players/Credits.ts"
 import { BodyRef } from "#shared/domain/world/BodyRef.ts"
 import { NavigationStateType } from "#shared/domain/world/ships/NavigationStateType.ts"
 import type { Ship } from "#shared/domain/world/ships/Ship.ts"
+import type { ShipId } from "#shared/domain/world/ships/ShipId.ts"
 import { ShipAbility, ShipTraits } from "../../ships/ShipTraits.ts"
 import { estimateTrip, type Position } from "../../ships/shipTravel.ts"
 
@@ -58,9 +59,24 @@ function canDepart(ship: Ship): ship is Ship & { navigation: Extract<Ship["navig
 }
 
 function hasShipAction(orders: readonly Order[], ship: Ship): boolean {
-  return orders.some((order) => "shipId" in order && order.shipId === ship.id)
+  return orders.some((order) => isShipAction(order, ship.id))
 }
 
 function isDestination(position: Position | undefined, station: BodyRef, target: BodyRef): position is Position {
   return position !== undefined && BodyRef.id(station) !== BodyRef.id(target)
+}
+
+function isShipAction(order: Order, shipId: ShipId): boolean {
+  switch (order.type) {
+    case OrderType.MOVE_SHIP:
+    case OrderType.CLAIM_PLANET:
+    case OrderType.LOAD_CARGO:
+    case OrderType.UNLOAD_CARGO:
+      return order.shipId === shipId
+    case OrderType.BUILD_STRUCTURE:
+    case OrderType.BUILD_SHIP:
+    case OrderType.DONATE_RESOURCE:
+    case OrderType.REFINE_RESOURCES:
+      return false
+  }
 }
