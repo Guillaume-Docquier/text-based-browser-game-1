@@ -87,6 +87,24 @@ export class GalaxyPage extends GamePage {
     await this.starSystemMap.getByRole("button", { name: /^Transport,/ }).click()
   }
 
+  public get cancelMoveButton(): Locator {
+    return this.shipDetails.getByRole("button", { name: "Cancel move" })
+  }
+
+  public async chooseDestination(name: string): Promise<void> {
+    await this.shipDetails.getByRole("combobox", { name: "Destination" }).fill(name)
+    await this.page.getByRole("option", { name: `${name} (` }).click()
+  }
+  public async submitMove(): Promise<void> {
+    await this.shipDetails.getByRole("button", { name: "Submit move" }).click()
+  }
+  public async selectGalaxyTransport(): Promise<void> {
+    await this.map.getByRole("button", { name: /^Transport,/ }).click()
+  }
+  public async cancelMove(): Promise<void> {
+    await this.cancelMoveButton.click()
+  }
+
   public async selectTransportInHangar(): Promise<void> {
     await this.planetView.getByRole("button", { name: /^Transport / }).click()
   }
@@ -122,6 +140,10 @@ export class GalaxyPage extends GamePage {
 
   public async backToStarSystem(): Promise<void> {
     await this.page.getByRole("button", { name: "Back to star system" }).click()
+  }
+
+  public async useGalaxyButton(): Promise<void> {
+    await this.page.getByRole("button", { name: "Galaxy", exact: true }).click()
   }
 
   public async returnToGalaxy(): Promise<void> {

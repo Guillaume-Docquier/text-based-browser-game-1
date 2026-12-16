@@ -1,6 +1,7 @@
 import { cn } from "cn"
 import type { ReactElement } from "react"
 import type { BuildingType } from "shared/domain/world/buildings/BuildingType.ts"
+import { orderStyle } from "../orders/orderStyle.ts"
 import { BUILDING_PRESENTATION } from "./buildingPresentation.ts"
 
 export type PlanetHexContent = {
@@ -81,17 +82,12 @@ function ConstructionOutline({ state }: { state: "draft" | "committed" }): React
     <svg
       aria-hidden="true"
       viewBox="0 0 100 86.6"
-      className={cn(
-        "absolute size-full group-aria-pressed:size-[91%]",
-        state === "draft"
-          ? "fill-sky-400/10 stroke-sky-300"
-          : "fill-amber-400/10 stroke-amber-300 text-amber-400/20 bg-[repeating-linear-gradient(135deg,transparent_0_5px,currentColor_5px_6px)]",
-      )}
+      className={cn("absolute size-full group-aria-pressed:size-[91%]", orderStyle[state].outline)}
     >
       <polygon
         points="27,3.46 73,3.46 96,43.3 73,83.14 27,83.14 4,43.3"
         pathLength="120"
-        strokeDasharray={state === "draft" ? "3 2" : "8 2"}
+        strokeDasharray={orderStyle[state].dash}
         strokeWidth="3"
       />
     </svg>

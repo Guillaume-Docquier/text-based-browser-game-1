@@ -1,5 +1,5 @@
 import { Assert } from "@guillaume-docquier/tools-ts"
-import { eq } from "drizzle-orm"
+import { and, eq } from "drizzle-orm"
 import type { GameId } from "shared/domain/games/GameId.ts"
 import { BodyRef } from "shared/domain/world/BodyRef.ts"
 import { BodyRefType } from "shared/domain/world/BodyRefType.ts"
@@ -7,6 +7,7 @@ import type { PlanetId } from "shared/domain/world/planets/PlanetId.ts"
 import { NavigationState } from "shared/domain/world/ships/NavigationState.ts"
 import { NavigationStateType } from "shared/domain/world/ships/NavigationStateType.ts"
 import type { Ship } from "shared/domain/world/ships/Ship.ts"
+import type { ShipId } from "shared/domain/world/ships/ShipId.ts"
 import type { StarId } from "shared/domain/world/stars/StarId.ts"
 import type { Transaction } from "#lib/db/createDb.ts"
 import { shipsTable } from "#lib/db/schema.ts"
@@ -16,34 +17,76 @@ export async function insertGameShips(gameId: GameId, ships: readonly Ship[], tx
     return
   }
 
-  await tx.insert(shipsTable).values(
-    ships.map(({ navigation, ...ship }) => {
-      const row = { gameId, ...ship, navigation: navigation.type }
-      if (navigation.type === NavigationStateType.STATIONED) {
-        const at = bodyIds(navigation.at)
-        return { ...row, atStarId: at.starId, atPlanetId: at.planetId }
-      }
-      const origin = bodyIds(navigation.origin)
-      const destination = bodyIds(navigation.destination)
-      return {
-        ...row,
-        originStarId: origin.starId,
-        originPlanetId: origin.planetId,
-        destinationStarId: destination.starId,
-        destinationPlanetId: destination.planetId,
-      }
-    }),
-  )
+  await tx.insert(shipsTable).values(ships.map(({ navigation, ...ship }) => ({ gameId, ...ship, ...navigationColumns(navigation) })))
+}
+
+export async function updateGameShips(gameId: GameId, ships: readonly Ship[], tx: Transaction): Promise<void> {
+  for (const { id, x, y, navigation } of ships) {
+    await tx
+      .update(shipsTable)
+      .set({ x, y, ...navigationColumns(navigation) })
+      .where(and(eq(shipsTable.gameId, gameId), eq(shipsTable.id, id)))
+  }
+}
+
+function navigationColumns(
+  navigation: NavigationState,
+): Pick<
+  typeof shipsTable.$inferSelect,
+  | "navigation"
+  | "atStarId"
+  | "atPlanetId"
+  | "originStarId"
+  | "originPlanetId"
+  | "destinationStarId"
+  | "destinationPlanetId"
+  | "speed"
+  | "turnsTraveled"
+> {
+  if (navigation.type === NavigationStateType.STATIONED) {
+    const at = bodyIds(navigation.at)
+    return {
+      navigation: navigation.type,
+      atStarId: at.starId,
+      atPlanetId: at.planetId,
+      originStarId: null,
+      originPlanetId: null,
+      destinationStarId: null,
+      destinationPlanetId: null,
+      speed: null,
+      turnsTraveled: null,
+    }
+  }
+  const origin = bodyIds(navigation.origin)
+  const destination = bodyIds(navigation.destination)
+  return {
+    navigation: navigation.type,
+    atStarId: null,
+    atPlanetId: null,
+    originStarId: origin.starId,
+    originPlanetId: origin.planetId,
+    destinationStarId: destination.starId,
+    destinationPlanetId: destination.planetId,
+    speed: navigation.speed,
+    turnsTraveled: navigation.turnsTraveled,
+  }
 }
 
 function bodyIds(body: BodyRef): { starId: StarId | null; planetId: PlanetId | null } {
   return body.type === BodyRefType.STAR ? { starId: body.starId, planetId: null } : { starId: null, planetId: body.planetId }
 }
 
-export async function getGameShips(gameId: GameId, tx: Transaction): Promise<Ship[]> {
-  const rows = await tx.select().from(shipsTable).where(eq(shipsTable.gameId, gameId)).orderBy(shipsTable.id)
+export async function getGameShips(gameId: GameId, tx: Transaction, shipId?: ShipId): Promise<Ship[]> {
+  const rows = await tx
+    .select()
+    .from(shipsTable)
+    .where(and(eq(shipsTable.gameId, gameId), shipId === undefined ? undefined : eq(shipsTable.id, shipId)))
+    .orderBy(shipsTable.id)
   return rows.map((row) => ({
     id: row.id,
+    x: row.x,
+    y: row.y,
+    cargoMass: row.cargoMass,
     ownerPlayerId: row.ownerPlayerId,
     type: row.type,
     navigation: toNavigation(row),
@@ -54,7 +97,11 @@ function toNavigation(row: typeof shipsTable.$inferSelect): NavigationState {
   if (row.navigation === NavigationStateType.STATIONED) {
     return NavigationState.stationed({ at: toBody(row.atStarId, row.atPlanetId) })
   }
+  Assert.isDefined(row.speed)
+  Assert.isDefined(row.turnsTraveled)
   return NavigationState.inTransit({
+    speed: row.speed,
+    turnsTraveled: row.turnsTraveled,
     origin: toBody(row.originStarId, row.originPlanetId),
     destination: toBody(row.destinationStarId, row.destinationPlanetId),
   })

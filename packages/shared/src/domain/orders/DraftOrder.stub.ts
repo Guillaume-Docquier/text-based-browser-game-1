@@ -4,6 +4,7 @@ import { TurnNumber } from "#shared/domain/games/TurnNumber.ts"
 import type { DraftOrderOfType } from "#shared/domain/orders/DraftOrder.ts"
 import { OrderType } from "#shared/domain/orders/OrderType.ts"
 import { PlayerId } from "#shared/domain/players/PlayerId.ts"
+import { BodyRef } from "#shared/domain/world/BodyRef.ts"
 import { BuildingType } from "#shared/domain/world/buildings/BuildingType.ts"
 import { AreaNumber } from "#shared/domain/world/planets/AreaNumber.ts"
 import { PlanetId } from "#shared/domain/world/planets/PlanetId.ts"
@@ -34,5 +35,18 @@ export function createClaimPlanetDraftOrderStub(
     turn: TurnNumber.create(order?.turn ?? 1),
     playerId: PlayerId.create(order?.playerId),
     shipId: ShipId.create(order?.shipId),
+  }
+}
+
+export function createMoveShipDraftOrderStub(
+  order?: DraftOrderStubOfType<typeof OrderType.MOVE_SHIP>,
+): DraftOrderOfType<typeof OrderType.MOVE_SHIP> {
+  return {
+    gameId: GameId.create(order?.gameId ?? 1),
+    turn: TurnNumber.create(order?.turn ?? 1),
+    playerId: PlayerId.create(order?.playerId),
+    shipId: ShipId.create(order?.shipId),
+    type: OrderType.MOVE_SHIP,
+    destination: order?.destination ?? BodyRef.planet({ planetId: PlanetId.create() }),
   }
 }

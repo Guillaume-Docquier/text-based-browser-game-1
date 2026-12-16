@@ -13,6 +13,31 @@ async function renderMap(): Promise<void> {
 }
 
 describe("Galaxy map camera", () => {
+  it("should keep overlapping fleets at one position and pin their read-only details", async () => {
+    const { InTransit } = composeStories(stories)
+    await page.viewport(900, 800)
+    await InTransit.run()
+    const map = page.getByRole("group", { name: "Galaxy map" })
+    const ships = map.getByRole("button", { name: /In transit/ })
+    await page.mark("Show each traveling ship and exclude them from the counts", async () => {
+      await expect.element(ships.last()).toBeVisible()
+      expect(ships.all()).toHaveLength(2)
+      expect(ships.first().element().getBoundingClientRect().toJSON()).toStrictEqual(
+        ships.last().element().getBoundingClientRect().toJSON(),
+      )
+      await expect.element(map.getByRole("img")).not.toBeInTheDocument()
+    })
+    await page.mark("Pin a ship and clear it by clicking the map", async () => {
+      await ships.last().click()
+      const card = page.getByRole("region", { name: "Ship details" })
+      await expect.element(card.getByText("Lyra (30:00:00)")).toBeVisible()
+      await expect.element(card.getByText("Iris (31:00:00)")).toBeVisible()
+      await expect.element(card.getByRole("combobox")).not.toBeInTheDocument()
+      await map.click({ position: { x: 40, y: 40 } })
+      await expect.element(card).not.toBeInTheDocument()
+    })
+  })
+
   it("should combine opponents across planets and place their count to the right of the player's count", async () => {
     await renderMap()
     const counts = page.getByRole("img", { name: "Sol ships: 1 yours, 2 others" })

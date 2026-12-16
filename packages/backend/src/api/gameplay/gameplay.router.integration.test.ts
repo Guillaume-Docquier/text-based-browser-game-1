@@ -133,6 +133,95 @@ describe("gameplay.router", () => {
   })
 
   describe("submitOrder", () => {
+    it("should keep moves private and release the ship after cancellation", async () => {
+      // Arrange
+      await using db = await createIntegrationTestDb()
+      using server = new ApiServer(await createApiStub({ db }))
+      const alice = await server.createClient({ authenticated: true })
+      const bob = await server.createClient({ authenticated: true })
+      const gameId = await startGame(alice, bob)
+      const api = alice.client.gameplay
+      const view = await api.getPlayerView.query({ gameId })
+      const ship = view.ships.find((s) => s.ownerPlayerId === view.player.id)
+      Assert.isDefined(ship)
+      const system = view.galaxy.systems.find((s) => s.planets.some((p) => p.ownerPlayerId === view.player.id))
+      Assert.isDefined(system)
+      const home = system.planets.find((p) => p.ownerPlayerId === view.player.id)
+      Assert.isDefined(home)
+      const order = { gameId, turn: 1, shipId: ship.id, type: OrderType.MOVE_SHIP, destination: BodyRef.star({ starId: system.star.id }) }
+      const badRequest = { data: { code: "BAD_REQUEST" } }
+
+      // Act & Assert
+      await expect(bob.client.gameplay.submitOrder.mutate(order)).rejects.toMatchObject(badRequest)
+      await expect(api.submitOrder.mutate({ ...order, shipId: ShipId.create() })).rejects.toMatchObject(badRequest)
+      await expect(api.submitOrder.mutate({ ...order, destination: BodyRef.planet({ planetId: home.id }) })).rejects.toMatchObject(
+        badRequest,
+      )
+      await expect(
+        api.submitOrder.mutate({ ...order, destination: BodyRef.planet({ planetId: PlanetId.create() }) }),
+      ).rejects.toMatchObject(badRequest)
+      const forged = { ...order, cost: 99 }
+      await api.submitOrder.mutate(forged)
+      const committed = await readOrders(alice.client, gameId)
+      expect(committed.orders).toStrictEqual([{ ...order, id: expect.any(String), playerId: view.player.id, cost: 1 }])
+      expect((await readOrders(bob.client, gameId)).orders).toStrictEqual([])
+      expect((await api.getPlayerView.query({ gameId })).ships).toStrictEqual(view.ships)
+      await expect(api.submitOrder.mutate(order)).rejects.toMatchObject(badRequest)
+      expect(await readOrders(alice.client, gameId)).toStrictEqual(committed)
+      await api.cancelOrder.mutate({ gameId, turn: 1, orderId: OrderIdSchema.parse(committed.orders[0]?.id) })
+      await api.submitOrder.mutate(order)
+      expect((await readOrders(alice.client, gameId)).orders).toHaveLength(1)
+    })
+
+    it("should persist a trip across turns, charge once and accept a new move at the destination star", async () => {
+      // Arrange
+      await using db = await createIntegrationTestDb()
+      using server = new ApiServer(await createApiStub({ db }))
+      const alice = await server.createClient({ authenticated: true })
+      const gameId = await startGame(alice)
+      const api = alice.client.gameplay
+      const view = await api.getPlayerView.query({ gameId })
+      const [ship] = view.ships
+      Assert.isDefined(ship)
+      const sol = view.galaxy.systems.find((s) => s.star.name === "Sol")
+      Assert.isDefined(sol)
+      const [planet] = sol.planets
+      Assert.isDefined(planet)
+      const distance = Math.hypot(ship.x - sol.star.x, ship.y - sol.star.y)
+      const fare = Math.ceil(5 * distance)
+      const destination = BodyRef.star({ starId: sol.star.id })
+      const order = { gameId, shipId: ship.id, type: OrderType.MOVE_SHIP, destination }
+      const { turnProcessor } = await createTurnProcessorStub({ db })
+      const turns = Math.ceil(distance / 2)
+
+      // Act & Assert
+      await api.submitOrder.mutate({ ...order, turn: 1 })
+      for (let turn = 1; turn < turns; turn++) {
+        await api.updateReadiness.mutate({ gameId, turn, isReady: true })
+        expect(await turnProcessor.processNextDueTurn()).toBe("processed")
+        const current = await api.getPlayerView.query({ gameId })
+        expect(current.player.credits).toBe(100 + 5 * turn - fare)
+        expect(current.ships).toMatchObject([
+          {
+            id: ship.id,
+            x: ship.x + (sol.star.x - ship.x) * ((turn * 2) / distance),
+            y: ship.y + (sol.star.y - ship.y) * ((turn * 2) / distance),
+            navigation: { destination, speed: 2, turnsTraveled: turn },
+          },
+        ])
+        await expect(
+          api.submitOrder.mutate({ ...order, turn: turn + 1, destination: BodyRef.planet({ planetId: planet.id }) }),
+        ).rejects.toMatchObject({ data: { code: "BAD_REQUEST" } })
+      }
+      await api.updateReadiness.mutate({ gameId, turn: turns, isReady: true })
+      expect(await turnProcessor.processNextDueTurn()).toBe("processed")
+      const arrival = await api.getPlayerView.query({ gameId })
+      expect(arrival.ships).toStrictEqual([
+        { ...ship, x: sol.star.x, y: sol.star.y, navigation: NavigationState.stationed({ at: destination }) },
+      ])
+      await api.submitOrder.mutate({ ...order, turn: turns + 1, destination: BodyRef.planet({ planetId: planet.id }) })
+    })
+
     it("should accept a valid payload and add the order to the player's order list", async () => {
       // Arrange
       await using db = await createIntegrationTestDb()
@@ -718,6 +807,9 @@ describe("gameplay.router", () => {
         expect(initial.ships).toContainEqual({
           id: expect.any(String),
           type: ShipType.TRANSPORT,
+          x: planet.x,
+          y: planet.y,
+          cargoMass: 0,
           ownerPlayerId: planet.ownerPlayerId,
           navigation: NavigationState.stationed({ at: BodyRef.planet({ planetId: planet.id }) }),
         })

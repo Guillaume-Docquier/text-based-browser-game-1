@@ -4,14 +4,17 @@ import type { PlayerId } from "shared/domain/players/PlayerId.ts"
 import { starStyle } from "@/features/play/galaxy/starStyle.ts"
 import { useMapPanZoom } from "@/features/play/galaxy/useMapPanZoom.ts"
 import { getShipMarkerSize } from "../ships/getShipMarkerSize.ts"
+import type { OrderActions } from "../ships/MoveShip.tsx"
 import { ShipMarker } from "../ships/ShipMarker.tsx"
 import type { Stations } from "../ships/stationedShips.ts"
+import { galaxyFleets, GALAXY_UNITS_PER_LY } from "./fleetGeometry.ts"
+import { FleetCard, FleetMarkers, FleetRoutes, useFleetSelection } from "./FleetLayer.tsx"
 
 const GALAXY_SIZE = 1_000
 const GALAXY_PADDING = 25
 const GALAXY_MAP_SIZE = GALAXY_SIZE + GALAXY_PADDING * 2
 const GALAXY_VIEWPORT_CENTER = { x: GALAXY_SIZE / 2, y: GALAXY_SIZE / 2 }
-const LIGHT_YEAR_SIZE = 10
+const LIGHT_YEAR_SIZE = GALAXY_UNITS_PER_LY
 const REGION_COUNT_PER_AXIS = 10
 const REGION_SIZE = GALAXY_SIZE / REGION_COUNT_PER_AXIS
 const REGION_ZOOM_PADDING = 2
@@ -28,12 +31,14 @@ const MAJOR_GRID_LINES = Array.from({ length: REGION_COUNT_PER_AXIS + 1 }, (_, i
 export function GalaxyMap({
   galaxy,
   stations,
+  actions,
   currentPlayerId,
   resetSignal,
   onSelectSystem,
 }: {
   galaxy: Galaxy
   stations: Stations
+  actions?: OrderActions | undefined
   currentPlayerId: PlayerId
   resetSignal: number
   onSelectSystem: (system: StarSystem) => void
@@ -41,7 +46,10 @@ export function GalaxyMap({
   const panZoom = useMapPanZoom({ resetSignal, viewportCenter: GALAXY_VIEWPORT_CENTER })
   const markerSize = getShipMarkerSize(panZoom)
 
+  const { markers, routes } = galaxyFleets(stations, markerSize)
+  const selection = useFleetSelection(markers)
   function selectSystem(system: StarSystem): void {
+    selection.select(undefined)
     panZoom.centerOn(
       { x: system.star.x * LIGHT_YEAR_SIZE, y: system.star.y * LIGHT_YEAR_SIZE },
       {
@@ -53,63 +61,79 @@ export function GalaxyMap({
   }
 
   function selectRegion(point: { x: number; y: number }): void {
+    if (selection.selected !== undefined) {
+      selection.select(undefined)
+      return
+    }
     panZoom.centerOn(point, { scale: REGION_FIT_SCALE })
   }
 
   return (
-    <svg
-      ref={panZoom.viewportRef}
-      aria-label="Galaxy map"
-      aria-busy={panZoom.isCentering}
-      role="group"
-      viewBox={`${-GALAXY_PADDING} ${-GALAXY_PADDING} ${GALAXY_MAP_SIZE} ${GALAXY_MAP_SIZE}`}
-      className={`size-full touch-none select-none ${panZoom.isPanning ? "cursor-grabbing" : "cursor-grab"} ${
-        panZoom.isCentering ? "pointer-events-none" : ""
-      }`}
-      onPointerCancel={panZoom.onPointerCancel}
-      onPointerDown={panZoom.onPointerDown}
-      onPointerMove={panZoom.onPointerMove}
-      onPointerUp={panZoom.onPointerUp}
-    >
-      <defs>
-        <radialGradient id="galaxy-sol-glow">
-          <stop offset="25%" stopColor="#fb923c" stopOpacity="0.85" />
-          <stop offset="100%" stopColor="#f97316" stopOpacity="0" />
-        </radialGradient>
-        <radialGradient id="galaxy-star-glow">
-          <stop offset="0%" stopColor="#fde047" stopOpacity="0.5" />
-          <stop offset="45%" stopColor="#facc15" stopOpacity="0.18" />
-          <stop offset="100%" stopColor="#facc15" stopOpacity="0" />
-        </radialGradient>
-        <clipPath id="galaxy-bounds">
-          <rect x={-GALAXY_PADDING} y={-GALAXY_PADDING} width={GALAXY_MAP_SIZE} height={GALAXY_MAP_SIZE} />
-        </clipPath>
-      </defs>
-      <g
-        transform={panZoom.transform}
-        className={panZoom.isCentering ? "transition-transform ease-in-out" : undefined}
-        style={panZoom.isCentering ? { transitionDuration: `${panZoom.centeringDurationMs}ms` } : undefined}
-        onTransitionEnd={panZoom.onTransformTransitionEnd}
+    <div className="relative size-full">
+      <svg
+        ref={panZoom.viewportRef}
+        aria-label="Galaxy map"
+        aria-busy={panZoom.isCentering}
+        role="group"
+        viewBox={`${-GALAXY_PADDING} ${-GALAXY_PADDING} ${GALAXY_MAP_SIZE} ${GALAXY_MAP_SIZE}`}
+        className={`size-full touch-none select-none ${panZoom.isPanning ? "cursor-grabbing" : "cursor-grab"} ${
+          panZoom.isCentering ? "pointer-events-none" : ""
+        }`}
+        onPointerCancel={panZoom.onPointerCancel}
+        onPointerDown={panZoom.onPointerDown}
+        onPointerMove={panZoom.onPointerMove}
+        onPointerUp={(event) => {
+          if (!panZoom.isPanning && event.target === event.currentTarget && event.button === 0) {
+            selection.select(undefined)
+          }
+          panZoom.onPointerUp(event)
+        }}
       >
-        <g clipPath="url(#galaxy-bounds)">
-          <rect x={-GALAXY_PADDING} y={-GALAXY_PADDING} width={GALAXY_MAP_SIZE} height={GALAXY_MAP_SIZE} fill="#05080f" />
-          <GalaxyGrid />
-          <GalaxyRegions onSelect={selectRegion} />
+        <defs>
+          <radialGradient id="galaxy-sol-glow">
+            <stop offset="25%" stopColor="#fb923c" stopOpacity="0.85" />
+            <stop offset="100%" stopColor="#f97316" stopOpacity="0" />
+          </radialGradient>
+          <radialGradient id="galaxy-star-glow">
+            <stop offset="0%" stopColor="#fde047" stopOpacity="0.5" />
+            <stop offset="45%" stopColor="#facc15" stopOpacity="0.18" />
+            <stop offset="100%" stopColor="#facc15" stopOpacity="0" />
+          </radialGradient>
+          <clipPath id="galaxy-bounds">
+            <rect x={-GALAXY_PADDING} y={-GALAXY_PADDING} width={GALAXY_MAP_SIZE} height={GALAXY_MAP_SIZE} />
+          </clipPath>
+        </defs>
+        <g
+          transform={panZoom.transform}
+          className={panZoom.isCentering ? "transition-transform ease-in-out" : undefined}
+          style={panZoom.isCentering ? { transitionDuration: `${panZoom.centeringDurationMs}ms` } : undefined}
+          onTransitionEnd={panZoom.onTransformTransitionEnd}
+        >
+          <g clipPath="url(#galaxy-bounds)">
+            <rect x={-GALAXY_PADDING} y={-GALAXY_PADDING} width={GALAXY_MAP_SIZE} height={GALAXY_MAP_SIZE} fill="#05080f" />
+            <GalaxyGrid />
+            <FleetRoutes routes={routes} bounds={panZoom.bounds} />
+            <GalaxyRegions onSelect={selectRegion} />
+            {galaxy.systems.map((system) => (
+              <GalaxyStar key={system.star.id} system={system} currentPlayerId={currentPlayerId} onSelect={selectSystem} />
+            ))}
+          </g>
           {galaxy.systems.map((system) => (
-            <GalaxyStar key={system.star.id} system={system} currentPlayerId={currentPlayerId} onSelect={selectSystem} />
+            <SystemShipCounts key={system.star.id} system={system} stations={stations} size={markerSize} />
           ))}
+          <FleetMarkers markers={markers} size={markerSize} selection={selection} bounds={panZoom.bounds} />
         </g>
-        {galaxy.systems.map((system) => (
-          <SystemShipCounts key={system.star.id} system={system} stations={stations} size={markerSize} />
-        ))}
-      </g>
-    </svg>
+      </svg>
+      <FleetCard galaxy markers={markers} selection={selection} actions={actions} />
+    </div>
   )
 }
 
 function SystemShipCounts({ system, stations, size }: { system: StarSystem; stations: Stations; size: number }): ReactElement | null {
   const { star, planets } = system
-  const ships = [...(stations.stars.get(star.id) ?? []), ...planets.flatMap(({ id }) => stations.planets.get(id) ?? [])]
+  const ships = [...(stations.stars.get(star.id) ?? []), ...planets.flatMap(({ id }) => stations.planets.get(id) ?? [])].filter(
+    (entry) => entry.departure?.state !== "committed",
+  )
   if (ships.length === 0) {
     return null
   }

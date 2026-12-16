@@ -96,10 +96,13 @@ export class StartGameUseCase {
   }
 }
 
-function startingTransport({ id, ownerPlayerId }: Planet): Ship {
+function startingTransport({ id, x, y, ownerPlayerId }: Planet): Ship {
   Assert.isDefined(ownerPlayerId)
   return {
     id: ShipId.create(),
+    x,
+    y,
+    cargoMass: 0,
     ownerPlayerId,
     type: ShipType.TRANSPORT,
     navigation: NavigationState.stationed({ at: BodyRef.planet({ planetId: id }) }),

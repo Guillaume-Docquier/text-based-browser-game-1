@@ -1,4 +1,5 @@
 import type { Enumify } from "@guillaume-docquier/tools-ts"
+import { MoveShipOrderValidationError } from "shared/game-rules/orders/finalizers/finalizeMoveShipOrder.ts"
 import type { TrpcErrorResponse } from "#api/trpc.ts"
 import { TransactionRollbackError } from "#lib/db/drizzle/TransactionRollbackError.ts"
 
@@ -11,7 +12,7 @@ export const SubmitOrderError = {
   AREA_DOES_NOT_EXIST: "AREA_DOES_NOT_EXIST",
   AREA_ALREADY_IN_USE: "AREA_ALREADY_IN_USE",
   INSUFFICIENT_CONSTRUCTION_CAPACITY: "INSUFFICIENT_CONSTRUCTION_CAPACITY",
-  INSUFFICIENT_CREDITS: "INSUFFICIENT_CREDITS",
+  ...MoveShipOrderValidationError,
   UNKNOWN: "UNKNOWN",
 } as const
 
@@ -26,7 +27,12 @@ export const SubmitOrderErrorResponses: Record<SubmitOrderError, TrpcErrorRespon
     code: "BAD_REQUEST",
     message: "This planet does not have enough construction capacity to build this structure.",
   },
-  [SubmitOrderError.INSUFFICIENT_CREDITS]: { code: "BAD_REQUEST", message: "You do not have enough credits to build this structure." },
+  [SubmitOrderError.INSUFFICIENT_CREDITS]: { code: "BAD_REQUEST", message: "You do not have enough credits for this order." },
+  [SubmitOrderError.SHIP_NOT_FOUND]: { code: "BAD_REQUEST", message: "This ship does not exist." },
+  [SubmitOrderError.SHIP_NOT_OWNED]: { code: "BAD_REQUEST", message: "You must own the ship to move it." },
+  [SubmitOrderError.SHIP_UNAVAILABLE]: { code: "BAD_REQUEST", message: "This ship cannot move." },
+  [SubmitOrderError.SHIP_ALREADY_ORDERED]: { code: "BAD_REQUEST", message: "This ship already has an order." },
+  [SubmitOrderError.INVALID_DESTINATION]: { code: "BAD_REQUEST", message: "Choose another star or planet in this game." },
   [SubmitOrderError.UNKNOWN]: { code: "INTERNAL_SERVER_ERROR", message: "Orders could not be changed." },
 }
 

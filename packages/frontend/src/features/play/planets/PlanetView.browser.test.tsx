@@ -2,7 +2,7 @@ import { composeStories } from "@storybook/react-vite"
 import { createBuildingStub } from "shared/domain/world/buildings/Building.stub.ts"
 import { BuildingType } from "shared/domain/world/buildings/BuildingType.ts"
 import { describe, expect, it } from "vitest"
-import { type Locator, page } from "vitest/browser"
+import { type Locator, page, userEvent } from "vitest/browser"
 import * as stories from "./PlanetView.stories.tsx"
 
 const { Interactive, Unclaimed, TradeCenter, Shipyard, Mine, LockedIn } = composeStories(stories)
@@ -34,7 +34,7 @@ describe("Planet view", () => {
       await scouts.first().click()
       await area(1).hover()
       await expect.element(area(3)).toHaveAccessibleDescription("Empty area")
-      await expect.element(details).toHaveTextContent("ScoutOwnerMiraMass0.25Thrust16Cargo size1 slot")
+      await expect.element(details).toHaveTextContent("ScoutOwnerMiraMass0.25Thrust16Cargo size1 slotMoveDestinationSubmit move")
       await scouts.last().click()
       await expect.element(scouts.first()).toHaveAttribute("aria-pressed", "false")
       await expect.element(scouts.last()).toHaveAttribute("aria-pressed", "true")
@@ -234,5 +234,50 @@ describe("Planet view", () => {
     await expect.element(page.getByText("0 metal")).toBeVisible()
     await expect.element(area(1)).toHaveAccessibleDescription("Empty area")
     expect(page.getByRole("button", { name: /^Area / }).all()).toHaveLength(2)
+  })
+
+  it("should preview, commit and cancel a private move without leaving the Hangar", async () => {
+    await page.viewport(1280, 900)
+    await Interactive.run()
+    const ship = page.getByRole("button", { name: /Transport Mira/ })
+    const field = page.getByRole("combobox", { name: "Destination" })
+    const submit = page.getByRole("button", { name: "Submit move" })
+    const balance = page.getByRole("meter")
+    await page.mark("Select the ship before choosing a destination", async () => {
+      await ship.hover()
+      await expect.element(field).not.toBeInTheDocument()
+      await ship.click()
+      await field.fill("01:02:01")
+      await expect.element(submit).toBeDisabled()
+      await field.fill("01:02:00")
+      await userEvent.keyboard("{Escape}")
+      await expect.element(page.getByText("0.00 LY")).toBeVisible()
+      await expect.element(page.getByText("1 turn", { exact: true })).toBeVisible()
+      await expect.element(balance).toHaveAttribute("aria-valuetext", "100 of 100 credits available, 1 drafted")
+      await field.fill("Jun")
+      await userEvent.keyboard("{Escape}")
+      await expect.element(submit).toBeDisabled()
+      await expect.element(balance).toHaveAttribute("aria-valuetext", "100 of 100 credits available")
+      await field.fill("Jun")
+      await page.getByRole("option", { name: "Juno (56:95:04)" }).click()
+    })
+    await page.mark("Commit the quoted fare and dismiss the card", async () => {
+      await expect.element(page.getByText("2.50 LY")).toBeVisible()
+      await expect.element(page.getByText("2 turns")).toBeVisible()
+      await expect.element(page.getByText("13 credits")).toBeVisible()
+      await expect.element(ship.getByText("→ Juno")).toBeVisible()
+      await submit.click()
+      await expect.element(balance).toHaveAttribute("aria-valuetext", "87 of 100 credits available")
+      await ship.click()
+      await expect.element(ship.getByText("→ Juno")).toBeVisible()
+      await expect.element(page.getByRole("button", { name: "Cancel move" })).not.toBeInTheDocument()
+    })
+    await page.mark("Reopen and cancel the committed move", async () => {
+      await ship.click()
+      await page.getByRole("button", { name: "Cancel move" }).click()
+      await expect.element(field).toHaveValue("")
+      await expect.element(balance).toHaveAttribute("aria-valuetext", "100 of 100 credits available")
+      await expect.element(ship.getByText("→ Juno")).not.toBeInTheDocument()
+    })
   })
 })

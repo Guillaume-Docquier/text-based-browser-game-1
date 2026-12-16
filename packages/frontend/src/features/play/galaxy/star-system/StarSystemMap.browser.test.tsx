@@ -5,7 +5,7 @@ import { page, userEvent } from "vitest/browser"
 import { distanceFromMapCenter, starHitArea } from "@/testing/mapGeometry.ts"
 import * as stories from "./StarSystemMap.stories.tsx"
 
-const { Interactive, SolarSystem, StationedShips } = composeStories(stories)
+const { Interactive, SolarSystem, StationedShips, PassingThrough, CrossingRoute } = composeStories(stories)
 
 async function renderMap(): Promise<void> {
   await page.viewport(900, 800)
@@ -14,7 +14,7 @@ async function renderMap(): Promise<void> {
 }
 
 describe("Star System map interactions", () => {
-  it("should preview individual ships over a pinned ship without moving the map", async () => {
+  it("should keep a pinned ship visible on hover without moving the map", async () => {
     await page.viewport(900, 800)
     await StationedShips.run()
     const reset = page.getByRole("button", { name: "Reset view" })
@@ -32,10 +32,10 @@ describe("Star System map interactions", () => {
       await reset.hover()
       await expect.element(details).not.toBeInTheDocument()
     })
-    await page.mark("Preview another owner's ship over the first transport", async () => {
+    await page.mark("Keep the first transport pinned when hovering over another owner's ship", async () => {
       await transports.first().click()
       await colony.hover()
-      await expect.element(details).toHaveTextContent("Colony shipOwnerLeoLocationTerra (05:04:02)Mass4Thrust64Cargo size0 slots")
+      await expect.element(details).toHaveTextContent("TransportOwnerMiraLocationTerra (05:04:02)Mass4Thrust64Cargo size4 slots")
       await expect.element(transports.first()).toHaveAttribute("aria-pressed", "true")
       await reset.hover()
       await expect.element(details).toHaveTextContent("TransportOwnerMiraLocationTerra (05:04:02)Mass4Thrust64Cargo size4 slots")
@@ -74,6 +74,48 @@ describe("Star System map interactions", () => {
       await map.click({ position: { x: 50, y: 50 } })
       await expect.element(details).not.toBeInTheDocument()
     })
+  })
+
+  it("should show a passing fleet at its resolved position and clip a distant route across the system", async () => {
+    await page.viewport(900, 800)
+    await PassingThrough.run()
+    const map = page.getByRole("group", { name: "Sol Star System map" })
+    const ship = map.getByRole("button", { name: /In transit/ })
+    await page.mark("Inspect only the nearby ship and its actual endpoints", async () => {
+      await expect.element(ship).toBeVisible()
+      await ship.click()
+      const details = page.getByRole("region", { name: "Ship details" })
+      await expect
+        .element(details)
+        .toHaveTextContent(
+          "TransportOwnerMiraStatusIn transitOriginLyra (01:10:00)DestinationIris (01:18:00)Mass4Thrust64Cargo size4 slots",
+        )
+      await expect.element(details.getByRole("button")).not.toBeInTheDocument()
+      const bounds = map.element().getBoundingClientRect()
+      const marker = ship.element().getBoundingClientRect()
+      expect(marker.x + marker.width / 2).toBeCloseTo(bounds.x + bounds.width / 2, 1)
+      expect(marker.y + marker.height / 2).toBeCloseTo(bounds.y + (bounds.height * 5) / 7, 1)
+    })
+    await page.mark("Keep the route across the viewport when the fleet is elsewhere", async () => {
+      await CrossingRoute.run()
+      await expect.element(ship).not.toBeInTheDocument()
+      await expect.poll(() => map.element().querySelector("line")?.getBoundingClientRect().width).toBeCloseTo(600, 1)
+    })
+  })
+
+  it("should stop panning at 75 AU and show only ships inside or on the boundary", async () => {
+    await page.viewport(900, 800)
+    await PassingThrough.run()
+    const map = page.getByRole("group", { name: "Sol Star System map" })
+    const scout = map.getByRole("button", { name: /Scout, Mira/ })
+    await expect.element(scout).not.toBeInTheDocument()
+    for (let i = 0; i < 2; i++) {
+      await userEvent.dragAndDrop(map, map, { sourcePosition: { x: 100, y: 570 }, targetPosition: { x: 100, y: 30 } })
+    }
+    await expect.element(scout).toBeVisible()
+    await expect.poll(() => distanceFromMapCenter(map.element(), scout.element())).toBeLessThan(1)
+    await expect.element(map.getByRole("button", { name: /Transport, Leo/ })).not.toBeInTheDocument()
+    await expect.element(map.getByRole("button", { name: /Transport, Mira/ })).not.toBeInTheDocument()
   })
 
   it("should display nine distinct Sol bodies on separate orbits", async () => {

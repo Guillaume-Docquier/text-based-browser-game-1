@@ -3,6 +3,7 @@ import type { ShipType } from "shared/domain/world/ships/ShipType.ts"
 import { SHIP_PRESENTATION } from "./shipPresentation.ts"
 
 type MarkerProps = {
+  angle?: number | undefined
   size: number
   color: string
   own: boolean
@@ -15,8 +16,9 @@ export function ShipMarker(props: MarkerProps): ReactElement {
   const background = `contrast-color(${color})`
   const symbolColor = selected ? background : color
   return (
-    <svg aria-hidden="true" width={size} height={size} viewBox="0 0 50 50" className="shrink-0">
+    <svg aria-hidden="true" width={size} height={size} viewBox="0 0 50 50" className="shrink-0 overflow-visible">
       <path
+        transform={`rotate(${props.angle ?? 0} 25 25)`}
         d="M25 2 L46 48 L25 39 L4 48 Z"
         fill={selected ? color : background}
         stroke={color}
@@ -34,7 +36,7 @@ export function ShipMarker(props: MarkerProps): ReactElement {
 function MarkerContent(props: MarkerProps): ReactElement {
   if ("type" in props) {
     const { Icon } = SHIP_PRESENTATION[props.type]
-    return <Icon x={16} y={20} size={18} color={props.color} strokeWidth={2.5} />
+    return <Icon x={16} y={props.angle === undefined ? 20 : 16} size={18} color={props.color} strokeWidth={2.5} />
   }
   return (
     <text x="25" y="35" fill={props.color} textAnchor="middle" fontSize={props.count < 10 ? 21 : 16} fontWeight="700">

@@ -12,6 +12,7 @@ import { createStarStub } from "shared/domain/world/stars/Star.stub.ts"
 import { StarPreset } from "shared/domain/world/stars/StarPreset.ts"
 import { createStarSystemStub } from "shared/domain/world/StarSystem.stub.ts"
 import { Button } from "@/components/button.tsx"
+import { destinations } from "../ships/destinations.ts"
 import { stationedShips } from "../ships/stationedShips.ts"
 import { GalaxyMap } from "./GalaxyMap.tsx"
 
@@ -83,5 +84,32 @@ export const Interactive: Story = {
         </div>
       </div>
     )
+  },
+}
+
+const origin = createStarStub({ name: "Lyra", coordinates: "30:00:00", x: 20, y: 70 })
+const destination = createStarStub({ name: "Iris", coordinates: "31:00:00", x: 80, y: 25 })
+const galaxy = GalaxySchema.parse(
+  createGalaxyStub({ systems: [createStarSystemStub({ star: origin }), createStarSystemStub({ star: destination })] }),
+)
+const transit = NavigationState.inTransit({
+  origin: BodyRef.star({ starId: origin.id }),
+  destination: BodyRef.star({ starId: destination.id }),
+  speed: 2,
+  turnsTraveled: 15,
+})
+export const InTransit: Story = {
+  ...Interactive,
+  args: {
+    galaxy,
+    stations: stationedShips(
+      [
+        createShipStub({ ownerPlayerId: player.id, x: 44, y: 52, navigation: transit }),
+        createShipStub({ ownerPlayerId: opponent.id, x: 44, y: 52, navigation: transit }),
+      ],
+      [player, opponent],
+      player.id,
+      destinations(galaxy),
+    ),
   },
 }

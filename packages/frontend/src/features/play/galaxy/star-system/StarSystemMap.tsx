@@ -1,26 +1,23 @@
 import type { Player, Planet, StarSystem } from "@api-types"
-import { Distance, UnitOfDistance } from "@guillaume-docquier/tools-ts"
 import type { KeyboardEvent, MouseEvent, ReactElement } from "react"
 import { useState } from "react"
 import { flushSync } from "react-dom"
 import { PlanetSize } from "shared/domain/world/planets/PlanetSize.ts"
-import type { ShipId } from "shared/domain/world/ships/ShipId.ts"
 import { planetImage } from "@/features/play/galaxy/star-system/planetImage.ts"
 import { starImage } from "@/features/play/galaxy/star-system/starImage.ts"
 import { useMapPanZoom } from "@/features/play/galaxy/useMapPanZoom.ts"
 import { PLAYER_COLOR_HEX, UNCLAIMED_COLOR_HEX } from "@/lib/playerColorHex.ts"
 import { getShipMarkerSize } from "../../ships/getShipMarkerSize.ts"
-import { ShipDetails } from "../../ships/ShipDetails.tsx"
-import { ShipMarker } from "../../ships/ShipMarker.tsx"
-import type { StationedShip, Stations } from "../../ships/stationedShips.ts"
+import type { OrderActions } from "../../ships/MoveShip.tsx"
+import type { Stations } from "../../ships/stationedShips.ts"
+import { systemPosition, systemFleets, PAN_RADIUS, SYSTEM_CENTER } from "../fleetGeometry.ts"
+import { FleetCard, FleetMarkers, FleetRoutes, useFleetSelection } from "../FleetLayer.tsx"
 import { getPlanetOwnerName } from "./getPlanetOwnerName.ts"
 
-const CENTER = 500
+const CENTER = SYSTEM_CENTER
 const VIEWPORT_CENTER = { x: CENTER, y: CENTER }
 const STAR_RADIUS = 45
-const INNER_ORBIT_RADIUS = 90
-const ORBIT_SPACING = 70
-const ORBIT_SPACING_AU = 5
+const ORBIT_SPACING = 90
 const VIEW_PADDING = 60
 const PLANET_RADII = {
   [PlanetSize.SMALL]: 25,
@@ -36,6 +33,7 @@ type PlanetViewModel = Planet & {
 export function StarSystemMap({
   system,
   stations,
+  actions,
   players,
   resetSignal,
   onSelectGalaxy,
@@ -43,24 +41,21 @@ export function StarSystemMap({
 }: {
   system: StarSystem
   stations: Stations
+  actions?: OrderActions | undefined
   players: readonly Player[]
   resetSignal: number
   onSelectGalaxy: () => void
   onSelectPlanet: (planet: Planet) => void
 }): ReactElement {
-  const panZoom = useMapPanZoom({ resetSignal, viewportCenter: VIEWPORT_CENTER })
+  const panZoom = useMapPanZoom({ resetSignal, viewportCenter: VIEWPORT_CENTER, panRadius: PAN_RADIUS })
   const markerSize = getShipMarkerSize(panZoom)
-  const [selected, setSelected] = useState<ShipId>()
-  const [preview, setPreview] = useState<ShipId>()
   const planets = toPlanetViewModels(system)
-  const markers = systemMarkers(system, planets, stations, markerSize)
-  const displayed = markers.find(({ entry }) => entry.ship.id === (preview ?? selected))
-
-  function selectShip(id: ShipId | undefined): void {
-    setPreview(undefined)
-    setSelected(id === selected ? undefined : id)
-  }
-
+  const bodies = [
+    { ...system.star, x: CENTER, y: CENTER, radius: STAR_RADIUS, ships: stations.stars.get(system.star.id) },
+    ...planets.map((planet) => ({ ...planet, ships: stations.planets.get(planet.id) })),
+  ]
+  const { markers, routes } = systemFleets(system, stations, markerSize, bodies)
+  const selection = useFleetSelection(markers)
   const outerOrbitRadius = planets.at(-1)?.orbitRadius ?? 0
   const boundaryRadius = outerOrbitRadius + ORBIT_SPACING * 2
   const viewRadius = boundaryRadius + VIEW_PADDING
@@ -84,7 +79,7 @@ export function StarSystemMap({
         onPointerMove={panZoom.onPointerMove}
         onPointerUp={(event) => {
           if (!panZoom.isPanning && event.target === event.currentTarget && event.button === 0) {
-            selectShip(undefined)
+            selection.select(undefined)
           }
           panZoom.onPointerUp(event)
         }}
@@ -98,32 +93,12 @@ export function StarSystemMap({
           {planets.map((planet) => (
             <OccupiedOrbit key={`orbit-${planet.id}`} radius={planet.orbitRadius} />
           ))}
+          <FleetRoutes routes={routes} bounds={panZoom.bounds} />
           <SystemBodies system={system} players={players} planets={planets} selectGalaxy={selectGalaxy} onSelectPlanet={onSelectPlanet} />
-          {markers.map(({ entry, location, x, y }) => (
-            <SystemShip
-              key={entry.ship.id}
-              entry={entry}
-              location={location}
-              x={x}
-              y={y}
-              size={markerSize}
-              selected={entry.ship.id === selected}
-              highlighted={entry.ship.id === preview}
-              onSelect={selectShip}
-              onPreview={setPreview}
-            />
-          ))}
+          <FleetMarkers markers={markers} size={markerSize} selection={selection} bounds={panZoom.bounds} />
         </g>
       </svg>
-      {displayed !== undefined && (
-        <section
-          aria-label="Ship details"
-          aria-live="polite"
-          className="pointer-events-none absolute right-4 bottom-4 w-72 @4xl:top-16 @4xl:bottom-auto @4xl:w-80 max-w-[calc(100%-2rem)] rounded-lg border bg-card px-5 pt-4 pb-2 text-card-foreground shadow-xl"
-        >
-          <ShipDetails entry={displayed.entry} location={displayed.location} />
-        </section>
-      )}
+      <FleetCard markers={markers} selection={selection} actions={actions} />
     </div>
   )
 }
@@ -175,75 +150,6 @@ function SystemBodies({
         </g>
       ))}
     </>
-  )
-}
-
-type SystemMarker = { entry: StationedShip; location: string; x: number; y: number }
-
-function systemMarkers(system: StarSystem, planets: PlanetViewModel[], stations: Stations, size: number): SystemMarker[] {
-  const bodies = [
-    { ...system.star, x: CENTER, y: CENTER, radius: STAR_RADIUS, ships: stations.stars.get(system.star.id) },
-    ...planets.map((planet) => ({ ...planet, ships: stations.planets.get(planet.id) })),
-  ]
-  return bodies.flatMap((body) => {
-    const ships = body.ships ?? []
-    const coordinates = body.coordinates
-      .split(":")
-      .map((part) => part.padStart(2, "0"))
-      .join(":")
-    return ships.map((entry, index) => ({
-      entry,
-      location: `${body.name} (${coordinates})`,
-      x: body.x + (index - ships.length / 2) * size,
-      y: body.y - body.radius - size * 1.1,
-    }))
-  })
-}
-
-function SystemShip({
-  entry,
-  location,
-  x,
-  y,
-  size,
-  selected,
-  highlighted,
-  onSelect,
-  onPreview,
-}: SystemMarker & {
-  size: number
-  selected: boolean
-  highlighted: boolean
-  onSelect: (id: ShipId) => void
-  onPreview: (id: ShipId | undefined) => void
-}): ReactElement {
-  const { ship, name, ownerName, own, color } = entry
-  return (
-    <g
-      transform={`translate(${x} ${y})`}
-      role="button"
-      tabIndex={0}
-      className="group/ship cursor-pointer outline-none"
-      aria-label={`${name}, ${ownerName}, ${location}`}
-      aria-pressed={selected}
-      onPointerEnter={() => {
-        onPreview(ship.id)
-      }}
-      onPointerLeave={() => {
-        onPreview(undefined)
-      }}
-      onClick={() => {
-        onSelect(ship.id)
-      }}
-      onKeyDown={(event) => {
-        activateWithKeyboard(event, () => {
-          onSelect(ship.id)
-        })
-      }}
-    >
-      <rect width={size} height={size} fill="transparent" />
-      <ShipMarker size={size} color={color} own={own} type={ship.type} selected={selected} highlighted={highlighted} />
-    </g>
   )
 }
 
@@ -414,25 +320,15 @@ function StarLabel({ x, y, text }: { x: number; y: number; text: string }): Reac
 }
 
 function toPlanetViewModels(system: StarSystem): PlanetViewModel[] {
-  const planetsByOrbit = system.planets
-    .map((planet) => ({
-      planet,
-      angle: Math.atan2(planet.y - system.star.y, planet.x - system.star.x),
-      distance: Math.hypot(planet.x - system.star.x, planet.y - system.star.y),
-    }))
-    .toSorted((firstPlanet, secondPlanet) => firstPlanet.distance - secondPlanet.distance)
-
-  return planetsByOrbit.map(({ planet, angle, distance }) => {
-    const distanceAu = Distance.convert(Distance.create(distance, UnitOfDistance.LIGHT_YEARS), UnitOfDistance.ASTRONOMICAL_UNITS).value
-    const orbitIndex = Math.round(distanceAu / ORBIT_SPACING_AU) - 1
-    const orbitRadius = INNER_ORBIT_RADIUS + ORBIT_SPACING * orbitIndex
-
-    return {
-      ...planet,
-      radius: PLANET_RADII[planet.size],
-      orbitRadius,
-      x: CENTER + Math.cos(angle) * orbitRadius,
-      y: CENTER + Math.sin(angle) * orbitRadius,
-    }
-  })
+  return system.planets
+    .map((planet) => {
+      const position = systemPosition(system.star, planet)
+      return {
+        ...planet,
+        ...position,
+        radius: PLANET_RADII[planet.size],
+        orbitRadius: Math.hypot(position.x - CENTER, position.y - CENTER),
+      }
+    })
+    .toSorted((a, b) => a.orbitRadius - b.orbitRadius)
 }

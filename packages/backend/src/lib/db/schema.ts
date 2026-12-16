@@ -239,6 +239,11 @@ export const shipsTable = pgTable(
     id: shipIdColumn("id").notNull(),
     ownerPlayerId: playerIdColumn("owner_player_id").notNull(),
     type: shipTypeEnum("type").notNull(),
+    x: doublePrecision("x").notNull(),
+    y: doublePrecision("y").notNull(),
+    cargoMass: doublePrecision("cargo_mass").notNull(),
+    speed: doublePrecision("speed"),
+    turnsTraveled: integer("turns_traveled"),
     navigation: navigationStateEnum("navigation").notNull(),
     atStarId: starIdColumn("at_star_id"),
     atPlanetId: planetIdColumn("at_planet_id"),
@@ -263,9 +268,10 @@ export const shipsTable = pgTable(
       sql`
       case ${table.navigation}
         when ${NavigationStateType.STATIONED} then num_nonnulls(${table.atStarId}, ${table.atPlanetId}) = 1
-          and num_nonnulls(${table.originStarId}, ${table.originPlanetId}, ${table.destinationStarId}, ${table.destinationPlanetId}) = 0
+          and num_nonnulls(${table.speed}, ${table.turnsTraveled}, ${table.originStarId}, ${table.originPlanetId}, ${table.destinationStarId}, ${table.destinationPlanetId}) = 0
         when ${NavigationStateType.IN_TRANSIT} then num_nonnulls(${table.atStarId}, ${table.atPlanetId}) = 0
           and num_nonnulls(${table.originStarId}, ${table.originPlanetId}) = 1
+          and num_nonnulls(${table.speed}, ${table.turnsTraveled}) = 2
           and num_nonnulls(${table.destinationStarId}, ${table.destinationPlanetId}) = 1
         else false
       end`.inlineParams(),
