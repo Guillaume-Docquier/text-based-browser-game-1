@@ -1,4 +1,4 @@
-import { type Enumify, Result } from "@guillaume-docquier/tools-ts"
+import { type Enumify, Result, type XY } from "@guillaume-docquier/tools-ts"
 import type { DraftOrderOfType } from "#shared/domain/orders/DraftOrder.ts"
 import type { Order } from "#shared/domain/orders/Order.ts"
 import { OrderId } from "#shared/domain/orders/OrderId.ts"
@@ -8,12 +8,12 @@ import { BodyRef } from "#shared/domain/world/BodyRef.ts"
 import { NavigationStateType } from "#shared/domain/world/ships/NavigationStateType.ts"
 import type { Ship } from "#shared/domain/world/ships/Ship.ts"
 import type { ShipId } from "#shared/domain/world/ships/ShipId.ts"
+import { calculateMoveShipOrderCost } from "#shared/game-rules/orders/cost-calculators/calculateMoveShipOrderCost.ts"
 import { ShipAbility, ShipTraits } from "../../ships/ShipTraits.ts"
-import { estimateTrip, type Position } from "../../ships/shipTravel.ts"
 
 export type MoveShipOrderFinalizationContext = {
   ship: Ship | undefined
-  destination: Position | undefined
+  destination: XY | undefined
   credits: Credits
   committedOrders: readonly Order[]
 }
@@ -47,7 +47,7 @@ export function finalizeMoveShipOrder(
     return Result.Failure(MoveShipOrderValidationError.INVALID_DESTINATION)
   }
 
-  const { cost } = estimateTrip(ship, destination)
+  const cost = calculateMoveShipOrderCost(ship, destination)
   if (cost > committedOrders.reduce<number>((available, order) => available - order.cost, credits)) {
     return Result.Failure(MoveShipOrderValidationError.INSUFFICIENT_CREDITS)
   }
@@ -62,7 +62,7 @@ function hasShipAction(orders: readonly Order[], ship: Ship): boolean {
   return orders.some((order) => isShipAction(order, ship.id))
 }
 
-function isDestination(position: Position | undefined, station: BodyRef, target: BodyRef): position is Position {
+function isDestination(position: XY | undefined, station: BodyRef, target: BodyRef): position is XY {
   return position !== undefined && BodyRef.id(station) !== BodyRef.id(target)
 }
 

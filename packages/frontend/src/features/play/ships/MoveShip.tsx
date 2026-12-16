@@ -3,10 +3,12 @@ import { type ReactElement, useState } from "react"
 import type { MoveShipOrderDetails } from "shared/domain/orders/details/MoveShipOrderDetails.ts"
 import type { OrderOfType } from "shared/domain/orders/Order.ts"
 import { OrderType } from "shared/domain/orders/OrderType.ts"
+import type { Credits } from "shared/domain/players/Credits.ts"
 import { BodyRef } from "shared/domain/world/BodyRef.ts"
 import { NavigationStateType } from "shared/domain/world/ships/NavigationStateType.ts"
+import { calculateMoveShipOrderCost } from "shared/game-rules/orders/cost-calculators/calculateMoveShipOrderCost.ts"
+import { ShipRules } from "shared/game-rules/ships/ShipRules.ts"
 import { ShipAbility, ShipTraits } from "shared/game-rules/ships/ShipTraits.ts"
-import { estimateTrip, type TripEstimate } from "shared/game-rules/ships/shipTravel.ts"
 import { Button } from "@/components/button.tsx"
 import { SearchSelect } from "@/components/search-select.tsx"
 import type { CancelOrderAction } from "../actions/useCancelOrderAction.ts"
@@ -49,7 +51,7 @@ export function MoveShip({
 function useMovePreview(ship: Ship): {
   move: MoveShipOrderDetails | undefined
   destination: Destination | undefined
-  trip: TripEstimate | undefined
+  cost: Credits | undefined
   affordable: boolean | undefined
   choose: (option: Destination | undefined) => void
 } {
@@ -64,15 +66,15 @@ function useMovePreview(ship: Ship): {
         : { destination: option, move: { type: OrderType.MOVE_SHIP, shipId: ship.id, destination: option.ref } },
     )
   }
-  const trip = destination === undefined ? undefined : estimateTrip(ship, destination.body)
-  const affordable = trip === undefined ? undefined : balance?.canAfford(trip.cost)
-  usePreviewOrder(move, trip?.cost)
-  return { move, destination, trip, affordable, choose }
+  const cost = destination === undefined ? undefined : calculateMoveShipOrderCost(ship, destination.body)
+  const affordable = cost === undefined ? undefined : balance?.canAfford(cost)
+  usePreviewOrder(move, cost)
+  return { move, destination, cost, affordable, choose }
 }
 
 function MoveEditor({ ship, options, action }: { ship: Ship; options: Destination[]; action: SubmitOrderAction }): ReactElement {
   const { canChangeOrders } = usePlayGameContext()
-  const { move, destination, trip, affordable, choose } = useMovePreview(ship)
+  const { move, destination, cost, affordable, choose } = useMovePreview(ship)
   const disabled = !canChangeOrders || action.isPending
   return (
     <div className="mt-3 space-y-3 border-t pt-3 text-sm">
@@ -95,7 +97,7 @@ function MoveEditor({ ship, options, action }: { ship: Ship; options: Destinatio
           }}
         />
       </div>
-      {trip !== undefined && <TripFacts trip={trip} />}
+      {destination !== undefined && cost !== undefined && <TripFacts ship={ship} destination={destination} cost={cost} />}
       {affordable === false && (
         <p role="alert" className="text-destructive">
           Not enough available credits.
@@ -129,11 +131,10 @@ function MoveSummary({
   action: CancelOrderAction
 }): ReactElement {
   const { canChangeOrders } = usePlayGameContext()
-  const trip = estimateTrip(ship, destination.body)
   return (
     <div className="mt-3 space-y-3 border-t pt-3 text-sm">
       <h3 className="font-heading text-lg font-semibold">Move order</h3>
-      <TripFacts destination={destination.label} trip={{ ...trip, cost: order.cost }} />
+      <TripFacts ship={ship} destination={destination} cost={order.cost} showDestination />
       <Button
         variant="outline"
         className="w-full"
@@ -149,9 +150,21 @@ function MoveSummary({
   )
 }
 
-function TripFacts({ trip: { distance, turns, cost }, destination }: { trip: TripEstimate; destination?: string }): ReactElement {
+function TripFacts({
+  ship,
+  destination,
+  cost,
+  showDestination = false,
+}: {
+  ship: Ship
+  destination: Destination
+  cost: Credits
+  showDestination?: boolean
+}): ReactElement {
+  const distance = Math.hypot(destination.body.x - ship.x, destination.body.y - ship.y)
+  const turns = ShipRules.tripTurns({ distance, speed: ShipRules.shipSpeed(ship) })
   const rows = [
-    ...(destination !== undefined ? [["Destination", destination]] : []),
+    ...(showDestination ? [["Destination", destination.label]] : []),
     ["Distance", `${distance.toFixed(2)} LY`],
     ["Travel time", `${turns} ${turns === 1 ? "turn" : "turns"}`],
     ["Cost", `${cost} ${cost === 1 ? "credit" : "credits"}`],

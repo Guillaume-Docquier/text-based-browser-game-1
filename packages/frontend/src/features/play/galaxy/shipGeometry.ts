@@ -1,6 +1,5 @@
 import type { StarSystem } from "@api-types"
-import { Distance, UnitOfDistance } from "@guillaume-docquier/tools-ts"
-import { distanceInLy, type Position } from "shared/game-rules/ships/shipTravel.ts"
+import { Distance, UnitOfDistance, type XY } from "@guillaume-docquier/tools-ts"
 import type { ShipTrip, StationedShip, Stations } from "../ships/stationedShips.ts"
 import type { ViewBounds } from "./useMapPanZoom.ts"
 
@@ -13,32 +12,36 @@ const SYSTEM_RADIUS = 75 * LY_PER_AU
 
 export type Marker = {
   entry: StationedShip
-  position: Position
+  position: XY
   angle?: number
   location?: string
   transit?: { origin: string; destination: string }
 }
-export type Segment = { from: Position; to: Position }
+export type Segment = { from: XY; to: XY }
 export type Route = { entry: StationedShip; completed?: Segment; remaining?: Segment }
 export type MapShips = { markers: Marker[]; routes: Route[] }
 
-export function systemPosition(star: Position, point: Position): Position {
+export function systemPosition(star: XY, point: XY): XY {
   return {
     x: SYSTEM_CENTER + ((point.x - star.x) * UNITS_PER_AU) / LY_PER_AU,
     y: SYSTEM_CENTER + ((point.y - star.y) * UNITS_PER_AU) / LY_PER_AU,
   }
 }
 
-function insideSystem(star: Position, point: Position): boolean {
+function insideSystem(star: XY, point: XY): boolean {
   const precision = Number.EPSILON * Math.max(1, Math.abs(star.x), Math.abs(star.y))
-  return distanceInLy(star, point) <= SYSTEM_RADIUS + precision
+  return distanceBetween(star, point) <= SYSTEM_RADIUS + precision
 }
 
-function direction(from: Position, to: Position): number {
+function distanceBetween(from: XY, to: XY): number {
+  return Math.hypot(to.x - from.x, to.y - from.y)
+}
+
+function direction(from: XY, to: XY): number {
   return Math.atan2(to.y - from.y, to.x - from.x)
 }
 
-function beside(point: Position, angle: number, distance: number): Position {
+function beside(point: XY, angle: number, distance: number): XY {
   return { x: point.x + distance * Math.cos(angle), y: point.y + distance * Math.sin(angle) }
 }
 
@@ -46,7 +49,7 @@ export function systemShips(
   system: StarSystem,
   stations: Stations,
   size: number,
-  bodies: ReadonlyArray<Position & { radius: number; name: string; coordinates: string; ships: StationedShip[] | undefined }>,
+  bodies: ReadonlyArray<XY & { radius: number; name: string; coordinates: string; ships: StationedShip[] | undefined }>,
 ): MapShips {
   const markers: Marker[] = []
   const routes: Route[] = []
@@ -84,11 +87,11 @@ export function systemShips(
   return { markers, routes }
 }
 
-function galaxyPosition({ x, y }: Position): Position {
+function galaxyPosition({ x, y }: XY): XY {
   return { x: x * GALAXY_UNITS_PER_LY, y: y * GALAXY_UNITS_PER_LY }
 }
 
-function galaxyMarker(trip: ShipTrip, from: Position, to: Position, offset: number): Marker {
+function galaxyMarker(trip: ShipTrip, from: XY, to: XY, offset: number): Marker {
   const { entry, origin, destination } = trip
   const same = origin.star.id === destination.star.id
   const angle = same ? 0 : direction(from, to)
@@ -122,8 +125,8 @@ export function galaxyShips(stations: Stations, size: number): MapShips {
       routes.push({ entry, remaining: { from, to } })
       continue
     }
-    const length = distanceInLy(from, to)
-    const split = beside(from, direction(from, to), Math.min(length, distanceInLy(from, marker.position)))
+    const length = distanceBetween(from, to)
+    const split = beside(from, direction(from, to), Math.min(length, distanceBetween(from, marker.position)))
     routes.push({ entry, completed: { from, to: split }, remaining: { from: split, to } })
   }
   return { markers, routes }
@@ -151,6 +154,6 @@ export function clipSegment({ from, to }: Segment, bounds: ViewBounds): Segment 
   if (start >= end) {
     return undefined
   }
-  const at = (t: number): Position => ({ x: from.x + (to.x - from.x) * t, y: from.y + (to.y - from.y) * t })
+  const at = (t: number): XY => ({ x: from.x + (to.x - from.x) * t, y: from.y + (to.y - from.y) * t })
   return { from: at(start), to: at(end) }
 }

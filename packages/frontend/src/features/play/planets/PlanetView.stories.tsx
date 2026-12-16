@@ -17,7 +17,7 @@ import { createShipStub } from "shared/domain/world/ships/Ship.stub.ts"
 import { ShipType } from "shared/domain/world/ships/ShipType.ts"
 import { createStarStub } from "shared/domain/world/stars/Star.stub.ts"
 import { calculateBuildStructureOrderCost } from "shared/game-rules/orders/cost-calculators/calculateBuildStructureOrderCost.ts"
-import { estimateTrip } from "shared/game-rules/ships/shipTravel.ts"
+import { calculateMoveShipOrderCost } from "shared/game-rules/orders/cost-calculators/calculateMoveShipOrderCost.ts"
 import { fn, within } from "storybook/test"
 import { CreditBalance } from "../components/CreditBalance.tsx"
 import { useCreditBalance } from "../orders/useCreditBalance.ts"
@@ -106,7 +106,11 @@ function InteractivePlanet({ credits = 100, committed = false, locked = false, .
                   if (ship !== undefined && destination !== undefined) {
                     setOrders([
                       ...orders,
-                      createMoveShipOrderStub({ ...details, playerId: ownerPlayerId, cost: estimateTrip(ship, destination.body).cost }),
+                      createMoveShipOrderStub({
+                        ...details,
+                        playerId: ownerPlayerId,
+                        cost: calculateMoveShipOrderCost(ship, destination.body),
+                      }),
                     ])
                   }
                 }
