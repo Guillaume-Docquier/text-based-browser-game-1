@@ -58,36 +58,39 @@ describe("resolveTurn", () => {
     )
   })
 
-  it.each(Object.values(BuildingType))("TR-BSTO-0002 A build order adds the building on the target planet hex. [%s]", (buildingType) => {
-    // Arrange
-    const player = createPlayerStub({ credits: 100 })
-    const home = createPlanetStub({ ownerPlayerId: player.id, area: 6 })
-    const colony = createPlanetStub({ ownerPlayerId: player.id, area: 3 })
-    const draft = createBuildStructureDraftOrderStub({ playerId: player.id, planetId: home.id, area: 6, buildingType })
-    const gameState = createGameStateStub({
-      players: [player],
-      planets: [home, colony],
-      buildings: [
-        createBuildingStub({ planetId: home.id, area: 1, type: BuildingType.COMMAND_CENTER }),
-        createBuildingStub({ planetId: colony.id, area: 1, type: BuildingType.COMMAND_CENTER }),
-      ],
-      orders: [
-        createBuildStructureOrderStub({ playerId: player.id, planetId: colony.id, area: 3, buildingType: BuildingType.MINE, cost: 7 }),
-        createBuildStructureOrderStub({ ...draft, cost: calculateBuildStructureOrderCost(draft) }),
-      ],
-    })
+  it.each(Object.values(BuildingType))(
+    "TR-BSTO-0002 A Build Structure order adds the building on the target planet hex. [%s]",
+    (buildingType) => {
+      // Arrange
+      const player = createPlayerStub({ credits: 100 })
+      const home = createPlanetStub({ ownerPlayerId: player.id, area: 6 })
+      const colony = createPlanetStub({ ownerPlayerId: player.id, area: 3 })
+      const draft = createBuildStructureDraftOrderStub({ playerId: player.id, planetId: home.id, area: 6, buildingType })
+      const gameState = createGameStateStub({
+        players: [player],
+        planets: [home, colony],
+        buildings: [
+          createBuildingStub({ planetId: home.id, area: 1, type: BuildingType.COMMAND_CENTER }),
+          createBuildingStub({ planetId: colony.id, area: 1, type: BuildingType.COMMAND_CENTER }),
+        ],
+        orders: [
+          createBuildStructureOrderStub({ playerId: player.id, planetId: colony.id, area: 3, buildingType: BuildingType.MINE, cost: 7 }),
+          createBuildStructureOrderStub({ ...draft, cost: calculateBuildStructureOrderCost(draft) }),
+        ],
+      })
 
-    // Act
-    const delta = resolveTurn(gameState, createSeededRng())
+      // Act
+      const delta = resolveTurn(gameState, createSeededRng())
 
-    // Assert
-    expect(delta.newBuildings).toMatchObject([
-      { planetId: colony.id, area: 3, type: BuildingType.MINE },
-      { planetId: home.id, area: 6, type: buildingType },
-    ])
-  })
+      // Assert
+      expect(delta.newBuildings).toMatchObject([
+        { planetId: colony.id, area: 3, type: BuildingType.MINE },
+        { planetId: home.id, area: 6, type: buildingType },
+      ])
+    },
+  )
 
-  it("TR-BSTO-0003 A build order subtracts the credits cost from the submitting player's credits.", () => {
+  it("TR-BSTO-0003 A Build Structure order deducts the credits cost from the submitting player's credits.", () => {
     // Arrange
     const alice = createPlayerStub({ credits: 7 })
     const bob = createPlayerStub({ credits: 100 })
@@ -118,7 +121,7 @@ describe("resolveTurn", () => {
     )
   })
 
-  it("TR-BSTO-0004 A build order does not override other credit changes.", () => {
+  it("TR-BSTO-0004 A Build Structure order credits deduction adds to all other credit changes for that player during the same turn.", () => {
     // Arrange
     const player = createPlayerStub({ credits: 19 })
     const home = createPlanetStub({ ownerPlayerId: player.id, area: 3 })
@@ -399,7 +402,7 @@ describe("ship travel", () => {
     { distance: 1, cost: 7 },
     { distance: 10, cost: 17 },
   ])(
-    "TR-MSHO-0016 A Move Ship order deducts the committed cost from the submitting player's credits once, on the departure turn. [$distance LY, $cost credits]",
+    "TR-MSHO-0016 A Move Ship order deducts the credits cost from the submitting player's credits. [$distance LY, $cost credits]",
     ({ distance, cost }) => {
       // Arrange
       const { world, playerId, planetRef, starRef } = createTravelWorld({ planet: { x: 10, y: 10 }, star: { x: 10 + distance, y: 10 } })
@@ -419,7 +422,7 @@ describe("ship travel", () => {
     },
   )
 
-  it("TR-MSHO-0017 The cost deduction adds to all other credit changes for that player during the same turn.", () => {
+  it("TR-MSHO-0017 A Move Ship order credits deduction adds to all other credit changes for that player during the same turn.", () => {
     // Arrange
     const player = createPlayerStub({ credits: 100 })
     const playerId = player.id
