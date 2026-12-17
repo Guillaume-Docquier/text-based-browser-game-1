@@ -58,7 +58,7 @@ describe("resolveTurn", () => {
     )
   })
 
-  it.each(Object.values(BuildingType))("TR-BSO-0002 A build order adds the building on the target planet hex. [%s]", (buildingType) => {
+  it.each(Object.values(BuildingType))("TR-BSTO-0002 A build order adds the building on the target planet hex. [%s]", (buildingType) => {
     // Arrange
     const player = createPlayerStub({ credits: 100 })
     const home = createPlanetStub({ ownerPlayerId: player.id, area: 6 })
@@ -87,7 +87,7 @@ describe("resolveTurn", () => {
     ])
   })
 
-  it("TR-BSO-0003 A build order subtracts the credits cost from the submitting player's credits.", () => {
+  it("TR-BSTO-0003 A build order subtracts the credits cost from the submitting player's credits.", () => {
     // Arrange
     const alice = createPlayerStub({ credits: 7 })
     const bob = createPlayerStub({ credits: 100 })
@@ -118,7 +118,7 @@ describe("resolveTurn", () => {
     )
   })
 
-  it("TR-BSO-0004 A build order does not override other credit changes.", () => {
+  it("TR-BSTO-0004 A build order does not override other credit changes.", () => {
     // Arrange
     const player = createPlayerStub({ credits: 19 })
     const home = createPlanetStub({ ownerPlayerId: player.id, area: 3 })
@@ -146,7 +146,7 @@ describe("resolveTurn", () => {
     )
   })
 
-  it("TR-BSO-0005 A new building id is unique for that game.", () => {
+  it("TR-BSTO-0005 A new building id is unique for that game.", () => {
     // Arrange
     const player = createPlayerStub({ credits: 100 })
     const home = createPlanetStub({ ownerPlayerId: player.id, area: 4 })
@@ -200,7 +200,7 @@ describe("resolveTurn", () => {
     expect(ids).toStrictEqual([...new Set(ids)])
   })
 
-  it("TR-BSO-0006 A new building id is deterministic.", () => {
+  it("TR-BSTO-0006 A new building id is deterministic.", () => {
     // Arrange
     const player = createPlayerStub({ credits: 100 })
     const planet = createPlanetStub({ ownerPlayerId: player.id, area: 4 })
@@ -314,7 +314,7 @@ function planetWithTradeCenters(ownerPlayerId: PlayerId | null, count: number): 
 
 describe("ship travel", () => {
   it.each([ShipType.TRANSPORT, ShipType.COLONY, ShipType.SCOUT])(
-    "TR-MSO-0012 A Move Ship order sets the ship's departure speed to 0.5 × √(thrust / mass) LY per turn. [%s]",
+    "TR-MSHO-0012 A Move Ship order sets the ship's departure speed to 0.5 × √(thrust / mass) LY per turn. [%s]",
     (type) => {
       // Arrange
       const { thrust, mass } = ShipTraits[type]
@@ -335,7 +335,7 @@ describe("ship travel", () => {
     { x: 10.3123456789, y: 10.5 },
     { x: 12, y: 10 },
   ])(
-    "TR-MSO-0014 If the distance to the destination is less than or equal to the ship's speed, the ship ends the departure turn stationed at the destination with x and y equal to the destination's exact coordinates. [from (10, 10) to ($x, $y) at 2 LY/turn]",
+    "TR-MSHO-0014 If the distance to the destination is less than or equal to the ship's speed, the ship ends the departure turn stationed at the destination with x and y equal to the destination's exact coordinates. [from (10, 10) to ($x, $y) at 2 LY/turn]",
     (target) => {
       // Arrange
       const { world, playerId, planetRef, starRef } = createTravelWorld({ planet: { x: 10, y: 10 }, star: target })
@@ -361,7 +361,7 @@ describe("ship travel", () => {
     { from: "planet", to: "star", planet: { x: 10, y: 10 }, star: { x: 16, y: 2 }, x: 11.2, y: 8.4, turnsRequired: 5 },
     { from: "star", to: "planet", planet: { x: 4, y: 18 }, star: { x: 10, y: 10 }, x: 8.8, y: 11.6, turnsRequired: 5 },
   ] as const)(
-    "TR-MSO-0015 If the distance to the destination exceeds the ship's speed, the ship moves at full speed in a straight line toward it on departure and enters transit from its original station to the ordered destination. [$from to $to, planet ($planet.x, $planet.y), star ($star.x, $star.y) at 2 LY/turn]",
+    "TR-MSHO-0015 If the distance to the destination exceeds the ship's speed, the ship moves at full speed in a straight line toward it on departure and enters transit from its original station to the ordered destination. [$from to $to, planet ($planet.x, $planet.y), star ($star.x, $star.y) at 2 LY/turn]",
     ({ from, to, planet: planetPosition, star: starPosition, x, y, turnsRequired }) => {
       // Arrange
       const player = createPlayerStub({ credits: 100 })
@@ -399,7 +399,7 @@ describe("ship travel", () => {
     { distance: 1, cost: 7 },
     { distance: 10, cost: 17 },
   ])(
-    "TR-MSO-0016 A Move Ship order deducts the committed cost from the submitting player's credits once, on the departure turn. [$distance LY, $cost credits]",
+    "TR-MSHO-0016 A Move Ship order deducts the committed cost from the submitting player's credits once, on the departure turn. [$distance LY, $cost credits]",
     ({ distance, cost }) => {
       // Arrange
       const { world, playerId, planetRef, starRef } = createTravelWorld({ planet: { x: 10, y: 10 }, star: { x: 10 + distance, y: 10 } })
@@ -419,7 +419,7 @@ describe("ship travel", () => {
     },
   )
 
-  it("TR-MSO-0017 The cost deduction adds to all other credit changes for that player during the same turn.", () => {
+  it("TR-MSHO-0017 The cost deduction adds to all other credit changes for that player during the same turn.", () => {
     // Arrange
     const player = createPlayerStub({ credits: 100 })
     const playerId = player.id
