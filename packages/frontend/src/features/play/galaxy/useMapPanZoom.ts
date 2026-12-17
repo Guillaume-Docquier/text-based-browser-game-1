@@ -43,6 +43,11 @@ const CENTERING_FALLBACK_BUFFER_MS = 100
 
 export type ViewBounds = { left: number; right: number; top: number; bottom: number }
 
+function centerTransform(viewportCenter: Point, point: Point, requestedScale: number): ViewportTransform {
+  const scale = clampScale(requestedScale)
+  return { x: viewportCenter.x - point.x * scale, y: viewportCenter.y - point.y * scale, scale }
+}
+
 function constrain(transform: ViewportTransform, center: Point, radius: number): ViewportTransform {
   const { scale, x, y } = transform
   const dx = center.x * (1 - scale) - x
@@ -57,12 +62,12 @@ function constrain(transform: ViewportTransform, center: Point, radius: number):
 
 export function useMapPanZoom({
   resetSignal,
-  initialCenter,
+  initialFocus,
   viewportCenter,
   panRadius = Infinity,
 }: {
   resetSignal: number
-  initialCenter?: Point | undefined
+  initialFocus?: { point: Point; scale: number } | undefined
   viewportCenter: Point
   panRadius?: number
 }): {
@@ -83,13 +88,7 @@ export function useMapPanZoom({
   viewportRef: RefObject<SVGSVGElement | null>
 } {
   const [viewportTransform, setViewportTransform] = useState(() =>
-    initialCenter === undefined
-      ? INITIAL_TRANSFORM
-      : {
-          x: viewportCenter.x - initialCenter.x,
-          y: viewportCenter.y - initialCenter.y,
-          scale: 1,
-        },
+    initialFocus === undefined ? INITIAL_TRANSFORM : centerTransform(viewportCenter, initialFocus.point, initialFocus.scale),
   )
   const [lastReset, setLastReset] = useState(resetSignal)
   const [halfSize, setHalfSize] = useState({ x: 0, y: 0 })
@@ -207,12 +206,7 @@ export function useMapPanZoom({
       return
     }
 
-    const scale = clampScale(options.scale ?? viewportTransform.scale)
-    const centeredTransform = {
-      x: viewportCenter.x - point.x * scale,
-      y: viewportCenter.y - point.y * scale,
-      scale,
-    }
+    const centeredTransform = centerTransform(viewportCenter, point, options.scale ?? viewportTransform.scale)
     const panDistance = distance(viewportTransform, centeredTransform)
     const scaleDistance = Math.abs(viewportTransform.scale - centeredTransform.scale)
     if (panDistance <= CENTERING_POSITION_EPSILON && scaleDistance <= CENTERING_POSITION_EPSILON) {

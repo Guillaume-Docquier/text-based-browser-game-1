@@ -45,7 +45,11 @@ export function GalaxyMap({
   focus?: MapFocus | undefined
   onSelectSystem: (system: StarSystem) => void
 }): ReactElement {
-  const panZoom = useMapPanZoom({ resetSignal, initialCenter: focus?.point, viewportCenter: GALAXY_VIEWPORT_CENTER })
+  const panZoom = useMapPanZoom({
+    resetSignal,
+    initialFocus: focus === undefined ? undefined : { point: focus.point, scale: REGION_FIT_SCALE },
+    viewportCenter: GALAXY_VIEWPORT_CENTER,
+  })
   const markerSize = getShipMarkerSize(panZoom)
 
   const { markers, routes } = galaxyShips(stations, markerSize)

@@ -16,6 +16,7 @@ import { getPlanetOwnerName } from "./getPlanetOwnerName.ts"
 
 const CENTER = SYSTEM_CENTER
 const VIEWPORT_CENTER = { x: CENTER, y: CENTER }
+const STATION_FOCUS_SCALE = 2
 const STAR_RADIUS = 45
 const ORBIT_SPACING = 90
 const VIEW_PADDING = 60
@@ -49,7 +50,12 @@ export function StarSystemMap({
   onSelectGalaxy: () => void
   onSelectPlanet: (planet: Planet) => void
 }): ReactElement {
-  const panZoom = useMapPanZoom({ resetSignal, initialCenter: focus?.point, viewportCenter: VIEWPORT_CENTER, panRadius: PAN_RADIUS })
+  const panZoom = useMapPanZoom({
+    resetSignal,
+    initialFocus: focus === undefined ? undefined : { point: focus.point, scale: STATION_FOCUS_SCALE },
+    viewportCenter: VIEWPORT_CENTER,
+    panRadius: PAN_RADIUS,
+  })
   const markerSize = getShipMarkerSize(panZoom)
   const planets = toPlanetViewModels(system)
   const bodies = [

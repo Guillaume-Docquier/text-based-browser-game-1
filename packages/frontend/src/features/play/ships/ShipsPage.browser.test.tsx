@@ -211,7 +211,7 @@ describe("Ships", () => {
     })
   })
 
-  it("should locate a stationed ship at its planet and allow resetting to the star", async () => {
+  it("should locate a stationed ship at twice the default zoom and reset to the star", async () => {
     await page.viewport(1000, 720)
     await renderApplicationPage(
       <PlayGameContextProvider {...context} playerView={{ ...context.playerView, ships: [first] }}>
@@ -222,12 +222,16 @@ describe("Ships", () => {
     )
     const map = page.getByRole("group", { name: "Sol Star System map" })
     const planet = map.getByRole("button", { name: /View Terra details/ })
+    const relativePlanetWidth = (): number =>
+      starHitArea(planet.element()).getBoundingClientRect().width / map.element().getBoundingClientRect().width
     await page.mark("Check the position of Terra and reset the system map", async () => {
       await expect.element(map.getByRole("button", { name: /Transport, Alice, Terra/ })).toHaveAttribute("aria-pressed", "true")
       await expect.poll(() => distanceFromMapCenter(map.element(), starHitArea(planet.element()))).toBeLessThan(1)
+      const focusedWidth = relativePlanetWidth()
       await page.getByRole("button", { name: "Reset view" }).click()
       const star = map.getByRole("button", { name: "Return to Galaxy from Sol" })
       await expect.poll(() => distanceFromMapCenter(map.element(), starHitArea(star.element()))).toBeLessThan(1)
+      await expect.poll(() => focusedWidth / relativePlanetWidth()).toBeCloseTo(2)
     })
   })
 
@@ -247,7 +251,7 @@ describe("Ships", () => {
     })
   })
 
-  it("should center the map on the selected flight between stars", async () => {
+  it("should center the selected flight at the same zoom as a region click", async () => {
     await page.viewport(1000, 720)
     await renderApplicationPage(
       <PlayGameContextProvider {...context} gameDetails={gameDetails} playerView={{ ...context.playerView, ships: [flight] }}>
@@ -256,11 +260,21 @@ describe("Ships", () => {
         </div>
       </PlayGameContextProvider>,
     )
+    const map = page.getByRole("group", { name: "Galaxy map" })
+    const ship = map.getByRole("button", { name: /Transport, Bob, In transit/ })
+    const region = map.getByRole("button", { name: "Center region 44" })
+    const regionWidth = (): number => region.element().getBoundingClientRect().width
     await page.mark("Find Bob's transport at its current position", async () => {
-      const map = page.getByRole("group", { name: "Galaxy map" })
-      const ship = map.getByRole("button", { name: /Transport, Bob, In transit/ })
       await expect.element(ship).toHaveAttribute("aria-pressed", "true")
       await expect.poll(() => distanceFromMapCenter(map.element(), ship.element())).toBeLessThan(1)
+    })
+    await page.mark("Reset the zoom and fit a region", async () => {
+      const focusedWidth = regionWidth()
+      await ship.click()
+      await page.getByRole("button", { name: "Reset view" }).click()
+      await expect.poll(regionWidth).toBeLessThan(focusedWidth)
+      await region.click()
+      await expect.poll(regionWidth).toBeCloseTo(focusedWidth)
     })
   })
 })
