@@ -133,6 +133,118 @@ describe("gameplay.router", () => {
   })
 
   describe("submitOrder", () => {
+    it("should accept private ship orders only at a completed Shipyard on the player's planet", async () => {
+      // Arrange
+      await using db = await createIntegrationTestDb()
+      using server = new ApiServer(await createApiStub({ db }))
+      const alice = await server.createClient({ authenticated: true })
+      const bob = await server.createClient({ authenticated: true })
+      const gameId = await startGame(alice, bob)
+      const api = alice.client.gameplay
+      const { turnProcessor } = await createTurnProcessorStub({ db })
+      const construction = { ...(await buildMine(alice, gameId)), buildingType: BuildingType.SHIPYARD }
+      await api.submitOrder.mutate(construction)
+      const pending = await readOrders(alice.client, gameId)
+      const build = { gameId, turn: 1, type: OrderType.BUILD_SHIP, shipType: ShipType.SCOUT }
+
+      // Act & Assert
+      await expect(
+        api.submitOrder.mutate({ ...build, shipyardId: OrderIdSchema.parse(pending.orders[0]?.id) }),
+      ).rejects.toMatchErrorResponse(SubmitOrderErrorResponses.BUILDING_NOT_FOUND)
+      await api.updateReadiness.mutate({ gameId, turn: 1, isReady: true })
+      await bob.client.gameplay.updateReadiness.mutate({ gameId, turn: 1, isReady: true })
+      expect(await turnProcessor.processNextDueTurn()).toBe("processed")
+      const view = await api.getPlayerView.query({ gameId })
+      const yard = view.buildings.find(({ type }) => type === BuildingType.SHIPYARD)
+      const center = view.buildings
+        .filter(({ planetId }) => planetId === construction.planetId)
+        .find(({ type }) => type === BuildingType.COMMAND_CENTER)
+      Assert.isDefined(yard)
+      Assert.isDefined(center)
+      const order = { ...build, turn: 2, shipyardId: yard.id }
+      await expect(api.submitOrder.mutate({ ...order, shipyardId: center.id })).rejects.toMatchErrorResponse(
+        SubmitOrderErrorResponses.CANNOT_BUILD_SHIPS,
+      )
+      await expect(bob.client.gameplay.submitOrder.mutate(order)).rejects.toMatchErrorResponse(SubmitOrderErrorResponses.PLANET_NOT_OWNED)
+      await api.submitOrder.mutate(order)
+      await expect(api.submitOrder.mutate({ ...order, shipType: ShipType.TRANSPORT })).rejects.toMatchErrorResponse(
+        SubmitOrderErrorResponses.SHIPYARD_ALREADY_ORDERED,
+      )
+      expect((await readOrders(alice.client, gameId)).orders).toStrictEqual([
+        { ...order, playerId: view.player.id, id: expect.any(String), cost: 10 },
+      ])
+      expect((await readOrders(bob.client, gameId)).orders).toStrictEqual([])
+    })
+
+    it("should build at two Shipyards alongside construction and let the new ships move next turn", async () => {
+      // Arrange
+      await using db = await createIntegrationTestDb()
+      using server = new ApiServer(await createApiStub({ db }))
+      const alice = await server.createClient({ authenticated: true })
+      const gameId = await startGame(alice)
+      const api = alice.client.gameplay
+      const { turnProcessor } = await createTurnProcessorStub({ db })
+      const mine = await buildMine(alice, gameId)
+      for (const turn of [1, 2]) {
+        await api.submitOrder.mutate({ ...mine, turn, area: turn + 2, buildingType: BuildingType.SHIPYARD })
+        await api.updateReadiness.mutate({ gameId, turn, isReady: true })
+        expect(await turnProcessor.processNextDueTurn()).toBe("processed")
+      }
+      const view = await api.getPlayerView.query({ gameId })
+      const [first, second] = view.buildings.filter(({ type }) => type === BuildingType.SHIPYARD)
+      Assert.isDefined(first)
+      Assert.isDefined(second)
+      const system = view.galaxy.systems.find(({ planets }) => planets.some(({ id }) => id === mine.planetId))
+      Assert.isDefined(system)
+      const home = system.planets.find(({ id }) => id === mine.planetId)
+      Assert.isDefined(home)
+      const colony = { gameId, turn: 3, type: OrderType.BUILD_SHIP, shipyardId: first.id, shipType: ShipType.COLONY }
+      const transport = { ...colony, shipyardId: second.id, shipType: ShipType.TRANSPORT }
+
+      // Act & Assert
+      expect(view.player.credits).toBe(90)
+      await api.submitOrder.mutate({ ...mine, turn: 3, area: 5 })
+      await api.submitOrder.mutate(colony)
+      await expect(api.submitOrder.mutate({ ...colony, shipyardId: second.id })).rejects.toMatchErrorResponse(
+        SubmitOrderErrorResponses.INSUFFICIENT_CREDITS,
+      )
+      await api.submitOrder.mutate(transport)
+      const committed = await readOrders(alice.client, gameId)
+      const canceled = committed.orders
+        .filter((order) => order.type === OrderType.BUILD_SHIP)
+        .find((order) => order.shipyardId === second.id)
+      Assert.isDefined(canceled)
+      expect(canceled.cost).toBe(20)
+      await api.cancelOrder.mutate({ gameId, turn: 3, orderId: canceled.id })
+      expect((await readOrders(alice.client, gameId)).orders).toStrictEqual(committed.orders.filter(({ id }) => id !== canceled.id))
+      await api.submitOrder.mutate({ ...transport, shipType: ShipType.SCOUT })
+      await api.updateReadiness.mutate({ gameId, turn: 3, isReady: true })
+      expect(await turnProcessor.processNextDueTurn()).toBe("processed")
+
+      const next = await api.getPlayerView.query({ gameId })
+      expect(next.player.credits).toBe(90 + 5 - 7 - 50 - 10)
+      expect(next.buildings).toContainEqual(expect.objectContaining({ type: BuildingType.MINE, area: 5 }))
+      expect(next.ships).toHaveLength(3)
+      for (const type of [ShipType.COLONY, ShipType.SCOUT]) {
+        const ship = next.ships.find((item) => item.type === type)
+        Assert.isDefined(ship)
+        expect(ship).toMatchObject({
+          ownerPlayerId: view.player.id,
+          x: home.x,
+          y: home.y,
+          navigation: NavigationState.stationed({ at: BodyRef.planet({ planetId: mine.planetId }) }),
+        })
+        await api.submitOrder.mutate({
+          gameId,
+          turn: 4,
+          type: OrderType.MOVE_SHIP,
+          shipId: ship.id,
+          destination: BodyRef.star({ starId: system.star.id }),
+        })
+      }
+      expect((await readOrders(alice.client, gameId)).orders).toHaveLength(2)
+    })
+
     it("should keep moves private and release the ship after cancellation", async () => {
       // Arrange
       await using db = await createIntegrationTestDb()

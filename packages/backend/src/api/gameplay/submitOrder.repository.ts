@@ -8,12 +8,13 @@ import type { OrderType } from "shared/domain/orders/OrderType.ts"
 import type { PlayerId } from "shared/domain/players/PlayerId.ts"
 import { TurnStatus } from "shared/domain/turns/TurnStatus.ts"
 import { BodyRefType } from "shared/domain/world/BodyRefType.ts"
+import type { BuildShipOrderFinalizationContext } from "shared/game-rules/orders/finalizers/finalizeBuildShipOrder.ts"
 import type { BuildStructureOrderFinalizationContext } from "shared/game-rules/orders/finalizers/finalizeBuildStructureOrder.ts"
 import type { MoveShipOrderFinalizationContext } from "shared/game-rules/orders/finalizers/finalizeMoveShipOrder.ts"
 import type { Clock } from "#lib/Clock.ts"
 import type { Transaction } from "#lib/db/createDb.ts"
 import { getPlayerOrdersForTurn } from "#lib/db/orders/getOrders.ts"
-import { ordersTable, starsTable, planetsTable, playersTable, turnsTable } from "#lib/db/schema.ts"
+import { buildingsTable, ordersTable, starsTable, planetsTable, playersTable, turnsTable } from "#lib/db/schema.ts"
 import { getGameBuildings } from "#lib/db/world/buildings/getGameBuildings.ts"
 import { getShipById } from "#lib/db/world/ships/gameShips.ts"
 import { SubmitOrderError, SubmitOrderRollbackError } from "./submitOrder.error.ts"
@@ -86,6 +87,24 @@ export class SubmitOrderRepository {
             .from(planetsTable)
             .where(and(eq(planetsTable.gameId, gameId), eq(planetsTable.id, destination.planetId)))
     return { ship, destination: body, credits: player.credits, committedOrders: await getPlayerOrdersForTurn(gameId, turn, playerId, tx) }
+  }
+
+  public async getBuildShipOrderFinalizationContext(
+    { gameId, turn, playerId, shipyardId }: DraftOrderOfType<typeof OrderType.BUILD_SHIP>,
+    tx: Transaction,
+  ): Promise<BuildShipOrderFinalizationContext> {
+    const [target] = await tx
+      .select({ buildingType: buildingsTable.type, ownerPlayerId: planetsTable.ownerPlayerId, credits: playersTable.credits })
+      .from(buildingsTable)
+      .innerJoin(planetsTable, and(eq(planetsTable.gameId, buildingsTable.gameId), eq(planetsTable.id, buildingsTable.planetId)))
+      .innerJoin(playersTable, and(eq(playersTable.gameId, buildingsTable.gameId), eq(playersTable.playerId, playerId)))
+      .where(and(eq(buildingsTable.gameId, gameId), eq(buildingsTable.id, shipyardId)))
+    if (target === undefined) {
+      throw new SubmitOrderRollbackError(SubmitOrderError.BUILDING_NOT_FOUND)
+    }
+    Assert.isDefined(target.credits)
+
+    return { ...target, credits: target.credits, committedOrders: await getPlayerOrdersForTurn(gameId, turn, playerId, tx) }
   }
 
   public async getBuildStructureOrderFinalizationContext(

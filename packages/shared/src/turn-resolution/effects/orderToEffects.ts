@@ -5,6 +5,7 @@ import type { Ship } from "#shared/domain/world/ships/Ship.ts"
 import type { ShipId } from "#shared/domain/world/ships/ShipId.ts"
 import { ShipRules } from "#shared/game-rules/ships/ShipRules.ts"
 import type { Effect } from "#shared/turn-resolution/effects/Effect.ts"
+import { BuildShipEffect } from "#shared/turn-resolution/effects/variants/BuildShipEffect.ts"
 import { BuildStructureEffect } from "#shared/turn-resolution/effects/variants/BuildStructureEffect.ts"
 import { MoveShipEffect } from "#shared/turn-resolution/effects/variants/MoveShipEffect.ts"
 import { SpendCreditsEffect } from "#shared/turn-resolution/effects/variants/SpendCreditsEffect.ts"
@@ -12,6 +13,11 @@ import { SpendCreditsEffect } from "#shared/turn-resolution/effects/variants/Spe
 // CONSTRAINT: codescene flags this with high cyclomatic complexity, but the method is simple. @codescene(disable:"Complex Method")
 export function orderToEffects(order: Order, ships: ReadonlyMap<ShipId, Ship>): Effect[] {
   switch (order.type) {
+    case OrderType.BUILD_SHIP:
+      return [
+        SpendCreditsEffect.create({ sourceRef: order.id, playerId: order.playerId, credits: order.cost }),
+        BuildShipEffect.create({ ...order, sourceRef: order.id }),
+      ]
     case OrderType.BUILD_STRUCTURE:
       return [
         SpendCreditsEffect.create({ sourceRef: order.id, playerId: order.playerId, credits: order.cost }),
@@ -26,7 +32,6 @@ export function orderToEffects(order: Order, ships: ReadonlyMap<ShipId, Ship>): 
       ]
     }
     case OrderType.CLAIM_PLANET:
-    case OrderType.BUILD_SHIP:
     case OrderType.LOAD_CARGO:
     case OrderType.UNLOAD_CARGO:
     case OrderType.DONATE_RESOURCE:

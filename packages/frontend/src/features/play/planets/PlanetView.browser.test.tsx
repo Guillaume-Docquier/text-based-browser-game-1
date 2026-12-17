@@ -5,10 +5,36 @@ import { describe, expect, it } from "vitest"
 import { type Locator, page, userEvent } from "vitest/browser"
 import * as stories from "./PlanetView.stories.tsx"
 
-const { Interactive, Unclaimed, TradeCenter, Shipyard, Mine, LockedIn } = composeStories(stories)
+const { Interactive, CrowdedHangar, Unclaimed, TradeCenter, Shipyard, Mine, LockedIn } = composeStories(stories)
 const area = (number: number): Locator => page.getByRole("button", { name: `Area ${number}`, exact: true })
 
 describe("Planet view", () => {
+  it("should scroll the ships independently of the Hangar and Warehouse headings", async () => {
+    await page.viewport(1500, 880)
+    await CrowdedHangar.run()
+    const hangar = page.getByRole("region", { name: "Hangar" })
+    const heading = hangar.getByRole("heading", { name: "Hangar" })
+    const warehouse = page.getByRole("heading", { name: "Warehouse" })
+    const scout = hangar.getByRole("button", { name: "Scout Mira" }).first()
+    const colony = hangar.getByRole("button", { name: "Colony ship Mira" })
+    const headingTop = heading.element().getBoundingClientRect().top
+    const warehouseTop = warehouse.element().getBoundingClientRect().top
+
+    await page.mark("Scroll to the seventh ship", async () => {
+      expect(colony.element().getBoundingClientRect().bottom).toBeGreaterThan(hangar.element().getBoundingClientRect().bottom)
+      await userEvent.wheel(scout, { delta: { y: 500 } })
+      await expect
+        .poll(() => colony.element().getBoundingClientRect().bottom)
+        .toBeLessThanOrEqual(hangar.element().getBoundingClientRect().bottom)
+      expect(heading.element().getBoundingClientRect().top).toBe(headingTop)
+      expect(warehouse.element().getBoundingClientRect().top).toBe(warehouseTop)
+    })
+    await page.mark("Select the ship on the last row", async () => {
+      await colony.click()
+      await expect.element(colony).toHaveAttribute("aria-pressed", "true")
+    })
+  })
+
   it("should share selection between the Hangar and the surface without changing a pinned draft on hover", async () => {
     await page.viewport(1200, 850)
     await Interactive.run()
@@ -49,21 +75,123 @@ describe("Planet view", () => {
     })
   })
 
-  it("should show a trade center's income and a shipyard's placeholder editor", async () => {
+  it("should show a trade center's income", async () => {
     await TradeCenter.run()
     const details = page.getByRole("region", { name: "Area details" })
     await page.mark("Read the selected trade center's income", async () => {
       await expect.element(details.getByRole("heading", { name: "Trade center" })).toBeVisible()
       await expect.element(details.getByRole("listitem")).toHaveTextContent("Income per turn+5 credits")
     })
-    await Shipyard.run()
-    await page.mark("Inspect the ship order placeholder", async () => {
-      await expect.element(details.getByRole("heading", { name: "Build ship" })).toBeVisible()
-      await expect.element(details.getByRole("combobox", { name: "Ship type" })).toBeDisabled()
-      await expect.element(details.getByText("Scout")).toBeVisible()
-      await expect.element(details.getByText("X credits")).toBeVisible()
-      await expect.element(details.getByRole("button", { name: "Submit build order" })).toBeDisabled()
+  })
+
+  it("should replace a ship draft and clear it when leaving the Shipyard", async () => {
+    await Shipyard.run({ args: { ...Shipyard.args, credits: 25, committed: true } })
+    const balance = page.getByRole("meter", { name: "Available credits" })
+    const select = page.getByRole("combobox", { name: "Ship type" })
+    const submit = page.getByRole("button", { name: "Submit build order" })
+    await page.mark("Choose a Scout, then spend all remaining credits on a Transport", async () => {
+      await expect.element(submit).toBeDisabled()
+      await select.click()
+      await page.getByRole("option", { name: "Scout" }).click()
+      await expect.element(balance).toHaveAttribute("aria-valuetext", "20 of 25 credits available, 10 drafted")
+      await select.click()
+      await page.getByRole("option", { name: "Transport" }).click()
+      await expect.element(area(2)).toHaveAccessibleDescription("Shipyard, Transport build draft")
+      await expect.element(balance).toHaveAttribute("aria-valuetext", "20 of 25 credits available, 20 drafted")
+      await expect.element(submit).toBeEnabled()
     })
+    await page.mark("Choose an unaffordable ship, then leave an affordable draft", async () => {
+      await select.click()
+      await page.getByRole("option", { name: "Colony ship" }).click()
+      await expect.element(area(2).getByText("Colony ship")).toBeVisible()
+      await expect.element(area(2)).toHaveAccessibleDescription("Shipyard, Colony ship build draft")
+      await expect.element(page.getByRole("alert")).toHaveTextContent("Not enough available credits.")
+      await expect.element(submit).toBeDisabled()
+      await expect.element(balance).toHaveAttribute("aria-valuetext", "20 of 25 credits available")
+      await select.click()
+      await page.getByRole("option", { name: "Scout" }).click()
+      await area(2).click()
+      await expect.element(area(2)).toHaveAccessibleDescription("Shipyard")
+      await expect.element(balance).toHaveAttribute("aria-valuetext", "20 of 25 credits available")
+    })
+  })
+
+  it.each([
+    ["Scout", 10],
+    ["Transport", 20],
+    ["Colony ship", 50],
+  ] as const)("should reserve and release the exact cost of a %s", async (name, cost) => {
+    const balance = page.getByRole("meter", { name: "Available credits" })
+    const select = page.getByRole("combobox", { name: "Ship type" })
+    const submit = page.getByRole("button", { name: "Submit build order" })
+    const details = page.getByRole("region", { name: "Area details" })
+    await page.mark("Try to build with one credit missing", async () => {
+      await Shipyard.run({ args: { ...Shipyard.args, credits: cost - 1 } })
+      await select.click()
+      await page.getByRole("option", { name }).click()
+      await expect.element(details.getByText(`${cost} credits`)).toBeVisible()
+      await expect.element(page.getByRole("alert")).toHaveTextContent("Not enough available credits.")
+      await expect.element(submit).toBeDisabled()
+    })
+    await page.mark("Spend the exact balance and reopen the Shipyard", async () => {
+      await Shipyard.run({ args: { ...Shipyard.args, credits: cost } })
+      await select.click()
+      await page.getByRole("option", { name }).click()
+      await expect.element(area(2).getByText(name)).toBeVisible()
+      await expect.element(area(2)).toHaveAccessibleDescription(`Shipyard, ${name} build draft`)
+      await submit.click()
+      await expect.element(balance).toHaveAttribute("aria-valuetext", `0 of ${cost} credits available`)
+      await area(1).click()
+      await expect.element(area(2).getByText(name)).toBeVisible()
+      await expect.element(area(2)).toHaveAccessibleDescription(`Shipyard, ${name} build committed`)
+      await area(2).click()
+      await expect.element(details.getByRole("heading", { name, exact: true })).toBeVisible()
+      await expect.element(details.getByText(`${cost} credits`)).toBeVisible()
+      await expect.element(select).not.toBeInTheDocument()
+    })
+    await page.mark("Cancel and use the Shipyard again", async () => {
+      await page.getByRole("button", { name: "Cancel build order" }).click()
+      await expect.element(area(2).getByText(name)).not.toBeInTheDocument()
+      await expect.element(area(2)).toHaveAccessibleDescription("Shipyard")
+      await expect.element(balance).toHaveAttribute("aria-valuetext", `${cost} of ${cost} credits available`)
+      await expect.element(select).toBeEnabled()
+      await expect.element(submit).toBeDisabled()
+    })
+  })
+
+  it("should show each committed ship at its own Shipyard while another area is selected", async () => {
+    await Interactive.run({
+      args: {
+        ...Interactive.args,
+        buildings: [
+          createBuildingStub({ planetId: "terra", area: 1, type: BuildingType.COMMAND_CENTER }),
+          ...[3, 5, 7].map((site) => createBuildingStub({ planetId: "terra", area: site, type: BuildingType.SHIPYARD })),
+        ],
+      },
+    })
+    await page.mark("Order different ships at two of the three Shipyards", async () => {
+      for (const [site, ship] of [
+        [3, "Colony ship"],
+        [7, "Transport"],
+      ] as const) {
+        await area(site).click()
+        await page.getByRole("combobox", { name: "Ship type" }).click()
+        await page.getByRole("option", { name: ship }).click()
+        await page.getByRole("button", { name: "Submit build order" }).click()
+      }
+    })
+    await page.mark("Read the planet surface from the Command center", async () => {
+      await area(1).click()
+      await expect.element(area(3)).toHaveTextContent("Colony ship")
+      await expect.element(area(7)).toHaveTextContent("Transport")
+      await expect.element(area(5)).toHaveAccessibleDescription("Shipyard")
+    })
+  })
+
+  it("should disable ship selection while locked in", async () => {
+    await Shipyard.run({ args: { ...Shipyard.args, locked: true } })
+    await expect.element(page.getByRole("combobox", { name: "Ship type" })).toBeDisabled()
+    await expect.element(page.getByRole("button", { name: "Submit build order" })).toBeDisabled()
   })
 
   it("should show a building without traits using only its presentation", async () => {
@@ -148,7 +276,7 @@ describe("Planet view", () => {
     })
   })
 
-  it("should preview only affordable selections and clear them when leaving the area", async () => {
+  it("should preview every building, show only affordable costs in the balance and clear drafts on leaving", async () => {
     await Interactive.run({
       args: {
         ...Interactive.args,
@@ -177,7 +305,7 @@ describe("Planet view", () => {
       await page.getByRole("option", { name: "Refinery" }).click()
       await expect.element(page.getByText("12 credits")).toBeVisible()
       await expect.element(page.getByRole("alert")).toHaveTextContent("Not enough available credits.")
-      await expect.element(area(4)).toHaveAccessibleDescription("Empty area")
+      await expect.element(area(4)).toHaveAccessibleDescription("Refinery, draft construction")
       await expect.element(balance).toHaveAttribute("aria-valuetext", "7 of 12 credits available")
       await expect.element(submit).toBeDisabled()
     })

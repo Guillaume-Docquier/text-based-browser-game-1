@@ -3,7 +3,7 @@ import { createContext, type PropsWithChildren, type ReactElement, useContext, u
 import type { OrderDetails } from "shared/domain/orders/OrderDetails.ts"
 import type { Credits } from "shared/domain/players/Credits.ts"
 
-type Draft = { details: OrderDetails; cost: Credits }
+type Draft = { details: OrderDetails; cost: Credits | undefined }
 type OrderDraftContextValue = {
   draft: Draft | undefined
   setDraft: (draft: Draft | undefined) => void
@@ -29,7 +29,7 @@ export function useOrderDraft(): Draft | undefined {
 export function usePreviewOrder(details: OrderDetails | undefined, cost: Credits | undefined): void {
   const { setDraft } = useOrderDraftContext()
   useLayoutEffect(() => {
-    if (details === undefined || cost === undefined) {
+    if (details === undefined) {
       return
     }
 

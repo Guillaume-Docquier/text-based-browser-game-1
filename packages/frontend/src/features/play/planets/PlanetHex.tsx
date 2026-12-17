@@ -1,13 +1,17 @@
 import { cn } from "cn"
+import { Check } from "lucide-react"
 import type { ReactElement } from "react"
 import type { BuildingType } from "shared/domain/world/buildings/BuildingType.ts"
+import type { ShipType } from "shared/domain/world/ships/ShipType.ts"
 import { orderStyle } from "../orders/orderStyle.ts"
+import { SHIP_PRESENTATION } from "../ships/shipPresentation.ts"
 import { BUILDING_PRESENTATION } from "./buildingPresentation.ts"
 
-export type PlanetHexContent = {
-  state: "built" | "draft" | "committed"
-  buildingType: BuildingType
-}
+export type ShipBuild = { state: "draft" | "committed"; shipType: ShipType }
+
+export type PlanetHexContent =
+  | { state: "built"; buildingType: BuildingType; shipBuild?: ShipBuild | undefined }
+  | { state: "draft" | "committed"; buildingType: BuildingType }
 
 const HEXAGON = "polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%)"
 
@@ -24,9 +28,7 @@ export function PlanetHex({
   onPreview: (area: number | undefined) => void
   onSelect: (area: number) => void
 }): ReactElement {
-  const presentation = content === undefined ? undefined : BUILDING_PRESENTATION[content.buildingType]
-  const construction = content?.state === "built" ? undefined : content?.state
-  const description = describeArea(content)
+  const { art, description, banner, construction } = presentArea(content)
 
   return (
     <button
@@ -43,7 +45,7 @@ export function PlanetHex({
       onClick={() => {
         onSelect(area)
       }}
-      className="group pointer-events-auto relative grid size-full cursor-pointer place-items-center bg-muted-foreground/60 hover:bg-foreground aria-pressed:bg-primary focus-visible:bg-foreground"
+      className="group @container pointer-events-auto relative grid size-full cursor-pointer place-items-center bg-muted-foreground/60 hover:bg-foreground aria-pressed:bg-primary focus-visible:bg-foreground"
       style={{ clipPath: HEXAGON }}
     >
       <span
@@ -55,26 +57,60 @@ export function PlanetHex({
       />
       {construction !== undefined && <ConstructionOutline state={construction} />}
       <span className="absolute inset-px grid place-items-center text-2xl font-light text-muted-foreground group-hover:text-foreground group-aria-pressed:text-primary-foreground">
-        {presentation === undefined ? (
+        {art === undefined ? (
           "+"
         ) : (
           <img
-            src={presentation.art}
+            src={art}
             alt=""
-            className={cn("aspect-square w-[63%] object-contain", construction === "draft" && "opacity-75 grayscale-50")}
+            className={cn(
+              "aspect-square object-contain",
+              banner === undefined ? "w-[63%]" : "w-[55%] -translate-y-[16%] @max-[92px]:w-[48%] @max-[92px]:-translate-y-[23%]",
+              construction === "draft" && "opacity-75 grayscale-50",
+            )}
           />
         )}
       </span>
+      {banner !== undefined && <ShipBuildBanner {...banner} />}
     </button>
   )
 }
 
-function describeArea(content: PlanetHexContent | undefined): string {
+type ShipBanner = { name: string; state: ShipBuild["state"] }
+
+function ShipBuildBanner({ name, state }: ShipBanner): ReactElement {
+  return (
+    <span
+      className={cn(
+        "absolute inset-x-0 bottom-[16%] flex h-[22%] items-center justify-center gap-[0.12em] text-[min(11cqw,0.875rem)] leading-none font-bold tracking-tight whitespace-nowrap @max-[92px]:bottom-[20%] @max-[92px]:h-[26%] @max-[92px]:text-[13.5cqw]",
+        orderStyle[state].banner,
+      )}
+    >
+      <Check aria-hidden="true" className="size-[1em] @max-[92px]:hidden" strokeWidth={3} />
+      {name}
+    </span>
+  )
+}
+
+function presentArea(content: PlanetHexContent | undefined): {
+  description: string
+  art?: string
+  banner?: ShipBanner
+  construction?: "draft" | "committed"
+} {
   if (content === undefined) {
-    return "Empty area"
+    return { description: "Empty area" }
   }
-  const { name } = BUILDING_PRESENTATION[content.buildingType]
-  return content.state === "built" ? name : `${name}, ${content.state} construction`
+  const { name, art } = BUILDING_PRESENTATION[content.buildingType]
+  if (content.state !== "built") {
+    return { art, construction: content.state, description: `${name}, ${content.state} construction` }
+  }
+  if (content.shipBuild !== undefined) {
+    const { state, shipType } = content.shipBuild
+    const shipName = SHIP_PRESENTATION[shipType].name
+    return { art, banner: { name: shipName, state }, description: `${name}, ${shipName} build ${state}` }
+  }
+  return { art, description: name }
 }
 
 function ConstructionOutline({ state }: { state: "draft" | "committed" }): ReactElement {

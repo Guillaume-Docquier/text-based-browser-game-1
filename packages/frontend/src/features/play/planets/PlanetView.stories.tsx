@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { type ComponentProps, type ReactElement, useState } from "react"
-import { createMoveShipOrderStub, createBuildStructureOrderStub } from "shared/domain/orders/Order.stub.ts"
+import { createBuildShipOrderStub, createMoveShipOrderStub, createBuildStructureOrderStub } from "shared/domain/orders/Order.stub.ts"
 import type { Order } from "shared/domain/orders/Order.ts"
 import { OrderType } from "shared/domain/orders/OrderType.ts"
 import { Credits } from "shared/domain/players/Credits.ts"
@@ -16,6 +16,7 @@ import { NavigationState } from "shared/domain/world/ships/NavigationState.ts"
 import { createShipStub } from "shared/domain/world/ships/Ship.stub.ts"
 import { ShipType } from "shared/domain/world/ships/ShipType.ts"
 import { createStarStub } from "shared/domain/world/stars/Star.stub.ts"
+import { calculateBuildShipOrderCost } from "shared/game-rules/orders/cost-calculators/calculateBuildShipOrderCost.ts"
 import { calculateBuildStructureOrderCost } from "shared/game-rules/orders/cost-calculators/calculateBuildStructureOrderCost.ts"
 import { calculateMoveShipOrderCost } from "shared/game-rules/orders/cost-calculators/calculateMoveShipOrderCost.ts"
 import { fn, within } from "storybook/test"
@@ -41,12 +42,17 @@ const owner = createPlayerStub({ id: game.playerView.player.id, alias: "Mira" })
 const ownerPlayerId = game.playerView.player.id
 const terraId = PlanetId.create("terra")
 const atTerra = NavigationState.stationed({ at: BodyRef.planet({ planetId: terraId }) })
-const ships = [
+const defaultShips = [
   createShipStub({ ownerPlayerId, type: ShipType.SCOUT, navigation: atTerra }),
   createShipStub({ ownerPlayerId, navigation: atTerra }),
   createShipStub({ ownerPlayerId, type: ShipType.SCOUT, navigation: atTerra }),
 ]
-type StoryProps = ComponentProps<typeof PlanetView> & { credits?: number; committed?: boolean; locked?: boolean }
+type StoryProps = ComponentProps<typeof PlanetView> & {
+  credits?: number
+  committed?: boolean
+  locked?: boolean
+  ships?: typeof defaultShips
+}
 
 function StoryCredits(): ReactElement | null {
   const balance = useCreditBalance()
@@ -57,7 +63,7 @@ function StoryCredits(): ReactElement | null {
   )
 }
 
-function InteractivePlanet({ credits = 100, committed = false, locked = false, ...props }: StoryProps): ReactElement {
+function InteractivePlanet({ ships = defaultShips, credits = 100, committed = false, locked = false, ...props }: StoryProps): ReactElement {
   const [turnEndsAt] = useState(() => new Date(Date.now() + 3600000).toISOString())
   const [orders, setOrders] = useState<Order[]>(() =>
     committed
@@ -114,8 +120,11 @@ function InteractivePlanet({ credits = 100, committed = false, locked = false, .
                     ])
                   }
                 }
-                if (details.type === OrderType.BUILD_STRUCTURE) {
-                  const draft = { ...details, playerId: ownerPlayerId, gameId: game.playerView.gameId, turn: game.playerView.turn }
+                const draft = { ...details, playerId: ownerPlayerId, gameId: game.playerView.gameId, turn: game.playerView.turn }
+                if (draft.type === OrderType.BUILD_SHIP) {
+                  setOrders([...orders, createBuildShipOrderStub({ ...draft, cost: calculateBuildShipOrderCost(draft) })])
+                }
+                if (draft.type === OrderType.BUILD_STRUCTURE) {
                   setOrders([...orders, createBuildStructureOrderStub({ ...draft, cost: calculateBuildStructureOrderCost(draft) })])
                 }
               },
@@ -168,6 +177,18 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 export const Interactive: Story = {}
+export const CrowdedHangar: Story = {
+  args: {
+    ships: [
+      ...defaultShips,
+      createShipStub({ ownerPlayerId, type: ShipType.SCOUT, navigation: atTerra }),
+      createShipStub({ ownerPlayerId, type: ShipType.TRANSPORT, navigation: atTerra }),
+      createShipStub({ ownerPlayerId, type: ShipType.SCOUT, navigation: atTerra }),
+      createShipStub({ ownerPlayerId, type: ShipType.COLONY, navigation: atTerra }),
+    ],
+  },
+}
+
 export const Unclaimed: Story = {
   args: { buildings: [], planet: createPlanetStub({ id: "atlas", name: "Atlas", area: 2, metalDeposit: 0 }), ownerName: undefined },
 }

@@ -3,6 +3,7 @@ import type { Effect } from "#shared/turn-resolution/effects/Effect.ts"
 import { EffectType } from "#shared/turn-resolution/effects/EffectType.ts"
 import type { GameStateDelta } from "#shared/turn-resolution/game-state-deltas/GameStateDelta.ts"
 import type { IndexedGameState } from "#shared/turn-resolution/models/IndexedGameState.ts"
+import { applyBuildShipEffect } from "./applyBuildShipEffect.ts"
 import { applyBuildStructureEffect } from "./applyBuildStructureEffect.ts"
 import { applyGrantCreditsEffect } from "./applyGrantCreditsEffect.ts"
 import { applyMoveShipEffect } from "./applyMoveShipEffect.ts"
@@ -18,6 +19,9 @@ export function applyEffect(state: IndexedGameState, delta: GameStateDelta, effe
       break
     case EffectType.GRANT_CREDITS:
       applyGrantCreditsEffect(delta, effect)
+      break
+    case EffectType.BUILD_SHIP:
+      applyBuildShipEffect(state, delta, effect)
       break
     case EffectType.BUILD_STRUCTURE:
       applyBuildStructureEffect(delta, effect)

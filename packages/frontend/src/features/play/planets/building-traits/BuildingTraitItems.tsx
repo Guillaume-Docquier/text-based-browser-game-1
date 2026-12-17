@@ -1,12 +1,26 @@
 import { Children, type ReactElement } from "react"
+import type { BuildingId } from "shared/domain/world/buildings/BuildingId.ts"
 import type { BuildingType } from "shared/domain/world/buildings/BuildingType.ts"
 import type { BuildingTraits } from "shared/game-rules/buildings/BuildingTraits.ts"
+import type { ConstructionActions } from "../AreaDetails.tsx"
 import { renderAbility } from "./abilities/renderAbility.tsx"
 import { renderModifier } from "./modifiers/renderModifier.tsx"
 import { renderPassive } from "./passives/renderPassive.tsx"
 
-export function BuildingTraitItems({ traits }: { traits: (typeof BuildingTraits)[BuildingType] }): ReactElement | null {
-  const items = [...traits.modifiers.map(renderModifier), ...traits.passives.map(renderPassive), ...traits.abilities.map(renderAbility)]
+export function BuildingTraitItems({
+  traits,
+  buildingId,
+  actions,
+}: {
+  traits: (typeof BuildingTraits)[BuildingType]
+  buildingId: BuildingId
+  actions: ConstructionActions | undefined
+}): ReactElement | null {
+  const items = [
+    ...traits.modifiers.map(renderModifier),
+    ...traits.passives.map(renderPassive),
+    ...traits.abilities.map((ability) => renderAbility(ability, buildingId, actions)),
+  ]
   if (items.length === 0) {
     return null
   }

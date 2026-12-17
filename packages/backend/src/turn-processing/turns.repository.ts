@@ -11,7 +11,7 @@ import { PostgresRepository } from "#lib/db/PostgresRepository.ts"
 import { accountsTable, gamesTable, starsTable, planetsTable, playersTable, turnsProcessingTable, turnsTable } from "#lib/db/schema.ts"
 import { getGameBuildings } from "#lib/db/world/buildings/getGameBuildings.ts"
 import { insertGameBuildings } from "#lib/db/world/buildings/insertGameBuildings.ts"
-import { getGameShips, updateGameShips } from "#lib/db/world/ships/gameShips.ts"
+import { getGameShips, insertGameShips, updateGameShips } from "#lib/db/world/ships/gameShips.ts"
 import { couldNot } from "#lib/errors.ts"
 
 export type TurnForProcessing = Branded<
@@ -238,7 +238,8 @@ export class TurnsRepository extends PostgresRepository {
   }
 }
 
-async function applyGameStateDelta({ gameId, players, newBuildings, ships }: GameStateDelta, tx: Transaction): Promise<void> {
+async function applyGameStateDelta({ gameId, players, newBuildings, newShips, ships }: GameStateDelta, tx: Transaction): Promise<void> {
+  await insertGameShips(gameId, newShips, tx)
   await updateGameShips(gameId, ships.values(), tx)
   await insertGameBuildings(gameId, newBuildings, tx)
 

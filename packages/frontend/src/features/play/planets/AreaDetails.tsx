@@ -25,7 +25,7 @@ export function AreaDetails({ planet, buildings, area, construction, actions }: 
   const { canChangeOrders } = usePlayGameContext()
   const building = buildings.find((item) => item.area === area)
   if (building !== undefined) {
-    return <BuildingDetails building={building} />
+    return <BuildingDetails building={building} actions={actions} />
   }
   const order = construction.builds.get(area)
   if (order !== undefined) {
@@ -48,7 +48,7 @@ export function AreaDetails({ planet, buildings, area, construction, actions }: 
   )
 }
 
-function BuildingDetails({ building }: { building: Building }): ReactElement {
+function BuildingDetails({ building, actions }: { building: Building; actions: ConstructionActions | undefined }): ReactElement {
   const presentation = BUILDING_PRESENTATION[building.type]
   return (
     <>
@@ -59,7 +59,7 @@ function BuildingDetails({ building }: { building: Building }): ReactElement {
           <p className="mt-1 text-sm text-muted-foreground">{presentation.description}</p>
         </div>
       </div>
-      <BuildingTraitItems traits={BuildingTraits[building.type]} />
+      <BuildingTraitItems actions={actions} buildingId={building.id} traits={BuildingTraits[building.type]} />
     </>
   )
 }
