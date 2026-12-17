@@ -57,10 +57,12 @@ function constrain(transform: ViewportTransform, center: Point, radius: number):
 
 export function useMapPanZoom({
   resetSignal,
+  initialCenter,
   viewportCenter,
   panRadius = Infinity,
 }: {
   resetSignal: number
+  initialCenter?: Point | undefined
   viewportCenter: Point
   panRadius?: number
 }): {
@@ -80,7 +82,16 @@ export function useMapPanZoom({
   onTransformTransitionEnd: (event: TransitionEvent<SVGGElement>) => void
   viewportRef: RefObject<SVGSVGElement | null>
 } {
-  const [viewportTransform, setViewportTransform] = useState(INITIAL_TRANSFORM)
+  const [viewportTransform, setViewportTransform] = useState(() =>
+    initialCenter === undefined
+      ? INITIAL_TRANSFORM
+      : {
+          x: viewportCenter.x - initialCenter.x,
+          y: viewportCenter.y - initialCenter.y,
+          scale: 1,
+        },
+  )
+  const [lastReset, setLastReset] = useState(resetSignal)
   const [halfSize, setHalfSize] = useState({ x: 0, y: 0 })
   const [pixelsPerUnit, setPixelsPerUnit] = useState(1)
   const [centeringDurationMs, setCenteringDurationMs] = useState(0)
@@ -136,27 +147,27 @@ export function useMapPanZoom({
     }
   }, [panRadius, viewportCenter])
 
-  useEffect(() => {
-    if (centeringTimer.current !== undefined) {
-      clearTimeout(centeringTimer.current)
-      centeringTimer.current = undefined
-    }
-    centeringCompletion.current = undefined
-    isCenteringRef.current = false
-    pointers.current.clear()
-    pointerOrigins.current.clear()
-    // oxlint-disable-next-line react/set-state-in-effect -- this is safe. If you touch this code, fix it
+  if (lastReset !== resetSignal) {
+    setLastReset(resetSignal)
     setCenteringDurationMs(0)
     setIsCentering(false)
     setIsPanning(false)
     setViewportTransform(INITIAL_TRANSFORM)
+  }
 
+  useEffect(() => {
+    if (resetSignal > 0) {
+      centeringCompletion.current = undefined
+      isCenteringRef.current = false
+      pointers.current.clear()
+      pointerOrigins.current.clear()
+    }
     return (): void => {
       if (centeringTimer.current !== undefined) {
         clearTimeout(centeringTimer.current)
+        centeringTimer.current = undefined
       }
     }
-    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- Cheap way to trigger the useEffect. If you touch this code, fix it
   }, [resetSignal])
 
   function onPointerDown(event: PointerEvent<SVGSVGElement>): void {

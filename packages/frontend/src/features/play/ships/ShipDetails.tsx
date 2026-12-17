@@ -1,48 +1,49 @@
-import type { ReactElement } from "react"
+import type { ReactElement, ReactNode } from "react"
+import { NavigationStateType } from "shared/domain/world/ships/NavigationStateType.ts"
 import { ShipTraits } from "shared/game-rules/ships/ShipTraits.ts"
 import { MoveShip, type OrderActions } from "./MoveShip.tsx"
+import { arrivalTime } from "./shipPresentation.ts"
 import type { StationedShip } from "./stationedShips.ts"
 
 export function ShipDetails({
   entry,
-  location,
-  transit,
+  children,
   actions,
   canStart = true,
 }: {
   entry: StationedShip
-  location?: string | undefined
-  transit?: { origin: string; destination: string } | undefined
+  children?: ReactNode
   actions?: OrderActions | undefined
   canStart?: boolean
 }): ReactElement {
   const { mass, thrust, cargoSlots } = ShipTraits[entry.ship.type]
-  const facts = [
-    ["Owner", entry.ownerName],
-    ...(location === undefined ? [] : [["Location", location]]),
-    ...(transit !== undefined
-      ? [
-          ["Status", "In transit"],
-          ["Origin", transit.origin],
-          ["Destination", transit.destination],
-        ]
-      : []),
-    ["Mass", mass],
-    ["Thrust", thrust],
-    ["Cargo size", `${cargoSlots} ${cargoSlots === 1 ? "slot" : "slots"}`],
-  ]
   return (
     <>
       <h2 className="font-heading text-xl font-semibold">{entry.name}</h2>
       <dl className="mt-2 divide-y">
-        {facts.map(([label, value]) => (
-          <div key={label} className="flex justify-between gap-3 py-2 text-sm @4xl:py-3">
-            <dt className="shrink-0 text-muted-foreground">{label}</dt>
-            <dd className="text-right font-medium wrap-anywhere tabular-nums">{value}</dd>
-          </div>
-        ))}
+        <ShipFact label="Owner">{entry.ownerName}</ShipFact>
+        {children}
+        {entry.ship.navigation.type === NavigationStateType.IN_TRANSIT && (
+          <ShipFact label="Arrives in">{arrivalTime(entry.ship.navigation)}</ShipFact>
+        )}
+        <ShipFact label="Mass">{mass}</ShipFact>
+        <ShipFact label="Thrust">{thrust}</ShipFact>
+        <ShipFact label="Cargo size">
+          {cargoSlots} {cargoSlots === 1 ? "slot" : "slots"}
+        </ShipFact>
       </dl>
-      {entry.own && actions !== undefined && transit === undefined && <MoveShip entry={entry} actions={actions} canStart={canStart} />}
+      {entry.own && actions !== undefined && entry.ship.navigation.type === NavigationStateType.STATIONED && (
+        <MoveShip entry={entry} actions={actions} canStart={canStart} />
+      )}
     </>
+  )
+}
+
+export function ShipFact({ label, children }: { label: string; children: ReactNode }): ReactElement {
+  return (
+    <div className="flex justify-between gap-3 py-2 text-sm @4xl:py-3">
+      <dt className="shrink-0 text-muted-foreground">{label}</dt>
+      <dd className="text-right font-medium wrap-anywhere tabular-nums">{children}</dd>
+    </div>
   )
 }

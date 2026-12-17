@@ -10,7 +10,7 @@ import { PLAYER_COLOR_HEX, UNCLAIMED_COLOR_HEX } from "@/lib/playerColorHex.ts"
 import { getShipMarkerSize } from "../../ships/getShipMarkerSize.ts"
 import type { OrderActions } from "../../ships/MoveShip.tsx"
 import type { Stations } from "../../ships/stationedShips.ts"
-import { systemPosition, systemShips, PAN_RADIUS, SYSTEM_CENTER } from "../shipGeometry.ts"
+import { systemPosition, systemShips, PAN_RADIUS, SYSTEM_CENTER, type MapFocus } from "../shipGeometry.ts"
 import { ShipCard, ShipMarkers, ShipRoutes, useShipSelection } from "../ShipLayer.tsx"
 import { getPlanetOwnerName } from "./getPlanetOwnerName.ts"
 
@@ -36,6 +36,7 @@ export function StarSystemMap({
   actions,
   players,
   resetSignal,
+  focus,
   onSelectGalaxy,
   onSelectPlanet,
 }: {
@@ -44,10 +45,11 @@ export function StarSystemMap({
   actions?: OrderActions | undefined
   players: readonly Player[]
   resetSignal: number
+  focus?: MapFocus | undefined
   onSelectGalaxy: () => void
   onSelectPlanet: (planet: Planet) => void
 }): ReactElement {
-  const panZoom = useMapPanZoom({ resetSignal, viewportCenter: VIEWPORT_CENTER, panRadius: PAN_RADIUS })
+  const panZoom = useMapPanZoom({ resetSignal, initialCenter: focus?.point, viewportCenter: VIEWPORT_CENTER, panRadius: PAN_RADIUS })
   const markerSize = getShipMarkerSize(panZoom)
   const planets = toPlanetViewModels(system)
   const bodies = [
@@ -55,7 +57,7 @@ export function StarSystemMap({
     ...planets.map((planet) => ({ ...planet, ships: stations.planets.get(planet.id) })),
   ]
   const { markers, routes } = systemShips(system, stations, markerSize, bodies)
-  const selection = useShipSelection(markers)
+  const selection = useShipSelection(markers, focus?.shipId)
   const outerOrbitRadius = planets.at(-1)?.orbitRadius ?? 0
   const boundaryRadius = outerOrbitRadius + ORBIT_SPACING * 2
   const viewRadius = boundaryRadius + VIEW_PADDING

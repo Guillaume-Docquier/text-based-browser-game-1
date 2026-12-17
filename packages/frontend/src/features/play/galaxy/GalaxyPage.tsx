@@ -2,6 +2,7 @@ import type { Planet, StarSystem } from "@api-types"
 import { ArrowLeft, LocateFixed } from "lucide-react"
 import { type AnimationEvent, type ReactElement, useState } from "react"
 import type { PlanetId } from "shared/domain/world/planets/PlanetId.ts"
+import type { ShipId } from "shared/domain/world/ships/ShipId.ts"
 import type { StarId } from "shared/domain/world/stars/StarId.ts"
 import { Button } from "@/components/button.tsx"
 import { GalaxyMap } from "@/features/play/galaxy/GalaxyMap.tsx"
@@ -12,9 +13,42 @@ import { usePlayGameContext } from "@/features/play/PlayContext.tsx"
 import { useCancelOrderAction } from "../actions/useCancelOrderAction.ts"
 import { useSubmitOrderAction } from "../actions/useSubmitOrderAction.ts"
 import type { OrderActions } from "../ships/MoveShip.tsx"
-import { useStations } from "../ships/stationedShips.ts"
+import { type Stations, useStations } from "../ships/stationedShips.ts"
+import { galaxyPosition, insideSystem, systemPosition, type MapFocus } from "./shipGeometry.ts"
 
-type GalaxyView = { type: "galaxy" } | { type: "star-system"; starId: StarId; transition: "entering" | "exiting" }
+type GalaxyView = { focus?: MapFocus } & ({ type: "galaxy" } | { type: "star-system"; starId: StarId; transition: "entering" | "exiting" })
+
+function initialView(
+  systems: readonly StarSystem[],
+  stations: Stations,
+  bodyId: string | undefined,
+  shipId: ShipId | undefined,
+): GalaxyView {
+  const destination = bodyId === undefined ? undefined : stations.bodies.get(bodyId)
+  if (destination !== undefined) {
+    return {
+      type: "star-system",
+      transition: "entering",
+      starId: destination.star.id,
+      focus: { point: systemPosition(destination.star, destination.body) },
+    }
+  }
+  const ship = stations.flights.find(({ entry }) => entry.ship.id === shipId)?.entry.ship
+  if (ship === undefined) {
+    return { type: "galaxy" }
+  }
+  const system = systems.find(({ star }) => insideSystem(star, ship))
+  if (system !== undefined) {
+    return {
+      type: "star-system",
+      transition: "entering",
+      starId: system.star.id,
+      focus: { point: systemPosition(system.star, ship), shipId: ship.id },
+    }
+  }
+  return { type: "galaxy", focus: { point: galaxyPosition(ship), shipId: ship.id } }
+}
+
 type PlanetTarget = { readonly system: StarSystem; readonly planet: Planet }
 
 export function GalaxyPage(props: GalaxyPageProps): ReactElement {
@@ -22,12 +56,23 @@ export function GalaxyPage(props: GalaxyPageProps): ReactElement {
   const cancel = useCancelOrderAction()
   return <GalaxyViews {...props} actions={{ submit, cancel }} />
 }
-type GalaxyPageProps = { planetId: PlanetId | undefined; onChangePlanet: (id: PlanetId | undefined) => void }
-export function GalaxyViews({ actions, planetId, onChangePlanet }: GalaxyPageProps & { actions?: OrderActions }): ReactElement {
+type GalaxyPageProps = {
+  bodyId?: string | undefined
+  shipId?: ShipId | undefined
+  planetId: PlanetId | undefined
+  onChangePlanet: (id: PlanetId | undefined) => void
+}
+export function GalaxyViews({
+  actions,
+  bodyId,
+  shipId,
+  planetId,
+  onChangePlanet,
+}: GalaxyPageProps & { actions?: OrderActions }): ReactElement {
   const { gameDetails, playerView } = usePlayGameContext()
   const stations = useStations()
   const target = findPlanetTarget(playerView.galaxy.systems, planetId)
-  const [view, setView] = useState<GalaxyView>({ type: "galaxy" })
+  const [view, setView] = useState<GalaxyView>(() => initialView(playerView.galaxy.systems, stations, bodyId, shipId))
   const [galaxyResetSignal, setGalaxyResetSignal] = useState(0)
   const [starSystemResetSignal, setStarSystemResetSignal] = useState(0)
   const selectedSystem = view.type === "star-system" ? playerView.galaxy.systems.find(({ star }) => star.id === view.starId) : undefined
@@ -90,6 +135,7 @@ export function GalaxyViews({ actions, planetId, onChangePlanet }: GalaxyPagePro
               stations={stations}
               actions={actions}
               currentPlayerId={playerView.player.id}
+              focus={view.type === "galaxy" ? view.focus : undefined}
               resetSignal={galaxyResetSignal}
               onSelectSystem={showStarSystem}
             />
@@ -111,6 +157,7 @@ export function GalaxyViews({ actions, planetId, onChangePlanet }: GalaxyPagePro
                   stations={stations}
                   actions={actions}
                   players={gameDetails.players}
+                  focus={view.focus}
                   resetSignal={starSystemResetSignal}
                   onSelectGalaxy={showGalaxy}
                   onSelectPlanet={(planet) => {

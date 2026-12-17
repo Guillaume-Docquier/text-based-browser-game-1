@@ -7,7 +7,7 @@ import { getShipMarkerSize } from "../ships/getShipMarkerSize.ts"
 import type { OrderActions } from "../ships/MoveShip.tsx"
 import { ShipMarker } from "../ships/ShipMarker.tsx"
 import type { Stations } from "../ships/stationedShips.ts"
-import { galaxyShips, GALAXY_UNITS_PER_LY } from "./shipGeometry.ts"
+import { galaxyShips, GALAXY_UNITS_PER_LY, type MapFocus } from "./shipGeometry.ts"
 import { ShipCard, ShipMarkers, ShipRoutes, useShipSelection } from "./ShipLayer.tsx"
 
 const GALAXY_SIZE = 1_000
@@ -34,6 +34,7 @@ export function GalaxyMap({
   actions,
   currentPlayerId,
   resetSignal,
+  focus,
   onSelectSystem,
 }: {
   galaxy: Galaxy
@@ -41,13 +42,14 @@ export function GalaxyMap({
   actions?: OrderActions | undefined
   currentPlayerId: PlayerId
   resetSignal: number
+  focus?: MapFocus | undefined
   onSelectSystem: (system: StarSystem) => void
 }): ReactElement {
-  const panZoom = useMapPanZoom({ resetSignal, viewportCenter: GALAXY_VIEWPORT_CENTER })
+  const panZoom = useMapPanZoom({ resetSignal, initialCenter: focus?.point, viewportCenter: GALAXY_VIEWPORT_CENTER })
   const markerSize = getShipMarkerSize(panZoom)
 
   const { markers, routes } = galaxyShips(stations, markerSize)
-  const selection = useShipSelection(markers)
+  const selection = useShipSelection(markers, focus?.shipId)
   function selectSystem(system: StarSystem): void {
     selection.select(undefined)
     panZoom.centerOn(

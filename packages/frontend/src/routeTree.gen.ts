@@ -20,6 +20,7 @@ import { Route as GameGamesGameIdPlayIndexRouteImport } from './routes/_game.gam
 import { Route as GameGamesGameIdPlayGalaxyRouteImport } from './routes/_game.games.$gameId.play.galaxy'
 import { Route as GameGamesGameIdPlayPlanetsRouteImport } from './routes/_game.games.$gameId.play.planets'
 import { Route as GameGamesGameIdPlayPlayersRouteImport } from './routes/_game.games.$gameId.play.players'
+import { Route as GameGamesGameIdPlayShipsRouteImport } from './routes/_game.games.$gameId.play.ships'
 
 const GameRoute = GameRouteImport.update({
   id: '/_game',
@@ -88,6 +89,12 @@ const GameGamesGameIdPlayPlayersRoute =
     path: '/players',
     getParentRoute: () => GameGamesGameIdPlayRoute,
   } as any)
+const GameGamesGameIdPlayShipsRoute =
+  GameGamesGameIdPlayShipsRouteImport.update({
+    id: '/ships',
+    path: '/ships',
+    getParentRoute: () => GameGamesGameIdPlayRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof SiteIndexRoute
@@ -100,6 +107,7 @@ export interface FileRoutesByFullPath {
   '/games/$gameId/play/galaxy': typeof GameGamesGameIdPlayGalaxyRoute
   '/games/$gameId/play/planets': typeof GameGamesGameIdPlayPlanetsRoute
   '/games/$gameId/play/players': typeof GameGamesGameIdPlayPlayersRoute
+  '/games/$gameId/play/ships': typeof GameGamesGameIdPlayShipsRoute
   '/games/$gameId/play/': typeof GameGamesGameIdPlayIndexRoute
 }
 export interface FileRoutesByTo {
@@ -112,6 +120,7 @@ export interface FileRoutesByTo {
   '/games/$gameId/play/galaxy': typeof GameGamesGameIdPlayGalaxyRoute
   '/games/$gameId/play/planets': typeof GameGamesGameIdPlayPlanetsRoute
   '/games/$gameId/play/players': typeof GameGamesGameIdPlayPlayersRoute
+  '/games/$gameId/play/ships': typeof GameGamesGameIdPlayShipsRoute
   '/games/$gameId/play': typeof GameGamesGameIdPlayIndexRoute
 }
 export interface FileRoutesById {
@@ -128,6 +137,7 @@ export interface FileRoutesById {
   '/_game/games/$gameId/play/galaxy': typeof GameGamesGameIdPlayGalaxyRoute
   '/_game/games/$gameId/play/planets': typeof GameGamesGameIdPlayPlanetsRoute
   '/_game/games/$gameId/play/players': typeof GameGamesGameIdPlayPlayersRoute
+  '/_game/games/$gameId/play/ships': typeof GameGamesGameIdPlayShipsRoute
   '/_game/games/$gameId/play/': typeof GameGamesGameIdPlayIndexRoute
 }
 export interface FileRouteTypes {
@@ -143,6 +153,7 @@ export interface FileRouteTypes {
     | '/games/$gameId/play/galaxy'
     | '/games/$gameId/play/planets'
     | '/games/$gameId/play/players'
+    | '/games/$gameId/play/ships'
     | '/games/$gameId/play/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -155,6 +166,7 @@ export interface FileRouteTypes {
     | '/games/$gameId/play/galaxy'
     | '/games/$gameId/play/planets'
     | '/games/$gameId/play/players'
+    | '/games/$gameId/play/ships'
     | '/games/$gameId/play'
   id:
     | '__root__'
@@ -170,6 +182,7 @@ export interface FileRouteTypes {
     | '/_game/games/$gameId/play/galaxy'
     | '/_game/games/$gameId/play/planets'
     | '/_game/games/$gameId/play/players'
+    | '/_game/games/$gameId/play/ships'
     | '/_game/games/$gameId/play/'
   fileRoutesById: FileRoutesById
 }
@@ -271,6 +284,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof GameGamesGameIdPlayPlayersRouteImport
       parentRoute: typeof GameGamesGameIdPlayRoute
     }
+    '/_game/games/$gameId/play/ships': {
+      id: '/_game/games/$gameId/play/ships'
+      path: '/ships'
+      fullPath: '/games/$gameId/play/ships'
+      preLoaderRoute: typeof GameGamesGameIdPlayShipsRouteImport
+      parentRoute: typeof GameGamesGameIdPlayRoute
+    }
   }
 }
 
@@ -278,6 +298,7 @@ interface GameGamesGameIdPlayRouteChildren {
   GameGamesGameIdPlayGalaxyRoute: typeof GameGamesGameIdPlayGalaxyRoute
   GameGamesGameIdPlayPlanetsRoute: typeof GameGamesGameIdPlayPlanetsRoute
   GameGamesGameIdPlayPlayersRoute: typeof GameGamesGameIdPlayPlayersRoute
+  GameGamesGameIdPlayShipsRoute: typeof GameGamesGameIdPlayShipsRoute
   GameGamesGameIdPlayIndexRoute: typeof GameGamesGameIdPlayIndexRoute
 }
 
@@ -285,6 +306,7 @@ const GameGamesGameIdPlayRouteChildren: GameGamesGameIdPlayRouteChildren = {
   GameGamesGameIdPlayGalaxyRoute: GameGamesGameIdPlayGalaxyRoute,
   GameGamesGameIdPlayPlanetsRoute: GameGamesGameIdPlayPlanetsRoute,
   GameGamesGameIdPlayPlayersRoute: GameGamesGameIdPlayPlayersRoute,
+  GameGamesGameIdPlayShipsRoute: GameGamesGameIdPlayShipsRoute,
   GameGamesGameIdPlayIndexRoute: GameGamesGameIdPlayIndexRoute,
 }
 

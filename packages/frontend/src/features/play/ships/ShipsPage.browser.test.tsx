@@ -1,0 +1,221 @@
+import { noop } from "@guillaume-docquier/tools-ts"
+import { type ReactElement, useState } from "react"
+import { TurnNumber } from "shared/domain/games/TurnNumber.ts"
+import { createMoveShipOrderStub } from "shared/domain/orders/Order.stub.ts"
+import { createPlayerStub } from "shared/domain/players/Player.stub.ts"
+import { BodyRef } from "shared/domain/world/BodyRef.ts"
+import { createPlanetStub } from "shared/domain/world/planets/Planet.stub.ts"
+import { NavigationState } from "shared/domain/world/ships/NavigationState.ts"
+import { createShipStub } from "shared/domain/world/ships/Ship.stub.ts"
+import { createStarStub } from "shared/domain/world/stars/Star.stub.ts"
+import { describe, expect, it } from "vitest"
+import { page } from "vitest/browser"
+import { distanceFromMapCenter, starHitArea } from "@/testing/mapGeometry.ts"
+import { renderApplicationPage } from "@/testing/renderApplicationPage.tsx"
+import { GalaxyViews } from "../galaxy/GalaxyPage.tsx"
+import { createPlayGameContextStub } from "../PlayContext.stub.ts"
+import { PlayGameContextProvider } from "../PlayContext.tsx"
+import { ShipsPage } from "./ShipsPage.tsx"
+
+const sol = createStarStub({ name: "Sol", coordinates: "1:2:0", x: 20, y: 20 })
+const terra = createPlanetStub({ name: "Terra", coordinates: "1:2:3", x: 20.0001, y: 20 })
+const iris = createStarStub({ name: "Iris", coordinates: "3:4:0", x: 80, y: 20 })
+const context = createPlayGameContextStub({
+  galaxy: {
+    systems: [
+      { star: sol, planets: [terra] },
+      { star: iris, planets: [] },
+    ],
+  },
+})
+const alice = context.playerView.player
+const bob = createPlayerStub({ alias: "Bob" })
+const atTerra = NavigationState.stationed({ at: BodyRef.planet({ planetId: terra.id }) })
+const atSol = NavigationState.stationed({ at: BodyRef.star({ starId: sol.id }) })
+const first = createShipStub({ ownerPlayerId: alice.id, navigation: atTerra })
+const second = createShipStub({ ownerPlayerId: alice.id, navigation: atTerra })
+const visitor = createShipStub({ ownerPlayerId: bob.id, navigation: atSol })
+const trip = NavigationState.inTransit({
+  origin: atSol.at,
+  destination: BodyRef.star({ starId: iris.id }),
+  turnsTraveled: 1,
+  turnsRequired: 3,
+})
+const flight = createShipStub({
+  ownerPlayerId: bob.id,
+  x: 40,
+  y: 20,
+  navigation: trip,
+})
+const move = createMoveShipOrderStub({ playerId: alice.id, shipId: second.id, destination: atSol.at })
+const gameDetails = { ...context.gameDetails, players: [...context.gameDetails.players, bob] }
+
+function Fleet(): ReactElement {
+  const [visible, setVisible] = useState(true)
+  const ships = visible ? [first, second, visitor, flight] : [first, second, visitor]
+  return (
+    <PlayGameContextProvider
+      {...context}
+      gameDetails={gameDetails}
+      playerView={{ ...context.playerView, ships }}
+      ordersForTurn={{ ...context.ordersForTurn, orders: [move] }}
+    >
+      <button
+        type="button"
+        onClick={() => {
+          setVisible(false)
+        }}
+      >
+        Lose sight of flight
+      </button>
+      <ShipsPage />
+    </PlayGameContextProvider>
+  )
+}
+
+function ArrivingShip(): ReactElement {
+  const [arrived, setArrived] = useState(false)
+  const navigation = arrived ? NavigationState.stationed({ at: trip.destination }) : { ...trip, turnsTraveled: 2 }
+  const playerView = { ...context.playerView, turn: TurnNumber.create(arrived ? 3 : 2), ships: [{ ...flight, navigation }] }
+  return (
+    <PlayGameContextProvider {...context} gameDetails={gameDetails} playerView={playerView}>
+      <button
+        type="button"
+        onClick={() => {
+          setArrived(true)
+        }}
+      >
+        Resolve turn
+      </button>
+      <ShipsPage />
+    </PlayGameContextProvider>
+  )
+}
+
+async function filter(label: string, option: string): Promise<void> {
+  await page.getByRole("combobox", { name: label }).click()
+  await page.getByRole("option", { name: option, exact: true }).click()
+}
+
+describe("Ships", () => {
+  it("should keep identical ships separate and show the committed destination only on the ordered ship", async () => {
+    await page.viewport(1100, 720)
+    await renderApplicationPage(<Fleet />)
+    const details = page.getByRole("region", { name: "Ship details" })
+    await page.mark("Inspect four visible ships, including Bob at Sol", async () => {
+      await expect.element(page.getByRole("heading", { name: "Ships 4" })).toBeVisible()
+      await expect.element(page.getByRole("row", { name: /Bob Stationed Sol/ })).toBeVisible()
+      await expect.element(page.getByRole("combobox", { name: "Owner" }).getByText("All players", { exact: true })).toBeVisible()
+      await expect.element(page.getByRole("combobox", { name: "Status" }).getByText("All statuses", { exact: true })).toBeVisible()
+    })
+    await page.mark("Open the committed row from outside its ship button", async () => {
+      await filter("Owner", "My ships")
+      const transports = page.getByRole("row", { name: /Transport Alice Stationed Terra/ })
+      await expect.poll(() => transports.all()).toHaveLength(2)
+      const committed = transports.last()
+      await expect.element(committed.getByRole("img", { name: "Committed destination" })).toBeVisible()
+      await expect.element(committed.getByRole("cell", { name: "—" })).toBeVisible()
+      await expect.poll(() => getComputedStyle(committed.element()).backgroundImage).toContain("repeating-linear-gradient")
+      await committed.click()
+      await expect.poll(() => details.element().textContent).toContain("StationTerra")
+      await expect.poll(() => details.element().textContent).toContain("Committed destinationSol")
+      await expect
+        .element(details.getByRole("link", { name: "01:02:03" }))
+        .toHaveAttribute("href", `/games/1/play/galaxy?bodyId=${terra.id}`)
+      await expect.element(details.getByRole("link", { name: "01:02:00" })).toHaveAttribute("href", `/games/1/play/galaxy?bodyId=${sol.id}`)
+    })
+    await page.mark("Open the other transport at the same planet", async () => {
+      await page.getByRole("button", { name: "Back to ships" }).click()
+      await page.getByRole("button", { name: "Transport" }).first().click()
+      await expect.element(details.getByText("Committed destination")).not.toBeInTheDocument()
+    })
+  })
+
+  it("should combine filters, preserve both after inspection and dismiss a ship that leaves vision", async () => {
+    await page.viewport(1100, 720)
+    await renderApplicationPage(<Fleet />)
+    const details = page.getByRole("region", { name: "Ship details" })
+    const heading = page.getByRole("heading", { name: /Ships/ })
+    await page.mark("Narrow the list to Bob's flight", async () => {
+      await filter("Owner", "Bob")
+      await expect.element(heading.getByText("2 of 4", { exact: true })).toBeVisible()
+      await filter("Status", "In transit")
+      await expect.element(heading.getByText("1 of 4", { exact: true })).toBeVisible()
+      const row = page.getByRole("row", { name: /Bob In transit/ })
+      await expect.element(row.getByText("2 turns", { exact: true })).toBeVisible()
+      await expect.element(row.getByRole("link", { name: "Locate" })).toHaveAttribute("href", `/games/1/play/galaxy?shipId=${flight.id}`)
+      await row.getByRole("button", { name: "Transport" }).click()
+      await expect.poll(() => details.element().textContent).toContain("OriginSol")
+      await expect.poll(() => details.element().textContent).toContain("DestinationIris")
+      await expect.poll(() => details.element().textContent).toContain("Arrives in2 turns")
+    })
+    await page.mark("Return and inspect the same filtered flight", async () => {
+      await page.getByRole("button", { name: "Back to ships" }).click()
+      await expect.element(page.getByRole("combobox", { name: "Owner" }).getByText("Bob", { exact: true })).toBeVisible()
+      await expect.element(page.getByRole("combobox", { name: "Status" }).getByText("In transit", { exact: true })).toBeVisible()
+      await page.getByRole("button", { name: "Transport" }).click()
+      await expect.element(details).toBeVisible()
+    })
+    await page.mark("Remove the flight from the player view", async () => {
+      await page.getByRole("button", { name: "Lose sight of flight" }).click()
+      await expect.element(details).not.toBeInTheDocument()
+      await expect.element(heading.getByText("0 of 3", { exact: true })).toBeVisible()
+      await expect.element(page.getByText("No matching ships")).toBeVisible()
+    })
+  })
+
+  it("should keep the selected ship open when it arrives and update its station", async () => {
+    await renderApplicationPage(<ArrivingShip />)
+    const details = page.getByRole("region", { name: "Ship details" })
+    await page.mark("Open the transport with one turn remaining", async () => {
+      await expect.element(page.getByText("1 turn", { exact: true })).toBeVisible()
+      await page.getByRole("button", { name: "Transport" }).click()
+      await expect.element(details.getByText("1 turn", { exact: true })).toBeVisible()
+    })
+    await page.mark("Resolve the final turn of travel", async () => {
+      await page.getByRole("button", { name: "Resolve turn" }).click()
+      await expect.element(details.getByText("Stationed")).toBeVisible()
+      await expect.element(details.getByText("Arrives in")).not.toBeInTheDocument()
+      await expect.element(details.getByRole("link", { name: "03:04:00" })).toBeVisible()
+      await page.getByRole("button", { name: "Back to ships" }).click()
+      await expect.element(page.getByRole("row", { name: /Bob Stationed Iris/ })).toBeVisible()
+      await expect.element(page.getByRole("link", { name: "Locate" })).not.toBeInTheDocument()
+    })
+  })
+
+  it("should center the system on a linked planet and allow resetting to its star", async () => {
+    await page.viewport(1000, 720)
+    await renderApplicationPage(
+      <PlayGameContextProvider {...context}>
+        <div className="flex h-[600px]">
+          <GalaxyViews planetId={undefined} bodyId={terra.id} onChangePlanet={noop} />
+        </div>
+      </PlayGameContextProvider>,
+    )
+    const map = page.getByRole("group", { name: "Sol Star System map" })
+    const planet = map.getByRole("button", { name: /View Terra details/ })
+    await page.mark("Check the position of Terra and reset the system map", async () => {
+      await expect.poll(() => distanceFromMapCenter(map.element(), starHitArea(planet.element()))).toBeLessThan(1)
+      await page.getByRole("button", { name: "Reset view" }).click()
+      const star = map.getByRole("button", { name: "Return to Galaxy from Sol" })
+      await expect.poll(() => distanceFromMapCenter(map.element(), starHitArea(star.element()))).toBeLessThan(1)
+    })
+  })
+
+  it("should center the map on the selected flight between stars", async () => {
+    await page.viewport(1000, 720)
+    await renderApplicationPage(
+      <PlayGameContextProvider {...context} gameDetails={gameDetails} playerView={{ ...context.playerView, ships: [flight] }}>
+        <div className="flex h-[600px]">
+          <GalaxyViews planetId={undefined} shipId={flight.id} onChangePlanet={noop} />
+        </div>
+      </PlayGameContextProvider>,
+    )
+    await page.mark("Find Bob's transport at its current position", async () => {
+      const map = page.getByRole("group", { name: "Galaxy map" })
+      const ship = map.getByRole("button", { name: /Transport, Bob, In transit/ })
+      await expect.element(ship).toHaveAttribute("aria-pressed", "true")
+      await expect.poll(() => distanceFromMapCenter(map.element(), ship.element())).toBeLessThan(1)
+    })
+  })
+})
