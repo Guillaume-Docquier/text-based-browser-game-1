@@ -140,7 +140,7 @@ export function ShipMarkers({
               }
             }}
           >
-            <rect width={size} height={size} fill="transparent" />
+            <rect width={size} height={size} rx={departure === undefined ? undefined : size / 2} fill="transparent" />
             <ShipMarker
               size={size}
               color={departure !== undefined ? orderStyle[departure.state].color : entry.color}

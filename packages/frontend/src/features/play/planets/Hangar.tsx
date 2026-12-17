@@ -24,10 +24,7 @@ export function Hangar({
           <button
             key={ship.id}
             type="button"
-            className={cn(
-              "relative flex h-22 w-52 cursor-pointer items-center gap-3 rounded-md border bg-card px-3 py-2 text-left text-sm hover:ring-1 focus-visible:outline-primary aria-pressed:ring-2 aria-pressed:ring-primary aria-pressed:ring-inset",
-              departure !== undefined && "border-transparent",
-            )}
+            className="group relative isolate flex h-22 w-52 cursor-pointer items-center gap-3 rounded-md bg-border px-3 py-2 text-left text-sm hover:bg-foreground aria-pressed:bg-primary focus-visible:bg-foreground"
             aria-pressed={selected === ship.id}
             onMouseEnter={() => {
               onPreview(ship.id)
@@ -39,27 +36,45 @@ export function Hangar({
               onSelect(ship.id)
             }}
           >
-            {departure !== undefined && (
-              <svg
-                aria-hidden
-                className={cn("pointer-events-none absolute inset-0 size-full rounded-md", orderStyle[departure.state].outline)}
-              >
-                <rect
-                  x="0"
-                  y="0"
-                  width="100%"
-                  height="100%"
-                  rx="6"
-                  strokeWidth="3"
-                  pathLength="300"
-                  strokeDasharray={orderStyle[departure.state].dash}
-                />
-              </svg>
-            )}
+            <span
+              aria-hidden
+              className={cn(
+                "pointer-events-none absolute inset-px -z-10 rounded-[5px] bg-card p-0.5 group-focus-visible:inset-1",
+                departure === undefined ? "group-aria-pressed:bg-primary" : "group-aria-pressed:inset-1",
+              )}
+            >
+              {departure !== undefined && (
+                <svg
+                  className={cn(
+                    "block size-full rounded-[4px]",
+                    orderStyle[departure.state].outline,
+                    departure.state === "committed" && "text-amber-400/10",
+                  )}
+                >
+                  <rect
+                    x="0"
+                    y="0"
+                    width="100%"
+                    height="100%"
+                    rx="4"
+                    strokeWidth="3"
+                    pathLength="300"
+                    strokeDasharray={orderStyle[departure.state].dash}
+                  />
+                </svg>
+              )}
+            </span>
             <ShipMarker size={50} type={ship.type} color={color} own={own} />
-            <span className="relative min-w-0">
+            <span className="min-w-0">
               <span className="block font-semibold">{name}</span>
-              <span className="block truncate text-muted-foreground">{ownerName}</span>
+              <span
+                className={cn(
+                  "block truncate text-muted-foreground",
+                  departure === undefined && "group-aria-pressed:text-primary-foreground",
+                )}
+              >
+                {ownerName}
+              </span>
               {departure !== undefined && (
                 <span
                   className={cn(

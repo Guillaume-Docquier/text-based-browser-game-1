@@ -1,6 +1,7 @@
 import type { StarSystem } from "@api-types"
 import { Distance, UnitOfDistance, type XY } from "@guillaume-docquier/tools-ts"
 import type { ShipTrip, StationedShip, Stations } from "../ships/stationedShips.ts"
+import { starStyle } from "./starStyle.ts"
 import type { ViewBounds } from "./useMapPanZoom.ts"
 
 export const GALAXY_UNITS_PER_LY = 10
@@ -91,6 +92,15 @@ function galaxyPosition({ x, y }: XY): XY {
   return { x: x * GALAXY_UNITS_PER_LY, y: y * GALAXY_UNITS_PER_LY }
 }
 
+function galaxyMarkerOffset({ entry, origin }: ShipTrip, size: number): number {
+  if (entry.departure === undefined) {
+    return 4 + size * 0.7
+  }
+  const { radius } = starStyle(origin.star)
+  const radiusWithStroke = radius + radius / 2
+  return radiusWithStroke + size * 0.55
+}
+
 function galaxyMarker(trip: ShipTrip, from: XY, to: XY, offset: number): Marker {
   const { entry, origin, destination } = trip
   const same = origin.star.id === destination.star.id
@@ -116,16 +126,17 @@ export function galaxyShips(stations: Stations, size: number): MapShips {
     }
     const from = galaxyPosition(origin.star)
     const to = galaxyPosition(destination.star)
-    const marker = galaxyMarker(trip, from, to, 4 + size * 0.7)
+    const offset = galaxyMarkerOffset(trip, size)
+    const marker = galaxyMarker(trip, from, to, offset)
     markers.push(marker)
-    if (origin.star.id === destination.star.id) {
+    const length = distanceBetween(from, to)
+    if (origin.star.id === destination.star.id || (entry.departure !== undefined && length <= offset)) {
       continue
     }
     if (entry.departure !== undefined) {
-      routes.push({ entry, remaining: { from, to } })
+      routes.push({ entry, remaining: { from: marker.position, to } })
       continue
     }
-    const length = distanceBetween(from, to)
     const split = beside(from, direction(from, to), Math.min(length, distanceBetween(from, marker.position)))
     routes.push({ entry, completed: { from, to: split }, remaining: { from: split, to } })
   }

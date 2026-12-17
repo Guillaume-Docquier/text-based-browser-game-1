@@ -1,3 +1,4 @@
+import { Assert } from "@guillaume-docquier/tools-ts"
 import { composeStories } from "@storybook/react-vite"
 import { describe, expect, it } from "vitest"
 import { page, userEvent } from "vitest/browser"
@@ -13,6 +14,32 @@ async function renderMap(): Promise<void> {
 }
 
 describe("Galaxy map camera", () => {
+  it("should keep a committed ship beside its clickable star and start the dashed route at the ship", async () => {
+    const { CommittedMove } = composeStories(stories)
+    await page.viewport(900, 800)
+    await CommittedMove.run()
+    const map = page.getByRole("group", { name: "Galaxy map" })
+    const star = map.getByRole("button", { name: "View Lyra Star System" })
+    const ship = map.getByRole("button", { name: /Transport, Alice, Lyra/ })
+    await page.mark("Check the diagonal route from Lyra to Iris", async () => {
+      const origin = starHitArea(star.element()).getBoundingClientRect()
+      const marker = ship.element().querySelector("rect")?.getBoundingClientRect()
+      const route = map.element().querySelector("line[stroke-dasharray]")?.getBoundingClientRect()
+      Assert.isDefined(marker)
+      Assert.isDefined(route)
+      const x = marker.x + marker.width / 2
+      const y = marker.y + marker.height / 2
+      const distance = Math.hypot(x - (origin.x + origin.width / 2), y - (origin.y + origin.height / 2))
+      expect(distance).toBeLessThan(marker.width / 2 + 3)
+      expect(route.left).toBeCloseTo(x, 1)
+      expect(route.bottom).toBeCloseTo(y, 1)
+    })
+    await page.mark("Open the origin system beside the preview", async () => {
+      await star.click()
+      await expect.element(page.getByRole("status", { name: "Selection" })).toHaveTextContent("Lyra")
+    })
+  })
+
   it("should keep overlapping ships at one position and pin their read-only details", async () => {
     const { InTransit } = composeStories(stories)
     await page.viewport(900, 800)

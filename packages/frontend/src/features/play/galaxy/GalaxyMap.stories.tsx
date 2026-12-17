@@ -1,6 +1,7 @@
-import { noop } from "@guillaume-docquier/tools-ts"
+import { Assert, noop } from "@guillaume-docquier/tools-ts"
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { useState } from "react"
+import { createMoveShipOrderStub } from "shared/domain/orders/Order.stub.ts"
 import { createPlayerStub } from "shared/domain/players/Player.stub.ts"
 import { BodyRef } from "shared/domain/world/BodyRef.ts"
 import { createGalaxyStub } from "shared/domain/world/Galaxy.stub.ts"
@@ -110,6 +111,31 @@ export const InTransit: Story = {
       [player, opponent],
       player.id,
       destinations(galaxy),
+    ),
+  },
+}
+
+const departing = createShipStub({
+  ownerPlayerId: player.id,
+  x: origin.x,
+  y: origin.y,
+  navigation: NavigationState.stationed({ at: BodyRef.star({ starId: origin.id }) }),
+})
+const bodies = destinations(galaxy)
+const target = bodies.get(destination.id)
+Assert.isDefined(target)
+const order = createMoveShipOrderStub({ shipId: departing.id, playerId: player.id, destination: target.ref, cost: 375 })
+
+export const CommittedMove: Story = {
+  ...Interactive,
+  args: {
+    galaxy,
+    stations: stationedShips(
+      [departing],
+      [player],
+      player.id,
+      bodies,
+      new Map([[departing.id, { state: "committed", destination: target, order }]]),
     ),
   },
 }
