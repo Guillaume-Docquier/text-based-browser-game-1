@@ -5,11 +5,10 @@ import { OrderId } from "#shared/domain/orders/OrderId.ts"
 import { OrderType } from "#shared/domain/orders/OrderType.ts"
 import type { Credits } from "#shared/domain/players/Credits.ts"
 import { BodyRef } from "#shared/domain/world/BodyRef.ts"
-import { NavigationStateType } from "#shared/domain/world/ships/NavigationStateType.ts"
 import type { Ship } from "#shared/domain/world/ships/Ship.ts"
 import type { ShipId } from "#shared/domain/world/ships/ShipId.ts"
 import { calculateMoveShipOrderCost } from "#shared/game-rules/orders/cost-calculators/calculateMoveShipOrderCost.ts"
-import { ShipAbility, ShipTraits } from "../../ships/ShipTraits.ts"
+import { ShipRules } from "#shared/game-rules/ships/ShipRules.ts"
 
 export type MoveShipOrderFinalizationContext = {
   ship: Ship | undefined
@@ -37,7 +36,7 @@ export function finalizeMoveShipOrder(
   if (ship.ownerPlayerId !== draft.playerId) {
     return Result.Failure(MoveShipOrderValidationError.SHIP_NOT_OWNED)
   }
-  if (!canDepart(ship)) {
+  if (!ShipRules.canDepart(ship)) {
     return Result.Failure(MoveShipOrderValidationError.SHIP_UNAVAILABLE)
   }
   if (hasShipAction(committedOrders, ship)) {
@@ -52,10 +51,6 @@ export function finalizeMoveShipOrder(
     return Result.Failure(MoveShipOrderValidationError.INSUFFICIENT_CREDITS)
   }
   return Result.Success({ ...draft, id: OrderId.create(), cost })
-}
-
-function canDepart(ship: Ship): ship is Ship & { navigation: Extract<Ship["navigation"], { type: typeof NavigationStateType.STATIONED }> } {
-  return ship.navigation.type === NavigationStateType.STATIONED && ShipTraits[ship.type].abilities.includes(ShipAbility.MOVE)
 }
 
 function hasShipAction(orders: readonly Order[], ship: Ship): boolean {

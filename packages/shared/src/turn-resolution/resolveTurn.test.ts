@@ -17,6 +17,7 @@ import { createStarStub } from "#shared/domain/world/stars/Star.stub.ts"
 import { calculateBuildStructureOrderCost } from "#shared/game-rules/orders/cost-calculators/calculateBuildStructureOrderCost.ts"
 import { createSeededRng } from "#shared/testing/createSeededRng.ts"
 import { CreditsDelta } from "#shared/turn-resolution/game-state-deltas/CreditsDelta.ts"
+import type { GameStateDelta } from "#shared/turn-resolution/game-state-deltas/GameStateDelta.ts"
 import { createGameStateStub } from "#shared/turn-resolution/GameState.stub.ts"
 import type { GameState } from "#shared/turn-resolution/GameState.ts"
 import { resolveTurn } from "#shared/turn-resolution/resolveTurn.ts"
@@ -316,11 +317,12 @@ describe("ship travel", () => {
     { type: ShipType.SCOUT, speed: 4 },
   ])("TR-MSO-0012 A Move Ship order sets the ship’s departure speed to 0.5 × √(thrust / mass) LY per turn. [$type]", ({ type, speed }) => {
     // Arrange
-    const { state } = tripFrom10x10({ phase: "departure", type })
+    const { state, ship } = tripFrom10x10({ phase: "departure", type, dx: 10, dy: 0 })
+    const idle = createShipStub({ type: ShipType.TRANSPORT, ownerPlayerId: ship.ownerPlayerId, navigation: ship.navigation, x: 10, y: 10 })
     // Act
-    const delta = resolveTurn(state, createSeededRng())
+    const delta = resolveTurn({ ...state, ships: [idle, ship] }, createSeededRng())
     // Assert
-    expect(delta.movedShips).toMatchObject([{ navigation: { speed, turnsTraveled: 1 } }])
+    expect(delta.ships.get(ship.id)).toMatchObject({ x: 10 + speed, y: 10, navigation: { turnsTraveled: 1 } })
   })
 
   it.each([
@@ -330,11 +332,11 @@ describe("ship travel", () => {
     "TR-MSO-0013 On the departure turn, a Move Ship order moves the ship in a straight line from its stationed body's position toward the destination by the smaller of its speed and the distance to the destination. [$dx]",
     ({ dx, dy, x, y }) => {
       // Arrange
-      const { state } = tripFrom10x10({ phase: "departure", type: ShipType.TRANSPORT, dx, dy })
+      const { state, ship } = tripFrom10x10({ phase: "departure", type: ShipType.TRANSPORT, dx, dy })
       // Act
       const delta = resolveTurn(state, createSeededRng())
       // Assert
-      expect(delta.movedShips).toMatchObject([{ x, y }])
+      expect(delta.ships.get(ship.id)).toMatchObject({ x, y })
     },
   )
 
@@ -346,23 +348,26 @@ describe("ship travel", () => {
       // Act
       const delta = resolveTurn(state, createSeededRng())
       // Assert
-      expect(delta.movedShips).toStrictEqual([
-        { ...ship, x: star.x, y: star.y, navigation: NavigationState.stationed({ at: destination }) },
-      ])
+      expect(delta.ships).toStrictEqual<typeof delta.ships>(
+        new Map([[ship.id, { id: ship.id, x: star.x, y: star.y, navigation: NavigationState.stationed({ at: destination }) }]]),
+      )
     },
   )
 
-  it.each([2.00001, 40])(
-    "TR-MSO-0015 If the distance from the origin to the destination exceeds the ship's speed, the ship ends the departure turn in transit from its original station to the ordered destination. [%s]",
-    (dx) => {
+  it.each([
+    { dx: 2.00001, turnsRequired: 2 },
+    { dx: 40, turnsRequired: 20 },
+  ])(
+    "TR-MSO-0015 If the distance from the origin to the destination exceeds the ship's speed, the ship ends the departure turn in transit from its original station to the ordered destination. [$dx]",
+    ({ dx, turnsRequired }) => {
       // Arrange
-      const { state, origin, destination } = tripFrom10x10({ phase: "departure", type: ShipType.TRANSPORT, dx, dy: 0 })
+      const { state, ship, origin, destination } = tripFrom10x10({ phase: "departure", type: ShipType.TRANSPORT, dx, dy: 0 })
       // Act
       const delta = resolveTurn(state, createSeededRng())
       // Assert
-      expect(delta.movedShips.map((ship) => ship.navigation)).toStrictEqual([
-        NavigationState.inTransit({ origin, destination, speed: 2, turnsTraveled: 1 }),
-      ])
+      expect(delta.ships.get(ship.id)?.navigation).toStrictEqual(
+        NavigationState.inTransit({ origin, destination, turnsTraveled: 1, turnsRequired }),
+      )
     },
   )
 
@@ -411,16 +416,20 @@ describe("ship travel", () => {
   })
 
   it.each([
-    { speed: 1.25, dx: 9, step: 1.25 },
-    { speed: 3, dx: 5, step: 2 },
-  ])("TR-SHIP-0018 A ship's speed is the maximum distance in light-years it can travel in one turn. [$speed]", ({ speed, dx, step }) => {
-    // Arrange
-    const { state, ship } = tripFrom10x10({ phase: "transit", type: ShipType.TRANSPORT, dx, dy: 0, turnsTraveled: 1, speed })
-    // Act
-    const [moved] = resolveTurn(state, createSeededRng()).movedShips
-    // Assert
-    expect(moved).toMatchObject({ x: ship.x + step, y: ship.y })
-  })
+    { type: ShipType.TRANSPORT, speed: 2, dx: 9, step: 2 },
+    { type: ShipType.SCOUT, speed: 4, dx: 10, step: 4 },
+    { type: ShipType.SCOUT, speed: 4, dx: 5, step: 1 },
+  ])(
+    "TR-SHIP-0018 A ship's speed is the maximum distance in light-years it can travel in one turn. [$type, $dx LY]",
+    ({ type, speed, dx, step }) => {
+      // Arrange
+      const { state, ship } = tripFrom10x10({ phase: "transit", type, dx, dy: 0, turnsTraveled: 1, speed })
+      // Act
+      const delta = resolveTurn(state, createSeededRng())
+      // Assert
+      expect(delta.ships.get(ship.id)).toMatchObject({ x: ship.x + step, y: ship.y })
+    },
+  )
 
   it("TR-SHIP-0019 A ship stationed at the start of the turn without a Move Ship order remains stationed at the same body.", () => {
     // Arrange
@@ -434,7 +443,7 @@ describe("ship travel", () => {
     // Act
     const delta = resolveTurn({ ...state, ships: [idle, ship] }, createSeededRng())
     // Assert
-    expect(delta.movedShips.map((s) => s.id)).toStrictEqual([ship.id])
+    expect([...delta.ships.keys()]).toStrictEqual([ship.id])
     expect(idle.navigation).toStrictEqual(NavigationState.stationed({ at: origin }))
   })
 
@@ -443,7 +452,7 @@ describe("ship travel", () => {
     { phase: "transit", turnsTraveled: 1 },
   ] as const)("TR-SHIP-0020 A ship moves at most once per turn, including the departure turn. [$phase]", ({ phase, turnsTraveled }) => {
     // Arrange
-    const { state, ship } = tripFrom10x10({
+    const { state, ship, origin, destination } = tripFrom10x10({
       phase,
       speed: 2,
       type: ShipType.TRANSPORT,
@@ -451,35 +460,63 @@ describe("ship travel", () => {
       dx: 10,
       dy: 0,
     })
+    const scout = createShipStub({
+      type: ShipType.SCOUT,
+      ownerPlayerId: ship.ownerPlayerId,
+      x: 14,
+      y: 10,
+      navigation: NavigationState.inTransit({ origin, destination, turnsTraveled: 1, turnsRequired: 3 }),
+    })
     // Act
-    const delta = resolveTurn(state, createSeededRng())
+    const delta = resolveTurn({ ...state, ships: [ship, scout] }, createSeededRng())
     // Assert
-    expect(delta.movedShips).toMatchObject([{ id: ship.id, x: ship.x + 2, y: ship.y, navigation: { turnsTraveled: turnsTraveled + 1 } }])
+    expect(delta.ships.size).toBe(2)
+    expect(delta.ships.get(ship.id)).toMatchObject({
+      id: ship.id,
+      x: ship.x + 2,
+      y: ship.y,
+      navigation: { turnsTraveled: turnsTraveled + 1 },
+    })
+    expect(delta.ships.get(scout.id)).toMatchObject({
+      id: scout.id,
+      x: 18,
+      y: 10,
+      navigation: { turnsTraveled: 2 },
+    })
   })
 
   it("TR-SHIP-0021 A ship in transit retains its departure speed until it reaches its destination.", () => {
     // Arrange
-    const { state } = tripFrom10x10({ phase: "transit", type: ShipType.TRANSPORT, turnsTraveled: 1, speed: 1.25, dx: 10, dy: 0 })
+    const { state, ship, destination } = tripFrom10x10({ phase: "departure", type: ShipType.SCOUT, dx: 11, dy: 0 })
     // Act
     const first = resolveTurn(state, createSeededRng())
-    const second = resolveTurn({ ...state, ships: first.movedShips }, createSeededRng())
+    const secondTurn = nextTravelTurn(state, first)
+    const second = resolveTurn(secondTurn, createSeededRng())
+    const third = resolveTurn(nextTravelTurn(secondTurn, second), createSeededRng())
     // Assert
-    expect(first.movedShips).toMatchObject([{ x: 12.5, navigation: { speed: 1.25 } }])
-    expect(second.movedShips).toMatchObject([{ x: 13.75, navigation: { speed: 1.25 } }])
+    expect(first.ships.get(ship.id)).toMatchObject({ x: 14, y: 10, navigation: { turnsTraveled: 1, turnsRequired: 3 } })
+    expect(second.ships.get(ship.id)).toMatchObject({ x: 18, y: 10, navigation: { turnsTraveled: 2, turnsRequired: 3 } })
+    expect(third.ships.get(ship.id)).toStrictEqual({
+      id: ship.id,
+      x: 21,
+      y: 10,
+      navigation: NavigationState.stationed({ at: destination }),
+    })
   })
 
   it.each([
-    { turnsTraveled: 1, x: 7.6, y: 13.2 },
-    { turnsTraveled: 4, x: 4, y: 18 },
+    { turnsTraveled: 1, dx: -6, dy: 8, x: 7.6, y: 13.2 },
+    { turnsTraveled: 4, dx: -6, dy: 8, x: 4, y: 18 },
+    { turnsTraveled: 2, dx: -3, dy: 4, x: 7, y: 14 },
   ])(
     "TR-SHIP-0022 A ship in transit at the start of the turn moves in a straight line from its current position toward its destination by the smaller of its speed and the remaining distance at the start of the turn. [$turnsTraveled]",
-    ({ turnsTraveled, x, y }) => {
+    ({ turnsTraveled, dx, dy, x, y }) => {
       // Arrange
-      const { state } = tripFrom10x10({ phase: "transit", speed: 2, type: ShipType.TRANSPORT, dx: -6, dy: 8, turnsTraveled })
+      const { state, ship } = tripFrom10x10({ phase: "transit", speed: 2, type: ShipType.TRANSPORT, dx, dy, turnsTraveled })
       // Act
       const delta = resolveTurn(state, createSeededRng())
       // Assert
-      expect(delta.movedShips).toMatchObject([{ x, y }])
+      expect(delta.ships.get(ship.id)).toMatchObject({ x, y })
     },
   )
 
@@ -487,19 +524,7 @@ describe("ship travel", () => {
     "TR-SHIP-0023 If a ship starts the turn in transit and the remaining distance at the start of the turn is less than or equal to its speed, it ends the turn stationed at the destination. [%s]",
     (dx) => {
       // Arrange
-      const { state, destination } = tripFrom10x10({ phase: "transit", speed: 2, type: ShipType.TRANSPORT, dx, dy: 0, turnsTraveled: 1 })
-      // Act
-      const delta = resolveTurn(state, createSeededRng())
-      // Assert
-      expect(delta.movedShips.map((s) => s.navigation)).toStrictEqual([NavigationState.stationed({ at: destination })])
-    },
-  )
-
-  it.each([4.00001, 10])(
-    "TR-SHIP-0024 If a ship starts the turn in transit and the remaining distance at the start of the turn exceeds its speed, it ends the turn in transit with the same origin and destination. [%s]",
-    (dx) => {
-      // Arrange
-      const { state, origin, destination } = tripFrom10x10({
+      const { state, ship, destination } = tripFrom10x10({
         phase: "transit",
         speed: 2,
         type: ShipType.TRANSPORT,
@@ -510,33 +535,56 @@ describe("ship travel", () => {
       // Act
       const delta = resolveTurn(state, createSeededRng())
       // Assert
-      expect(delta.movedShips.map((s) => s.navigation)).toStrictEqual([
-        NavigationState.inTransit({ origin, destination, speed: 2, turnsTraveled: 2 }),
-      ])
+      expect(delta.ships.get(ship.id)?.navigation).toStrictEqual(NavigationState.stationed({ at: destination }))
+    },
+  )
+
+  it.each([
+    { dx: 4.00001, turnsRequired: 3 },
+    { dx: 10, turnsRequired: 5 },
+  ])(
+    "TR-SHIP-0024 If a ship starts the turn in transit and the remaining distance at the start of the turn exceeds its speed, it ends the turn in transit with the same origin and destination. [$dx]",
+    ({ dx, turnsRequired }) => {
+      // Arrange
+      const { state, ship, origin, destination } = tripFrom10x10({
+        phase: "transit",
+        speed: 2,
+        type: ShipType.TRANSPORT,
+        dx,
+        dy: 0,
+        turnsTraveled: 1,
+      })
+      // Act
+      const delta = resolveTurn(state, createSeededRng())
+      // Assert
+      expect(delta.ships.get(ship.id)?.navigation).toStrictEqual(
+        NavigationState.inTransit({ origin, destination, turnsTraveled: 2, turnsRequired }),
+      )
     },
   )
 
   it.each([1, 4])("TR-SHIP-0025 A ship in transit at the start of the turn incurs no additional travel cost. [%s]", (turnsTraveled) => {
     // Arrange
-    const { state } = tripFrom10x10({ phase: "transit", speed: 2, type: ShipType.TRANSPORT, turnsTraveled })
+    const { state, ship } = tripFrom10x10({ phase: "transit", speed: 2, type: ShipType.TRANSPORT, dx: 6, dy: 8, turnsTraveled })
     // Act
     const delta = resolveTurn(state, createSeededRng())
     // Assert
     expect(delta.players).toStrictEqual(new Map())
-    expect(delta.movedShips).toHaveLength(1)
+    expect(delta.ships.get(ship.id)?.navigation).toBeDefined()
   })
 
   it("TR-SHIP-0026 After each movement step, the ship’s x and y equal the endpoint of the segment it traveled that turn.", () => {
     // Arrange
-    const { state } = tripFrom10x10({ phase: "departure", type: ShipType.TRANSPORT, dx: 3, dy: -4 })
+    const { state, ship } = tripFrom10x10({ phase: "departure", type: ShipType.TRANSPORT, dx: 3, dy: -4 })
     // Act
     const first = resolveTurn(state, createSeededRng())
-    const second = resolveTurn({ ...state, orders: [], ships: first.movedShips }, createSeededRng())
-    const third = resolveTurn({ ...state, orders: [], ships: second.movedShips }, createSeededRng())
+    const secondTurn = nextTravelTurn(state, first)
+    const second = resolveTurn(secondTurn, createSeededRng())
+    const third = resolveTurn(nextTravelTurn(secondTurn, second), createSeededRng())
     // Assert
-    expect(first.movedShips).toMatchObject([{ x: 11.2, y: 8.4 }])
-    expect(second.movedShips).toMatchObject([{ x: 12.4, y: 6.8 }])
-    expect(third.movedShips).toMatchObject([{ x: 13, y: 6 }])
+    expect(first.ships.get(ship.id)).toMatchObject({ x: 11.2, y: 8.4 })
+    expect(second.ships.get(ship.id)).toMatchObject({ x: 12.4, y: 6.8 })
+    expect(third.ships.get(ship.id)).toMatchObject({ x: 13, y: 6 })
   })
 
   it.each([
@@ -549,17 +597,28 @@ describe("ship travel", () => {
       // Arrange
       const { state, ship, star, destination } = tripFrom10x10({ phase: "departure", dx, dy, type: ShipType.TRANSPORT })
       // Act
-      let delta = resolveTurn(state, createSeededRng())
+      let current = state
+      let delta = resolveTurn(current, createSeededRng())
       for (let turn = 2; turn <= turns; turn++) {
-        delta = resolveTurn({ ...state, turn: TurnNumber.create(turn), orders: [], ships: delta.movedShips }, createSeededRng())
+        current = nextTravelTurn(current, delta)
+        delta = resolveTurn(current, createSeededRng())
       }
       // Assert
-      expect(delta.movedShips).toStrictEqual([
-        { ...ship, x: star.x, y: star.y, navigation: NavigationState.stationed({ at: destination }) },
-      ])
+      expect(delta.ships).toStrictEqual<typeof delta.ships>(
+        new Map([[ship.id, { id: ship.id, x: star.x, y: star.y, navigation: NavigationState.stationed({ at: destination }) }]]),
+      )
     },
   )
 })
+
+function nextTravelTurn(state: GameState, delta: GameStateDelta): GameState {
+  return {
+    ...state,
+    turn: TurnNumber.create(delta.turn + 1),
+    orders: [],
+    ships: state.ships.map((ship) => ({ ...ship, ...delta.ships.get(ship.id) })),
+  }
+}
 
 function tripFrom10x10({
   phase,
@@ -590,11 +649,12 @@ function tripFrom10x10({
   const star = createStarStub({ x: 10 + dx, y: 10 + dy })
   const origin = BodyRef.planet({ planetId: planet.id })
   const destination = BodyRef.star({ starId: star.id })
+  const distance = Math.hypot(dx, dy)
   const navigation =
     phase === "departure"
       ? NavigationState.stationed({ at: origin })
-      : NavigationState.inTransit({ origin, destination, speed, turnsTraveled })
-  const fraction = (turnsTraveled * speed) / Math.hypot(dx, dy)
+      : NavigationState.inTransit({ origin, destination, turnsTraveled, turnsRequired: Math.ceil(distance / speed) })
+  const fraction = (turnsTraveled * speed) / distance
   const ship = createShipStub({ ownerPlayerId: player.id, type, navigation, x: 10 + dx * fraction, y: 10 + dy * fraction })
   const orders = phase === "departure" ? [createMoveShipOrderStub({ shipId: ship.id, destination, playerId: player.id, cost })] : []
   const state = createGameStateStub({ players: [player], ships: [ship], planets: [planet], stars: [star], orders })

@@ -1,0 +1,28 @@
+import { Assert } from "@guillaume-docquier/tools-ts"
+import type { Effect } from "#shared/game-rules/effects/Effect.ts"
+import { EffectType } from "#shared/game-rules/effects/EffectType.ts"
+import type { GameStateDelta } from "#shared/turn-resolution/game-state-deltas/GameStateDelta.ts"
+import type { IndexedGameState } from "#shared/turn-resolution/models/IndexedGameState.ts"
+import { applyBuildStructureEffect } from "./applyBuildStructureEffect.ts"
+import { applyGrantCreditsEffect } from "./applyGrantCreditsEffect.ts"
+import { applyMoveShipEffect } from "./applyMoveShipEffect.ts"
+import { applySpendCreditsEffect } from "./applySpendCreditsEffect.ts"
+
+export function applyEffect(state: IndexedGameState, delta: GameStateDelta, effect: Effect): void {
+  switch (effect.type) {
+    case EffectType.MOVE_SHIP:
+      applyMoveShipEffect(state, delta, effect)
+      break
+    case EffectType.SPEND_CREDITS:
+      applySpendCreditsEffect(delta, effect)
+      break
+    case EffectType.GRANT_CREDITS:
+      applyGrantCreditsEffect(delta, effect)
+      break
+    case EffectType.BUILD_STRUCTURE:
+      applyBuildStructureEffect(delta, effect)
+      break
+    default:
+      Assert.isExhausted(effect)
+  }
+}

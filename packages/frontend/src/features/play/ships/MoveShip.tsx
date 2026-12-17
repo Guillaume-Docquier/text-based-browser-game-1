@@ -5,10 +5,8 @@ import type { OrderOfType } from "shared/domain/orders/Order.ts"
 import { OrderType } from "shared/domain/orders/OrderType.ts"
 import type { Credits } from "shared/domain/players/Credits.ts"
 import { BodyRef } from "shared/domain/world/BodyRef.ts"
-import { NavigationStateType } from "shared/domain/world/ships/NavigationStateType.ts"
 import { calculateMoveShipOrderCost } from "shared/game-rules/orders/cost-calculators/calculateMoveShipOrderCost.ts"
 import { ShipRules } from "shared/game-rules/ships/ShipRules.ts"
-import { ShipAbility, ShipTraits } from "shared/game-rules/ships/ShipTraits.ts"
 import { Button } from "@/components/button.tsx"
 import { SearchSelect } from "@/components/search-select.tsx"
 import type { CancelOrderAction } from "../actions/useCancelOrderAction.ts"
@@ -36,7 +34,7 @@ export function MoveShip({
   if (departure?.state === "committed") {
     return <MoveSummary ship={ship} destination={departure.destination} order={departure.order} action={actions.cancel} />
   }
-  if (!canStart || ship.navigation.type !== NavigationStateType.STATIONED || !ShipTraits[ship.type].abilities.includes(ShipAbility.MOVE)) {
+  if (!canStart || !ShipRules.canDepart(ship)) {
     return null
   }
   if (committedOrders === undefined || committedOrders.some((item) => "shipId" in item && item.shipId === ship.id)) {

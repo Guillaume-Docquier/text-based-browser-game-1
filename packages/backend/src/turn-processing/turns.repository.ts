@@ -238,8 +238,8 @@ export class TurnsRepository extends PostgresRepository {
   }
 }
 
-async function applyGameStateDelta({ gameId, players, newBuildings, movedShips }: GameStateDelta, tx: Transaction): Promise<void> {
-  await updateGameShips(gameId, movedShips, tx)
+async function applyGameStateDelta({ gameId, players, newBuildings, ships }: GameStateDelta, tx: Transaction): Promise<void> {
+  await updateGameShips(gameId, ships.values(), tx)
   await insertGameBuildings(gameId, newBuildings, tx)
 
   for (const playerDelta of players.values()) {

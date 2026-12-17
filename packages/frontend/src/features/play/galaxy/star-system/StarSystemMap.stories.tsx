@@ -119,8 +119,8 @@ const east = createStarStub({ name: "Iris", coordinates: "01:18:00", x: 4, y: or
 const passing = NavigationState.inTransit({
   origin: BodyRef.star({ starId: west.id }),
   destination: BodyRef.star({ starId: east.id }),
-  speed: 2,
   turnsTraveled: 2,
+  turnsRequired: 4,
 })
 const boundary = 15 * orbit
 const southWest = createStarStub({ name: "Mirae", coordinates: "05:10:00", x: -4, y: boundary })
@@ -128,8 +128,8 @@ const southEast = createStarStub({ name: "Rhea", coordinates: "05:18:00", x: 4, 
 const skimming = NavigationState.inTransit({
   origin: BodyRef.star({ starId: southWest.id }),
   destination: BodyRef.star({ starId: southEast.id }),
-  speed: 2,
   turnsTraveled: 2,
+  turnsRequired: 4,
 })
 const bodies = destinations({ systems: [system, ...[west, east, southWest, southEast].map((star) => ({ star, planets: [] }))] })
 export const PassingThrough: Story = {
@@ -138,8 +138,14 @@ export const PassingThrough: Story = {
     stations: stationedShips(
       [
         createShipStub({ ownerPlayerId: player.id, x: 0, y: orbit * 2, navigation: passing }),
-        createShipStub({ ownerPlayerId: player.id, type: ShipType.SCOUT, x: 0, y: boundary, navigation: skimming }),
-        createShipStub({ ownerPlayerId: opponent.id, x: orbit, y: boundary, navigation: { ...skimming, speed: 2 + orbit / 2 } }),
+        createShipStub({
+          ownerPlayerId: player.id,
+          type: ShipType.SCOUT,
+          x: 0,
+          y: boundary,
+          navigation: { ...skimming, turnsTraveled: 1, turnsRequired: 2 },
+        }),
+        createShipStub({ ownerPlayerId: opponent.id, x: orbit, y: boundary, navigation: skimming }),
         createShipStub({ ownerPlayerId: opponent.id, x: 2, y: orbit * 2, navigation: { ...passing, turnsTraveled: 3 } }),
       ],
       players,

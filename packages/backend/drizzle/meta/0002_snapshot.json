@@ -1,6 +1,6 @@
 {
-  "id": "fd92e902-21ed-43b9-a660-0fdea6e7809b",
-  "prevId": "c6b2d48d-98ca-4497-af35-0dd94d0e076c",
+  "id": "b230ee08-078c-4296-81b5-7a0e27531510",
+  "prevId": "5855ca20-7a98-48ac-b4d0-83e85d4e86a4",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -663,14 +663,14 @@
           "primaryKey": false,
           "notNull": true
         },
-        "speed": {
-          "name": "speed",
-          "type": "double precision",
+        "turns_traveled": {
+          "name": "turns_traveled",
+          "type": "integer",
           "primaryKey": false,
           "notNull": false
         },
-        "turns_traveled": {
-          "name": "turns_traveled",
+        "turns_required": {
+          "name": "turns_required",
           "type": "integer",
           "primaryKey": false,
           "notNull": false
@@ -841,7 +841,7 @@
       "checkConstraints": {
         "ships_navigation_bodies": {
           "name": "ships_navigation_bodies",
-          "value": "\n      case \"ships\".\"navigation\"\n        when 'STATIONED' then num_nonnulls(\"ships\".\"at_star_id\", \"ships\".\"at_planet_id\") = 1\n          and num_nonnulls(\"ships\".\"speed\", \"ships\".\"turns_traveled\", \"ships\".\"origin_star_id\", \"ships\".\"origin_planet_id\", \"ships\".\"destination_star_id\", \"ships\".\"destination_planet_id\") = 0\n        when 'IN_TRANSIT' then num_nonnulls(\"ships\".\"at_star_id\", \"ships\".\"at_planet_id\") = 0\n          and num_nonnulls(\"ships\".\"origin_star_id\", \"ships\".\"origin_planet_id\") = 1\n          and num_nonnulls(\"ships\".\"speed\", \"ships\".\"turns_traveled\") = 2\n          and num_nonnulls(\"ships\".\"destination_star_id\", \"ships\".\"destination_planet_id\") = 1\n        else false\n      end"
+          "value": "\n      case \"ships\".\"navigation\"\n        when 'STATIONED' then num_nonnulls(\"ships\".\"at_star_id\", \"ships\".\"at_planet_id\") = 1\n          and num_nonnulls(\"ships\".\"turns_traveled\", \"ships\".\"turns_required\", \"ships\".\"origin_star_id\", \"ships\".\"origin_planet_id\", \"ships\".\"destination_star_id\", \"ships\".\"destination_planet_id\") = 0\n        when 'IN_TRANSIT' then num_nonnulls(\"ships\".\"at_star_id\", \"ships\".\"at_planet_id\") = 0\n          and num_nonnulls(\"ships\".\"origin_star_id\", \"ships\".\"origin_planet_id\") = 1\n          and num_nonnulls(\"ships\".\"turns_traveled\", \"ships\".\"turns_required\") = 2\n          and num_nonnulls(\"ships\".\"destination_star_id\", \"ships\".\"destination_planet_id\") = 1\n        else false\n      end"
         }
       },
       "isRLSEnabled": false

@@ -160,7 +160,7 @@ describe("gameplay.router", () => {
       await expect(
         api.submitOrder.mutate({ ...order, destination: BodyRef.planet({ planetId: PlanetId.create() }) }),
       ).rejects.toMatchObject(badRequest)
-      const forged = { ...order, cost: 99 }
+      const forged = { ...order, cost: 99, speed: 99 }
       await api.submitOrder.mutate(forged)
       const committed = await readOrders(alice.client, gameId)
       expect(committed.orders).toStrictEqual([{ ...order, id: expect.any(String), playerId: view.player.id, cost: 1 }])
@@ -206,7 +206,7 @@ describe("gameplay.router", () => {
             id: ship.id,
             x: ship.x + (sol.star.x - ship.x) * ((turn * 2) / distance),
             y: ship.y + (sol.star.y - ship.y) * ((turn * 2) / distance),
-            navigation: { destination, speed: 2, turnsTraveled: turn },
+            navigation: { destination, turnsTraveled: turn, turnsRequired: turns },
           },
         ])
         await expect(
@@ -219,7 +219,14 @@ describe("gameplay.router", () => {
       expect(arrival.ships).toStrictEqual([
         { ...ship, x: sol.star.x, y: sol.star.y, navigation: NavigationState.stationed({ at: destination }) },
       ])
-      await api.submitOrder.mutate({ ...order, turn: turns + 1, destination: BodyRef.planet({ planetId: planet.id }) })
+      const nextDestination = BodyRef.planet({ planetId: planet.id })
+      await api.submitOrder.mutate({ ...order, turn: turns + 1, destination: nextDestination })
+      await api.updateReadiness.mutate({ gameId, turn: turns + 1, isReady: true })
+      expect(await turnProcessor.processNextDueTurn()).toBe("processed")
+      const atPlanet = await api.getPlayerView.query({ gameId })
+      expect(atPlanet.ships).toStrictEqual([
+        { ...ship, x: planet.x, y: planet.y, navigation: NavigationState.stationed({ at: nextDestination }) },
+      ])
     })
 
     it("should accept a valid payload and add the order to the player's order list", async () => {

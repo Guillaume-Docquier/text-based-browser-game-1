@@ -9,6 +9,7 @@ import { NavigationStateType } from "shared/domain/world/ships/NavigationStateTy
 import type { Ship } from "shared/domain/world/ships/Ship.ts"
 import type { ShipId } from "shared/domain/world/ships/ShipId.ts"
 import type { StarId } from "shared/domain/world/stars/StarId.ts"
+import type { ShipDelta } from "shared/turn-resolution/game-state-deltas/ShipDelta.ts"
 import type { Transaction } from "#lib/db/createDb.ts"
 import { shipsTable } from "#lib/db/schema.ts"
 
@@ -20,11 +21,11 @@ export async function insertGameShips(gameId: GameId, ships: readonly Ship[], tx
   await tx.insert(shipsTable).values(ships.map(({ navigation, ...ship }) => ({ gameId, ...ship, ...navigationColumns(navigation) })))
 }
 
-export async function updateGameShips(gameId: GameId, ships: readonly Ship[], tx: Transaction): Promise<void> {
-  for (const { id, x, y, navigation } of ships) {
+export async function updateGameShips(gameId: GameId, deltas: Iterable<ShipDelta>, tx: Transaction): Promise<void> {
+  for (const { id, x, y, navigation } of deltas) {
     await tx
       .update(shipsTable)
-      .set({ x, y, ...navigationColumns(navigation) })
+      .set(navigation === undefined ? { x, y } : { x, y, ...navigationColumns(navigation) })
       .where(and(eq(shipsTable.gameId, gameId), eq(shipsTable.id, id)))
   }
 }
@@ -40,8 +41,8 @@ function navigationColumns(
   | "originPlanetId"
   | "destinationStarId"
   | "destinationPlanetId"
-  | "speed"
   | "turnsTraveled"
+  | "turnsRequired"
 > {
   if (navigation.type === NavigationStateType.STATIONED) {
     const at = bodyIds(navigation.at)
@@ -53,8 +54,8 @@ function navigationColumns(
       originPlanetId: null,
       destinationStarId: null,
       destinationPlanetId: null,
-      speed: null,
       turnsTraveled: null,
+      turnsRequired: null,
     }
   }
   const origin = bodyIds(navigation.origin)
@@ -67,8 +68,8 @@ function navigationColumns(
     originPlanetId: origin.planetId,
     destinationStarId: destination.starId,
     destinationPlanetId: destination.planetId,
-    speed: navigation.speed,
     turnsTraveled: navigation.turnsTraveled,
+    turnsRequired: navigation.turnsRequired,
   }
 }
 
@@ -104,11 +105,11 @@ function toNavigation(row: typeof shipsTable.$inferSelect): NavigationState {
   if (row.navigation === NavigationStateType.STATIONED) {
     return NavigationState.stationed({ at: toBody(row.atStarId, row.atPlanetId) })
   }
-  Assert.isDefined(row.speed)
   Assert.isDefined(row.turnsTraveled)
+  Assert.isDefined(row.turnsRequired)
   return NavigationState.inTransit({
-    speed: row.speed,
     turnsTraveled: row.turnsTraveled,
+    turnsRequired: row.turnsRequired,
     origin: toBody(row.originStarId, row.originPlanetId),
     destination: toBody(row.destinationStarId, row.destinationPlanetId),
   })

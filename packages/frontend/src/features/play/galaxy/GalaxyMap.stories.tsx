@@ -95,8 +95,8 @@ const galaxy = GalaxySchema.parse(
 const transit = NavigationState.inTransit({
   origin: BodyRef.star({ starId: origin.id }),
   destination: BodyRef.star({ starId: destination.id }),
-  speed: 2,
   turnsTraveled: 15,
+  turnsRequired: 38,
 })
 export const InTransit: Story = {
   ...Interactive,
