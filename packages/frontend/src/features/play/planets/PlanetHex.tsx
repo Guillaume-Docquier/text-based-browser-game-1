@@ -7,8 +7,10 @@ import { orderStyle } from "../orders/orderStyle.ts"
 import { SHIP_PRESENTATION } from "../ships/shipPresentation.ts"
 import { BUILDING_PRESENTATION } from "./buildingPresentation.ts"
 
+export type ShipBuild = { state: "draft" | "committed"; shipType: ShipType }
+
 export type PlanetHexContent =
-  | { state: "built"; buildingType: BuildingType; committedShip?: ShipType | undefined }
+  | { state: "built"; buildingType: BuildingType; shipBuild?: ShipBuild | undefined }
   | { state: "draft" | "committed"; buildingType: BuildingType }
 
 const HEXAGON = "polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%)"
@@ -26,7 +28,7 @@ export function PlanetHex({
   onPreview: (area: number | undefined) => void
   onSelect: (area: number) => void
 }): ReactElement {
-  const { art, description, shipName, construction } = presentArea(content)
+  const { art, description, banner, construction } = presentArea(content)
 
   return (
     <button
@@ -63,20 +65,27 @@ export function PlanetHex({
             alt=""
             className={cn(
               "aspect-square object-contain",
-              shipName === undefined ? "w-[63%]" : "w-[55%] -translate-y-[16%] @max-[92px]:w-[48%] @max-[92px]:-translate-y-[23%]",
+              banner === undefined ? "w-[63%]" : "w-[55%] -translate-y-[16%] @max-[92px]:w-[48%] @max-[92px]:-translate-y-[23%]",
               construction === "draft" && "opacity-75 grayscale-50",
             )}
           />
         )}
       </span>
-      {shipName !== undefined && <ShipBuildBanner name={shipName} />}
+      {banner !== undefined && <ShipBuildBanner {...banner} />}
     </button>
   )
 }
 
-function ShipBuildBanner({ name }: { name: string }): ReactElement {
+type ShipBanner = { name: string; state: ShipBuild["state"] }
+
+function ShipBuildBanner({ name, state }: ShipBanner): ReactElement {
   return (
-    <span className="absolute inset-x-0 bottom-[16%] flex h-[22%] items-center justify-center gap-[0.12em] bg-amber-300 text-[min(11cqw,0.875rem)] leading-none font-bold tracking-tight whitespace-nowrap text-amber-950 @max-[92px]:bottom-[20%] @max-[92px]:h-[26%] @max-[92px]:text-[13.5cqw]">
+    <span
+      className={cn(
+        "absolute inset-x-0 bottom-[16%] flex h-[22%] items-center justify-center gap-[0.12em] text-[min(11cqw,0.875rem)] leading-none font-bold tracking-tight whitespace-nowrap @max-[92px]:bottom-[20%] @max-[92px]:h-[26%] @max-[92px]:text-[13.5cqw]",
+        orderStyle[state].banner,
+      )}
+    >
       <Check aria-hidden="true" className="size-[1em] @max-[92px]:hidden" strokeWidth={3} />
       {name}
     </span>
@@ -86,7 +95,7 @@ function ShipBuildBanner({ name }: { name: string }): ReactElement {
 function presentArea(content: PlanetHexContent | undefined): {
   description: string
   art?: string
-  shipName?: string
+  banner?: ShipBanner
   construction?: "draft" | "committed"
 } {
   if (content === undefined) {
@@ -96,9 +105,10 @@ function presentArea(content: PlanetHexContent | undefined): {
   if (content.state !== "built") {
     return { art, construction: content.state, description: `${name}, ${content.state} construction` }
   }
-  if (content.committedShip !== undefined) {
-    const shipName = SHIP_PRESENTATION[content.committedShip].name
-    return { art, shipName, description: `${name}, ${shipName} build committed` }
+  if (content.shipBuild !== undefined) {
+    const { state, shipType } = content.shipBuild
+    const shipName = SHIP_PRESENTATION[shipType].name
+    return { art, banner: { name: shipName, state }, description: `${name}, ${shipName} build ${state}` }
   }
   return { art, description: name }
 }

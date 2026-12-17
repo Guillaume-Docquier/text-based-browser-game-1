@@ -96,18 +96,22 @@ describe("Planet view", () => {
       await expect.element(balance).toHaveAttribute("aria-valuetext", "20 of 25 credits available, 10 drafted")
       await select.click()
       await page.getByRole("option", { name: "Transport" }).click()
+      await expect.element(area(2)).toHaveAccessibleDescription("Shipyard, Transport build draft")
       await expect.element(balance).toHaveAttribute("aria-valuetext", "20 of 25 credits available, 20 drafted")
       await expect.element(submit).toBeEnabled()
     })
     await page.mark("Choose an unaffordable ship, then leave an affordable draft", async () => {
       await select.click()
       await page.getByRole("option", { name: "Colony ship" }).click()
+      await expect.element(area(2).getByText("Colony ship")).toBeVisible()
+      await expect.element(area(2)).toHaveAccessibleDescription("Shipyard, Colony ship build draft")
       await expect.element(page.getByRole("alert")).toHaveTextContent("Not enough available credits.")
       await expect.element(submit).toBeDisabled()
       await expect.element(balance).toHaveAttribute("aria-valuetext", "20 of 25 credits available")
       await select.click()
       await page.getByRole("option", { name: "Scout" }).click()
       await area(2).click()
+      await expect.element(area(2)).toHaveAccessibleDescription("Shipyard")
       await expect.element(balance).toHaveAttribute("aria-valuetext", "20 of 25 credits available")
     })
   })
@@ -133,7 +137,8 @@ describe("Planet view", () => {
       await Shipyard.run({ args: { ...Shipyard.args, credits: cost } })
       await select.click()
       await page.getByRole("option", { name }).click()
-      await expect.element(area(2).getByText(name)).not.toBeInTheDocument()
+      await expect.element(area(2).getByText(name)).toBeVisible()
+      await expect.element(area(2)).toHaveAccessibleDescription(`Shipyard, ${name} build draft`)
       await submit.click()
       await expect.element(balance).toHaveAttribute("aria-valuetext", `0 of ${cost} credits available`)
       await area(1).click()
@@ -271,7 +276,7 @@ describe("Planet view", () => {
     })
   })
 
-  it("should preview only affordable selections and clear them when leaving the area", async () => {
+  it("should preview every building, show only affordable costs in the balance and clear drafts on leaving", async () => {
     await Interactive.run({
       args: {
         ...Interactive.args,
@@ -300,7 +305,7 @@ describe("Planet view", () => {
       await page.getByRole("option", { name: "Refinery" }).click()
       await expect.element(page.getByText("12 credits")).toBeVisible()
       await expect.element(page.getByRole("alert")).toHaveTextContent("Not enough available credits.")
-      await expect.element(area(4)).toHaveAccessibleDescription("Empty area")
+      await expect.element(area(4)).toHaveAccessibleDescription("Refinery, draft construction")
       await expect.element(balance).toHaveAttribute("aria-valuetext", "7 of 12 credits available")
       await expect.element(submit).toBeDisabled()
     })
