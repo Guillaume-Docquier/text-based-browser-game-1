@@ -1,4 +1,4 @@
-import type { SpendCreditsEffect } from "#shared/game-rules/effects/variants/SpendCreditsEffect.ts"
+import type { SpendCreditsEffect } from "#shared/turn-resolution/effects/variants/SpendCreditsEffect.ts"
 import { CreditsDelta } from "#shared/turn-resolution/game-state-deltas/CreditsDelta.ts"
 import type { GameStateDelta } from "#shared/turn-resolution/game-state-deltas/GameStateDelta.ts"
 import { PlayerDelta } from "#shared/turn-resolution/game-state-deltas/PlayerDelta.ts"

@@ -114,7 +114,10 @@ describe("shared module boundaries", () => {
 
     it.each(["resolveTurn.ts", "resolveTurn.test.ts"])("should allow Game Rules imports in %s", async (file) => {
       // Arrange
-      const fixture = { path: `${directory}/${file}`, code: typeImport("game-rules/effects/Effect.ts", "Effect") }
+      const fixture = {
+        path: `${directory}/${file}`,
+        code: typeImport("game-rules/orders/finalizers/finalizeMoveShipOrder.ts", "MoveShipOrderFinalizationContext"),
+      }
 
       // Act
       const diagnostics = await session.lint(fixture)
@@ -141,13 +144,14 @@ describe("shared module boundaries", () => {
 
   describe("game-rules", () => {
     it.each([
-      ["game-rules/effects/Effect.ts", "Effect", []],
+      ["game-rules/orders/finalizers/finalizeMoveShipOrder.ts", "MoveShipOrderFinalizationContext", []],
       ["domain/games/GameId.ts", "GameId", []],
       ["turn-resolution/GameState.ts", "GameState", forbidden],
+      ["turn-resolution/effects/Effect.ts", "Effect", forbidden],
       ["galaxy-creation/GalaxyCreationSettings.ts", "GalaxyCreationSettings", forbidden],
     ] as const)("should enforce the dependency rule for imports from %s", async (target, name, expected) => {
       // Arrange
-      const fixture = { path: "packages/shared/src/game-rules/buildings/buildingToEffects.ts", code: typeImport(target, name) }
+      const fixture = { path: "packages/shared/src/game-rules/orders/helper.ts", code: typeImport(target, name) }
 
       // Act
       const diagnostics = await session.lint(fixture)

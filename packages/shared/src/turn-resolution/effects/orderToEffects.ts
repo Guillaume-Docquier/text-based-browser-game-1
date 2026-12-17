@@ -3,11 +3,11 @@ import type { Order } from "#shared/domain/orders/Order.ts"
 import { OrderType } from "#shared/domain/orders/OrderType.ts"
 import type { Ship } from "#shared/domain/world/ships/Ship.ts"
 import type { ShipId } from "#shared/domain/world/ships/ShipId.ts"
-import type { Effect } from "#shared/game-rules/effects/Effect.ts"
-import { BuildStructureEffect } from "#shared/game-rules/effects/variants/BuildStructureEffect.ts"
-import { MoveShipEffect } from "#shared/game-rules/effects/variants/MoveShipEffect.ts"
-import { SpendCreditsEffect } from "#shared/game-rules/effects/variants/SpendCreditsEffect.ts"
 import { ShipRules } from "#shared/game-rules/ships/ShipRules.ts"
+import type { Effect } from "#shared/turn-resolution/effects/Effect.ts"
+import { BuildStructureEffect } from "#shared/turn-resolution/effects/variants/BuildStructureEffect.ts"
+import { MoveShipEffect } from "#shared/turn-resolution/effects/variants/MoveShipEffect.ts"
+import { SpendCreditsEffect } from "#shared/turn-resolution/effects/variants/SpendCreditsEffect.ts"
 
 // CONSTRAINT: codescene flags this with high cyclomatic complexity, but the method is simple. @codescene(disable:"Complex Method")
 export function orderToEffects(order: Order, ships: ReadonlyMap<ShipId, Ship>): Effect[] {

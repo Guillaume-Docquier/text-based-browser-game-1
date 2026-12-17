@@ -3,8 +3,8 @@ import type { Building } from "#shared/domain/world/buildings/Building.ts"
 import type { Passive } from "#shared/domain/world/buildings/passives/Passive.ts"
 import { PassiveType } from "#shared/domain/world/buildings/passives/PassiveType.ts"
 import { BuildingTraits } from "#shared/game-rules/buildings/BuildingTraits.ts"
-import type { Effect } from "#shared/game-rules/effects/Effect.ts"
-import { GrantCreditsEffect } from "#shared/game-rules/effects/variants/GrantCreditsEffect.ts"
+import type { Effect } from "#shared/turn-resolution/effects/Effect.ts"
+import { GrantCreditsEffect } from "#shared/turn-resolution/effects/variants/GrantCreditsEffect.ts"
 
 export function buildingToEffects({ playerId, building }: { playerId: PlayerId | null; building: Building }): Effect[] {
   if (playerId === null) {

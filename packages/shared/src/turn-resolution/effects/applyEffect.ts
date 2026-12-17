@@ -1,6 +1,6 @@
 import { Assert } from "@guillaume-docquier/tools-ts"
-import type { Effect } from "#shared/game-rules/effects/Effect.ts"
-import { EffectType } from "#shared/game-rules/effects/EffectType.ts"
+import type { Effect } from "#shared/turn-resolution/effects/Effect.ts"
+import { EffectType } from "#shared/turn-resolution/effects/EffectType.ts"
 import type { GameStateDelta } from "#shared/turn-resolution/game-state-deltas/GameStateDelta.ts"
 import type { IndexedGameState } from "#shared/turn-resolution/models/IndexedGameState.ts"
 import { applyBuildStructureEffect } from "./applyBuildStructureEffect.ts"

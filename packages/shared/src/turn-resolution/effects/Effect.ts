@@ -1,0 +1,6 @@
+import type { BuildStructureEffect } from "#shared/turn-resolution/effects/variants/BuildStructureEffect.ts"
+import type { GrantCreditsEffect } from "#shared/turn-resolution/effects/variants/GrantCreditsEffect.ts"
+import type { MoveShipEffect } from "#shared/turn-resolution/effects/variants/MoveShipEffect.ts"
+import type { SpendCreditsEffect } from "#shared/turn-resolution/effects/variants/SpendCreditsEffect.ts"
+
+export type Effect = SpendCreditsEffect | GrantCreditsEffect | BuildStructureEffect | MoveShipEffect

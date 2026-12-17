@@ -10,7 +10,7 @@ The caller must supply a consistent game state and validate orders against the g
 
 ## How effects work
 
-[Game Rules](../game-rules/ARCHITECTURE.md) defines which effects orders, building passives and ships in transit produce. Turn Resolution defines how each effect changes the delta. A new order or building that uses only existing effects requires no changes to Turn Resolution.
+[Effects](effects/) are internal to Turn Resolution. It uses [Game Rules](../game-rules/ARCHITECTURE.md) player inputs and game state into effects. Each effect handler updates the corresponding part of the `GameStateDelta`.
 
 Turn Resolution computes all effects from the same turn-start state before applying any of them. A Trade Center built this turn starts generating income next turn. A ship that departs this turn moves only through its order. Automatic movement applies to ships already in transit at turn start.
 
