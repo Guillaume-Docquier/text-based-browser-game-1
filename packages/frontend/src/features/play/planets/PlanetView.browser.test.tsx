@@ -133,9 +133,12 @@ describe("Planet view", () => {
       await Shipyard.run({ args: { ...Shipyard.args, credits: cost } })
       await select.click()
       await page.getByRole("option", { name }).click()
+      await expect.element(area(2).getByText(name)).not.toBeInTheDocument()
       await submit.click()
       await expect.element(balance).toHaveAttribute("aria-valuetext", `0 of ${cost} credits available`)
       await area(1).click()
+      await expect.element(area(2).getByText(name)).toBeVisible()
+      await expect.element(area(2)).toHaveAccessibleDescription(`Shipyard, ${name} build committed`)
       await area(2).click()
       await expect.element(details.getByRole("heading", { name, exact: true })).toBeVisible()
       await expect.element(details.getByText(`${cost} credits`)).toBeVisible()
@@ -143,9 +146,40 @@ describe("Planet view", () => {
     })
     await page.mark("Cancel and use the Shipyard again", async () => {
       await page.getByRole("button", { name: "Cancel build order" }).click()
+      await expect.element(area(2).getByText(name)).not.toBeInTheDocument()
+      await expect.element(area(2)).toHaveAccessibleDescription("Shipyard")
       await expect.element(balance).toHaveAttribute("aria-valuetext", `${cost} of ${cost} credits available`)
       await expect.element(select).toBeEnabled()
       await expect.element(submit).toBeDisabled()
+    })
+  })
+
+  it("should show each committed ship at its own Shipyard while another area is selected", async () => {
+    await Interactive.run({
+      args: {
+        ...Interactive.args,
+        buildings: [
+          createBuildingStub({ planetId: "terra", area: 1, type: BuildingType.COMMAND_CENTER }),
+          ...[3, 5, 7].map((site) => createBuildingStub({ planetId: "terra", area: site, type: BuildingType.SHIPYARD })),
+        ],
+      },
+    })
+    await page.mark("Order different ships at two of the three Shipyards", async () => {
+      for (const [site, ship] of [
+        [3, "Colony ship"],
+        [7, "Transport"],
+      ] as const) {
+        await area(site).click()
+        await page.getByRole("combobox", { name: "Ship type" }).click()
+        await page.getByRole("option", { name: ship }).click()
+        await page.getByRole("button", { name: "Submit build order" }).click()
+      }
+    })
+    await page.mark("Read the planet surface from the Command center", async () => {
+      await area(1).click()
+      await expect.element(area(3)).toHaveTextContent("Colony ship")
+      await expect.element(area(7)).toHaveTextContent("Transport")
+      await expect.element(area(5)).toHaveAccessibleDescription("Shipyard")
     })
   })
 

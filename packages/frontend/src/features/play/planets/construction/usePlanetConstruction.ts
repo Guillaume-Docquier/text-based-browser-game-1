@@ -2,6 +2,8 @@ import type { Building, Planet } from "@api-types"
 import type { Order, OrderOfType } from "shared/domain/orders/Order.ts"
 import type { OrderDetails } from "shared/domain/orders/OrderDetails.ts"
 import { OrderType } from "shared/domain/orders/OrderType.ts"
+import type { BuildingId } from "shared/domain/world/buildings/BuildingId.ts"
+import type { ShipType } from "shared/domain/world/ships/ShipType.ts"
 import { constructionCapacity } from "shared/game-rules/buildings/constructionCapacity.ts"
 import { useOrderDraft } from "../../orders/OrderDraftContext.tsx"
 import { usePlayGameContext } from "../../PlayContext.tsx"
@@ -14,25 +16,31 @@ export type Construction = {
   used: number | undefined
 }
 
+type BuildOrders = {
+  structures: Construction["builds"]
+  shipsByShipyard: ReadonlyMap<BuildingId, ShipType>
+}
+
 export function usePlanetConstruction(planet: Planet, buildings: readonly Building[]): Construction {
   const { committedOrders, playerView } = usePlayGameContext()
   const draft = useOrderDraft()
-  const builds = buildsOnPlanet(planet, committedOrders ?? [])
+  const orders = indexBuildOrders(planet, committedOrders ?? [])
+  const builds = orders.structures
   const used = planet.ownerPlayerId === playerView.player.id && committedOrders !== undefined ? builds.size : undefined
-  return { contents: surfaceContents(planet, buildings, builds, draft?.details), builds, capacity: constructionCapacity(buildings), used }
+  return { contents: surfaceContents(planet, buildings, orders, draft?.details), builds, capacity: constructionCapacity(buildings), used }
 }
 
 function surfaceContents(
   planet: Planet,
   buildings: readonly Building[],
-  builds: Construction["builds"],
+  { structures, shipsByShipyard }: BuildOrders,
   details: OrderDetails | undefined,
 ): Construction["contents"] {
   const contents = new Map<number, PlanetHexContent>()
   for (const building of buildings) {
-    contents.set(building.area, { state: "built", buildingType: building.type })
+    contents.set(building.area, { state: "built", buildingType: building.type, committedShip: shipsByShipyard.get(building.id) })
   }
-  for (const order of builds.values()) {
+  for (const order of structures.values()) {
     contents.set(order.area, { state: "committed", buildingType: order.buildingType })
   }
   if (details?.type === OrderType.BUILD_STRUCTURE && details.planetId === planet.id && !contents.has(details.area)) {
@@ -41,12 +49,16 @@ function surfaceContents(
   return contents
 }
 
-function buildsOnPlanet(planet: Planet, orders: readonly Order[]): Construction["builds"] {
-  const builds = new Map<number, OrderOfType<typeof OrderType.BUILD_STRUCTURE>>()
+function indexBuildOrders(planet: Planet, orders: readonly Order[]): BuildOrders {
+  const structures = new Map<number, OrderOfType<typeof OrderType.BUILD_STRUCTURE>>()
+  const shipsByShipyard = new Map<BuildingId, ShipType>()
   for (const order of orders) {
     if (order.type === OrderType.BUILD_STRUCTURE && order.planetId === planet.id) {
-      builds.set(order.area, order)
+      structures.set(order.area, order)
+    }
+    if (order.type === OrderType.BUILD_SHIP) {
+      shipsByShipyard.set(order.shipyardId, order.shipType)
     }
   }
-  return builds
+  return { structures, shipsByShipyard }
 }
