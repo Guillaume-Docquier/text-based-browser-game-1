@@ -56,7 +56,7 @@ export function BuildOrderEditor<T extends string>({
       <Button
         type="button"
         className="h-auto min-h-9 w-full whitespace-normal"
-        disabled={!preview.canSubmit || action.isPending}
+        disabled={preview.affordable !== true || action.isPending}
         onClick={() => {
           if (details !== undefined) {
             action.submit(details)
@@ -111,9 +111,9 @@ function BuildPicker<T extends string>({
   )
 }
 
-type Preview = { cost: Credits | undefined; canSubmit: boolean; shortfall: number }
+type Preview = { cost: Credits | undefined; affordable: boolean | undefined }
 
-function BuildCost({ cost, shortfall }: Preview): ReactElement | null {
+function BuildCost({ cost, affordable }: Preview): ReactElement | null {
   if (cost === undefined) {
     return null
   }
@@ -124,9 +124,9 @@ function BuildCost({ cost, shortfall }: Preview): ReactElement | null {
         <dt>Cost</dt>
         <dd className="font-semibold tabular-nums">{cost} credits</dd>
       </dl>
-      {shortfall > 0 && (
+      {affordable === false && (
         <Alert variant="destructive">
-          <AlertDescription>Not enough available credits. You need {shortfall} more.</AlertDescription>
+          <AlertDescription>Not enough available credits.</AlertDescription>
         </Alert>
       )}
     </>
@@ -136,10 +136,9 @@ function BuildCost({ cost, shortfall }: Preview): ReactElement | null {
 function useBuildPreview(details: BuildDetails | undefined): Preview {
   const balance = useCreditBalance()
   const cost = details === undefined ? undefined : buildCost(details)
-  const shortfall = cost === undefined ? undefined : balance?.shortfall(cost)
-  const canSubmit = shortfall === 0
-  usePreviewOrder(details, canSubmit ? cost : undefined)
-  return { cost, canSubmit, shortfall: shortfall ?? 0 }
+  const affordable = cost === undefined ? undefined : balance?.canAfford(cost)
+  usePreviewOrder(details, affordable === true ? cost : undefined)
+  return { cost, affordable }
 }
 
 function buildCost(details: BuildDetails): Credits {

@@ -76,7 +76,7 @@ describe("Planet view", () => {
     await page.mark("Choose an unaffordable ship, then leave an affordable draft", async () => {
       await select.click()
       await page.getByRole("option", { name: "Colony ship" }).click()
-      await expect.element(page.getByRole("alert")).toHaveTextContent("Not enough available credits. You need 30 more.")
+      await expect.element(page.getByRole("alert")).toHaveTextContent("Not enough available credits.")
       await expect.element(submit).toBeDisabled()
       await expect.element(balance).toHaveAttribute("aria-valuetext", "20 of 25 credits available")
       await select.click()
@@ -100,7 +100,7 @@ describe("Planet view", () => {
       await select.click()
       await page.getByRole("option", { name }).click()
       await expect.element(details.getByText(`${cost} credits`)).toBeVisible()
-      await expect.element(page.getByRole("alert")).toHaveTextContent("Not enough available credits. You need 1 more.")
+      await expect.element(page.getByRole("alert")).toHaveTextContent("Not enough available credits.")
       await expect.element(submit).toBeDisabled()
     })
     await page.mark("Spend the exact balance and reopen the Shipyard", async () => {
@@ -239,7 +239,7 @@ describe("Planet view", () => {
       await select.click()
       await page.getByRole("option", { name: "Refinery" }).click()
       await expect.element(page.getByText("12 credits")).toBeVisible()
-      await expect.element(page.getByRole("alert")).toHaveTextContent("Not enough available credits. You need 5 more.")
+      await expect.element(page.getByRole("alert")).toHaveTextContent("Not enough available credits.")
       await expect.element(area(4)).toHaveAccessibleDescription("Empty area")
       await expect.element(balance).toHaveAttribute("aria-valuetext", "7 of 12 credits available")
       await expect.element(submit).toBeDisabled()

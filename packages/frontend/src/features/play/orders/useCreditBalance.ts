@@ -7,7 +7,6 @@ type CreditBalance = {
   committed: number
   drafted: number
   canAfford: (credits: Credits) => boolean
-  shortfall: (credits: Credits) => number
 }
 
 export function useCreditBalance(): CreditBalance | undefined {
@@ -18,12 +17,5 @@ export function useCreditBalance(): CreditBalance | undefined {
   }
   const total = playerView.player.credits
   const committed = committedOrders.reduce((sum, order) => sum + order.cost, 0)
-  const available = total - committed
-  return {
-    total,
-    committed,
-    drafted: draft?.cost ?? 0,
-    canAfford: (credits) => credits <= available,
-    shortfall: (credits) => Math.max(0, credits - available),
-  }
+  return { total, committed, drafted: draft?.cost ?? 0, canAfford: (credits) => credits <= total - committed }
 }
