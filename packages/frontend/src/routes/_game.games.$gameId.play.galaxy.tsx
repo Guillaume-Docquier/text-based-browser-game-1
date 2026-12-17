@@ -3,11 +3,12 @@ import { createFileRoute } from "@tanstack/react-router"
 import type { ReactElement } from "react"
 import type { PlanetId } from "shared/domain/world/planets/PlanetId.ts"
 import { ShipIdSchema } from "shared/domain/world/ships/ShipId.ts"
+import { StarIdSchema } from "shared/domain/world/stars/StarId.ts"
 import { z } from "zod"
 import { GalaxyPage } from "@/features/play/galaxy/GalaxyPage.tsx"
 
 const GalaxySearchSchema = z.object({
-  bodyId: z.string().exactOptional(),
+  starId: StarIdSchema.exactOptional(),
   shipId: ShipIdSchema.exactOptional(),
   planetId: z
     .string()
@@ -21,12 +22,12 @@ export const Route = createFileRoute("/_game/games/$gameId/play/galaxy")({
 })
 
 function GalaxyRoute(): ReactElement {
-  const { planetId, bodyId, shipId } = Route.useSearch()
+  const { planetId, starId, shipId } = Route.useSearch()
   const navigate = Route.useNavigate()
   return (
     <GalaxyPage
-      key={bodyId ?? shipId}
-      bodyId={bodyId}
+      key={starId ?? shipId}
+      starId={starId}
       shipId={shipId}
       planetId={planetId}
       onChangePlanet={(id) => {

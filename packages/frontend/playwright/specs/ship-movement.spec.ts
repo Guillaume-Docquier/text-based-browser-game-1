@@ -46,6 +46,18 @@ test("a player can cancel a Hangar departure from the galaxy and leave from the 
     await expect(galaxy.cancelMoveButton).toBeEnabled()
     await expect(galaxy.shipDetails).toContainText("Sol (")
   })
+  await test.step("Locate the stationed transport in its home system before departure", async () => {
+    const ships = await galaxy.openShips()
+    const station = await ships.locateTransport()
+    await expect(station.starSystemMap).toHaveAccessibleName(`${star} Star System map`)
+    await expect(station.shipDetails).toContainText("Transport")
+  })
+  await test.step("Open the home planet directly from the transport's coordinates", async () => {
+    const ships = await galaxy.openShips()
+    const origin = await ships.openTransportOrigin()
+    await expect(origin.planetView).toBeVisible()
+    await expect(origin.starSystemMap).not.toBeVisible()
+  })
   await test.step("Follow the committed destination from Ships to Sol", async () => {
     const ships = await galaxy.openShips()
     await expect(ships.transport).toContainText("Stationed")

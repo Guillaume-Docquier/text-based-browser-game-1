@@ -1,8 +1,9 @@
 import { Link } from "@tanstack/react-router"
 import { cn } from "cn"
-import { ArrowLeft, ArrowRight, ChevronRight, CircleDot, LocateFixed, Navigation } from "lucide-react"
+import { ArrowLeft, ArrowRight, CircleDot, LocateFixed, Navigation } from "lucide-react"
 import { type ReactElement, useState } from "react"
 import type { PlayerId } from "shared/domain/players/PlayerId.ts"
+import { BodyRefType } from "shared/domain/world/BodyRefType.ts"
 import { NavigationStateType } from "shared/domain/world/ships/NavigationStateType.ts"
 import type { ShipId } from "shared/domain/world/ships/ShipId.ts"
 import { Button, buttonVariants } from "@/components/button.tsx"
@@ -123,7 +124,14 @@ function ShipsTable({ rows, onSelect }: { rows: readonly ShipRow[]; onSelect: (i
       className="min-h-0 min-w-0 flex-1 rounded-xl border border-border/70 bg-card/30"
       scrollbarStyle={{ top: "2.75rem", height: "auto" }}
     >
-      <table aria-label="Visible ships" className="w-full min-w-[52rem] border-collapse text-left text-sm whitespace-nowrap">
+      <table aria-label="Visible ships" className="w-full min-w-[56rem] table-fixed border-collapse text-left text-sm whitespace-nowrap">
+        <colgroup>
+          <col className="w-[17%]" />
+          <col className="w-[17%]" />
+          <col className="w-[15%]" />
+          <col className="w-[29%]" />
+          <col className="w-[22%]" />
+        </colgroup>
         <thead className="sticky top-0 z-10 bg-card shadow-[0_1px_0_0_var(--border)]">
           <tr>
             {["Ship", "Owner", "Status", "Navigation", "Arrives in"].map((label) => (
@@ -177,7 +185,7 @@ function ShipTableRow({ row, onSelect }: { row: ShipRow; onSelect: (id: ShipId) 
           {entry.name}
         </button>
       </td>
-      <td>{entry.ownerName}</td>
+      <td className="wrap-anywhere whitespace-normal">{entry.ownerName}</td>
       <td>
         <span className="flex items-center gap-2">
           <StatusIcon aria-hidden className="size-4 text-muted-foreground" />
@@ -193,6 +201,7 @@ function ShipTableRow({ row, onSelect }: { row: ShipRow; onSelect: (id: ShipId) 
                 <svg
                   aria-label="Committed destination"
                   role="img"
+                  className="shrink-0"
                   width="24"
                   height="16"
                   fill="none"
@@ -203,7 +212,7 @@ function ShipTableRow({ row, onSelect }: { row: ShipRow; onSelect: (id: ShipId) 
                   <path d="m16 2 6 6-6 6" />
                 </svg>
               ) : (
-                <ArrowRight aria-hidden className="size-5 text-muted-foreground" />
+                <ArrowRight aria-hidden className="size-5 shrink-0 text-muted-foreground" />
               )}
               <BodyLink destination={destination} />
             </>
@@ -212,22 +221,15 @@ function ShipTableRow({ row, onSelect }: { row: ShipRow; onSelect: (id: ShipId) 
       </td>
       <td>
         <div className="flex items-center gap-3 tabular-nums">
-          {inTransit ? (
-            <>
-              <span className="mr-auto">{arrivalTime(navigation)}</span>
-              <Link
-                to="/games/$gameId/play/galaxy"
-                params={{ gameId: gameDetails.id }}
-                search={{ shipId: entry.ship.id }}
-                className={cn(buttonVariants({ variant: "outline", size: "sm" }), "relative")}
-              >
-                <LocateFixed aria-hidden /> Locate
-              </Link>
-            </>
-          ) : (
-            <span className="mr-auto text-muted-foreground">—</span>
-          )}
-          <ChevronRight aria-hidden className="size-4 text-muted-foreground" />
+          {inTransit ? <span>{arrivalTime(navigation)}</span> : <span className="text-muted-foreground">—</span>}
+          <Link
+            to="/games/$gameId/play/galaxy"
+            params={{ gameId: gameDetails.id }}
+            search={{ shipId: entry.ship.id }}
+            className={cn(buttonVariants({ variant: "outline", size: "sm" }), "relative ml-auto")}
+          >
+            <LocateFixed aria-hidden /> Locate
+          </Link>
         </div>
       </td>
     </tr>
@@ -238,11 +240,11 @@ function BodyLink({ destination }: { destination: Destination }): ReactElement {
   const { gameDetails } = usePlayGameContext()
   return (
     <span className="inline-flex flex-col">
-      {destination.body.name}
+      <span className="wrap-anywhere whitespace-normal">{destination.body.name}</span>
       <Link
         to="/games/$gameId/play/galaxy"
         params={{ gameId: gameDetails.id }}
-        search={{ bodyId: destination.id }}
+        search={destination.ref.type === BodyRefType.PLANET ? { planetId: destination.ref.planetId } : { starId: destination.ref.starId }}
         className="relative text-xs font-medium text-sky-400 tabular-nums underline decoration-sky-400/60 underline-offset-4 hover:text-sky-300"
       >
         {destination.coordinates}

@@ -1,7 +1,9 @@
-import type { Planet, StarSystem } from "@api-types"
+import type { Planet, Ship, StarSystem } from "@api-types"
 import { ArrowLeft, LocateFixed } from "lucide-react"
 import { type AnimationEvent, type ReactElement, useState } from "react"
+import { BodyRef } from "shared/domain/world/BodyRef.ts"
 import type { PlanetId } from "shared/domain/world/planets/PlanetId.ts"
+import { NavigationStateType } from "shared/domain/world/ships/NavigationStateType.ts"
 import type { ShipId } from "shared/domain/world/ships/ShipId.ts"
 import type { StarId } from "shared/domain/world/stars/StarId.ts"
 import { Button } from "@/components/button.tsx"
@@ -14,39 +16,28 @@ import { useCancelOrderAction } from "../actions/useCancelOrderAction.ts"
 import { useSubmitOrderAction } from "../actions/useSubmitOrderAction.ts"
 import type { OrderActions } from "../ships/MoveShip.tsx"
 import { type Stations, useStations } from "../ships/stationedShips.ts"
-import { galaxyPosition, insideSystem, systemPosition, type MapFocus } from "./shipGeometry.ts"
+import { galaxyPosition, systemPosition, type MapFocus } from "./shipGeometry.ts"
 
 type GalaxyView = { focus?: MapFocus } & ({ type: "galaxy" } | { type: "star-system"; starId: StarId; transition: "entering" | "exiting" })
 
-function initialView(
-  systems: readonly StarSystem[],
-  stations: Stations,
-  bodyId: string | undefined,
-  shipId: ShipId | undefined,
-): GalaxyView {
-  const destination = bodyId === undefined ? undefined : stations.bodies.get(bodyId)
-  if (destination !== undefined) {
-    return {
-      type: "star-system",
-      transition: "entering",
-      starId: destination.star.id,
-      focus: { point: systemPosition(destination.star, destination.body) },
-    }
-  }
-  const ship = stations.flights.find(({ entry }) => entry.ship.id === shipId)?.entry.ship
+function initialView(stations: Stations, ship: Ship | undefined, starId: StarId | undefined): GalaxyView {
   if (ship === undefined) {
+    return starId === undefined ? { type: "galaxy" } : { type: "star-system", transition: "entering", starId }
+  }
+  if (ship.navigation.type === NavigationStateType.IN_TRANSIT) {
+    return { type: "galaxy", focus: { point: galaxyPosition(ship), shipId: ship.id } }
+  }
+
+  const station = stations.bodies.get(BodyRef.id(ship.navigation.at))
+  if (station === undefined) {
     return { type: "galaxy" }
   }
-  const system = systems.find(({ star }) => insideSystem(star, ship))
-  if (system !== undefined) {
-    return {
-      type: "star-system",
-      transition: "entering",
-      starId: system.star.id,
-      focus: { point: systemPosition(system.star, ship), shipId: ship.id },
-    }
+  return {
+    type: "star-system",
+    transition: "entering",
+    starId: station.star.id,
+    focus: { point: systemPosition(station.star, station.body), shipId: ship.id },
   }
-  return { type: "galaxy", focus: { point: galaxyPosition(ship), shipId: ship.id } }
 }
 
 type PlanetTarget = { readonly system: StarSystem; readonly planet: Planet }
@@ -57,14 +48,14 @@ export function GalaxyPage(props: GalaxyPageProps): ReactElement {
   return <GalaxyViews {...props} actions={{ submit, cancel }} />
 }
 type GalaxyPageProps = {
-  bodyId?: string | undefined
+  starId?: StarId | undefined
   shipId?: ShipId | undefined
   planetId: PlanetId | undefined
   onChangePlanet: (id: PlanetId | undefined) => void
 }
 export function GalaxyViews({
   actions,
-  bodyId,
+  starId,
   shipId,
   planetId,
   onChangePlanet,
@@ -72,7 +63,13 @@ export function GalaxyViews({
   const { gameDetails, playerView } = usePlayGameContext()
   const stations = useStations()
   const target = findPlanetTarget(playerView.galaxy.systems, planetId)
-  const [view, setView] = useState<GalaxyView>(() => initialView(playerView.galaxy.systems, stations, bodyId, shipId))
+  const [view, setView] = useState<GalaxyView>(() =>
+    initialView(
+      stations,
+      playerView.ships.find(({ id }) => id === shipId),
+      starId,
+    ),
+  )
   const [galaxyResetSignal, setGalaxyResetSignal] = useState(0)
   const [starSystemResetSignal, setStarSystemResetSignal] = useState(0)
   const selectedSystem = view.type === "star-system" ? playerView.galaxy.systems.find(({ star }) => star.id === view.starId) : undefined

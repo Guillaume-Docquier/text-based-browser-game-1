@@ -12,7 +12,7 @@ export const PAN_RADIUS = 75 * UNITS_PER_AU
 const LY_PER_AU = Distance.in(Distance.create(1, UnitOfDistance.ASTRONOMICAL_UNITS), UnitOfDistance.LIGHT_YEARS)
 const SYSTEM_RADIUS = 75 * LY_PER_AU
 
-export type MapFocus = { point: XY; shipId?: ShipId }
+export type MapFocus = { point: XY; shipId: ShipId }
 export type Marker = {
   entry: StationedShip
   position: XY
@@ -31,7 +31,7 @@ export function systemPosition(star: XY, point: XY): XY {
   }
 }
 
-export function insideSystem(star: XY, point: XY): boolean {
+function insideSystem(star: XY, point: XY): boolean {
   const precision = Number.EPSILON * Math.max(1, Math.abs(star.x), Math.abs(star.y))
   return distanceBetween(star, point) <= SYSTEM_RADIUS + precision
 }

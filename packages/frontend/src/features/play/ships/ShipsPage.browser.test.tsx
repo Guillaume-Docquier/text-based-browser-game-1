@@ -98,6 +98,31 @@ async function filter(label: string, option: string): Promise<void> {
 }
 
 describe("Ships", () => {
+  it("should keep all five column widths stable as owner and status filters change", async () => {
+    await page.viewport(1100, 720)
+    await renderApplicationPage(<Fleet />)
+    const widths = (): number[] =>
+      page
+        .getByRole("columnheader")
+        .all()
+        .map((header) => header.element().getBoundingClientRect().width)
+    const original = widths()
+    expect(original).toHaveLength(5)
+    await page.mark("Show only the stationed ships at Terra", async () => {
+      await filter("Owner", "My ships")
+      await expect.poll(() => page.getByRole("link", { name: "Locate" }).all()).toHaveLength(2)
+      await expect.poll(widths).toEqual(original)
+    })
+    await page.mark("Filter to an empty list and then a single flight", async () => {
+      await filter("Status", "In transit")
+      await expect.element(page.getByText("No matching ships")).toBeVisible()
+      await expect.poll(widths).toEqual(original)
+      await filter("Owner", "Bob")
+      await expect.element(page.getByRole("link", { name: "Locate" })).toBeVisible()
+      await expect.poll(widths).toEqual(original)
+    })
+  })
+
   it("should keep identical ships separate and show the committed destination only on the ordered ship", async () => {
     await page.viewport(1100, 720)
     await renderApplicationPage(<Fleet />)
@@ -114,15 +139,18 @@ describe("Ships", () => {
       await expect.poll(() => transports.all()).toHaveLength(2)
       const committed = transports.last()
       await expect.element(committed.getByRole("img", { name: "Committed destination" })).toBeVisible()
-      await expect.element(committed.getByRole("cell", { name: "—" })).toBeVisible()
+      await expect.element(committed.getByText("—", { exact: true })).toBeVisible()
+      await expect
+        .element(committed.getByRole("link", { name: "Locate" }))
+        .toHaveAttribute("href", `/games/1/play/galaxy?shipId=${second.id}`)
       await expect.poll(() => getComputedStyle(committed.element()).backgroundImage).toContain("repeating-linear-gradient")
       await committed.click()
       await expect.poll(() => details.element().textContent).toContain("StationTerra")
       await expect.poll(() => details.element().textContent).toContain("Committed destinationSol")
       await expect
         .element(details.getByRole("link", { name: "01:02:03" }))
-        .toHaveAttribute("href", `/games/1/play/galaxy?bodyId=${terra.id}`)
-      await expect.element(details.getByRole("link", { name: "01:02:00" })).toHaveAttribute("href", `/games/1/play/galaxy?bodyId=${sol.id}`)
+        .toHaveAttribute("href", `/games/1/play/galaxy?planetId=${terra.id}`)
+      await expect.element(details.getByRole("link", { name: "01:02:00" })).toHaveAttribute("href", `/games/1/play/galaxy?starId=${sol.id}`)
     })
     await page.mark("Open the other transport at the same planet", async () => {
       await page.getByRole("button", { name: "Back to ships" }).click()
@@ -179,26 +207,43 @@ describe("Ships", () => {
       await expect.element(details.getByRole("link", { name: "03:04:00" })).toBeVisible()
       await page.getByRole("button", { name: "Back to ships" }).click()
       await expect.element(page.getByRole("row", { name: /Bob Stationed Iris/ })).toBeVisible()
-      await expect.element(page.getByRole("link", { name: "Locate" })).not.toBeInTheDocument()
+      await expect.element(page.getByRole("link", { name: "Locate" })).toHaveAttribute("href", `/games/1/play/galaxy?shipId=${flight.id}`)
     })
   })
 
-  it("should center the system on a linked planet and allow resetting to its star", async () => {
+  it("should locate a stationed ship at its planet and allow resetting to the star", async () => {
     await page.viewport(1000, 720)
     await renderApplicationPage(
-      <PlayGameContextProvider {...context}>
+      <PlayGameContextProvider {...context} playerView={{ ...context.playerView, ships: [first] }}>
         <div className="flex h-[600px]">
-          <GalaxyViews planetId={undefined} bodyId={terra.id} onChangePlanet={noop} />
+          <GalaxyViews planetId={undefined} shipId={first.id} onChangePlanet={noop} />
         </div>
       </PlayGameContextProvider>,
     )
     const map = page.getByRole("group", { name: "Sol Star System map" })
     const planet = map.getByRole("button", { name: /View Terra details/ })
     await page.mark("Check the position of Terra and reset the system map", async () => {
+      await expect.element(map.getByRole("button", { name: /Transport, Alice, Terra/ })).toHaveAttribute("aria-pressed", "true")
       await expect.poll(() => distanceFromMapCenter(map.element(), starHitArea(planet.element()))).toBeLessThan(1)
       await page.getByRole("button", { name: "Reset view" }).click()
       const star = map.getByRole("button", { name: "Return to Galaxy from Sol" })
       await expect.poll(() => distanceFromMapCenter(map.element(), starHitArea(star.element()))).toBeLessThan(1)
+    })
+  })
+
+  it("should locate a ship in transit on the galaxy map even inside a star system", async () => {
+    const nearSol = { ...flight, x: 20.0002 }
+    await renderApplicationPage(
+      <PlayGameContextProvider {...context} gameDetails={gameDetails} playerView={{ ...context.playerView, ships: [nearSol] }}>
+        <div className="flex h-[600px]">
+          <GalaxyViews planetId={undefined} shipId={nearSol.id} onChangePlanet={noop} />
+        </div>
+      </PlayGameContextProvider>,
+    )
+    await page.mark("Find the selected ship on the galaxy map near Sol", async () => {
+      const map = page.getByRole("group", { name: "Galaxy map" })
+      await expect.element(map.getByRole("button", { name: /Transport, Bob, In transit/ })).toHaveAttribute("aria-pressed", "true")
+      await expect.element(page.getByRole("group", { name: "Sol Star System map" })).not.toBeInTheDocument()
     })
   })
 

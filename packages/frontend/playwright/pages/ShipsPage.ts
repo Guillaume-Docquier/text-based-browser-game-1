@@ -10,6 +10,14 @@ export class ShipsPage extends GamePage {
     this.transport = page.getByRole("row", { name: /Transport.*Sol/ })
   }
 
+  public async openTransportOrigin(): Promise<GalaxyPage> {
+    await this.transport
+      .getByRole("link", { name: /^\d+:\d+:\d+$/ })
+      .first()
+      .click()
+    return new GalaxyPage(this.page)
+  }
+
   public async openTransportDestination(): Promise<GalaxyPage> {
     await this.transport
       .getByRole("link", { name: /^\d+:\d+:\d+$/ })
