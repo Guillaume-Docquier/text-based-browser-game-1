@@ -1,5 +1,6 @@
 import type { UnbrandedProperties } from "@guillaume-docquier/tools-ts"
 import {
+  createBuildShipDraftOrderStub,
   createMoveShipDraftOrderStub,
   createBuildStructureDraftOrderStub,
   createClaimPlanetDraftOrderStub,
@@ -10,6 +11,10 @@ import type { OrderType } from "#shared/domain/orders/OrderType.ts"
 import { Credits } from "#shared/domain/players/Credits.ts"
 
 type OrderStubOfType<T extends OrderType> = Partial<UnbrandedProperties<OrderOfType<T>>>
+
+export function createBuildShipOrderStub(order?: OrderStubOfType<typeof OrderType.BUILD_SHIP>): OrderOfType<typeof OrderType.BUILD_SHIP> {
+  return { ...createBuildShipDraftOrderStub(order), id: OrderId.create(order?.id), cost: Credits.create(order?.cost ?? 0) }
+}
 
 export function createBuildStructureOrderStub(
   order?: OrderStubOfType<typeof OrderType.BUILD_STRUCTURE>,

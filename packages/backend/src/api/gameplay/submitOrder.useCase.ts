@@ -3,6 +3,7 @@ import type { DraftOrder } from "shared/domain/orders/DraftOrder.ts"
 import type { Order } from "shared/domain/orders/Order.ts"
 import { OrderType } from "shared/domain/orders/OrderType.ts"
 import type { PlayerId } from "shared/domain/players/PlayerId.ts"
+import { finalizeBuildShipOrder } from "shared/game-rules/orders/finalizers/finalizeBuildShipOrder.ts"
 import { finalizeBuildStructureOrder } from "shared/game-rules/orders/finalizers/finalizeBuildStructureOrder.ts"
 import { finalizeMoveShipOrder } from "shared/game-rules/orders/finalizers/finalizeMoveShipOrder.ts"
 import type { CreateTransaction, Transaction } from "#lib/db/createDb.ts"
@@ -62,12 +63,13 @@ export class SubmitOrderUseCase {
   // CONSTRAINT: codescene flags this with high cyclomatic complexity, but the method is simple. @codescene(disable:"Complex Method")
   private async finalizeOrder(order: DraftOrder, tx: Transaction): Promise<Result<Order, SubmitOrderError>> {
     switch (order.type) {
+      case OrderType.BUILD_SHIP:
+        return finalizeBuildShipOrder(order, await this.submitOrderRepository.getBuildShipOrderFinalizationContext(order, tx))
       case OrderType.BUILD_STRUCTURE:
         return finalizeBuildStructureOrder(order, await this.submitOrderRepository.getBuildStructureOrderFinalizationContext(order, tx))
       case OrderType.MOVE_SHIP:
         return finalizeMoveShipOrder(order, await this.submitOrderRepository.getMoveShipOrderFinalizationContext(order, tx))
       case OrderType.CLAIM_PLANET:
-      case OrderType.BUILD_SHIP:
       case OrderType.LOAD_CARGO:
       case OrderType.UNLOAD_CARGO:
       case OrderType.DONATE_RESOURCE:

@@ -1,26 +1,31 @@
 import type { ReactElement } from "react"
 import type { OrderOfType } from "shared/domain/orders/Order.ts"
-import type { OrderType } from "shared/domain/orders/OrderType.ts"
+import { OrderType } from "shared/domain/orders/OrderType.ts"
 import { Alert, AlertDescription } from "@/components/alert.tsx"
 import { Button } from "@/components/button.tsx"
 import type { CancelOrderAction } from "../../actions/useCancelOrderAction.ts"
 import { usePlayGameContext } from "../../PlayContext.tsx"
+import { SHIP_PRESENTATION } from "../../ships/shipPresentation.ts"
 import { BUILDING_PRESENTATION } from "../buildingPresentation.ts"
 
 export function CommittedBuildDetails({
   order,
   action,
 }: {
-  order: OrderOfType<typeof OrderType.BUILD_STRUCTURE>
+  order: OrderOfType<typeof OrderType.BUILD_STRUCTURE | typeof OrderType.BUILD_SHIP>
   action: CancelOrderAction | undefined
 }): ReactElement {
   const { canChangeOrders } = usePlayGameContext()
-  const { name, art } = BUILDING_PRESENTATION[order.buildingType]
+  const presentation = order.type === OrderType.BUILD_SHIP ? SHIP_PRESENTATION[order.shipType] : BUILDING_PRESENTATION[order.buildingType]
   return (
     <div className="mt-4 space-y-4 border-t pt-4 text-sm">
       <div className="flex flex-wrap items-center gap-3">
-        <img className="size-12 object-contain" src={art} alt="" />
-        <h3 className="font-heading text-lg font-semibold">{name}</h3>
+        {"art" in presentation ? (
+          <img className="size-12 object-contain" src={presentation.art} alt="" />
+        ) : (
+          <presentation.Icon aria-hidden="true" />
+        )}
+        <h3 className="font-heading text-lg font-semibold">{presentation.name}</h3>
       </div>
       <dl className="flex flex-wrap justify-between gap-2">
         <dt>Committed cost</dt>
@@ -35,7 +40,7 @@ export function CommittedBuildDetails({
             action.cancel(order.id)
           }}
         >
-          Cancel construction
+          {order.type === OrderType.BUILD_SHIP ? "Cancel build order" : "Cancel construction"}
         </Button>
       )}
       {action !== undefined && action.error !== null && (

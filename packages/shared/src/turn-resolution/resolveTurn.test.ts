@@ -1,8 +1,8 @@
 import type { XY } from "@guillaume-docquier/tools-ts"
 import { describe, expect, it } from "vitest"
 import { TurnNumber } from "#shared/domain/games/TurnNumber.ts"
-import { createBuildStructureDraftOrderStub } from "#shared/domain/orders/DraftOrder.stub.ts"
-import { createMoveShipOrderStub, createBuildStructureOrderStub } from "#shared/domain/orders/Order.stub.ts"
+import { createBuildShipDraftOrderStub, createBuildStructureDraftOrderStub } from "#shared/domain/orders/DraftOrder.stub.ts"
+import { createBuildShipOrderStub, createMoveShipOrderStub, createBuildStructureOrderStub } from "#shared/domain/orders/Order.stub.ts"
 import { createPlayerStub } from "#shared/domain/players/Player.stub.ts"
 import type { PlayerId } from "#shared/domain/players/PlayerId.ts"
 import { BodyRef } from "#shared/domain/world/BodyRef.ts"
@@ -15,6 +15,7 @@ import { NavigationState } from "#shared/domain/world/ships/NavigationState.ts"
 import { createShipStub } from "#shared/domain/world/ships/Ship.stub.ts"
 import { ShipType } from "#shared/domain/world/ships/ShipType.ts"
 import { createStarStub } from "#shared/domain/world/stars/Star.stub.ts"
+import { calculateBuildShipOrderCost } from "#shared/game-rules/orders/cost-calculators/calculateBuildShipOrderCost.ts"
 import { calculateBuildStructureOrderCost } from "#shared/game-rules/orders/cost-calculators/calculateBuildStructureOrderCost.ts"
 import { ShipTraits } from "#shared/game-rules/ships/ShipTraits.ts"
 import { createSeededRng } from "#shared/testing/createSeededRng.ts"
@@ -227,6 +228,224 @@ describe("resolveTurn", () => {
     // Assert
     expect(delta.newBuildings).toHaveLength(2)
     expect(delta.newBuildings).toStrictEqual(replayDelta.newBuildings)
+  })
+
+  it.each(Object.values(ShipType))("TR-BSHO-0028 A Build Ship order adds the ship stationed at the Shipyard's planet. [%s]", (shipType) => {
+    // Arrange
+    const player = createPlayerStub({ credits: 100 })
+    const other = createPlayerStub()
+    const home = createPlanetStub({ ownerPlayerId: player.id })
+    const port = createPlanetStub({ ownerPlayerId: player.id, x: 12.5, y: -4 })
+    const yard = createBuildingStub({ type: BuildingType.SHIPYARD, planetId: port.id, area: 1 })
+    const gameState = createGameStateStub({
+      players: [other, player],
+      planets: [home, port],
+      buildings: [createBuildingStub({ type: BuildingType.SHIPYARD, planetId: home.id, area: 1 }), yard],
+      orders: [createBuildShipOrderStub({ playerId: player.id, shipyardId: yard.id, shipType, cost: ShipTraits[shipType].cost })],
+    })
+
+    // Act
+    const delta = resolveTurn(gameState, createSeededRng())
+
+    // Assert
+    expect(delta.newShips).toStrictEqual([
+      {
+        id: expect.any(String),
+        ownerPlayerId: player.id,
+        type: shipType,
+        x: 12.5,
+        y: -4,
+        navigation: NavigationState.stationed({ at: BodyRef.planet({ planetId: port.id }) }),
+      },
+    ])
+  })
+
+  it("TR-BSHO-0029 A Build Ship order deducts the credits cost from the submitting player's credits.", () => {
+    // Arrange
+    const alice = createPlayerStub({ credits: 100 })
+    const bob = createPlayerStub({ credits: 100 })
+    const home = createPlanetStub({ ownerPlayerId: alice.id })
+    const port = createPlanetStub({ ownerPlayerId: bob.id })
+    const yard = createBuildingStub({ type: BuildingType.SHIPYARD, planetId: home.id, area: 1 })
+    const otherYard = createBuildingStub({ type: BuildingType.SHIPYARD, planetId: port.id, area: 1 })
+    const gameState = createGameStateStub({
+      players: [alice, bob],
+      planets: [home, port],
+      buildings: [yard, otherYard],
+      orders: [
+        createBuildShipOrderStub({ playerId: bob.id, shipyardId: otherYard.id, shipType: ShipType.SCOUT, cost: 12 }),
+        createBuildShipOrderStub({ playerId: alice.id, shipyardId: yard.id, shipType: ShipType.SCOUT, cost: 8 }),
+      ],
+    })
+
+    // Act
+    const delta = resolveTurn(gameState, createSeededRng())
+
+    // Assert
+    expect(delta.players).toStrictEqual<typeof delta.players>(
+      new Map([
+        [alice.id, { id: alice.id, creditsDelta: CreditsDelta.create(-8) }],
+        [bob.id, { id: bob.id, creditsDelta: CreditsDelta.create(-12) }],
+      ]),
+    )
+  })
+
+  it("TR-BSHO-0030 A Build Ship order credits deduction adds to all other credit changes for that player during the same turn.", () => {
+    // Arrange
+    const player = createPlayerStub({ credits: 87 })
+    const planet = createPlanetStub({ ownerPlayerId: player.id, area: 5 })
+    const first = createBuildingStub({ type: BuildingType.SHIPYARD, planetId: planet.id, area: 1 })
+    const second = createBuildingStub({ type: BuildingType.SHIPYARD, planetId: planet.id, area: 2 })
+    const gameState = createGameStateStub({
+      players: [player],
+      planets: [planet],
+      buildings: [
+        first,
+        second,
+        createBuildingStub({ type: BuildingType.TRADE_CENTER, planetId: planet.id, area: 3 }),
+        createBuildingStub({ type: BuildingType.COMMAND_CENTER, planetId: planet.id, area: 4 }),
+      ],
+      orders: [
+        createBuildShipOrderStub({ playerId: player.id, shipyardId: first.id, shipType: ShipType.TRANSPORT, cost: 20 }),
+        createBuildStructureOrderStub({ playerId: player.id, planetId: planet.id, area: 5, buildingType: BuildingType.MINE, cost: 7 }),
+        createBuildShipOrderStub({ playerId: player.id, shipyardId: second.id, shipType: ShipType.COLONY, cost: 50 }),
+      ],
+    })
+
+    // Act
+    const delta = resolveTurn(gameState, createSeededRng())
+
+    // Assert
+    expect(delta.players).toStrictEqual<typeof delta.players>(
+      new Map([[player.id, { id: player.id, creditsDelta: CreditsDelta.create(5 - 20 - 7 - 50) }]]),
+    )
+  })
+
+  it("TR-BSHO-0031 A new ship id is unique for that game.", () => {
+    // Arrange
+    const player = createPlayerStub({ credits: 100 })
+    const planet = createPlanetStub({ ownerPlayerId: player.id, area: 2 })
+    const yards = [1, 2].map((area) => createBuildingStub({ type: BuildingType.SHIPYARD, planetId: planet.id, area }))
+    const scout = createShipStub({
+      ownerPlayerId: player.id,
+      type: ShipType.SCOUT,
+      navigation: NavigationState.stationed({ at: BodyRef.planet({ planetId: planet.id }) }),
+    })
+    const firstTurn = createGameStateStub({
+      players: [player],
+      planets: [planet],
+      buildings: yards,
+      ships: [scout],
+      orders: yards.map(({ id }) => createBuildShipOrderStub({ playerId: player.id, shipyardId: id, shipType: ShipType.SCOUT, cost: 10 })),
+    })
+
+    // Act
+    const first = resolveTurn(firstTurn, createSeededRng())
+    const second = resolveTurn(
+      createGameStateStub({
+        ...firstTurn,
+        turn: 2,
+        players: [createPlayerStub({ ...player, credits: 80 })],
+        ships: [scout, ...first.newShips],
+        orders: yards.map(({ id }) =>
+          createBuildShipOrderStub({ turn: 2, playerId: player.id, shipyardId: id, shipType: ShipType.SCOUT, cost: 10 }),
+        ),
+      }),
+      createSeededRng(),
+    )
+
+    // Assert
+    expect(first.newShips).toHaveLength(2)
+    expect(second.newShips).toHaveLength(2)
+    const ids = [scout, ...first.newShips, ...second.newShips].map(({ id }) => id)
+    expect(ids).toStrictEqual([...new Set(ids)])
+  })
+
+  it("TR-BSHO-0032 A new ship id is deterministic.", () => {
+    // Arrange
+    const player = createPlayerStub({ credits: 100 })
+    const planet = createPlanetStub({ ownerPlayerId: player.id, area: 2 })
+    const yards = [1, 2].map((area) => createBuildingStub({ type: BuildingType.SHIPYARD, planetId: planet.id, area }))
+    const gameState = createGameStateStub({
+      players: [player],
+      planets: [planet],
+      buildings: yards,
+      orders: yards.map(({ id }) => createBuildShipOrderStub({ playerId: player.id, shipyardId: id, shipType: ShipType.SCOUT, cost: 10 })),
+    })
+
+    // Act
+    const first = resolveTurn(structuredClone(gameState), createSeededRng())
+    const replay = resolveTurn(structuredClone(gameState), createSeededRng())
+
+    // Assert
+    expect(first.newShips).toHaveLength(2)
+    expect(first.newShips).toStrictEqual(replay.newShips)
+  })
+
+  it("TR-TS-0033 A Transport Ship costs 20 credits to build.", () => {
+    // Arrange
+    const player = createPlayerStub({ credits: 100 })
+    const planet = createPlanetStub({ ownerPlayerId: player.id })
+    const yard = createBuildingStub({ type: BuildingType.SHIPYARD, planetId: planet.id, area: 1 })
+    const draft = createBuildShipDraftOrderStub({ playerId: player.id, shipyardId: yard.id, shipType: ShipType.TRANSPORT })
+    const gameState = createGameStateStub({
+      players: [player],
+      planets: [planet],
+      buildings: [yard],
+      orders: [createBuildShipOrderStub({ ...draft, cost: calculateBuildShipOrderCost(draft) })],
+    })
+
+    // Act
+    const delta = resolveTurn(gameState, createSeededRng())
+
+    // Assert
+    expect(delta.players).toStrictEqual<typeof delta.players>(
+      new Map([[player.id, { id: player.id, creditsDelta: CreditsDelta.create(-20) }]]),
+    )
+  })
+
+  it("TR-SS-0034 A Scout Ship costs 10 credits to build.", () => {
+    // Arrange
+    const player = createPlayerStub({ credits: 100 })
+    const planet = createPlanetStub({ ownerPlayerId: player.id })
+    const yard = createBuildingStub({ type: BuildingType.SHIPYARD, planetId: planet.id, area: 1 })
+    const draft = createBuildShipDraftOrderStub({ playerId: player.id, shipyardId: yard.id, shipType: ShipType.SCOUT })
+    const gameState = createGameStateStub({
+      players: [player],
+      planets: [planet],
+      buildings: [yard],
+      orders: [createBuildShipOrderStub({ ...draft, cost: calculateBuildShipOrderCost(draft) })],
+    })
+
+    // Act
+    const delta = resolveTurn(gameState, createSeededRng())
+
+    // Assert
+    expect(delta.players).toStrictEqual<typeof delta.players>(
+      new Map([[player.id, { id: player.id, creditsDelta: CreditsDelta.create(-10) }]]),
+    )
+  })
+
+  it("TR-CS-0035 A Colony Ship costs 50 credits to build.", () => {
+    // Arrange
+    const player = createPlayerStub({ credits: 100 })
+    const planet = createPlanetStub({ ownerPlayerId: player.id })
+    const yard = createBuildingStub({ type: BuildingType.SHIPYARD, planetId: planet.id, area: 1 })
+    const draft = createBuildShipDraftOrderStub({ playerId: player.id, shipyardId: yard.id, shipType: ShipType.COLONY })
+    const gameState = createGameStateStub({
+      players: [player],
+      planets: [planet],
+      buildings: [yard],
+      orders: [createBuildShipOrderStub({ ...draft, cost: calculateBuildShipOrderCost(draft) })],
+    })
+
+    // Act
+    const delta = resolveTurn(gameState, createSeededRng())
+
+    // Assert
+    expect(delta.players).toStrictEqual<typeof delta.players>(
+      new Map([[player.id, { id: player.id, creditsDelta: CreditsDelta.create(-50) }]]),
+    )
   })
 
   it("TR-TC-0011 A Trade Center costs 5 credits to build.", () => {

@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { type ComponentProps, type ReactElement, useState } from "react"
-import { createMoveShipOrderStub, createBuildStructureOrderStub } from "shared/domain/orders/Order.stub.ts"
+import { createBuildShipOrderStub, createMoveShipOrderStub, createBuildStructureOrderStub } from "shared/domain/orders/Order.stub.ts"
 import type { Order } from "shared/domain/orders/Order.ts"
 import { OrderType } from "shared/domain/orders/OrderType.ts"
 import { Credits } from "shared/domain/players/Credits.ts"
@@ -16,6 +16,7 @@ import { NavigationState } from "shared/domain/world/ships/NavigationState.ts"
 import { createShipStub } from "shared/domain/world/ships/Ship.stub.ts"
 import { ShipType } from "shared/domain/world/ships/ShipType.ts"
 import { createStarStub } from "shared/domain/world/stars/Star.stub.ts"
+import { calculateBuildShipOrderCost } from "shared/game-rules/orders/cost-calculators/calculateBuildShipOrderCost.ts"
 import { calculateBuildStructureOrderCost } from "shared/game-rules/orders/cost-calculators/calculateBuildStructureOrderCost.ts"
 import { calculateMoveShipOrderCost } from "shared/game-rules/orders/cost-calculators/calculateMoveShipOrderCost.ts"
 import { fn, within } from "storybook/test"
@@ -113,6 +114,12 @@ function InteractivePlanet({ credits = 100, committed = false, locked = false, .
                       }),
                     ])
                   }
+                }
+                if (details.type === OrderType.BUILD_SHIP) {
+                  setOrders([
+                    ...orders,
+                    createBuildShipOrderStub({ ...details, playerId: ownerPlayerId, cost: calculateBuildShipOrderCost(details) }),
+                  ])
                 }
                 if (details.type === OrderType.BUILD_STRUCTURE) {
                   const draft = { ...details, playerId: ownerPlayerId, gameId: game.playerView.gameId, turn: game.playerView.turn }
