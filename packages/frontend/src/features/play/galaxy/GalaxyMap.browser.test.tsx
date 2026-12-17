@@ -1,3 +1,4 @@
+import { Assert } from "@guillaume-docquier/tools-ts"
 import { composeStories } from "@storybook/react-vite"
 import { describe, expect, it } from "vitest"
 import { page, userEvent } from "vitest/browser"
@@ -13,6 +14,57 @@ async function renderMap(): Promise<void> {
 }
 
 describe("Galaxy map camera", () => {
+  it("should keep a committed ship beside its clickable star and start the dashed route at the ship", async () => {
+    const { CommittedMove } = composeStories(stories)
+    await page.viewport(900, 800)
+    await CommittedMove.run()
+    const map = page.getByRole("group", { name: "Galaxy map" })
+    const star = map.getByRole("button", { name: "View Lyra Star System" })
+    const ship = map.getByRole("button", { name: /Transport, Alice, Lyra/ })
+    await page.mark("Check the diagonal route from Lyra to Iris", async () => {
+      const origin = starHitArea(star.element()).getBoundingClientRect()
+      const marker = ship.element().querySelector("rect")?.getBoundingClientRect()
+      const route = map.element().querySelector("line[stroke-dasharray]")?.getBoundingClientRect()
+      Assert.isDefined(marker)
+      Assert.isDefined(route)
+      const x = marker.x + marker.width / 2
+      const y = marker.y + marker.height / 2
+      const distance = Math.hypot(x - (origin.x + origin.width / 2), y - (origin.y + origin.height / 2))
+      expect(distance).toBeLessThan(marker.width / 2 + 3)
+      expect(route.left).toBeCloseTo(x, 1)
+      expect(route.bottom).toBeCloseTo(y, 1)
+    })
+    await page.mark("Open the origin system beside the preview", async () => {
+      await star.click()
+      await expect.element(page.getByRole("status", { name: "Selection" })).toHaveTextContent("Lyra")
+    })
+  })
+
+  it("should keep overlapping ships at one position and pin their read-only details", async () => {
+    const { InTransit } = composeStories(stories)
+    await page.viewport(900, 800)
+    await InTransit.run()
+    const map = page.getByRole("group", { name: "Galaxy map" })
+    const ships = map.getByRole("button", { name: /In transit/ })
+    await page.mark("Show each traveling ship and exclude them from the counts", async () => {
+      await expect.element(ships.last()).toBeVisible()
+      expect(ships.all()).toHaveLength(2)
+      expect(ships.first().element().getBoundingClientRect().toJSON()).toStrictEqual(
+        ships.last().element().getBoundingClientRect().toJSON(),
+      )
+      await expect.element(map.getByRole("img")).not.toBeInTheDocument()
+    })
+    await page.mark("Pin a ship and clear it by clicking the map", async () => {
+      await ships.last().click()
+      const card = page.getByRole("region", { name: "Ship details" })
+      await expect.element(card.getByText("Lyra (30:00:00)")).toBeVisible()
+      await expect.element(card.getByText("Iris (31:00:00)")).toBeVisible()
+      await expect.element(card.getByRole("combobox")).not.toBeInTheDocument()
+      await map.click({ position: { x: 40, y: 40 } })
+      await expect.element(card).not.toBeInTheDocument()
+    })
+  })
+
   it("should combine opponents across planets and place their count to the right of the player's count", async () => {
     await renderMap()
     const counts = page.getByRole("img", { name: "Sol ships: 1 yours, 2 others" })

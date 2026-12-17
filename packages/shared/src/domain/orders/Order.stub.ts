@@ -1,5 +1,9 @@
 import type { UnbrandedProperties } from "@guillaume-docquier/tools-ts"
-import { createBuildStructureDraftOrderStub, createClaimPlanetDraftOrderStub } from "#shared/domain/orders/DraftOrder.stub.ts"
+import {
+  createMoveShipDraftOrderStub,
+  createBuildStructureDraftOrderStub,
+  createClaimPlanetDraftOrderStub,
+} from "#shared/domain/orders/DraftOrder.stub.ts"
 import type { OrderOfType } from "#shared/domain/orders/Order.ts"
 import { OrderId } from "#shared/domain/orders/OrderId.ts"
 import type { OrderType } from "#shared/domain/orders/OrderType.ts"
@@ -25,4 +29,8 @@ export function createClaimPlanetOrderStub(
     id: OrderId.create(order?.id),
     cost: Credits.create(order?.cost ?? 0),
   }
+}
+
+export function createMoveShipOrderStub(order?: OrderStubOfType<typeof OrderType.MOVE_SHIP>): OrderOfType<typeof OrderType.MOVE_SHIP> {
+  return { ...createMoveShipDraftOrderStub(order), id: OrderId.create(order?.id), cost: Credits.create(order?.cost ?? 0) }
 }

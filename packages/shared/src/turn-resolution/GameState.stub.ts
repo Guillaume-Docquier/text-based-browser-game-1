@@ -5,6 +5,8 @@ import type { GameState } from "#shared/turn-resolution/GameState.ts"
 
 export function createGameStateStub(overrides?: Partial<UnbrandedProperties<GameState>>): GameState {
   return {
+    ships: [],
+    stars: [],
     players: [],
     planets: [],
     buildings: [],

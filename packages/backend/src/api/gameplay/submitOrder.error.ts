@@ -11,6 +11,11 @@ export const SubmitOrderError = {
   AREA_DOES_NOT_EXIST: "AREA_DOES_NOT_EXIST",
   AREA_ALREADY_IN_USE: "AREA_ALREADY_IN_USE",
   INSUFFICIENT_CONSTRUCTION_CAPACITY: "INSUFFICIENT_CONSTRUCTION_CAPACITY",
+  SHIP_NOT_FOUND: "SHIP_NOT_FOUND",
+  SHIP_NOT_OWNED: "SHIP_NOT_OWNED",
+  SHIP_UNAVAILABLE: "SHIP_UNAVAILABLE",
+  SHIP_ALREADY_ORDERED: "SHIP_ALREADY_ORDERED",
+  INVALID_DESTINATION: "INVALID_DESTINATION",
   INSUFFICIENT_CREDITS: "INSUFFICIENT_CREDITS",
   UNKNOWN: "UNKNOWN",
 } as const
@@ -26,7 +31,12 @@ export const SubmitOrderErrorResponses: Record<SubmitOrderError, TrpcErrorRespon
     code: "BAD_REQUEST",
     message: "This planet does not have enough construction capacity to build this structure.",
   },
-  [SubmitOrderError.INSUFFICIENT_CREDITS]: { code: "BAD_REQUEST", message: "You do not have enough credits to build this structure." },
+  [SubmitOrderError.INSUFFICIENT_CREDITS]: { code: "BAD_REQUEST", message: "You do not have enough credits for this order." },
+  [SubmitOrderError.SHIP_NOT_FOUND]: { code: "BAD_REQUEST", message: "This ship does not exist." },
+  [SubmitOrderError.SHIP_NOT_OWNED]: { code: "BAD_REQUEST", message: "You must own the ship to move it." },
+  [SubmitOrderError.SHIP_UNAVAILABLE]: { code: "BAD_REQUEST", message: "This ship cannot move." },
+  [SubmitOrderError.SHIP_ALREADY_ORDERED]: { code: "BAD_REQUEST", message: "This ship already has an order." },
+  [SubmitOrderError.INVALID_DESTINATION]: { code: "BAD_REQUEST", message: "Choose another star or planet in this game." },
   [SubmitOrderError.UNKNOWN]: { code: "INTERNAL_SERVER_ERROR", message: "Orders could not be changed." },
 }
 

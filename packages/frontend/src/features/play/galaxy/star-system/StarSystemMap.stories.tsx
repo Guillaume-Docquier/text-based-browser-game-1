@@ -16,6 +16,7 @@ import { createGalaxy } from "shared/galaxy-creation/createGalaxy.ts"
 import { GalaxyCreationSettings } from "shared/galaxy-creation/GalaxyCreationSettings.ts"
 import { createSeededRng } from "shared/testing/createSeededRng.ts"
 import { Button } from "@/components/button.tsx"
+import { destinations } from "../../ships/destinations.ts"
 import { stationedShips } from "../../ships/stationedShips.ts"
 import { StarSystemMap } from "./StarSystemMap.tsx"
 
@@ -109,6 +110,58 @@ export const SolarSystem: Story = {
         playerIds: [],
         rng: createSeededRng(42),
       }).systems[0],
+    ),
+  },
+}
+
+const west = createStarStub({ name: "Lyra", coordinates: "01:10:00", x: -4, y: orbit * 2 })
+const east = createStarStub({ name: "Iris", coordinates: "01:18:00", x: 4, y: orbit * 2 })
+const passing = NavigationState.inTransit({
+  origin: BodyRef.star({ starId: west.id }),
+  destination: BodyRef.star({ starId: east.id }),
+  turnsTraveled: 2,
+  turnsRequired: 4,
+})
+const boundary = 15 * orbit
+const southWest = createStarStub({ name: "Mirae", coordinates: "05:10:00", x: -4, y: boundary })
+const southEast = createStarStub({ name: "Rhea", coordinates: "05:18:00", x: 4, y: boundary })
+const skimming = NavigationState.inTransit({
+  origin: BodyRef.star({ starId: southWest.id }),
+  destination: BodyRef.star({ starId: southEast.id }),
+  turnsTraveled: 2,
+  turnsRequired: 4,
+})
+const bodies = destinations({ systems: [system, ...[west, east, southWest, southEast].map((star) => ({ star, planets: [] }))] })
+export const PassingThrough: Story = {
+  ...Interactive,
+  args: {
+    stations: stationedShips(
+      [
+        createShipStub({ ownerPlayerId: player.id, x: 0, y: orbit * 2, navigation: passing }),
+        createShipStub({
+          ownerPlayerId: player.id,
+          type: ShipType.SCOUT,
+          x: 0,
+          y: boundary,
+          navigation: { ...skimming, turnsTraveled: 1, turnsRequired: 2 },
+        }),
+        createShipStub({ ownerPlayerId: opponent.id, x: orbit, y: boundary, navigation: skimming }),
+        createShipStub({ ownerPlayerId: opponent.id, x: 2, y: orbit * 2, navigation: { ...passing, turnsTraveled: 3 } }),
+      ],
+      players,
+      player.id,
+      bodies,
+    ),
+  },
+}
+export const CrossingRoute: Story = {
+  ...Interactive,
+  args: {
+    stations: stationedShips(
+      [createShipStub({ ownerPlayerId: opponent.id, x: -2, y: orbit * 2, navigation: { ...passing, turnsTraveled: 1 } })],
+      players,
+      player.id,
+      bodies,
     ),
   },
 }

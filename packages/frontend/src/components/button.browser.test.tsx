@@ -20,11 +20,11 @@ describe("Button rendered as a link", () => {
     await RenderLink.run()
     await page.getByRole("button", { name: "Previous control" }).click()
 
-    await page.mark("Tab to fleet details", async () => {
+    await page.mark("Tab to ship details", async () => {
       await userEvent.tab()
-      const link = page.getByRole("link", { name: "Fleet details" })
+      const link = page.getByRole("link", { name: "Ship details" })
       await expect.element(link).toHaveFocus()
-      await expect.element(link).toHaveAttribute("href", "#fleet-details")
+      await expect.element(link).toHaveAttribute("href", "#ship-details")
     })
   })
 })

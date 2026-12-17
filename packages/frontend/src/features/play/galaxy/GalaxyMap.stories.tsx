@@ -1,6 +1,7 @@
-import { noop } from "@guillaume-docquier/tools-ts"
+import { Assert, noop } from "@guillaume-docquier/tools-ts"
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { useState } from "react"
+import { createMoveShipOrderStub } from "shared/domain/orders/Order.stub.ts"
 import { createPlayerStub } from "shared/domain/players/Player.stub.ts"
 import { BodyRef } from "shared/domain/world/BodyRef.ts"
 import { createGalaxyStub } from "shared/domain/world/Galaxy.stub.ts"
@@ -12,6 +13,7 @@ import { createStarStub } from "shared/domain/world/stars/Star.stub.ts"
 import { StarPreset } from "shared/domain/world/stars/StarPreset.ts"
 import { createStarSystemStub } from "shared/domain/world/StarSystem.stub.ts"
 import { Button } from "@/components/button.tsx"
+import { destinations } from "../ships/destinations.ts"
 import { stationedShips } from "../ships/stationedShips.ts"
 import { GalaxyMap } from "./GalaxyMap.tsx"
 
@@ -83,5 +85,57 @@ export const Interactive: Story = {
         </div>
       </div>
     )
+  },
+}
+
+const origin = createStarStub({ name: "Lyra", coordinates: "30:00:00", x: 20, y: 70 })
+const destination = createStarStub({ name: "Iris", coordinates: "31:00:00", x: 80, y: 25 })
+const galaxy = GalaxySchema.parse(
+  createGalaxyStub({ systems: [createStarSystemStub({ star: origin }), createStarSystemStub({ star: destination })] }),
+)
+const transit = NavigationState.inTransit({
+  origin: BodyRef.star({ starId: origin.id }),
+  destination: BodyRef.star({ starId: destination.id }),
+  turnsTraveled: 15,
+  turnsRequired: 38,
+})
+export const InTransit: Story = {
+  ...Interactive,
+  args: {
+    galaxy,
+    stations: stationedShips(
+      [
+        createShipStub({ ownerPlayerId: player.id, x: 44, y: 52, navigation: transit }),
+        createShipStub({ ownerPlayerId: opponent.id, x: 44, y: 52, navigation: transit }),
+      ],
+      [player, opponent],
+      player.id,
+      destinations(galaxy),
+    ),
+  },
+}
+
+const departing = createShipStub({
+  ownerPlayerId: player.id,
+  x: origin.x,
+  y: origin.y,
+  navigation: NavigationState.stationed({ at: BodyRef.star({ starId: origin.id }) }),
+})
+const bodies = destinations(galaxy)
+const target = bodies.get(destination.id)
+Assert.isDefined(target)
+const order = createMoveShipOrderStub({ shipId: departing.id, playerId: player.id, destination: target.ref, cost: 375 })
+
+export const CommittedMove: Story = {
+  ...Interactive,
+  args: {
+    galaxy,
+    stations: stationedShips(
+      [departing],
+      [player],
+      player.id,
+      bodies,
+      new Map([[departing.id, { state: "committed", destination: target, order }]]),
+    ),
   },
 }

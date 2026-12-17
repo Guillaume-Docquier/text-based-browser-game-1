@@ -1,60 +1,28 @@
 import { Assert, type Rng } from "@guillaume-docquier/tools-ts"
-import { v5 } from "uuid"
-import { BuildingId } from "#shared/domain/world/buildings/BuildingId.ts"
-import { buildingToEffects } from "#shared/game-rules/buildings/buildingToEffects.ts"
-import type { Effect } from "#shared/game-rules/effects/Effect.ts"
-import { EffectType } from "#shared/game-rules/effects/EffectType.ts"
-import { orderToEffects } from "#shared/game-rules/orders/orderToEffects.ts"
-import { CreditsDelta } from "#shared/turn-resolution/game-state-deltas/CreditsDelta.ts"
+import { applyEffect } from "#shared/turn-resolution/effects/applyEffect.ts"
+import { buildingToEffects } from "#shared/turn-resolution/effects/buildingToEffects.ts"
+import { orderToEffects } from "#shared/turn-resolution/effects/orderToEffects.ts"
+import { shipToEffects } from "#shared/turn-resolution/effects/shipToEffects.ts"
 import { GameStateDelta } from "#shared/turn-resolution/game-state-deltas/GameStateDelta.ts"
-import { PlayerDelta } from "#shared/turn-resolution/game-state-deltas/PlayerDelta.ts"
 import type { GameState } from "#shared/turn-resolution/GameState.ts"
+import { IndexedGameState } from "#shared/turn-resolution/models/IndexedGameState.ts"
 
 export function resolveTurn(gameState: GameState, _rng: Rng): GameStateDelta {
-  const planetsById = new Map(gameState.planets.map((planet) => [planet.id, planet]))
-
+  const state = IndexedGameState.create(gameState)
   const effects = [
-    ...gameState.orders.flatMap(orderToEffects),
-    ...gameState.buildings.flatMap((building) =>
-      // oxlint-disable-next-line typescript/no-non-null-assertion -- All buildings are expected to be on planets
-      buildingToEffects({ playerId: planetsById.get(building.planetId)!.ownerPlayerId, building }),
-    ),
+    ...gameState.orders.flatMap((order) => orderToEffects(order, state.ships)),
+    ...gameState.ships.flatMap(shipToEffects),
+    ...gameState.buildings.flatMap((building) => {
+      const planet = state.planets.get(building.planetId)
+      Assert.isDefined(planet)
+      return buildingToEffects({ playerId: planet.ownerPlayerId, building })
+    }),
   ]
 
-  const gameStateDelta = GameStateDelta.create(gameState)
+  const delta = GameStateDelta.create(gameState)
   for (const effect of effects) {
-    applyEffect(gameStateDelta, effect)
+    applyEffect(state, delta, effect)
   }
 
-  return gameStateDelta
-}
-
-function applyEffect(gameStateDelta: GameStateDelta, effect: Effect): void {
-  switch (effect.type) {
-    case EffectType.SPEND_CREDITS: {
-      const playerDelta = gameStateDelta.players.getOrInsertComputed(effect.playerId, () => PlayerDelta.create(effect.playerId))
-      playerDelta.creditsDelta = CreditsDelta.create(playerDelta.creditsDelta - effect.credits)
-      break
-    }
-    case EffectType.GRANT_CREDITS: {
-      const playerDelta = gameStateDelta.players.getOrInsertComputed(effect.playerId, () => PlayerDelta.create(effect.playerId))
-      playerDelta.creditsDelta = CreditsDelta.create(playerDelta.creditsDelta + effect.credits)
-      break
-    }
-    case EffectType.BUILD_STRUCTURE: {
-      gameStateDelta.newBuildings.push({
-        id: BuildingId.create(makeDeterministicId(`building-${effect.planetId}-${effect.area}-${effect.sourceRef}`)),
-        planetId: effect.planetId,
-        area: effect.area,
-        type: effect.buildingType,
-      })
-      break
-    }
-    default:
-      Assert.isExhausted(effect)
-  }
-}
-
-function makeDeterministicId(ref: string): string {
-  return v5(ref, v5.URL)
+  return delta
 }

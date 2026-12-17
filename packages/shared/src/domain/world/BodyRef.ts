@@ -12,6 +12,7 @@ const PlanetRefSchema = z.strictObject({ type: z.literal(BodyRefType.PLANET), pl
 export type BodyRef = z.infer<typeof BodyRefSchema>
 export const BodyRefSchema = z.discriminatedUnion("type", [StarRefSchema, PlanetRefSchema])
 export const BodyRef = {
+  id: (body: BodyRef): StarRef["starId"] | PlanetRef["planetId"] => (body.type === BodyRefType.STAR ? body.starId : body.planetId),
   star: ({ starId }: Omit<StarRef, "type">): StarRef => ({ type: BodyRefType.STAR, starId }),
   planet: ({ planetId }: Omit<PlanetRef, "type">): PlanetRef => ({ type: BodyRefType.PLANET, planetId }),
 }

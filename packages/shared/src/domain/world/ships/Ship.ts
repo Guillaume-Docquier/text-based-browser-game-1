@@ -9,5 +9,7 @@ export const ShipSchema = z.object({
   id: ShipIdSchema,
   ownerPlayerId: PlayerIdSchema,
   type: ShipTypeSchema,
+  x: z.number(),
+  y: z.number(),
   navigation: NavigationStateSchema,
 })

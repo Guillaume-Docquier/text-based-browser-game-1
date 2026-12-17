@@ -1,13 +1,33 @@
 import type { ReactElement } from "react"
 import { ShipTraits } from "shared/game-rules/ships/ShipTraits.ts"
+import { MoveShip, type OrderActions } from "./MoveShip.tsx"
 import type { StationedShip } from "./stationedShips.ts"
 
-export function ShipDetails({ entry, location }: { entry: StationedShip; location?: string }): ReactElement {
-  const { emptyMass, thrust, cargoSlots } = ShipTraits[entry.ship.type]
+export function ShipDetails({
+  entry,
+  location,
+  transit,
+  actions,
+  canStart = true,
+}: {
+  entry: StationedShip
+  location?: string | undefined
+  transit?: { origin: string; destination: string } | undefined
+  actions?: OrderActions | undefined
+  canStart?: boolean
+}): ReactElement {
+  const { mass, thrust, cargoSlots } = ShipTraits[entry.ship.type]
   const facts = [
     ["Owner", entry.ownerName],
     ...(location === undefined ? [] : [["Location", location]]),
-    ["Mass", emptyMass],
+    ...(transit !== undefined
+      ? [
+          ["Status", "In transit"],
+          ["Origin", transit.origin],
+          ["Destination", transit.destination],
+        ]
+      : []),
+    ["Mass", mass],
     ["Thrust", thrust],
     ["Cargo size", `${cargoSlots} ${cargoSlots === 1 ? "slot" : "slots"}`],
   ]
@@ -22,6 +42,7 @@ export function ShipDetails({ entry, location }: { entry: StationedShip; locatio
           </div>
         ))}
       </dl>
+      {entry.own && actions !== undefined && transit === undefined && <MoveShip entry={entry} actions={actions} canStart={canStart} />}
     </>
   )
 }

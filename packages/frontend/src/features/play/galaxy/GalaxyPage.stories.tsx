@@ -10,7 +10,7 @@ import { createStarSystemStub } from "shared/domain/world/StarSystem.stub.ts"
 import { StarSystemSchema } from "shared/domain/world/StarSystem.ts"
 import { createPlayGameContextStub } from "../PlayContext.stub.ts"
 import { PlayGameContextProvider } from "../PlayContext.tsx"
-import { GalaxyPage } from "./GalaxyPage.tsx"
+import { GalaxyViews } from "./GalaxyPage.tsx"
 
 const terra = createPlanetStub({
   id: "terra",
@@ -39,11 +39,11 @@ const transport = createShipStub({
 
 const meta = {
   title: "Application/Galaxy Page",
-  component: GalaxyPage,
+  component: GalaxyViews,
   args: { planetId: undefined, onChangePlanet: noop },
   render: function InteractiveGalaxy(args): ReactElement {
     const [id, setId] = useState(args.planetId)
-    return <GalaxyPage planetId={id} onChangePlanet={setId} />
+    return <GalaxyViews planetId={id} onChangePlanet={setId} />
   },
   decorators: [
     (Story): ReactElement => (
@@ -54,7 +54,7 @@ const meta = {
       </PlayGameContextProvider>
     ),
   ],
-} satisfies Meta<typeof GalaxyPage>
+} satisfies Meta<typeof GalaxyViews>
 
 export default meta
 type Story = StoryObj<typeof meta>

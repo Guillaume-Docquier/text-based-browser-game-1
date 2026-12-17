@@ -1,0 +1,48 @@
+import { Time, UnitOfTime } from "@guillaume-docquier/tools-ts"
+import { expect, test } from "../fixtures.ts"
+import { CreateGamePage } from "../pages/CreateGamePage.ts"
+
+test("a player can cancel a Hangar departure from the galaxy and leave from the system map", async ({ alice, bob }) => {
+  const galaxy = await test.step("Start a game with a second player", async () => {
+    const game = await CreateGamePage.createGame({
+      creator: alice,
+      participants: [bob],
+      settings: { maxPlayers: 2, turnLength: Time.create(1, UnitOfTime.DAYS) },
+    })
+    await game.reload()
+    return await game.startGame()
+  })
+  const star = await test.step("Commit a move from the Hangar to the home star", async () => {
+    await galaxy.openStarSystem(galaxy.ownStar(0))
+    const name = await galaxy.systemHeading.innerText()
+    await galaxy.openPlanetProfile(galaxy.ownedPlanet(0))
+    await galaxy.selectTransportInHangar()
+    await galaxy.chooseDestination(name)
+    await expect(galaxy.shipDetails).toContainText("0.00 LY")
+    await expect(galaxy.availableCredits).toHaveAttribute("aria-valuetext", "100 of 100 credits available, 1 drafted")
+    await galaxy.submitMove()
+    await expect(galaxy.cancelMoveButton).toBeEnabled()
+    await expect(galaxy.availableCredits).toHaveAttribute("aria-valuenow", "99")
+    return name
+  })
+  await test.step("Check lock in and cancel the same order on the galaxy", async () => {
+    await galaxy.backToStarSystem()
+    await galaxy.useGalaxyButton()
+    await galaxy.selectGalaxyTransport()
+    await expect(galaxy.shipDetails).toContainText(star)
+    await galaxy.toggleLockIn()
+    await expect(galaxy.cancelMoveButton).toBeDisabled()
+    await galaxy.toggleLockIn()
+    await galaxy.cancelMove()
+    await expect(galaxy.shipDetails).toHaveCount(0)
+    await expect(galaxy.availableCredits).toHaveAttribute("aria-valuenow", "100")
+  })
+  await test.step("Redirect the transport to Sol from the system map", async () => {
+    await galaxy.openStarSystem(galaxy.ownStar(0))
+    await galaxy.selectTransportOnMap()
+    await galaxy.chooseDestination("Sol")
+    await galaxy.submitMove()
+    await expect(galaxy.cancelMoveButton).toBeEnabled()
+    await expect(galaxy.shipDetails).toContainText("Sol (")
+  })
+})

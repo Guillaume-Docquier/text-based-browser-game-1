@@ -14,23 +14,27 @@ export function SearchSelect<TOption extends SearchSelectOption>({
   placeholder,
   disabled = false,
   onValueChange,
+  onSearchChange,
+  maxHeight = "18rem",
+  minimumOptions = 2,
 }: {
   label: string
   options: readonly TOption[]
   value: TOption["id"] | undefined
   placeholder: string
   disabled?: boolean
+  maxHeight?: string
+  minimumOptions?: 1 | 2
+  onSearchChange?: (query: string) => void
   onValueChange: (value: TOption["id"]) => void
 }): JSX.Element {
   const [open, setOpen] = useState(false)
   const [search, setSearch] = useState("")
   const anchorRef = useRef<HTMLDivElement>(null)
-  const isDisabled = disabled || options.length <= 1
+  const isDisabled = disabled || options.length < minimumOptions
   const isOpen = open && !isDisabled
   const selectedOption = options.find((option) => option.id === value)
-  const normalizedSearch = search.trim().toLowerCase()
-  const matchingOptions =
-    normalizedSearch === "" ? options : options.filter((option) => option.label.toLowerCase().includes(normalizedSearch))
+  const matchingOptions = filterOptions(options, search)
   const visibleOptions = matchingOptions.slice(0, MAX_VISIBLE_OPTIONS)
 
   return (
@@ -60,6 +64,7 @@ export function SearchSelect<TOption extends SearchSelectOption>({
       onInputValueChange={(nextSearch, details) => {
         if (details.reason === "input-change") {
           setSearch(nextSearch)
+          onSearchChange?.(nextSearch)
         }
       }}
     >
@@ -82,7 +87,10 @@ export function SearchSelect<TOption extends SearchSelectOption>({
       </Combobox.InputGroup>
       <Combobox.Portal>
         <Combobox.Positioner anchor={anchorRef} align="start" sideOffset={4} className="z-50">
-          <Combobox.Popup className="dark max-h-[min(18rem,var(--available-height))] w-(--anchor-width) min-w-36 overflow-y-auto rounded-3xl bg-popover/90 p-1 text-popover-foreground shadow-lg ring-1 ring-foreground/5 backdrop-blur-2xl backdrop-saturate-150">
+          <Combobox.Popup
+            style={{ maxHeight: `min(${maxHeight},var(--available-height))` }}
+            className="dark w-(--anchor-width) min-w-36 overflow-y-auto rounded-3xl bg-popover/90 p-1 text-popover-foreground shadow-lg ring-1 ring-foreground/5 backdrop-blur-2xl backdrop-saturate-150"
+          >
             {visibleOptions.length > 0 ? (
               <Combobox.List aria-label={label}>
                 {(option: TOption) => (
@@ -113,4 +121,9 @@ export function SearchSelect<TOption extends SearchSelectOption>({
       </Combobox.Portal>
     </Combobox.Root>
   )
+}
+
+function filterOptions<T extends SearchSelectOption>(options: readonly T[], search: string): readonly T[] {
+  const normalized = search.trim().toLowerCase()
+  return normalized === "" ? options : options.filter((option) => option.label.toLowerCase().includes(normalized))
 }

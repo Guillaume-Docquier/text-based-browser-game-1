@@ -41,7 +41,30 @@ const MAX_CENTERING_DURATION_MS = 350
 const CENTERING_SPEED_VIEWPORT_UNITS_PER_MS = 2
 const CENTERING_FALLBACK_BUFFER_MS = 100
 
-export function useMapPanZoom({ resetSignal, viewportCenter }: { resetSignal: number; viewportCenter: Point }): {
+export type ViewBounds = { left: number; right: number; top: number; bottom: number }
+
+function constrain(transform: ViewportTransform, center: Point, radius: number): ViewportTransform {
+  const { scale, x, y } = transform
+  const dx = center.x * (1 - scale) - x
+  const dy = center.y * (1 - scale) - y
+  const length = Math.hypot(dx, dy)
+  if (length <= radius * scale) {
+    return transform
+  }
+  const excess = 1 - (radius * scale) / length
+  return { scale, x: x + dx * excess, y: y + dy * excess }
+}
+
+export function useMapPanZoom({
+  resetSignal,
+  viewportCenter,
+  panRadius = Infinity,
+}: {
+  resetSignal: number
+  viewportCenter: Point
+  panRadius?: number
+}): {
+  bounds: ViewBounds
   centeringDurationMs: number
   isCentering: boolean
   isPanning: boolean
@@ -58,6 +81,7 @@ export function useMapPanZoom({ resetSignal, viewportCenter }: { resetSignal: nu
   viewportRef: RefObject<SVGSVGElement | null>
 } {
   const [viewportTransform, setViewportTransform] = useState(INITIAL_TRANSFORM)
+  const [halfSize, setHalfSize] = useState({ x: 0, y: 0 })
   const [pixelsPerUnit, setPixelsPerUnit] = useState(1)
   const [centeringDurationMs, setCenteringDurationMs] = useState(0)
   const [isCentering, setIsCentering] = useState(false)
@@ -81,6 +105,7 @@ export function useMapPanZoom({ resetSignal, viewportCenter }: { resetSignal: nu
       const scale = Math.min(width / bounds.width, height / bounds.height)
       if (scale > 0) {
         setPixelsPerUnit(scale)
+        setHalfSize({ x: width / (2 * scale), y: height / (2 * scale) })
       }
     })
     observer.observe(viewport)
@@ -91,12 +116,16 @@ export function useMapPanZoom({ resetSignal, viewportCenter }: { resetSignal: nu
       const zoomFactor = Math.exp(-event.deltaY * 0.0015)
 
       setViewportTransform((currentTransform) =>
-        zoomAroundPoint({
-          currentTransform,
-          previousPoint: point,
-          currentPoint: point,
-          requestedScale: currentTransform.scale * zoomFactor,
-        }),
+        constrain(
+          zoomAroundPoint({
+            currentTransform,
+            previousPoint: point,
+            currentPoint: point,
+            requestedScale: currentTransform.scale * zoomFactor,
+          }),
+          viewportCenter,
+          panRadius,
+        ),
       )
     }
 
@@ -105,7 +134,7 @@ export function useMapPanZoom({ resetSignal, viewportCenter }: { resetSignal: nu
       observer.disconnect()
       viewport.removeEventListener("wheel", onWheel)
     }
-  }, [])
+  }, [panRadius, viewportCenter])
 
   useEffect(() => {
     if (centeringTimer.current !== undefined) {
@@ -150,7 +179,7 @@ export function useMapPanZoom({ resetSignal, viewportCenter }: { resetSignal: nu
     setIsPanning(true)
 
     const gesture = updatePointersAndCreateGesture({ pointers: pointers.current, movement })
-    setViewportTransform((currentTransform) => applyGesture(currentTransform, gesture))
+    setViewportTransform((currentTransform) => constrain(applyGesture(currentTransform, gesture), viewportCenter, panRadius))
   }
 
   function onPointerEnd(event: PointerEvent<SVGSVGElement>): void {
@@ -215,6 +244,12 @@ export function useMapPanZoom({ resetSignal, viewportCenter }: { resetSignal: nu
 
   const { x, y, scale } = viewportTransform
   return {
+    bounds: {
+      left: (viewportCenter.x - x - halfSize.x) / scale,
+      right: (viewportCenter.x - x + halfSize.x) / scale,
+      top: (viewportCenter.y - y - halfSize.y) / scale,
+      bottom: (viewportCenter.y - y + halfSize.y) / scale,
+    },
     centeringDurationMs,
     isCentering,
     isPanning,

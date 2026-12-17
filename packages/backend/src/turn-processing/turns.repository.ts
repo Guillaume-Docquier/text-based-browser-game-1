@@ -8,9 +8,10 @@ import type { GameState } from "shared/turn-resolution/GameState.ts"
 import type { Transaction } from "#lib/db/createDb.ts"
 import { getOrdersForTurn } from "#lib/db/orders/getOrders.ts"
 import { PostgresRepository } from "#lib/db/PostgresRepository.ts"
-import { accountsTable, gamesTable, planetsTable, playersTable, turnsProcessingTable, turnsTable } from "#lib/db/schema.ts"
+import { accountsTable, gamesTable, starsTable, planetsTable, playersTable, turnsProcessingTable, turnsTable } from "#lib/db/schema.ts"
 import { getGameBuildings } from "#lib/db/world/buildings/getGameBuildings.ts"
 import { insertGameBuildings } from "#lib/db/world/buildings/insertGameBuildings.ts"
+import { getGameShips, updateGameShips } from "#lib/db/world/ships/gameShips.ts"
 import { couldNot } from "#lib/errors.ts"
 
 export type TurnForProcessing = Branded<
@@ -119,16 +120,7 @@ export class TurnsRepository extends PostgresRepository {
     Assert.isDefined(games[0])
 
     const { gameId } = startTurnProcessingModel.turn
-    const playerRows = await tx
-      .select({ id: playersTable.playerId, alias: accountsTable.alias, color: playersTable.color, credits: playersTable.credits })
-      .from(playersTable)
-      .innerJoin(accountsTable, eq(accountsTable.id, playersTable.playerId))
-      .where(eq(playersTable.gameId, gameId))
-      .orderBy(asc(playersTable.playerId))
-    const players = playerRows.map(({ credits, ...player }) => {
-      Assert.isDefined(credits)
-      return { ...player, credits }
-    })
+    const players = await loadPlayers(gameId, tx)
     const planets = await tx.select().from(planetsTable).where(eq(planetsTable.gameId, gameId)).orderBy(asc(planetsTable.id))
     const buildings = await getGameBuildings(gameId, tx)
     const orders = await getOrdersForTurn(gameId, startTurnProcessingModel.turn.turn, tx)
@@ -143,6 +135,8 @@ export class TurnsRepository extends PostgresRepository {
       },
       players,
       planets,
+      stars: await tx.select().from(starsTable).where(eq(starsTable.gameId, gameId)),
+      ships: await getGameShips(gameId, tx),
       buildings,
       orders,
     }
@@ -244,7 +238,8 @@ export class TurnsRepository extends PostgresRepository {
   }
 }
 
-async function applyGameStateDelta({ gameId, players, newBuildings }: GameStateDelta, tx: Transaction): Promise<void> {
+async function applyGameStateDelta({ gameId, players, newBuildings, ships }: GameStateDelta, tx: Transaction): Promise<void> {
+  await updateGameShips(gameId, ships.values(), tx)
   await insertGameBuildings(gameId, newBuildings, tx)
 
   for (const playerDelta of players.values()) {
@@ -255,4 +250,17 @@ async function applyGameStateDelta({ gameId, players, newBuildings }: GameStateD
       .returning({ id: playersTable.playerId })
     Assert.isTrue(updated.length === 1)
   }
+}
+
+async function loadPlayers(gameId: GameId, tx: Transaction): Promise<GameState["players"]> {
+  const playerRows = await tx
+    .select({ id: playersTable.playerId, alias: accountsTable.alias, color: playersTable.color, credits: playersTable.credits })
+    .from(playersTable)
+    .innerJoin(accountsTable, eq(accountsTable.id, playersTable.playerId))
+    .where(eq(playersTable.gameId, gameId))
+    .orderBy(asc(playersTable.playerId))
+  return playerRows.map(({ credits, ...player }) => {
+    Assert.isDefined(credits)
+    return { ...player, credits }
+  })
 }

@@ -8,11 +8,11 @@ const { Interactive } = composeStories(stories)
 describe("Label", () => {
   it("should focus its associated input when clicked", async () => {
     await Interactive.run()
-    const input = page.getByRole("textbox", { name: "Fleet name" })
+    const input = page.getByRole("textbox", { name: "Ship name" })
 
-    await page.mark("Click the fleet name label", async () => {
+    await page.mark("Click the ship name label", async () => {
       await expect.element(input).not.toHaveFocus()
-      await page.getByText("Fleet name", { exact: true }).click()
+      await page.getByText("Ship name", { exact: true }).click()
       await expect.element(input).toHaveFocus()
     })
   })

@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { type ComponentProps, type ReactElement, useState } from "react"
-import { createBuildStructureOrderStub } from "shared/domain/orders/Order.stub.ts"
+import { createMoveShipOrderStub, createBuildStructureOrderStub } from "shared/domain/orders/Order.stub.ts"
 import type { Order } from "shared/domain/orders/Order.ts"
 import { OrderType } from "shared/domain/orders/OrderType.ts"
 import { Credits } from "shared/domain/players/Credits.ts"
@@ -15,15 +15,28 @@ import { PlanetSize } from "shared/domain/world/planets/PlanetSize.ts"
 import { NavigationState } from "shared/domain/world/ships/NavigationState.ts"
 import { createShipStub } from "shared/domain/world/ships/Ship.stub.ts"
 import { ShipType } from "shared/domain/world/ships/ShipType.ts"
+import { createStarStub } from "shared/domain/world/stars/Star.stub.ts"
 import { calculateBuildStructureOrderCost } from "shared/game-rules/orders/cost-calculators/calculateBuildStructureOrderCost.ts"
+import { calculateMoveShipOrderCost } from "shared/game-rules/orders/cost-calculators/calculateMoveShipOrderCost.ts"
 import { fn, within } from "storybook/test"
 import { CreditBalance } from "../components/CreditBalance.tsx"
 import { useCreditBalance } from "../orders/useCreditBalance.ts"
 import { createPlayGameContextStub } from "../PlayContext.stub.ts"
 import { PlayGameContextProvider } from "../PlayContext.tsx"
+import { destinations } from "../ships/destinations.ts"
 import { PlanetView } from "./PlanetView.tsx"
 
-const game = createPlayGameContextStub()
+const sol = createStarStub({ name: "Sol", coordinates: "01:02:00", x: 0.0001 })
+const juno = createPlanetStub({ name: "Juno", coordinates: "56:95:04", x: 2.5 })
+const iris = createStarStub({ name: "Iris", coordinates: "56:95:00", x: 2.5001 })
+const game = createPlayGameContextStub({
+  galaxy: {
+    systems: [
+      { star: sol, planets: [] },
+      { star: iris, planets: [juno] },
+    ],
+  },
+})
 const owner = createPlayerStub({ id: game.playerView.player.id, alias: "Mira" })
 const ownerPlayerId = game.playerView.player.id
 const terraId = PlanetId.create("terra")
@@ -59,12 +72,18 @@ function InteractivePlanet({ credits = 100, committed = false, locked = false, .
         ]
       : [],
   )
+  const galaxy = {
+    systems: [
+      { star: sol, planets: [props.planet] },
+      { star: iris, planets: [juno] },
+    ],
+  }
   const player = { ...game.playerView.player, credits: Credits.create(credits) }
   return (
     <PlayGameContextProvider
       {...game}
       gameDetails={{ ...game.gameDetails, creator: owner, players: [owner] }}
-      playerView={{ ...game.playerView, player, ships, buildings: [...props.buildings] }}
+      playerView={{ ...game.playerView, player, galaxy, ships, buildings: [...props.buildings] }}
       ordersForTurn={{ turn: game.playerView.turn, orders }}
       turnState={{
         ...game.turnState,
@@ -81,6 +100,20 @@ function InteractivePlanet({ credits = 100, committed = false, locked = false, .
               isPending: false,
               error: null,
               submit: (details) => {
+                if (details.type === OrderType.MOVE_SHIP) {
+                  const ship = ships.find((item) => item.id === details.shipId)
+                  const destination = destinations(galaxy).get(BodyRef.id(details.destination))
+                  if (ship !== undefined && destination !== undefined) {
+                    setOrders([
+                      ...orders,
+                      createMoveShipOrderStub({
+                        ...details,
+                        playerId: ownerPlayerId,
+                        cost: calculateMoveShipOrderCost(ship, destination.body),
+                      }),
+                    ])
+                  }
+                }
                 if (details.type === OrderType.BUILD_STRUCTURE) {
                   const draft = { ...details, playerId: ownerPlayerId, gameId: game.playerView.gameId, turn: game.playerView.turn }
                   setOrders([...orders, createBuildStructureOrderStub({ ...draft, cost: calculateBuildStructureOrderCost(draft) })])
@@ -209,4 +242,18 @@ export const InsufficientCredits: Story = {
 export const LockedIn: Story = {
   args: { committed: true, locked: true },
   play: CommittedConstruction.play,
+}
+
+export const DraftMove: Story = {
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Transport Mira" }))
+    await userEvent.click(canvas.getByRole("combobox", { name: "Destination" }))
+    await userEvent.click(await within(canvasElement.ownerDocument.body).findByRole("option", { name: "Juno (56:95:04)" }))
+  },
+}
+export const CommittedMove: Story = {
+  play: async (context) => {
+    await DraftMove.play?.(context)
+    await context.userEvent.click(context.canvas.getByRole("button", { name: "Submit move" }))
+  },
 }

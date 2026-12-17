@@ -5,8 +5,8 @@ import { SearchSelect } from "./search-select.tsx"
 
 const SMALL_OPTIONS = [
   { id: "home-guard", label: "Home Guard" },
-  { id: "expeditionary", label: "Expeditionary Fleet" },
-  { id: "reserve", label: "Reserve Fleet" },
+  { id: "expeditionary", label: "Expeditionary Ship" },
+  { id: "reserve", label: "Reserve Ship" },
 ]
 
 const LARGE_OPTIONS = Array.from({ length: 3000 }, (_, index) => ({
@@ -18,10 +18,10 @@ const meta = {
   title: "Design System/Search Select",
   component: SearchSelect,
   args: {
-    label: "Fleet target",
+    label: "Ship target",
     options: SMALL_OPTIONS,
     value: undefined,
-    placeholder: "Choose fleet",
+    placeholder: "Choose ship",
     onValueChange: noop,
   },
   render: function Render(args): ReactElement {

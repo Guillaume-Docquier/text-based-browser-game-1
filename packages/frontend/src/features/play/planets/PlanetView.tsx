@@ -5,11 +5,9 @@ import { AreaNumber } from "shared/domain/world/planets/AreaNumber.ts"
 import type { ShipId } from "shared/domain/world/ships/ShipId.ts"
 import { Button } from "@/components/button.tsx"
 import { PLANET_BIOME_COLORS } from "@/features/play/galaxy/star-system/planetBiomeColors.ts"
-import { useCancelOrderAction } from "../actions/useCancelOrderAction.ts"
-import { useSubmitOrderAction } from "../actions/useSubmitOrderAction.ts"
 import { usePlayGameContext } from "../PlayContext.tsx"
 import { ShipDetails } from "../ships/ShipDetails.tsx"
-import { stationedShips } from "../ships/stationedShips.ts"
+import { useStations } from "../ships/stationedShips.ts"
 import { AreaDetails, type ConstructionActions } from "./AreaDetails.tsx"
 import { usePlanetConstruction } from "./construction/usePlanetConstruction.ts"
 import { Hangar } from "./Hangar.tsx"
@@ -20,23 +18,17 @@ type PlanetSelection = number | ShipId
 
 type PlanetViewProps = { planet: Planet; buildings: readonly Building[]; ownerName: string | undefined; onBack: () => void }
 
-export function OwnedPlanetView(props: PlanetViewProps): ReactElement {
-  const submit = useSubmitOrderAction()
-  const cancel = useCancelOrderAction()
-  return <PlanetView {...props} actions={{ submit, cancel }} />
-}
-
 export function PlanetView({
   planet,
   buildings,
   ownerName,
   onBack,
   actions,
-}: PlanetViewProps & { actions?: ConstructionActions }): ReactElement {
+}: PlanetViewProps & { actions?: ConstructionActions | undefined }): ReactElement {
   const [pinned, setPinned] = useState<PlanetSelection>()
   const [preview, setPreview] = useState<PlanetSelection>()
-  const { playerView, gameDetails } = usePlayGameContext()
-  const ships = stationedShips(playerView.ships, gameDetails.players, playerView.player.id).planets.get(planet.id) ?? []
+  const { playerView } = usePlayGameContext()
+  const ships = useStations().planets.get(planet.id) ?? []
   const displayed = pinned ?? preview
   const displayedShip = ships.find(({ ship }) => ship.id === displayed)
 
@@ -45,6 +37,7 @@ export function PlanetView({
     setPinned(pinned === item ? undefined : item)
   }
 
+  const pinnedActions = pinned === undefined ? undefined : actions
   const construction = usePlanetConstruction(planet, buildings)
 
   return (
@@ -75,7 +68,7 @@ export function PlanetView({
           aria-live="polite"
           className="min-h-24 min-w-0 bg-background p-5"
         >
-          {displayedShip !== undefined && <ShipDetails entry={displayedShip} />}
+          {displayedShip !== undefined && <ShipDetails entry={displayedShip} actions={pinnedActions} />}
           {typeof displayed === "number" && (
             <>
               <h2 className="font-heading text-xl font-semibold">Area {displayed}</h2>
@@ -85,7 +78,7 @@ export function PlanetView({
                 planet={planet}
                 buildings={buildings}
                 construction={construction}
-                actions={pinned === undefined ? undefined : actions}
+                actions={planet.ownerPlayerId === playerView.player.id ? pinnedActions : undefined}
               />
             </>
           )}

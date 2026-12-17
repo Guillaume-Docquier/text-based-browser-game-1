@@ -2,28 +2,28 @@ import type { Meta, StoryObj } from "@storybook/react-vite"
 import type { ReactElement } from "react"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectSeparator, SelectTrigger, SelectValue } from "./select.tsx"
 
-const FLEETS = [
-  { value: "expeditionary", label: "Expeditionary Fleet" },
+const SHIPS = [
+  { value: "expeditionary", label: "Expeditionary Ship" },
   { value: "home-guard", label: "Home Guard" },
-  { value: "reserve", label: "Reserve Fleet" },
+  { value: "reserve", label: "Reserve Ship" },
 ]
 
 const meta = {
   title: "Design System/Select",
   component: Select,
-  args: { items: FLEETS },
+  args: { items: SHIPS },
   render: (args): ReactElement => (
     <Select {...args}>
-      <SelectTrigger aria-label="Fleet" className="w-64">
-        <SelectValue placeholder="Choose a fleet" />
+      <SelectTrigger aria-label="Ship" className="w-64">
+        <SelectValue placeholder="Choose a ship" />
       </SelectTrigger>
       <SelectContent>
         <SelectGroup>
-          <SelectLabel>Available fleets</SelectLabel>
-          <SelectItem value="expeditionary">Expeditionary Fleet</SelectItem>
+          <SelectLabel>Available ships</SelectLabel>
+          <SelectItem value="expeditionary">Expeditionary Ship</SelectItem>
           <SelectItem value="home-guard">Home Guard</SelectItem>
           <SelectSeparator />
-          <SelectItem value="reserve">Reserve Fleet</SelectItem>
+          <SelectItem value="reserve">Reserve Ship</SelectItem>
         </SelectGroup>
       </SelectContent>
     </Select>
