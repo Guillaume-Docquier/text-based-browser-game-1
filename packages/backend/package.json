@@ -41,7 +41,7 @@
     "@trpc/client": "^11.19.0",
     "@types/compression": "^1.8.1",
     "@types/express": "^5.0.6",
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "@types/pg": "^8.23.1",
     "@vitest/coverage-v8": "catalog:",
     "drizzle-kit": "^0.31.11",

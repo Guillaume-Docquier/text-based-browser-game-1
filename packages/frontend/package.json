@@ -40,9 +40,9 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@babel/core": "^8.1.5",
-    "@clerk/testing": "^2.3.16",
-    "@playwright/test": "^1.65.2",
+    "@babel/core": "^8.1.7",
+    "@clerk/testing": "^2.3.19",
+    "@playwright/test": "^1.66.0",
     "@rolldown/plugin-babel": "^0.3.2",
     "@storybook/addon-mcp": "10.6.3",
     "@storybook/addon-vitest": "^10.6.7",
@@ -50,7 +50,7 @@
     "@tailwindcss/vite": "^4.3.5",
     "@tanstack/router-plugin": "^1.170.1",
     "@types/babel__core": "^7.20.5",
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@typescript/native": "npm:typescript@7.0.2",
@@ -60,7 +60,7 @@
     "msw": "^3.0.10",
     "storybook": "^10.6.9",
     "typescript": "npm:@typescript/typescript6@6.0.2",
-    "vite": "^8.4.2",
+    "vite": "^8.4.3",
     "vitest": "catalog:",
     "vitest-browser-react": "^2.3.0"
   }
