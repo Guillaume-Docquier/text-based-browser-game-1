@@ -10,6 +10,7 @@
     "#testing/*": "./src/testing/*"
   },
   "scripts": {
+    "db:audit-turns": "node --env-file=../../.env scripts/db/auditTurns.ts",
     "db:generate": "drizzle-kit generate --config ./drizzle.config.ts",
     "db:migrate": "drizzle-kit migrate --config ./drizzle.config.ts",
     "db:seed": "node --env-file=../../.env scripts/db/seed.ts",
