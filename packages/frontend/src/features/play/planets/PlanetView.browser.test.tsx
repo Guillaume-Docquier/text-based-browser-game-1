@@ -5,10 +5,36 @@ import { describe, expect, it } from "vitest"
 import { type Locator, page, userEvent } from "vitest/browser"
 import * as stories from "./PlanetView.stories.tsx"
 
-const { Interactive, Unclaimed, TradeCenter, Shipyard, Mine, LockedIn } = composeStories(stories)
+const { Interactive, CrowdedHangar, Unclaimed, TradeCenter, Shipyard, Mine, LockedIn } = composeStories(stories)
 const area = (number: number): Locator => page.getByRole("button", { name: `Area ${number}`, exact: true })
 
 describe("Planet view", () => {
+  it("should scroll the ships independently of the Hangar and Warehouse headings", async () => {
+    await page.viewport(1500, 880)
+    await CrowdedHangar.run()
+    const hangar = page.getByRole("region", { name: "Hangar" })
+    const heading = hangar.getByRole("heading", { name: "Hangar" })
+    const warehouse = page.getByRole("heading", { name: "Warehouse" })
+    const scout = hangar.getByRole("button", { name: "Scout Mira" }).first()
+    const colony = hangar.getByRole("button", { name: "Colony ship Mira" })
+    const headingTop = heading.element().getBoundingClientRect().top
+    const warehouseTop = warehouse.element().getBoundingClientRect().top
+
+    await page.mark("Scroll to the seventh ship", async () => {
+      expect(colony.element().getBoundingClientRect().bottom).toBeGreaterThan(hangar.element().getBoundingClientRect().bottom)
+      await userEvent.wheel(scout, { delta: { y: 500 } })
+      await expect
+        .poll(() => colony.element().getBoundingClientRect().bottom)
+        .toBeLessThanOrEqual(hangar.element().getBoundingClientRect().bottom)
+      expect(heading.element().getBoundingClientRect().top).toBe(headingTop)
+      expect(warehouse.element().getBoundingClientRect().top).toBe(warehouseTop)
+    })
+    await page.mark("Select the ship on the last row", async () => {
+      await colony.click()
+      await expect.element(colony).toHaveAttribute("aria-pressed", "true")
+    })
+  })
+
   it("should share selection between the Hangar and the surface without changing a pinned draft on hover", async () => {
     await page.viewport(1200, 850)
     await Interactive.run()

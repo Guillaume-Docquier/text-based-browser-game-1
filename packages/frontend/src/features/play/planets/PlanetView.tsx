@@ -4,6 +4,7 @@ import { type ReactElement, useState } from "react"
 import { AreaNumber } from "shared/domain/world/planets/AreaNumber.ts"
 import type { ShipId } from "shared/domain/world/ships/ShipId.ts"
 import { Button } from "@/components/button.tsx"
+import { ScrollArea } from "@/components/scroll-area.tsx"
 import { PLANET_BIOME_COLORS } from "@/features/play/galaxy/star-system/planetBiomeColors.ts"
 import { usePlayGameContext } from "../PlayContext.tsx"
 import { ShipDetails } from "../ships/ShipDetails.tsx"
@@ -86,8 +87,9 @@ export function PlanetView({
       </div>
       <div className="grid min-h-40 basis-1/3 grid-cols-2 grid-rows-1 divide-x border-t">
         <Hangar ships={ships} selected={typeof pinned === "string" ? pinned : undefined} onPreview={setPreview} onSelect={select} />
-        <section className="p-5">
+        <section aria-label="Warehouse" className="flex min-h-0 min-w-0 flex-col gap-2 p-5">
           <h2 className="font-heading text-lg font-semibold">Warehouse</h2>
+          <ScrollArea className="min-h-0 flex-1" />
         </section>
       </div>
     </section>

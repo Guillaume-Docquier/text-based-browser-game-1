@@ -42,12 +42,17 @@ const owner = createPlayerStub({ id: game.playerView.player.id, alias: "Mira" })
 const ownerPlayerId = game.playerView.player.id
 const terraId = PlanetId.create("terra")
 const atTerra = NavigationState.stationed({ at: BodyRef.planet({ planetId: terraId }) })
-const ships = [
+const defaultShips = [
   createShipStub({ ownerPlayerId, type: ShipType.SCOUT, navigation: atTerra }),
   createShipStub({ ownerPlayerId, navigation: atTerra }),
   createShipStub({ ownerPlayerId, type: ShipType.SCOUT, navigation: atTerra }),
 ]
-type StoryProps = ComponentProps<typeof PlanetView> & { credits?: number; committed?: boolean; locked?: boolean }
+type StoryProps = ComponentProps<typeof PlanetView> & {
+  credits?: number
+  committed?: boolean
+  locked?: boolean
+  ships?: typeof defaultShips
+}
 
 function StoryCredits(): ReactElement | null {
   const balance = useCreditBalance()
@@ -58,7 +63,7 @@ function StoryCredits(): ReactElement | null {
   )
 }
 
-function InteractivePlanet({ credits = 100, committed = false, locked = false, ...props }: StoryProps): ReactElement {
+function InteractivePlanet({ ships = defaultShips, credits = 100, committed = false, locked = false, ...props }: StoryProps): ReactElement {
   const [turnEndsAt] = useState(() => new Date(Date.now() + 3600000).toISOString())
   const [orders, setOrders] = useState<Order[]>(() =>
     committed
@@ -175,6 +180,18 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 export const Interactive: Story = {}
+export const CrowdedHangar: Story = {
+  args: {
+    ships: [
+      ...defaultShips,
+      createShipStub({ ownerPlayerId, type: ShipType.SCOUT, navigation: atTerra }),
+      createShipStub({ ownerPlayerId, type: ShipType.TRANSPORT, navigation: atTerra }),
+      createShipStub({ ownerPlayerId, type: ShipType.SCOUT, navigation: atTerra }),
+      createShipStub({ ownerPlayerId, type: ShipType.COLONY, navigation: atTerra }),
+    ],
+  },
+}
+
 export const Unclaimed: Story = {
   args: { buildings: [], planet: createPlanetStub({ id: "atlas", name: "Atlas", area: 2, metalDeposit: 0 }), ownerName: undefined },
 }
