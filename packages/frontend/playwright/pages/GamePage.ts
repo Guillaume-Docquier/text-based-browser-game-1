@@ -3,11 +3,13 @@ import { BasePage } from "./BasePage.ts"
 import type { GalaxyPage } from "./GalaxyPage.ts"
 import type { PlanetsPage } from "./PlanetsPage.ts"
 import type { PlayersPage } from "./PlayersPage.ts"
+import type { ShipsPage } from "./ShipsPage.ts"
 
 export abstract class GamePage extends BasePage {
   private readonly gameTopBar: Locator
   private readonly galaxyLink: Locator
   private readonly planetsLink: Locator
+  private readonly shipsLink: Locator
   private readonly playersLink: Locator
 
   public readonly gameNameHeading: Locator
@@ -24,6 +26,7 @@ export abstract class GamePage extends BasePage {
     const gameNavigation = page.getByRole("navigation", { name: "Game navigation" })
     this.galaxyLink = gameNavigation.getByRole("link", { name: "Galaxy", exact: true })
     this.planetsLink = gameNavigation.getByRole("link", { name: "Planets", exact: true })
+    this.shipsLink = gameNavigation.getByRole("link", { name: "Ships", exact: true })
     this.playersLink = gameNavigation.getByRole("link", { name: "Players", exact: true })
   }
 
@@ -43,6 +46,13 @@ export abstract class GamePage extends BasePage {
     // oxlint-disable-next-line eslint-js/no-restricted-syntax -- Avoid circular dependencies between GamePage and its subclasses.
     const { PlanetsPage } = await import("./PlanetsPage.ts")
     return new PlanetsPage(this.page)
+  }
+
+  public async openShips(): Promise<ShipsPage> {
+    await this.shipsLink.click()
+    // oxlint-disable-next-line eslint-js/no-restricted-syntax -- Avoid circular dependencies between GamePage and its subclasses.
+    const { ShipsPage } = await import("./ShipsPage.ts")
+    return new ShipsPage(this.page)
   }
 
   public async openPlayers(): Promise<PlayersPage> {

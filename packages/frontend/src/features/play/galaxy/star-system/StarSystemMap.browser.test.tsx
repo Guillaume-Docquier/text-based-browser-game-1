@@ -88,7 +88,7 @@ describe("Star System map interactions", () => {
       await expect
         .element(details)
         .toHaveTextContent(
-          "TransportOwnerMiraStatusIn transitOriginLyra (01:10:00)DestinationIris (01:18:00)Mass4Thrust64Cargo size4 slots",
+          "TransportOwnerMiraStatusIn transitOriginLyra (01:10:00)DestinationIris (01:18:00)Arrives in2 turnsMass4Thrust64Cargo size4 slots",
         )
       await expect.element(details.getByRole("button")).not.toBeInTheDocument()
       const bounds = map.element().getBoundingClientRect()

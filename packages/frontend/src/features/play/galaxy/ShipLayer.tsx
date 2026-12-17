@@ -2,7 +2,7 @@ import { type ReactElement, useState } from "react"
 import type { ShipId } from "shared/domain/world/ships/ShipId.ts"
 import { orderStyle } from "../orders/orderStyle.ts"
 import type { OrderActions } from "../ships/MoveShip.tsx"
-import { ShipDetails } from "../ships/ShipDetails.tsx"
+import { ShipDetails, ShipFact } from "../ships/ShipDetails.tsx"
 import { ShipMarker } from "../ships/ShipMarker.tsx"
 import { clipSegment, type Marker, type Route, type Segment } from "./shipGeometry.ts"
 import type { ViewBounds } from "./useMapPanZoom.ts"
@@ -13,8 +13,8 @@ type Selection = {
   select: (id: ShipId | undefined) => void
   hover: (id: ShipId | undefined) => void
 }
-export function useShipSelection(markers: Marker[]): Selection {
-  const [selected, setSelected] = useState<ShipId>()
+export function useShipSelection(markers: Marker[], initialShipId?: ShipId): Selection {
+  const [selected, setSelected] = useState<ShipId | undefined>(initialShipId)
   const [preview, setPreview] = useState<ShipId>()
   if (selected !== undefined && !markers.some((m) => m.entry.ship.id === selected)) {
     setSelected(undefined)
@@ -48,13 +48,16 @@ export function ShipCard({
       aria-live="polite"
       className={`${pinned && actions !== undefined ? "" : "pointer-events-none"} absolute right-4 top-16 max-h-[calc(100%-5rem)] w-80 max-w-[calc(100%-2rem)] overflow-y-auto rounded-lg border bg-card px-5 py-4 text-card-foreground shadow-xl`}
     >
-      <ShipDetails
-        entry={marker.entry}
-        location={marker.location}
-        transit={marker.transit}
-        actions={pinned ? actions : undefined}
-        canStart={!galaxy}
-      />
+      <ShipDetails entry={marker.entry} actions={pinned ? actions : undefined} canStart={!galaxy}>
+        {marker.location !== undefined && <ShipFact label="Location">{marker.location}</ShipFact>}
+        {marker.transit !== undefined && (
+          <>
+            <ShipFact label="Status">In transit</ShipFact>
+            <ShipFact label="Origin">{marker.transit.origin}</ShipFact>
+            <ShipFact label="Destination">{marker.transit.destination}</ShipFact>
+          </>
+        )}
+      </ShipDetails>
     </section>
   )
 }

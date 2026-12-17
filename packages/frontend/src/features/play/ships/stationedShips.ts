@@ -29,6 +29,7 @@ export type StationedShip = {
 }
 
 export type Stations = {
+  bodies: ReadonlyMap<string, Destination>
   flights: ShipTrip[]
   departures: ShipTrip[]
   planets: Map<PlanetId, StationedShip[]>
@@ -99,5 +100,5 @@ export function stationedShips(
       stars.getOrInsert(at.starId, []).push(entry)
     }
   }
-  return { planets, stars, flights, departures }
+  return { bodies, planets, stars, flights, departures }
 }

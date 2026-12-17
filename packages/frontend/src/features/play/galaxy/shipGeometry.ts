@@ -1,5 +1,6 @@
 import type { StarSystem } from "@api-types"
 import { Distance, UnitOfDistance, type XY } from "@guillaume-docquier/tools-ts"
+import type { ShipId } from "shared/domain/world/ships/ShipId.ts"
 import type { ShipTrip, StationedShip, Stations } from "../ships/stationedShips.ts"
 import { starStyle } from "./starStyle.ts"
 import type { ViewBounds } from "./useMapPanZoom.ts"
@@ -11,6 +12,7 @@ export const PAN_RADIUS = 75 * UNITS_PER_AU
 const LY_PER_AU = Distance.in(Distance.create(1, UnitOfDistance.ASTRONOMICAL_UNITS), UnitOfDistance.LIGHT_YEARS)
 const SYSTEM_RADIUS = 75 * LY_PER_AU
 
+export type MapFocus = { point: XY; shipId: ShipId }
 export type Marker = {
   entry: StationedShip
   position: XY
@@ -88,7 +90,7 @@ export function systemShips(
   return { markers, routes }
 }
 
-function galaxyPosition({ x, y }: XY): XY {
+export function galaxyPosition({ x, y }: XY): XY {
   return { x: x * GALAXY_UNITS_PER_LY, y: y * GALAXY_UNITS_PER_LY }
 }
 

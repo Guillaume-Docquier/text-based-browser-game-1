@@ -1,6 +1,7 @@
 import { Time, UnitOfTime } from "@guillaume-docquier/tools-ts"
 import { expect, test } from "../fixtures.ts"
 import { CreateGamePage } from "../pages/CreateGamePage.ts"
+import { GameDetailsPage } from "../pages/GameDetailsPage.ts"
 
 test("a player can cancel a Hangar departure from the galaxy and leave from the system map", async ({ alice, bob }) => {
   const galaxy = await test.step("Start a game with a second player", async () => {
@@ -44,5 +45,37 @@ test("a player can cancel a Hangar departure from the galaxy and leave from the 
     await galaxy.submitMove()
     await expect(galaxy.cancelMoveButton).toBeEnabled()
     await expect(galaxy.shipDetails).toContainText("Sol (")
+  })
+  await test.step("Locate the stationed transport in its home system before departure", async () => {
+    const ships = await galaxy.openShips()
+    const station = await ships.locateTransport()
+    await expect(station.starSystemMap).toHaveAccessibleName(`${star} Star System map`)
+    await expect(station.shipDetails).toContainText("Transport")
+  })
+  await test.step("Open the home planet directly from the transport's coordinates", async () => {
+    const ships = await galaxy.openShips()
+    const origin = await ships.openTransportOrigin()
+    await expect(origin.planetView).toBeVisible()
+    await expect(origin.starSystemMap).not.toBeVisible()
+  })
+  await test.step("Follow the committed destination from Ships to Sol", async () => {
+    const ships = await galaxy.openShips()
+    await expect(ships.transport).toContainText("Stationed")
+    const destination = await ships.openTransportDestination()
+    await expect(destination.starSystemMap).toHaveAccessibleName("Sol Star System map")
+    await expect(destination.shipDetails).toHaveCount(0)
+  })
+  await test.step("Resolve the departure and locate the transport on its route", async () => {
+    const ships = await galaxy.openShips()
+    const bobGame = new GameDetailsPage(bob.page)
+    await bobGame.reload()
+    const bobGalaxy = await bobGame.openGame()
+    await ships.toggleLockIn()
+    await bobGalaxy.toggleLockIn()
+    await expect(ships.transport).toContainText("In transit", { timeout: 15000 })
+    const route = await ships.locateTransport()
+    await expect(route.map).toBeVisible()
+    await expect(route.shipDetails).toContainText("In transit")
+    await expect(route.shipDetails).toContainText("Sol (")
   })
 })
