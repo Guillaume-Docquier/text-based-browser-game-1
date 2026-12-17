@@ -1,12 +1,15 @@
-import type { ReactElement } from "react"
+import { type ReactElement, useState } from "react"
+import type { BuildStructureOrderDetails } from "shared/domain/orders/details/BuildStructureOrderDetails.ts"
 import { OrderType } from "shared/domain/orders/OrderType.ts"
 import { BuildingType } from "shared/domain/world/buildings/BuildingType.ts"
 import type { AreaNumber } from "shared/domain/world/planets/AreaNumber.ts"
 import type { PlanetId } from "shared/domain/world/planets/PlanetId.ts"
+import { calculateBuildStructureOrderCost } from "shared/game-rules/orders/cost-calculators/calculateBuildStructureOrderCost.ts"
 import { Alert, AlertDescription } from "@/components/alert.tsx"
 import type { SubmitOrderAction } from "../../actions/useSubmitOrderAction.ts"
+import { usePlayGameContext } from "../../PlayContext.tsx"
 import { BUILDING_PRESENTATION } from "../buildingPresentation.ts"
-import { BuildOrderEditor } from "./BuildOrderEditor.tsx"
+import { BuildOrderActions, BuildPicker } from "./BuildOrderControls.tsx"
 
 const choices = Object.values(BuildingType).map((value) => ({ value, label: BUILDING_PRESENTATION[value].name }))
 
@@ -18,6 +21,13 @@ type EditorProps = {
 }
 
 export function BuildStructureEditor({ area, planetId, full, action }: EditorProps): ReactElement {
+  const { canChangeOrders, playerView } = usePlayGameContext()
+  const [selection, select] = useState<BuildStructureOrderDetails>()
+  const canBuild = canChangeOrders && !full
+  const details = canBuild ? selection : undefined
+  const { gameId, turn, player } = playerView
+  const cost = details === undefined ? undefined : calculateBuildStructureOrderCost({ ...details, gameId, turn, playerId: player.id })
+
   return (
     <div className="mt-4 space-y-4 border-t pt-4 text-sm">
       {full && (
@@ -25,15 +35,16 @@ export function BuildStructureEditor({ area, planetId, full, action }: EditorPro
           <AlertDescription>You have used all construction capacity on this planet.</AlertDescription>
         </Alert>
       )}
-      <BuildOrderEditor
+      <BuildPicker
         label="Building"
         placeholder="Select a building"
-        submitLabel="Submit construction"
         choices={choices}
-        makeOrder={(buildingType) => ({ type: OrderType.BUILD_STRUCTURE, planetId, area, buildingType })}
-        action={action}
-        disabled={full}
+        disabled={!canBuild || action.isPending}
+        onSelect={(buildingType) => {
+          select({ type: OrderType.BUILD_STRUCTURE, planetId, area, buildingType })
+        }}
       />
+      <BuildOrderActions details={details} cost={cost} action={action} submitLabel="Submit construction" />
     </div>
   )
 }

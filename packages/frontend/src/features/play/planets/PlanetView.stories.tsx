@@ -120,14 +120,11 @@ function InteractivePlanet({ ships = defaultShips, credits = 100, committed = fa
                     ])
                   }
                 }
-                if (details.type === OrderType.BUILD_SHIP) {
-                  setOrders([
-                    ...orders,
-                    createBuildShipOrderStub({ ...details, playerId: ownerPlayerId, cost: calculateBuildShipOrderCost(details) }),
-                  ])
+                const draft = { ...details, playerId: ownerPlayerId, gameId: game.playerView.gameId, turn: game.playerView.turn }
+                if (draft.type === OrderType.BUILD_SHIP) {
+                  setOrders([...orders, createBuildShipOrderStub({ ...draft, cost: calculateBuildShipOrderCost(draft) })])
                 }
-                if (details.type === OrderType.BUILD_STRUCTURE) {
-                  const draft = { ...details, playerId: ownerPlayerId, gameId: game.playerView.gameId, turn: game.playerView.turn }
+                if (draft.type === OrderType.BUILD_STRUCTURE) {
                   setOrders([...orders, createBuildStructureOrderStub({ ...draft, cost: calculateBuildStructureOrderCost(draft) })])
                 }
               },
