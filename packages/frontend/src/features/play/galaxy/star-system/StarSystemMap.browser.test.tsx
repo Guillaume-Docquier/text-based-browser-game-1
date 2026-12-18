@@ -5,7 +5,7 @@ import { page, userEvent } from "vitest/browser"
 import { distanceFromMapCenter, starHitArea } from "@/testing/mapGeometry.ts"
 import * as stories from "./StarSystemMap.stories.tsx"
 
-const { Interactive, SolarSystem, StationedShips, PassingThrough, CrossingRoute } = composeStories(stories)
+const { Interactive, SolarSystem, ClaimPreviews, StationedShips, PassingThrough, CrossingRoute } = composeStories(stories)
 
 async function renderMap(): Promise<void> {
   await page.viewport(900, 800)
@@ -14,6 +14,26 @@ async function renderMap(): Promise<void> {
 }
 
 describe("Star System map interactions", () => {
+  it("should keep each planet selectable and unclaimed under its claim preview", async () => {
+    await page.viewport(900, 800)
+    await ClaimPreviews.run()
+    const selection = page.getByRole("status", { name: "Selection" })
+    await page.mark("Open the planet with the draft claim", async () => {
+      const mars = page.getByRole("button", { name: "View Mars details" })
+      await expect.element(mars).toHaveAccessibleDescription("draft claim")
+      await expect.element(mars.getByText("Unclaimed")).toBeVisible()
+      await mars.click()
+      await expect.element(selection).toHaveTextContent("Mars")
+    })
+    await page.mark("Open the planet with the committed claim", async () => {
+      const terra = page.getByRole("button", { name: "View Terra details" })
+      await expect.element(terra).toHaveAccessibleDescription("committed claim")
+      await expect.element(terra.getByText("Unclaimed")).toBeVisible()
+      await terra.click()
+      await expect.element(selection).toHaveTextContent("Terra")
+    })
+  })
+
   it("should keep a pinned ship visible on hover without moving the map", async () => {
     await page.viewport(900, 800)
     await StationedShips.run()
@@ -28,17 +48,17 @@ describe("Star System map interactions", () => {
 
     await page.mark("Preview the scout and leave without selecting", async () => {
       await scout.hover()
-      await expect.element(details).toHaveTextContent("ScoutOwnerMiraLocationTerra (05:04:02)Mass0.25Thrust16Cargo size1 slot")
+      await expect.element(details).toHaveTextContent("ScoutMira · Terra (05:04:02)Mass0.25Thrust16Cargo1 slot")
       await reset.hover()
       await expect.element(details).not.toBeInTheDocument()
     })
     await page.mark("Keep the first transport pinned when hovering over another owner's ship", async () => {
       await transports.first().click()
       await colony.hover()
-      await expect.element(details).toHaveTextContent("TransportOwnerMiraLocationTerra (05:04:02)Mass4Thrust64Cargo size4 slots")
+      await expect.element(details).toHaveTextContent("TransportMira · Terra (05:04:02)Mass4Thrust64Cargo4 slots")
       await expect.element(transports.first()).toHaveAttribute("aria-pressed", "true")
       await reset.hover()
-      await expect.element(details).toHaveTextContent("TransportOwnerMiraLocationTerra (05:04:02)Mass4Thrust64Cargo size4 slots")
+      await expect.element(details).toHaveTextContent("TransportMira · Terra (05:04:02)Mass4Thrust64Cargo4 slots")
       expect(planet.element().getBoundingClientRect().toJSON()).toStrictEqual(before.toJSON())
     })
     await page.mark("Transfer selection to the other transport and clear it", async () => {
@@ -88,7 +108,7 @@ describe("Star System map interactions", () => {
       await expect
         .element(details)
         .toHaveTextContent(
-          "TransportOwnerMiraStatusIn transitOriginLyra (01:10:00)DestinationIris (01:18:00)Arrives in2 turnsMass4Thrust64Cargo size4 slots",
+          "TransportMiraStatusIn transitOriginLyra (01:10:00)DestinationIris (01:18:00)Arrives in2 turnsMass4Thrust64Cargo4 slots",
         )
       await expect.element(details.getByRole("button")).not.toBeInTheDocument()
       const bounds = map.element().getBoundingClientRect()

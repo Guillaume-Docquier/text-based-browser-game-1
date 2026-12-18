@@ -1,11 +1,13 @@
+import { Assert } from "@guillaume-docquier/tools-ts"
 import { composeStories } from "@storybook/react-vite"
 import { createBuildingStub } from "shared/domain/world/buildings/Building.stub.ts"
 import { BuildingType } from "shared/domain/world/buildings/BuildingType.ts"
+import { createShipStub } from "shared/domain/world/ships/Ship.stub.ts"
 import { describe, expect, it } from "vitest"
 import { type Locator, page, userEvent } from "vitest/browser"
 import * as stories from "./PlanetView.stories.tsx"
 
-const { Interactive, CrowdedHangar, Unclaimed, TradeCenter, Shipyard, Mine, LockedIn } = composeStories(stories)
+const { Interactive, CrowdedHangar, Claimable, Unclaimed, TradeCenter, Shipyard, Mine, LockedIn } = composeStories(stories)
 const area = (number: number): Locator => page.getByRole("button", { name: `Area ${number}`, exact: true })
 
 describe("Planet view", () => {
@@ -32,6 +34,8 @@ describe("Planet view", () => {
     await page.mark("Select the ship on the last row", async () => {
       await colony.click()
       await expect.element(colony).toHaveAttribute("aria-pressed", "true")
+      await expect.element(page.getByRole("radio", { name: "Move" })).toBeEnabled()
+      await expect.element(page.getByRole("radio", { name: "Claim planet" })).not.toBeInTheDocument()
     })
   })
 
@@ -44,7 +48,7 @@ describe("Planet view", () => {
     const back = page.getByRole("button", { name: "Back to star system" })
     await page.mark("Preview a transport and leave the Hangar", async () => {
       await transport.hover()
-      await expect.element(details).toHaveTextContent("TransportOwnerMiraMass4Thrust64Cargo size4 slots")
+      await expect.element(details).toHaveTextContent("TransportMiraMass4Thrust64Cargo4 slots")
       await back.hover()
       await expect.element(details).not.toBeInTheDocument()
     })
@@ -60,7 +64,9 @@ describe("Planet view", () => {
       await scouts.first().click()
       await area(1).hover()
       await expect.element(area(3)).toHaveAccessibleDescription("Empty area")
-      await expect.element(details).toHaveTextContent("ScoutOwnerMiraMass0.25Thrust16Cargo size1 slotMoveDestinationSubmit move")
+      await expect.element(details.getByRole("heading", { name: "Scout" })).toBeVisible()
+      await expect.element(details.getByText("1 slot")).toBeVisible()
+      await expect.element(details.getByRole("radio", { name: "Move" })).not.toBeChecked()
       await scouts.last().click()
       await expect.element(scouts.first()).toHaveAttribute("aria-pressed", "false")
       await expect.element(scouts.last()).toHaveAttribute("aria-pressed", "true")
@@ -364,6 +370,101 @@ describe("Planet view", () => {
     expect(page.getByRole("button", { name: /^Area / }).all()).toHaveLength(2)
   })
 
+  it("should discard the previous editor and restore actions after canceling a claim", async () => {
+    await page.viewport(1280, 900)
+    await Claimable.run()
+    const ship = page.getByRole("button", { name: /Colony ship Mira/ })
+    const details = page.getByRole("region", { name: "Ship details" })
+    const move = details.getByRole("radio", { name: "Move" })
+    const claim = details.getByRole("radio", { name: "Claim planet" })
+    const destination = details.getByRole("combobox", { name: "Destination" })
+    const submit = details.getByRole("button", { name: "Submit claim" })
+    const description = details.getByText("Consume this colony ship to claim the planet.")
+    const balance = page.getByRole("meter")
+
+    await page.mark("Draft a move and switch to claiming this planet", async () => {
+      await ship.click()
+      await expect.element(move).not.toBeChecked()
+      await expect.element(claim).not.toBeChecked()
+      await move.click()
+      await destination.fill("56:95:04")
+      await userEvent.keyboard("{Escape}")
+      await expect.element(balance).toHaveAttribute("aria-valuetext", "100 of 100 credits available, 13 drafted")
+      await claim.click()
+      await expect.element(claim).toBeChecked()
+      await expect.element(ship).toHaveAccessibleName("Colony ship Mira Claim")
+      await expect.element(area(1)).toHaveAccessibleDescription("Command center, draft claim")
+      await expect.element(area(1).getByAltText("")).toHaveStyle({ opacity: "0.75" })
+      await expect.element(move).not.toBeChecked()
+      await expect.element(destination).not.toBeInTheDocument()
+      await expect.element(description).toBeVisible()
+      await expect.element(balance).toHaveAttribute("aria-valuetext", "100 of 100 credits available")
+    })
+
+    await page.mark("Return to an empty move, then submit a claim", async () => {
+      await move.click()
+      await expect.element(destination).toHaveValue("")
+      await expect.element(submit).not.toBeInTheDocument()
+      await expect.element(ship).toHaveAccessibleName("Colony ship Mira")
+      await expect.element(area(1)).toHaveAccessibleDescription("Empty area")
+      await claim.click()
+      await submit.click()
+      await expect.element(details.getByRole("heading", { name: "Claim order" })).toBeVisible()
+      await expect.element(ship).toHaveAccessibleName("Colony ship Mira Claim")
+      await expect.element(area(1)).toHaveAccessibleDescription("Command center, committed claim")
+      await expect.element(area(1).getByAltText("")).toHaveStyle({ opacity: "1" })
+      const attributes = page.getByRole("region", { name: "Planet attributes" })
+      await expect.element(attributes.getByText("Unclaimed")).toBeVisible()
+      await expect.element(attributes.getByText("0", { exact: true })).toBeVisible()
+      await expect.element(description).toBeVisible()
+      await expect.element(details.getByRole("radio")).not.toBeInTheDocument()
+      await expect.element(submit).not.toBeInTheDocument()
+    })
+
+    await page.mark("Cancel the claim and give the ship a move order", async () => {
+      await details.getByRole("button", { name: "Cancel claim" }).click()
+      await expect.element(claim).not.toBeChecked()
+      await expect.element(description).not.toBeInTheDocument()
+      await expect.element(ship).toHaveAccessibleName("Colony ship Mira")
+      await expect.element(area(1)).toHaveAccessibleDescription("Empty area")
+      await move.click()
+      await destination.fill("56:95:04")
+      await userEvent.keyboard("{Escape}")
+      await details.getByRole("button", { name: "Submit move" }).click()
+      await expect.element(details.getByRole("heading", { name: "Move order" })).toBeVisible()
+      await expect.element(claim).not.toBeInTheDocument()
+      await expect.element(details.getByText("Juno (56:95:04)")).toBeVisible()
+    })
+  })
+
+  it("should keep the committed claim on the surface when another ship claims the same planet", async () => {
+    await page.viewport(1280, 900)
+    const colony = Claimable.args.ships?.[0]
+    Assert.isDefined(colony)
+    const second = createShipStub({ type: colony.type, ownerPlayerId: colony.ownerPlayerId, navigation: colony.navigation })
+    await Claimable.run({ args: { ...Claimable.args, ships: [colony, second] } })
+    const ships = page.getByRole("button", { name: /Colony ship Mira/ })
+    const claim = page.getByRole("radio", { name: "Claim planet" })
+    const submit = page.getByRole("button", { name: "Submit claim" })
+    await page.mark("Submit the second ship's claim and draft the first ship's claim", async () => {
+      await ships.last().click()
+      await claim.click()
+      await submit.click()
+      await ships.first().click()
+      await claim.click()
+      await expect.element(area(1)).toHaveAccessibleDescription("Command center, committed claim")
+      await expect.element(ships.first()).toHaveAccessibleName("Colony ship Mira Claim")
+      await expect.element(ships.last()).toHaveAccessibleName("Colony ship Mira Claim")
+    })
+    await page.mark("Submit and cancel the first ship's claim", async () => {
+      await submit.click()
+      await page.getByRole("button", { name: "Cancel claim" }).click()
+      await expect.element(ships.first()).toHaveAccessibleName("Colony ship Mira")
+      await expect.element(ships.last()).toHaveAccessibleName("Colony ship Mira Claim")
+      await expect.element(area(1)).toHaveAccessibleDescription("Command center, committed claim")
+    })
+  })
+
   it("should preview, commit and cancel a private move without leaving the Hangar", async () => {
     await page.viewport(1280, 900)
     await Interactive.run()
@@ -375,15 +476,25 @@ describe("Planet view", () => {
       await ship.hover()
       await expect.element(field).not.toBeInTheDocument()
       await ship.click()
+      await page.getByRole("radio", { name: "Move" }).click()
+      await expect.element(page.getByText("— LY")).toBeVisible()
+      await expect.element(page.getByText("— turns")).toBeVisible()
+      await expect.element(page.getByText("— credits")).toBeVisible()
+      await expect.element(submit).toBeDisabled()
+      const top = submit.element().getBoundingClientRect().top
       await field.fill("01:02:01")
       await expect.element(submit).toBeDisabled()
       await field.fill("01:02:00")
       await userEvent.keyboard("{Escape}")
       await expect.element(page.getByText("0.00 LY")).toBeVisible()
+      expect(submit.element().getBoundingClientRect().top).toBe(top)
       await expect.element(page.getByText("1 turn", { exact: true })).toBeVisible()
       await expect.element(balance).toHaveAttribute("aria-valuetext", "100 of 100 credits available, 1 drafted")
-      await field.fill("Jun")
+      await field.fill("")
       await userEvent.keyboard("{Escape}")
+      await expect.element(page.getByText("— LY")).toBeVisible()
+      await expect.element(page.getByText("— turns")).toBeVisible()
+      await expect.element(page.getByText("— credits")).toBeVisible()
       await expect.element(submit).toBeDisabled()
       await expect.element(balance).toHaveAttribute("aria-valuetext", "100 of 100 credits available")
       await field.fill("Jun")
@@ -403,6 +514,7 @@ describe("Planet view", () => {
     await page.mark("Reopen and cancel the committed move", async () => {
       await ship.click()
       await page.getByRole("button", { name: "Cancel move" }).click()
+      await page.getByRole("radio", { name: "Move" }).click()
       await expect.element(field).toHaveValue("")
       await expect.element(balance).toHaveAttribute("aria-valuetext", "100 of 100 credits available")
       await expect.element(ship.getByText("→ Juno")).not.toBeInTheDocument()

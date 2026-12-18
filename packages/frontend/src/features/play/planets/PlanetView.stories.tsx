@@ -1,6 +1,11 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { type ComponentProps, type ReactElement, useState } from "react"
-import { createBuildShipOrderStub, createMoveShipOrderStub, createBuildStructureOrderStub } from "shared/domain/orders/Order.stub.ts"
+import {
+  createBuildShipOrderStub,
+  createClaimPlanetOrderStub,
+  createMoveShipOrderStub,
+  createBuildStructureOrderStub,
+} from "shared/domain/orders/Order.stub.ts"
 import type { Order } from "shared/domain/orders/Order.ts"
 import { OrderType } from "shared/domain/orders/OrderType.ts"
 import { Credits } from "shared/domain/players/Credits.ts"
@@ -121,6 +126,9 @@ function InteractivePlanet({ ships = defaultShips, credits = 100, committed = fa
                   }
                 }
                 const draft = { ...details, playerId: ownerPlayerId, gameId: game.playerView.gameId, turn: game.playerView.turn }
+                if (draft.type === OrderType.CLAIM_PLANET) {
+                  setOrders([...orders, createClaimPlanetOrderStub(draft)])
+                }
                 if (draft.type === OrderType.BUILD_SHIP) {
                   setOrders([...orders, createBuildShipOrderStub({ ...draft, cost: calculateBuildShipOrderCost(draft) })])
                 }
@@ -268,6 +276,7 @@ export const LockedIn: Story = {
 export const DraftMove: Story = {
   play: async ({ canvas, canvasElement, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Transport Mira" }))
+    await userEvent.click(canvas.getByRole("radio", { name: "Move" }))
     await userEvent.click(canvas.getByRole("combobox", { name: "Destination" }))
     await userEvent.click(await within(canvasElement.ownerDocument.body).findByRole("option", { name: "Juno (56:95:04)" }))
   },
@@ -276,5 +285,30 @@ export const CommittedMove: Story = {
   play: async (context) => {
     await DraftMove.play?.(context)
     await context.userEvent.click(context.canvas.getByRole("button", { name: "Submit move" }))
+  },
+}
+
+export const Claimable: Story = {
+  args: {
+    planet: { ...meta.args.planet, ownerPlayerId: null },
+    buildings: [],
+    ownerName: undefined,
+    ships: [createShipStub({ ownerPlayerId, type: ShipType.COLONY, navigation: atTerra })],
+  },
+}
+
+export const DraftClaim: Story = {
+  ...Claimable,
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Colony ship Mira" }))
+    await userEvent.click(canvas.getByRole("radio", { name: "Claim planet" }))
+  },
+}
+
+export const CommittedClaim: Story = {
+  ...Claimable,
+  play: async (context) => {
+    await DraftClaim.play?.(context)
+    await context.userEvent.click(context.canvas.getByRole("button", { name: "Submit claim" }))
   },
 }

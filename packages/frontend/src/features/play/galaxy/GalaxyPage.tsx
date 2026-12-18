@@ -14,7 +14,7 @@ import { PlanetView } from "@/features/play/planets/PlanetView.tsx"
 import { usePlayGameContext } from "@/features/play/PlayContext.tsx"
 import { useCancelOrderAction } from "../actions/useCancelOrderAction.ts"
 import { useSubmitOrderAction } from "../actions/useSubmitOrderAction.ts"
-import type { OrderActions } from "../ships/MoveShip.tsx"
+import type { OrderActions } from "../ships/ShipOrders.tsx"
 import { type Stations, useStations } from "../ships/stationedShips.ts"
 import { galaxyPosition, systemPosition, type MapFocus } from "./shipGeometry.ts"
 

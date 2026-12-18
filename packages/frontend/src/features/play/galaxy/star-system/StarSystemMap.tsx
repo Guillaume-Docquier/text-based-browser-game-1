@@ -7,9 +7,11 @@ import { planetImage } from "@/features/play/galaxy/star-system/planetImage.ts"
 import { starImage } from "@/features/play/galaxy/star-system/starImage.ts"
 import { useMapPanZoom } from "@/features/play/galaxy/useMapPanZoom.ts"
 import { PLAYER_COLOR_HEX, UNCLAIMED_COLOR_HEX } from "@/lib/playerColorHex.ts"
+import { orderStyle } from "../../orders/orderStyle.ts"
+import { ClaimFlag } from "../../ships/ClaimFlag.tsx"
 import { getShipMarkerSize } from "../../ships/getShipMarkerSize.ts"
-import type { OrderActions } from "../../ships/MoveShip.tsx"
-import type { Stations } from "../../ships/stationedShips.ts"
+import type { OrderActions } from "../../ships/ShipOrders.tsx"
+import { planetClaimState, type Claim, type Stations } from "../../ships/stationedShips.ts"
 import { systemPosition, systemShips, PAN_RADIUS, SYSTEM_CENTER, type MapFocus } from "../shipGeometry.ts"
 import { ShipCard, ShipMarkers, ShipRoutes, useShipSelection } from "../ShipLayer.tsx"
 import { getPlanetOwnerName } from "./getPlanetOwnerName.ts"
@@ -29,6 +31,7 @@ const PLANET_RADII = {
 type PlanetViewModel = Planet & {
   radius: number
   orbitRadius: number
+  claim: Claim["state"] | undefined
 }
 
 export function StarSystemMap({
@@ -57,7 +60,7 @@ export function StarSystemMap({
     panRadius: PAN_RADIUS,
   })
   const markerSize = getShipMarkerSize(panZoom)
-  const planets = toPlanetViewModels(system)
+  const planets = toPlanetViewModels(system, stations)
   const bodies = [
     { ...system.star, x: CENTER, y: CENTER, radius: STAR_RADIUS, ships: stations.stars.get(system.star.id) },
     ...planets.map((planet) => ({ ...planet, ships: stations.planets.get(planet.id) })),
@@ -236,6 +239,7 @@ function Planet({
       role="button"
       tabIndex={0}
       aria-label={`View ${planet.name} details${ownerName === undefined ? "" : `, owned by ${ownerName}`}`}
+      aria-description={planet.claim === undefined ? undefined : `${planet.claim} claim`}
       className="group/planet cursor-pointer outline-none"
       onClick={selectPlanet}
       onKeyDown={(event) => {
@@ -256,6 +260,7 @@ function Planet({
         data-size={planet.size}
         className="pointer-events-none"
       />
+      {planet.claim !== undefined && <ClaimPreview planet={planet} state={planet.claim} />}
       <PlanetLabel planet={planet} ownerName={ownerName} ownerColor={ownerColor} />
       <circle
         cx={planet.x}
@@ -267,6 +272,34 @@ function Planet({
         className="transition-colors duration-200 group-focus/planet:stroke-white"
       />
     </g>
+  )
+}
+
+function ClaimPreview({ planet, state }: { planet: PlanetViewModel; state: Claim["state"] }): ReactElement {
+  const { color, dash } = orderStyle[state]
+  const halfSize = planet.radius * 1.18
+  return (
+    <svg
+      aria-hidden="true"
+      pointerEvents="none"
+      x={planet.x - halfSize}
+      y={planet.y - halfSize}
+      width={halfSize * 2}
+      height={halfSize * 2}
+      viewBox="-42 -42 84 84"
+    >
+      <path
+        d="M-17 -40H-40V-17 M17 -40H40V-17 M-17 40H-40V17 M17 40H40V17"
+        stroke={color}
+        strokeDasharray={dash}
+        strokeWidth="2.5"
+        strokeLinejoin="round"
+        fill="none"
+      />
+      <svg x="-16" y="-19" width="32" height="38">
+        <ClaimFlag state={state} />
+      </svg>
+    </svg>
   )
 }
 
@@ -327,13 +360,14 @@ function StarLabel({ x, y, text }: { x: number; y: number; text: string }): Reac
   )
 }
 
-function toPlanetViewModels(system: StarSystem): PlanetViewModel[] {
+function toPlanetViewModels(system: StarSystem, stations: Stations): PlanetViewModel[] {
   return system.planets
     .map((planet) => {
       const position = systemPosition(system.star, planet)
       return {
         ...planet,
         ...position,
+        claim: planetClaimState(stations.planets.get(planet.id) ?? []),
         radius: PLANET_RADII[planet.size],
         orbitRadius: Math.hypot(position.x - CENTER, position.y - CENTER),
       }

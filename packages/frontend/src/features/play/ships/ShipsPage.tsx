@@ -1,7 +1,8 @@
 import { Link } from "@tanstack/react-router"
 import { cn } from "cn"
-import { ArrowRight, CircleDot, LocateFixed, Navigation } from "lucide-react"
+import { ArrowRight, CircleDot, Flag, LocateFixed, Navigation } from "lucide-react"
 import { type ReactElement, useState } from "react"
+import { OrderType } from "shared/domain/orders/OrderType.ts"
 import type { PlayerId } from "shared/domain/players/PlayerId.ts"
 import { BodyRefType } from "shared/domain/world/BodyRefType.ts"
 import { NavigationStateType } from "shared/domain/world/ships/NavigationStateType.ts"
@@ -15,6 +16,11 @@ import { ShipMarker } from "./ShipMarker.tsx"
 import { arrivalTime } from "./shipPresentation.ts"
 import { shipRows, type ShipRow } from "./shipRows.ts"
 import { useStations } from "./stationedShips.ts"
+
+const ORDERS = {
+  [OrderType.MOVE_SHIP]: { Icon: ArrowRight, label: "Move" },
+  [OrderType.CLAIM_PLANET]: { Icon: Flag, label: "Claim" },
+}
 
 const STATUS = {
   [NavigationStateType.STATIONED]: "Stationed",
@@ -109,14 +115,15 @@ function ShipsTable({ rows }: { rows: readonly ShipRow[] }): ReactElement {
       <table aria-label="Visible ships" className="w-full min-w-[56rem] table-fixed border-collapse text-left text-sm whitespace-nowrap">
         <colgroup>
           <col className="w-[17%]" />
-          <col className="w-[17%]" />
+          <col className="w-[11%]" />
           <col className="w-[15%]" />
-          <col className="w-[29%]" />
-          <col className="w-[22%]" />
+          <col className="w-[12%]" />
+          <col className="w-[25%]" />
+          <col className="w-[20%]" />
         </colgroup>
         <thead className="sticky top-0 z-10 bg-card shadow-[0_1px_0_0_var(--border)]">
           <tr>
-            {["Ship", "Owner", "Status", "Navigation", "Arrives in"].map((label) => (
+            {["Ship", "Owner", "Status", "Order", "Navigation", "Arrives in"].map((label) => (
               <th key={label} scope="col" className="px-4 py-3 font-medium text-muted-foreground">
                 {label}
               </th>
@@ -129,7 +136,7 @@ function ShipsTable({ rows }: { rows: readonly ShipRow[] }): ReactElement {
           ))}
           {rows.length === 0 && (
             <tr>
-              <td colSpan={5} className="px-4 py-12 text-center text-muted-foreground">
+              <td colSpan={6} className="px-4 py-12 text-center text-muted-foreground">
                 No matching ships
               </td>
             </tr>
@@ -142,17 +149,16 @@ function ShipsTable({ rows }: { rows: readonly ShipRow[] }): ReactElement {
 }
 
 function ShipTableRow({ row }: { row: ShipRow }): ReactElement {
-  const { entry, origin, destination } = row
+  const { entry, origin, order, destination } = row
   const { gameDetails } = usePlayGameContext()
   const { navigation } = entry.ship
   const inTransit = navigation.type === NavigationStateType.IN_TRANSIT
-  const committed = !inTransit && destination !== undefined
   const StatusIcon = inTransit ? Navigation : CircleDot
   return (
     <tr
       className={cn(
         "border-t border-border/50 [&>td]:px-4 [&>td]:py-3 [&>td]:text-foreground",
-        committed && [orderStyle.committed.outline, "bg-amber-400/5 text-amber-400/10"],
+        order !== undefined && [orderStyle.committed.outline, "bg-amber-400/5 text-amber-400/10"],
       )}
     >
       <td>
@@ -169,11 +175,14 @@ function ShipTableRow({ row }: { row: ShipRow }): ReactElement {
         </span>
       </td>
       <td>
+        <ShipOrder order={order} />
+      </td>
+      <td>
         <div className="flex items-center gap-3">
           <BodyLink destination={origin} />
           {destination !== undefined && (
             <>
-              {committed ? (
+              {order === OrderType.MOVE_SHIP ? (
                 <svg
                   aria-label="Committed destination"
                   role="img"
@@ -209,6 +218,19 @@ function ShipTableRow({ row }: { row: ShipRow }): ReactElement {
         </div>
       </td>
     </tr>
+  )
+}
+
+function ShipOrder({ order }: { order: ShipRow["order"] }): ReactElement {
+  if (order === undefined) {
+    return <span className="text-muted-foreground">—</span>
+  }
+  const { Icon, label } = ORDERS[order]
+  return (
+    <span className="flex items-center gap-2">
+      <Icon aria-hidden className="size-4" color={orderStyle.committed.color} />
+      {label}
+    </span>
   )
 }
 

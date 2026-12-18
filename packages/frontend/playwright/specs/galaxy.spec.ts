@@ -44,7 +44,7 @@ test("the galaxy view distinguishes systems with claimed planets and system view
   await test.step("Inspect Alice's starting transport on the map and at home", async () => {
     await aliceGalaxyPage.selectTransportOnMap()
     await expect(aliceGalaxyPage.shipDetails).toContainText(alice.alias)
-    await expect(aliceGalaxyPage.shipDetails).toContainText(/Location.+\(\d\d:\d\d:\d\d\)/)
+    await expect(aliceGalaxyPage.shipDetails).toContainText(/planet \d+ \(\d\d:\d\d:\d\d\)/)
     await aliceGalaxyPage.openPlanetProfile(aliceGalaxyPage.ownedPlanet(0))
     await aliceGalaxyPage.selectTransportInHangar()
     await expect(aliceGalaxyPage.shipDetails).toContainText(alice.alias)

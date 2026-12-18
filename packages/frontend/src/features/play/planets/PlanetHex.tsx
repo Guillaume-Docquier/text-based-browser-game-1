@@ -1,15 +1,17 @@
 import { cn } from "cn"
 import { Check } from "lucide-react"
 import type { ReactElement } from "react"
-import type { BuildingType } from "shared/domain/world/buildings/BuildingType.ts"
+import { BuildingType } from "shared/domain/world/buildings/BuildingType.ts"
 import type { ShipType } from "shared/domain/world/ships/ShipType.ts"
 import { orderStyle } from "../orders/orderStyle.ts"
+import { ClaimFlag } from "../ships/ClaimFlag.tsx"
 import { SHIP_PRESENTATION } from "../ships/shipPresentation.ts"
 import { BUILDING_PRESENTATION } from "./buildingPresentation.ts"
 
 export type ShipBuild = { state: "draft" | "committed"; shipType: ShipType }
 
 export type PlanetHexContent =
+  | { state: "draft" | "committed"; claim: true }
   | { state: "built"; buildingType: BuildingType; shipBuild?: ShipBuild | undefined }
   | { state: "draft" | "committed"; buildingType: BuildingType }
 
@@ -71,6 +73,11 @@ export function PlanetHex({
           />
         )}
       </span>
+      {content !== undefined && "claim" in content && (
+        <span className="absolute w-[40%] aspect-[40/46]">
+          <ClaimFlag state={content.state} />
+        </span>
+      )}
       {banner !== undefined && <ShipBuildBanner {...banner} />}
     </button>
   )
@@ -100,6 +107,10 @@ function presentArea(content: PlanetHexContent | undefined): {
 } {
   if (content === undefined) {
     return { description: "Empty area" }
+  }
+  if ("claim" in content) {
+    const { name, art } = BUILDING_PRESENTATION[BuildingType.COMMAND_CENTER]
+    return { art, construction: content.state, description: `${name}, ${content.state} claim` }
   }
   const { name, art } = BUILDING_PRESENTATION[content.buildingType]
   if (content.state !== "built") {

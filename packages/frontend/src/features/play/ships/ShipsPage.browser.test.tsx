@@ -1,12 +1,13 @@
 import { noop } from "@guillaume-docquier/tools-ts"
 import { type ReactElement, useState } from "react"
 import { TurnNumber } from "shared/domain/games/TurnNumber.ts"
-import { createMoveShipOrderStub } from "shared/domain/orders/Order.stub.ts"
+import { createClaimPlanetOrderStub, createMoveShipOrderStub } from "shared/domain/orders/Order.stub.ts"
 import { createPlayerStub } from "shared/domain/players/Player.stub.ts"
 import { BodyRef } from "shared/domain/world/BodyRef.ts"
 import { createPlanetStub } from "shared/domain/world/planets/Planet.stub.ts"
 import { NavigationState } from "shared/domain/world/ships/NavigationState.ts"
 import { createShipStub } from "shared/domain/world/ships/Ship.stub.ts"
+import { ShipType } from "shared/domain/world/ships/ShipType.ts"
 import { createStarStub } from "shared/domain/world/stars/Star.stub.ts"
 import { describe, expect, it } from "vitest"
 import { page } from "vitest/browser"
@@ -98,7 +99,7 @@ async function filter(label: string, option: string): Promise<void> {
 }
 
 describe("Ships", () => {
-  it("should keep all five column widths stable as owner and status filters change", async () => {
+  it("should keep all six column widths stable as owner and status filters change", async () => {
     await page.viewport(1100, 720)
     await renderApplicationPage(<Fleet />)
     const widths = (): number[] =>
@@ -107,7 +108,12 @@ describe("Ships", () => {
         .all()
         .map((header) => header.element().getBoundingClientRect().width)
     const original = widths()
-    expect(original).toHaveLength(5)
+    expect(
+      page
+        .getByRole("columnheader")
+        .all()
+        .map((header) => header.element().textContent),
+    ).toStrictEqual(["Ship", "Owner", "Status", "Order", "Navigation", "Arrives in"])
     await page.mark("Show only the stationed ships at Terra", async () => {
       await filter("Owner", "My ships")
       await expect.poll(() => page.getByRole("link", { name: "Locate" }).all()).toHaveLength(2)
@@ -128,16 +134,18 @@ describe("Ships", () => {
     await renderApplicationPage(<Fleet />)
     await page.mark("Inspect four visible ships, including Bob at Sol", async () => {
       await expect.element(page.getByRole("heading", { name: "Ships 4" })).toBeVisible()
-      await expect.element(page.getByRole("row", { name: /Bob Stationed Sol/ })).toBeVisible()
+      await expect.element(page.getByRole("row", { name: /Bob Stationed — Sol/ })).toBeVisible()
       await expect.element(page.getByRole("combobox", { name: "Owner" }).getByText("All players", { exact: true })).toBeVisible()
       await expect.element(page.getByRole("combobox", { name: "Status" }).getByText("All statuses", { exact: true })).toBeVisible()
     })
     await page.mark("Compare the two transports at Terra", async () => {
       await filter("Owner", "My ships")
-      const transports = page.getByRole("row", { name: /Transport Alice Stationed Terra/ })
+      const transports = page.getByRole("row", { name: /Transport Alice Stationed (—|Move) Terra/ })
       await expect.poll(() => transports.all()).toHaveLength(2)
       await expect.element(transports.first().getByRole("img", { name: "Committed destination" })).not.toBeInTheDocument()
+      await expect.poll(() => getComputedStyle(transports.first().element()).backgroundImage).toBe("none")
       const committed = transports.last()
+      await expect.element(committed.getByRole("cell", { name: "Move" })).toBeVisible()
       await expect.element(committed.getByRole("img", { name: "Committed destination" })).toBeVisible()
       await expect.element(committed.getByText("—", { exact: true })).toBeVisible()
       await expect
@@ -153,6 +161,34 @@ describe("Ships", () => {
     })
   })
 
+  it("should show a committed claim only on the issuing player's colony ship at that planet", async () => {
+    await page.viewport(1100, 720)
+    const colonyShip = createShipStub({ type: ShipType.COLONY, ownerPlayerId: alice.id, navigation: atTerra })
+    const otherShip = createShipStub({ type: ShipType.COLONY, ownerPlayerId: bob.id, navigation: atTerra })
+    const claim = createClaimPlanetOrderStub({ playerId: alice.id, shipId: colonyShip.id })
+    await renderApplicationPage(
+      <PlayGameContextProvider
+        {...context}
+        gameDetails={gameDetails}
+        playerView={{ ...context.playerView, ships: [colonyShip, otherShip] }}
+        ordersForTurn={{ ...context.ordersForTurn, orders: [claim] }}
+      >
+        <ShipsPage />
+      </PlayGameContextProvider>,
+    )
+    await page.mark("Check that Alice's claim keeps the current planet as the only location", async () => {
+      const row = page.getByRole("row", { name: /Colony ship Alice Stationed Claim/ })
+      await expect.element(row.getByRole("cell", { name: "Terra 01:02:03", exact: true })).toBeVisible()
+      await expect.element(row.getByRole("link", { name: "01:02:03" })).toHaveAttribute("href", `/games/1/play/galaxy?planetId=${terra.id}`)
+      await expect.poll(() => getComputedStyle(row.element()).backgroundImage).toContain("repeating-linear-gradient")
+    })
+    await page.mark("Compare Bob's ship at the same planet", async () => {
+      const row = page.getByRole("row", { name: /Colony ship Bob Stationed — Terra/ })
+      await expect.element(row).toBeVisible()
+      await expect.poll(() => getComputedStyle(row.element()).backgroundImage).toBe("none")
+    })
+  })
+
   it("should combine filters and remove a flight that leaves vision", async () => {
     await page.viewport(1100, 720)
     await renderApplicationPage(<Fleet />)
@@ -162,7 +198,8 @@ describe("Ships", () => {
       await expect.element(heading.getByText("2 of 4", { exact: true })).toBeVisible()
       await filter("Status", "In transit")
       await expect.element(heading.getByText("1 of 4", { exact: true })).toBeVisible()
-      const row = page.getByRole("row", { name: /Bob In transit Sol.*Iris/ })
+      const row = page.getByRole("row", { name: /Bob In transit — Sol.*Iris/ })
+      await expect.poll(() => getComputedStyle(row.element()).backgroundImage).toBe("none")
       await expect.element(row.getByText("2 turns", { exact: true })).toBeVisible()
       await expect.element(row.getByRole("link", { name: "Locate" })).toHaveAttribute("href", `/games/1/play/galaxy?shipId=${flight.id}`)
     })
@@ -180,8 +217,8 @@ describe("Ships", () => {
     })
     await page.mark("Resolve the final turn of travel", async () => {
       await page.getByRole("button", { name: "Resolve turn" }).click()
-      const row = page.getByRole("row", { name: /Bob Stationed Iris/ })
-      await expect.element(row.getByText("—", { exact: true })).toBeVisible()
+      const row = page.getByRole("row", { name: /Bob Stationed — Iris/ })
+      await expect.element(row.getByRole("cell", { name: "— Locate" })).toBeVisible()
       await expect.element(row.getByRole("link", { name: "03:04:00" })).toBeVisible()
       await expect.element(page.getByRole("link", { name: "Locate" })).toHaveAttribute("href", `/games/1/play/galaxy?shipId=${flight.id}`)
     })
