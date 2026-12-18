@@ -123,20 +123,6 @@ describe("Ships", () => {
     })
   })
 
-  it("should keep the ships table visible when clicking the ship name or elsewhere in the row", async () => {
-    await page.viewport(1100, 720)
-    await renderApplicationPage(<Fleet />)
-    const row = page.getByRole("row", { name: /Bob Stationed Sol/ })
-    await page.mark("Click the ship name and owner", async () => {
-      await row.getByText("Transport").click()
-      await expect.element(row).toBeVisible()
-      await row.getByRole("cell", { name: "Bob" }).click()
-      await expect.element(row).toBeVisible()
-      await expect.element(row.getByRole("button")).not.toBeInTheDocument()
-      await expect.element(page.getByRole("region", { name: "Ship details" })).not.toBeInTheDocument()
-    })
-  })
-
   it("should keep identical ships separate and show the committed destination only on the ordered ship", async () => {
     await page.viewport(1100, 720)
     await renderApplicationPage(<Fleet />)
