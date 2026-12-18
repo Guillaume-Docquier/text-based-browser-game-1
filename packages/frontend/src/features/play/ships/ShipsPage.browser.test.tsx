@@ -126,17 +126,17 @@ describe("Ships", () => {
   it("should keep identical ships separate and show the committed destination only on the ordered ship", async () => {
     await page.viewport(1100, 720)
     await renderApplicationPage(<Fleet />)
-    const details = page.getByRole("region", { name: "Ship details" })
     await page.mark("Inspect four visible ships, including Bob at Sol", async () => {
       await expect.element(page.getByRole("heading", { name: "Ships 4" })).toBeVisible()
       await expect.element(page.getByRole("row", { name: /Bob Stationed Sol/ })).toBeVisible()
       await expect.element(page.getByRole("combobox", { name: "Owner" }).getByText("All players", { exact: true })).toBeVisible()
       await expect.element(page.getByRole("combobox", { name: "Status" }).getByText("All statuses", { exact: true })).toBeVisible()
     })
-    await page.mark("Open the committed row from outside its ship button", async () => {
+    await page.mark("Compare the two transports at Terra", async () => {
       await filter("Owner", "My ships")
       const transports = page.getByRole("row", { name: /Transport Alice Stationed Terra/ })
       await expect.poll(() => transports.all()).toHaveLength(2)
+      await expect.element(transports.first().getByRole("img", { name: "Committed destination" })).not.toBeInTheDocument()
       const committed = transports.last()
       await expect.element(committed.getByRole("img", { name: "Committed destination" })).toBeVisible()
       await expect.element(committed.getByText("—", { exact: true })).toBeVisible()
@@ -144,69 +144,45 @@ describe("Ships", () => {
         .element(committed.getByRole("link", { name: "Locate" }))
         .toHaveAttribute("href", `/games/1/play/galaxy?shipId=${second.id}`)
       await expect.poll(() => getComputedStyle(committed.element()).backgroundImage).toContain("repeating-linear-gradient")
-      await committed.click()
-      await expect.poll(() => details.element().textContent).toContain("StationTerra")
-      await expect.poll(() => details.element().textContent).toContain("Committed destinationSol")
       await expect
-        .element(details.getByRole("link", { name: "01:02:03" }))
+        .element(committed.getByRole("link", { name: "01:02:03" }))
         .toHaveAttribute("href", `/games/1/play/galaxy?planetId=${terra.id}`)
-      await expect.element(details.getByRole("link", { name: "01:02:00" })).toHaveAttribute("href", `/games/1/play/galaxy?starId=${sol.id}`)
-    })
-    await page.mark("Open the other transport at the same planet", async () => {
-      await page.getByRole("button", { name: "Back to ships" }).click()
-      await page.getByRole("button", { name: "Transport" }).first().click()
-      await expect.element(details.getByText("Committed destination")).not.toBeInTheDocument()
+      await expect
+        .element(committed.getByRole("link", { name: "01:02:00" }))
+        .toHaveAttribute("href", `/games/1/play/galaxy?starId=${sol.id}`)
     })
   })
 
-  it("should combine filters, preserve both after inspection and dismiss a ship that leaves vision", async () => {
+  it("should combine filters and remove a flight that leaves vision", async () => {
     await page.viewport(1100, 720)
     await renderApplicationPage(<Fleet />)
-    const details = page.getByRole("region", { name: "Ship details" })
     const heading = page.getByRole("heading", { name: /Ships/ })
     await page.mark("Narrow the list to Bob's flight", async () => {
       await filter("Owner", "Bob")
       await expect.element(heading.getByText("2 of 4", { exact: true })).toBeVisible()
       await filter("Status", "In transit")
       await expect.element(heading.getByText("1 of 4", { exact: true })).toBeVisible()
-      const row = page.getByRole("row", { name: /Bob In transit/ })
+      const row = page.getByRole("row", { name: /Bob In transit Sol.*Iris/ })
       await expect.element(row.getByText("2 turns", { exact: true })).toBeVisible()
       await expect.element(row.getByRole("link", { name: "Locate" })).toHaveAttribute("href", `/games/1/play/galaxy?shipId=${flight.id}`)
-      await row.getByRole("button", { name: "Transport" }).click()
-      await expect.poll(() => details.element().textContent).toContain("OriginSol")
-      await expect.poll(() => details.element().textContent).toContain("DestinationIris")
-      await expect.poll(() => details.element().textContent).toContain("Arrives in2 turns")
-    })
-    await page.mark("Return and inspect the same filtered flight", async () => {
-      await page.getByRole("button", { name: "Back to ships" }).click()
-      await expect.element(page.getByRole("combobox", { name: "Owner" }).getByText("Bob", { exact: true })).toBeVisible()
-      await expect.element(page.getByRole("combobox", { name: "Status" }).getByText("In transit", { exact: true })).toBeVisible()
-      await page.getByRole("button", { name: "Transport" }).click()
-      await expect.element(details).toBeVisible()
     })
     await page.mark("Remove the flight from the player view", async () => {
       await page.getByRole("button", { name: "Lose sight of flight" }).click()
-      await expect.element(details).not.toBeInTheDocument()
       await expect.element(heading.getByText("0 of 3", { exact: true })).toBeVisible()
       await expect.element(page.getByText("No matching ships")).toBeVisible()
     })
   })
 
-  it("should keep the selected ship open when it arrives and update its station", async () => {
+  it("should update the ship's row when it arrives", async () => {
     await renderApplicationPage(<ArrivingShip />)
-    const details = page.getByRole("region", { name: "Ship details" })
-    await page.mark("Open the transport with one turn remaining", async () => {
+    await page.mark("Check the remaining travel time", async () => {
       await expect.element(page.getByText("1 turn", { exact: true })).toBeVisible()
-      await page.getByRole("button", { name: "Transport" }).click()
-      await expect.element(details.getByText("1 turn", { exact: true })).toBeVisible()
     })
     await page.mark("Resolve the final turn of travel", async () => {
       await page.getByRole("button", { name: "Resolve turn" }).click()
-      await expect.element(details.getByText("Stationed")).toBeVisible()
-      await expect.element(details.getByText("Arrives in")).not.toBeInTheDocument()
-      await expect.element(details.getByRole("link", { name: "03:04:00" })).toBeVisible()
-      await page.getByRole("button", { name: "Back to ships" }).click()
-      await expect.element(page.getByRole("row", { name: /Bob Stationed Iris/ })).toBeVisible()
+      const row = page.getByRole("row", { name: /Bob Stationed Iris/ })
+      await expect.element(row.getByText("—", { exact: true })).toBeVisible()
+      await expect.element(row.getByRole("link", { name: "03:04:00" })).toBeVisible()
       await expect.element(page.getByRole("link", { name: "Locate" })).toHaveAttribute("href", `/games/1/play/galaxy?shipId=${flight.id}`)
     })
   })

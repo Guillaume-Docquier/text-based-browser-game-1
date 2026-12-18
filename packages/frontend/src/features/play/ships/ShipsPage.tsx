@@ -1,18 +1,16 @@
 import { Link } from "@tanstack/react-router"
 import { cn } from "cn"
-import { ArrowLeft, ArrowRight, CircleDot, LocateFixed, Navigation } from "lucide-react"
+import { ArrowRight, CircleDot, LocateFixed, Navigation } from "lucide-react"
 import { type ReactElement, useState } from "react"
 import type { PlayerId } from "shared/domain/players/PlayerId.ts"
 import { BodyRefType } from "shared/domain/world/BodyRefType.ts"
 import { NavigationStateType } from "shared/domain/world/ships/NavigationStateType.ts"
-import type { ShipId } from "shared/domain/world/ships/ShipId.ts"
-import { Button, buttonVariants } from "@/components/button.tsx"
+import { buttonVariants } from "@/components/button.tsx"
 import { ScrollArea, ScrollBar } from "@/components/scroll-area.tsx"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/select.tsx"
 import { orderStyle } from "../orders/orderStyle.ts"
 import { usePlayGameContext } from "../PlayContext.tsx"
 import type { Destination } from "./destinations.ts"
-import { ShipDetails, ShipFact } from "./ShipDetails.tsx"
 import { ShipMarker } from "./ShipMarker.tsx"
 import { arrivalTime } from "./shipPresentation.ts"
 import { shipRows, type ShipRow } from "./shipRows.ts"
@@ -27,23 +25,7 @@ export function ShipsPage(): ReactElement {
   const { gameDetails, playerView } = usePlayGameContext()
   const [owner, setOwner] = useState<PlayerId | "all">("all")
   const [status, setStatus] = useState<NavigationStateType | "all">("all")
-  const [selectedId, setSelectedId] = useState<ShipId>()
   const rows = shipRows(useStations())
-  const selected = rows.find(({ entry }) => entry.ship.id === selectedId)
-  if (selected !== undefined) {
-    return (
-      <ShipProfile
-        key={selected.entry.ship.id}
-        row={selected}
-        onBack={() => {
-          setSelectedId(undefined)
-        }}
-      />
-    )
-  }
-  if (selectedId !== undefined) {
-    setSelectedId(undefined)
-  }
 
   const matches = rows.filter(
     ({ entry }) => (owner === "all" || owner === entry.ship.ownerPlayerId) && (status === "all" || status === entry.ship.navigation.type),
@@ -75,7 +57,7 @@ export function ShipsPage(): ReactElement {
           onChange={setStatus}
         />
       </header>
-      <ShipsTable rows={matches} onSelect={setSelectedId} />
+      <ShipsTable rows={matches} />
     </section>
   )
 }
@@ -118,7 +100,7 @@ function ShipFilter<T extends string>({
   )
 }
 
-function ShipsTable({ rows, onSelect }: { rows: readonly ShipRow[]; onSelect: (id: ShipId) => void }): ReactElement {
+function ShipsTable({ rows }: { rows: readonly ShipRow[] }): ReactElement {
   return (
     <ScrollArea
       className="min-h-0 min-w-0 flex-1 rounded-xl border border-border/70 bg-card/30"
@@ -143,7 +125,7 @@ function ShipsTable({ rows, onSelect }: { rows: readonly ShipRow[]; onSelect: (i
         </thead>
         <tbody>
           {rows.map((row) => (
-            <ShipTableRow key={row.entry.ship.id} row={row} onSelect={onSelect} />
+            <ShipTableRow key={row.entry.ship.id} row={row} />
           ))}
           {rows.length === 0 && (
             <tr>
@@ -159,7 +141,7 @@ function ShipsTable({ rows, onSelect }: { rows: readonly ShipRow[]; onSelect: (i
   )
 }
 
-function ShipTableRow({ row, onSelect }: { row: ShipRow; onSelect: (id: ShipId) => void }): ReactElement {
+function ShipTableRow({ row }: { row: ShipRow }): ReactElement {
   const { entry, origin, destination } = row
   const { gameDetails } = usePlayGameContext()
   const { navigation } = entry.ship
@@ -169,21 +151,15 @@ function ShipTableRow({ row, onSelect }: { row: ShipRow; onSelect: (id: ShipId) 
   return (
     <tr
       className={cn(
-        "relative border-t border-border/50 hover:bg-muted/60 [&>td]:px-4 [&>td]:py-3 [&>td]:text-foreground",
+        "border-t border-border/50 [&>td]:px-4 [&>td]:py-3 [&>td]:text-foreground",
         committed && [orderStyle.committed.outline, "bg-amber-400/5 text-amber-400/10"],
       )}
     >
       <td>
-        <button
-          type="button"
-          className="flex cursor-pointer items-center gap-3 font-semibold after:absolute after:inset-0 focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring"
-          onClick={() => {
-            onSelect(entry.ship.id)
-          }}
-        >
+        <span className="flex items-center gap-3 font-semibold">
           <ShipMarker size={32} type={entry.ship.type} own={entry.own} color={entry.color} />
           {entry.name}
-        </button>
+        </span>
       </td>
       <td className="wrap-anywhere whitespace-normal">{entry.ownerName}</td>
       <td>
@@ -226,7 +202,7 @@ function ShipTableRow({ row, onSelect }: { row: ShipRow; onSelect: (id: ShipId) 
             to="/games/$gameId/play/galaxy"
             params={{ gameId: gameDetails.id }}
             search={{ shipId: entry.ship.id }}
-            className={cn(buttonVariants({ variant: "outline", size: "sm" }), "relative ml-auto")}
+            className={cn(buttonVariants({ variant: "outline", size: "sm" }), "ml-auto")}
           >
             <LocateFixed aria-hidden /> Locate
           </Link>
@@ -245,36 +221,10 @@ function BodyLink({ destination }: { destination: Destination }): ReactElement {
         to="/games/$gameId/play/galaxy"
         params={{ gameId: gameDetails.id }}
         search={destination.ref.type === BodyRefType.PLANET ? { planetId: destination.ref.planetId } : { starId: destination.ref.starId }}
-        className="relative text-xs font-medium text-sky-400 tabular-nums underline decoration-sky-400/60 underline-offset-4 hover:text-sky-300"
+        className="text-xs font-medium text-sky-400 tabular-nums underline decoration-sky-400/60 underline-offset-4 hover:text-sky-300"
       >
         {destination.coordinates}
       </Link>
     </span>
-  )
-}
-
-function ShipProfile({ row, onBack }: { row: ShipRow; onBack: () => void }): ReactElement {
-  const { navigation } = row.entry.ship
-  const inTransit = navigation.type === NavigationStateType.IN_TRANSIT
-  return (
-    <section aria-label="Ship details" className="flex-1 overflow-auto px-4 py-5 sm:px-6 lg:px-8">
-      <Button variant="ghost" size="sm" onClick={onBack}>
-        <ArrowLeft />
-        Back to ships
-      </Button>
-      <div className="mt-4 max-w-lg rounded-xl border bg-card/30 p-5">
-        <ShipDetails entry={row.entry}>
-          <ShipFact label="Status">{STATUS[navigation.type]}</ShipFact>
-          <ShipFact label={inTransit ? "Origin" : "Station"}>
-            <BodyLink destination={row.origin} />
-          </ShipFact>
-          {row.destination !== undefined && (
-            <ShipFact label={inTransit ? "Destination" : "Committed destination"}>
-              <BodyLink destination={row.destination} />
-            </ShipFact>
-          )}
-        </ShipDetails>
-      </div>
-    </section>
   )
 }
