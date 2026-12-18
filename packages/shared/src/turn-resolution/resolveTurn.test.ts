@@ -856,20 +856,34 @@ describe("ship travel", () => {
       navigation: NavigationState.stationed({ at: planetRef }),
     })
     const order = createMoveShipOrderStub({ playerId, shipId: departing.id, destination: starRef })
+    const idleTransport = createShipStub({
+      type: ShipType.TRANSPORT,
+      ownerPlayerId: playerId,
+      x: 10,
+      y: 10,
+      navigation: NavigationState.stationed({ at: planetRef }),
+    })
     const target = createPlanetStub({ x: 3, y: 7, ownerPlayerId: null })
     const navigation = NavigationState.stationed({ at: BodyRef.planet({ planetId: target.id }) })
-    const idle = createShipStub({ type: ShipType.COLONY, ownerPlayerId: playerId, x: 3, y: 7, navigation })
+    const idleColony = createShipStub({ type: ShipType.COLONY, ownerPlayerId: playerId, x: 3, y: 7, navigation })
     const claiming = createShipStub({ type: ShipType.COLONY, ownerPlayerId: playerId, x: 3, y: 7, navigation })
     const claim = createClaimPlanetOrderStub({ playerId, shipId: claiming.id })
-    const state = { ...world, planets: [...world.planets, target], ships: [idle, departing, claiming], orders: [order, claim] }
+    const state = {
+      ...world,
+      planets: [...world.planets, target],
+      ships: [idleTransport, departing, idleColony, claiming],
+      orders: [order, claim],
+    }
 
     // Act
     const delta = resolveTurn(state, createSeededRng())
-    const after = { ...idle, ...delta.ships.get(idle.id) }
+    const transportAfter = { ...idleTransport, ...delta.ships.get(idleTransport.id) }
+    const colonyAfter = { ...idleColony, ...delta.ships.get(idleColony.id) }
 
     // Assert
-    expect(after).toMatchObject({
-      id: idle.id,
+    expect(transportAfter).toMatchObject({ id: idleTransport.id, x: 10, y: 10, navigation: NavigationState.stationed({ at: planetRef }) })
+    expect(colonyAfter).toMatchObject({
+      id: idleColony.id,
       x: 3,
       y: 7,
       navigation: NavigationState.stationed({ at: BodyRef.planet({ planetId: target.id }) }),
