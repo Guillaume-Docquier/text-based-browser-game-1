@@ -8,8 +8,10 @@ import type { OrderType } from "shared/domain/orders/OrderType.ts"
 import type { PlayerId } from "shared/domain/players/PlayerId.ts"
 import { TurnStatus } from "shared/domain/turns/TurnStatus.ts"
 import { BodyRefType } from "shared/domain/world/BodyRefType.ts"
+import { NavigationStateType } from "shared/domain/world/ships/NavigationStateType.ts"
 import type { BuildShipOrderFinalizationContext } from "shared/game-rules/orders/finalizers/finalizeBuildShipOrder.ts"
 import type { BuildStructureOrderFinalizationContext } from "shared/game-rules/orders/finalizers/finalizeBuildStructureOrder.ts"
+import type { ClaimPlanetOrderFinalizationContext } from "shared/game-rules/orders/finalizers/finalizeClaimPlanetOrder.ts"
 import type { MoveShipOrderFinalizationContext } from "shared/game-rules/orders/finalizers/finalizeMoveShipOrder.ts"
 import type { Clock } from "#lib/Clock.ts"
 import type { Transaction } from "#lib/db/createDb.ts"
@@ -64,6 +66,22 @@ export class SubmitOrderRepository {
 
   public async insertOrder({ gameId, turn, playerId, id, type, cost, ...details }: Order, tx: Transaction): Promise<void> {
     await tx.insert(ordersTable).values({ gameId, turn, playerId, id, type, cost, details })
+  }
+
+  public async getClaimPlanetOrderFinalizationContext(
+    { gameId, turn, playerId, shipId }: DraftOrderOfType<typeof OrderType.CLAIM_PLANET>,
+    tx: Transaction,
+  ): Promise<ClaimPlanetOrderFinalizationContext> {
+    const ship = await getShipById(gameId, shipId, tx)
+    const station = ship?.navigation.type === NavigationStateType.STATIONED ? ship.navigation.at : undefined
+    const [planet] =
+      station?.type === BodyRefType.PLANET
+        ? await tx
+            .select({ id: planetsTable.id, ownerPlayerId: planetsTable.ownerPlayerId })
+            .from(planetsTable)
+            .where(and(eq(planetsTable.gameId, gameId), eq(planetsTable.id, station.planetId)))
+        : []
+    return { ship, planet, committedOrders: await getPlayerOrdersForTurn(gameId, turn, playerId, tx) }
   }
 
   public async getMoveShipOrderFinalizationContext(

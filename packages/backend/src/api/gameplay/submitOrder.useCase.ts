@@ -5,6 +5,7 @@ import { OrderType } from "shared/domain/orders/OrderType.ts"
 import type { PlayerId } from "shared/domain/players/PlayerId.ts"
 import { finalizeBuildShipOrder } from "shared/game-rules/orders/finalizers/finalizeBuildShipOrder.ts"
 import { finalizeBuildStructureOrder } from "shared/game-rules/orders/finalizers/finalizeBuildStructureOrder.ts"
+import { finalizeClaimPlanetOrder } from "shared/game-rules/orders/finalizers/finalizeClaimPlanetOrder.ts"
 import { finalizeMoveShipOrder } from "shared/game-rules/orders/finalizers/finalizeMoveShipOrder.ts"
 import type { CreateTransaction, Transaction } from "#lib/db/createDb.ts"
 import type { SubmitOrderCommand } from "./submitOrder.command.ts"
@@ -70,6 +71,7 @@ export class SubmitOrderUseCase {
       case OrderType.MOVE_SHIP:
         return finalizeMoveShipOrder(order, await this.submitOrderRepository.getMoveShipOrderFinalizationContext(order, tx))
       case OrderType.CLAIM_PLANET:
+        return finalizeClaimPlanetOrder(order, await this.submitOrderRepository.getClaimPlanetOrderFinalizationContext(order, tx))
       case OrderType.LOAD_CARGO:
       case OrderType.UNLOAD_CARGO:
       case OrderType.DONATE_RESOURCE:

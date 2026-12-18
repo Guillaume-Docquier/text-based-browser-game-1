@@ -6,7 +6,7 @@ import { StarIdSchema } from "#shared/domain/world/stars/StarId.ts"
 type StarRef = z.infer<typeof StarRefSchema>
 const StarRefSchema = z.strictObject({ type: z.literal(BodyRefType.STAR), starId: StarIdSchema })
 
-type PlanetRef = z.infer<typeof PlanetRefSchema>
+export type PlanetRef = z.infer<typeof PlanetRefSchema>
 const PlanetRefSchema = z.strictObject({ type: z.literal(BodyRefType.PLANET), planetId: PlanetIdSchema })
 
 export type BodyRef = z.infer<typeof BodyRefSchema>

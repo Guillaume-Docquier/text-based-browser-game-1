@@ -14,6 +14,12 @@ export function applyEffect(state: IndexedGameState, delta: GameStateDelta, effe
     case EffectType.MOVE_SHIP:
       applyMoveShipEffect(state, delta, effect)
       break
+    case EffectType.REMOVE_SHIP:
+      delta.removedShipIds.push(effect.shipId)
+      break
+    case EffectType.SET_PLANET_OWNER:
+      delta.planetOwners.set(effect.planetId, effect.playerId)
+      break
     case EffectType.SPEND_CREDITS:
       applySpendCreditsEffect(delta, effect)
       break

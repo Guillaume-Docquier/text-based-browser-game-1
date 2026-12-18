@@ -11,7 +11,7 @@ import { PostgresRepository } from "#lib/db/PostgresRepository.ts"
 import { accountsTable, gamesTable, starsTable, planetsTable, playersTable, turnsProcessingTable, turnsTable } from "#lib/db/schema.ts"
 import { getGameBuildings } from "#lib/db/world/buildings/getGameBuildings.ts"
 import { insertGameBuildings } from "#lib/db/world/buildings/insertGameBuildings.ts"
-import { getGameShips, insertGameShips, updateGameShips } from "#lib/db/world/ships/gameShips.ts"
+import { getGameShips, insertGameShips, removeGameShips, updateGameShips } from "#lib/db/world/ships/gameShips.ts"
 import { couldNot } from "#lib/errors.ts"
 
 export type TurnForProcessing = Branded<
@@ -238,10 +238,21 @@ export class TurnsRepository extends PostgresRepository {
   }
 }
 
-async function applyGameStateDelta({ gameId, players, newBuildings, newShips, ships }: GameStateDelta, tx: Transaction): Promise<void> {
+async function applyGameStateDelta(delta: GameStateDelta, tx: Transaction): Promise<void> {
+  const { gameId, players, newBuildings, newShips, ships, removedShipIds, planetOwners } = delta
   await insertGameShips(gameId, newShips, tx)
   await updateGameShips(gameId, ships.values(), tx)
+  await removeGameShips(gameId, removedShipIds, tx)
   await insertGameBuildings(gameId, newBuildings, tx)
+
+  for (const [planetId, ownerPlayerId] of planetOwners) {
+    const updated = await tx
+      .update(planetsTable)
+      .set({ ownerPlayerId })
+      .where(and(eq(planetsTable.gameId, gameId), eq(planetsTable.id, planetId)))
+      .returning({ id: planetsTable.id })
+    Assert.isTrue(updated.length === 1)
+  }
 
   for (const playerDelta of players.values()) {
     const updated = await tx
