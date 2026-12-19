@@ -25,17 +25,18 @@ const player = createPlayerStub({ alias: "Mira" })
 const opponent = createPlayerStub({ alias: "Leo", color: PlayerColor.PURPLE })
 const players = [player, opponent]
 const orbit = Distance.in(Distance.create(5, UnitOfDistance.ASTRONOMICAL_UNITS), UnitOfDistance.LIGHT_YEARS)
-const terra = createPlanetStub({ name: "Terra", coordinates: "5:4:2", x: orbit, y: 0 })
+const terra = createPlanetStub({ name: "Terra", ownerPlayerId: null, coordinates: "5:4:2", x: orbit, y: 0 })
 const atTerra = NavigationState.stationed({ at: BodyRef.planet({ planetId: terra.id }) })
 const mars = createPlanetStub({
   name: "Mars",
+  ownerPlayerId: null,
   biome: PlanetBiome.VOLCANIC,
   x: -orbit * 2,
   y: 0,
 })
 const system = StarSystemSchema.parse(
   createStarSystemStub({
-    star: createStarStub({ name: "Sol" }),
+    star: createStarStub({ name: "Sol", x: 0, y: 0 }),
     planets: [terra, mars],
   }),
 )
@@ -95,9 +96,9 @@ export const StationedShips: Story = {
     stations: stationedShips(
       [
         createShipStub({ ownerPlayerId: player.id, type: ShipType.SCOUT, navigation: atTerra }),
-        createShipStub({ ownerPlayerId: player.id, navigation: atTerra }),
+        createShipStub({ ownerPlayerId: player.id, type: ShipType.TRANSPORT, navigation: atTerra }),
         createShipStub({ ownerPlayerId: opponent.id, type: ShipType.COLONY, navigation: atTerra }),
-        createShipStub({ ownerPlayerId: player.id, navigation: atTerra }),
+        createShipStub({ ownerPlayerId: player.id, type: ShipType.TRANSPORT, navigation: atTerra }),
       ],
       players,
       player.id,
@@ -163,7 +164,7 @@ export const PassingThrough: Story = {
   args: {
     stations: stationedShips(
       [
-        createShipStub({ ownerPlayerId: player.id, x: 0, y: orbit * 2, navigation: passing }),
+        createShipStub({ ownerPlayerId: player.id, type: ShipType.TRANSPORT, x: 0, y: orbit * 2, navigation: passing }),
         createShipStub({
           ownerPlayerId: player.id,
           type: ShipType.SCOUT,
@@ -171,8 +172,14 @@ export const PassingThrough: Story = {
           y: boundary,
           navigation: { ...skimming, turnsTraveled: 1, turnsRequired: 2 },
         }),
-        createShipStub({ ownerPlayerId: opponent.id, x: orbit, y: boundary, navigation: skimming }),
-        createShipStub({ ownerPlayerId: opponent.id, x: 2, y: orbit * 2, navigation: { ...passing, turnsTraveled: 3 } }),
+        createShipStub({ ownerPlayerId: opponent.id, type: ShipType.TRANSPORT, x: orbit, y: boundary, navigation: skimming }),
+        createShipStub({
+          ownerPlayerId: opponent.id,
+          type: ShipType.TRANSPORT,
+          x: 2,
+          y: orbit * 2,
+          navigation: { ...passing, turnsTraveled: 3 },
+        }),
       ],
       players,
       player.id,

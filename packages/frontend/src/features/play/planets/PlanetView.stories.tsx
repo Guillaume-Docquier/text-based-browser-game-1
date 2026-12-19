@@ -31,8 +31,8 @@ import { PlayGameContextProvider } from "../PlayContext.tsx"
 import { destinations } from "../ships/destinations.ts"
 import { PlanetView } from "./PlanetView.tsx"
 
-const sol = createStarStub({ name: "Sol", coordinates: "01:02:00", x: 0.0001 })
-const juno = createPlanetStub({ name: "Juno", coordinates: "56:95:04", x: 2.5 })
+const sol = createStarStub({ name: "Sol", coordinates: "01:02:00", x: 0.0001, y: 0 })
+const juno = createPlanetStub({ name: "Juno", coordinates: "56:95:04", x: 2.5, y: 0 })
 const iris = createStarStub({ name: "Iris", coordinates: "56:95:00", x: 2.5001 })
 const game = createPlayGameContextStub({
   galaxy: {
@@ -48,6 +48,8 @@ const terra = createPlanetStub({
   ownerPlayerId,
   name: "Terra",
   coordinates: "1:2:1",
+  x: 0,
+  y: 0,
   size: PlanetSize.LARGE,
   area: 19,
   metalProduction: 8,
@@ -56,7 +58,7 @@ const terra = createPlanetStub({
 const atTerra = NavigationState.stationed({ at: BodyRef.planet({ planetId: terra.id }) })
 const defaultShips = [
   createShipStub({ ownerPlayerId, type: ShipType.SCOUT, navigation: atTerra }),
-  createShipStub({ ownerPlayerId, navigation: atTerra }),
+  createShipStub({ ownerPlayerId, type: ShipType.TRANSPORT, navigation: atTerra, x: terra.x, y: terra.y }),
   createShipStub({ ownerPlayerId, type: ShipType.SCOUT, navigation: atTerra }),
 ]
 type StoryProps = ComponentProps<typeof PlanetView> & {
@@ -191,7 +193,7 @@ export const CrowdedHangar: Story = {
 export const Unclaimed: Story = {
   args: {
     buildings: [],
-    planet: createPlanetStub({ name: "Atlas", area: 2, metalDeposit: 0 }),
+    planet: createPlanetStub({ name: "Atlas", ownerPlayerId: null, area: 2, metalDeposit: 0 }),
     ownerName: undefined,
   },
 }
@@ -288,7 +290,7 @@ export const Claimable: Story = {
     planet: { ...meta.args.planet, ownerPlayerId: null },
     buildings: [],
     ownerName: undefined,
-    ships: [createShipStub({ ownerPlayerId, type: ShipType.COLONY, navigation: atTerra })],
+    ships: [createShipStub({ ownerPlayerId, type: ShipType.COLONY, navigation: atTerra, x: terra.x, y: terra.y })],
   },
 }
 
