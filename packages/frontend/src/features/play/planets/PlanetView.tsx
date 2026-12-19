@@ -8,7 +8,7 @@ import { ScrollArea } from "@/components/scroll-area.tsx"
 import { PLANET_BIOME_COLORS } from "@/features/play/galaxy/star-system/planetBiomeColors.ts"
 import { usePlayGameContext } from "../PlayContext.tsx"
 import { ShipDetails } from "../ships/ShipDetails.tsx"
-import { useStations } from "../ships/stationedShips.ts"
+import { planetClaimState, useStations } from "../ships/stationedShips.ts"
 import { AreaDetails, type ConstructionActions } from "./AreaDetails.tsx"
 import { usePlanetConstruction } from "./construction/usePlanetConstruction.ts"
 import { Hangar } from "./Hangar.tsx"
@@ -59,6 +59,7 @@ export function PlanetView({
           <PlanetSurface
             count={planet.area}
             contents={construction.contents}
+            claim={planetClaimState(ships)}
             selected={typeof pinned === "number" ? pinned : undefined}
             onPreview={setPreview}
             onSelect={select}

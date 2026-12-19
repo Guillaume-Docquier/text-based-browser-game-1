@@ -3,7 +3,10 @@ import { createGameConfigurationStub } from "shared/domain/games/GameConfigurati
 import { TurnNumber } from "shared/domain/games/TurnNumber.ts"
 import { OrderType } from "shared/domain/orders/OrderType.ts"
 import { Credits } from "shared/domain/players/Credits.ts"
+import { BodyRef } from "shared/domain/world/BodyRef.ts"
 import { BuildingType } from "shared/domain/world/buildings/BuildingType.ts"
+import { NavigationState } from "shared/domain/world/ships/NavigationState.ts"
+import { ShipType } from "shared/domain/world/ships/ShipType.ts"
 import { afterEach, describe, expect, vi, it } from "vitest"
 import { createApiStub } from "#api/createApi.stub.ts"
 import { ControlledClock } from "#lib/ControlledClock.ts"
@@ -143,6 +146,108 @@ describe("TurnProcessor", () => {
       expect(next.buildings).toStrictEqual(afterBuild.buildings)
       expect(next.player.credits).toBe(110)
     })
+
+    it.each([
+      { scenario: "one contested planet", secondTargetIndex: 0, remainingShips: 1 },
+      { scenario: "two different planets", secondTargetIndex: 1, remainingShips: 0 },
+    ])(
+      "should persist each claim, consume only winners and allow construction next turn [$scenario]",
+      async ({ secondTargetIndex, remainingShips }) => {
+        // Arrange
+        await using db = await createIntegrationTestDb()
+        using apiServer = new ApiServer(await createApiStub({ db }))
+        const { client } = await apiServer.createClient({ authenticated: true })
+        const { createdGameId: gameId } = await client.games.create.mutate({
+          configuration: createGameConfigurationStub({ mapGenerationSeed: 1234 }),
+        })
+        await client.games.startGame.mutate({ gameId })
+        const { turnProcessor } = await createTurnProcessorStub({ db })
+        const api = client.gameplay
+        async function finishTurn(turn: number): Promise<void> {
+          await api.updateReadiness.mutate({ gameId, turn, isReady: true })
+          expect(await turnProcessor.processNextDueTurn()).toBe("processed")
+        }
+
+        const initial = await api.getPlayerView.query({ gameId })
+        const system = initial.galaxy.systems.find(({ planets }) => planets.some((planet) => planet.ownerPlayerId === initial.player.id))
+        Assert.isDefined(system)
+        const home = system.planets.find((planet) => planet.ownerPlayerId === initial.player.id)
+        const targets = system.planets.filter((planet) => planet.ownerPlayerId === null)
+        const target = targets[0]
+        const secondTarget = targets[secondTargetIndex]
+        Assert.isDefined(secondTarget)
+        Assert.isDefined(home)
+        Assert.isDefined(target)
+        await api.submitOrder.mutate({
+          gameId,
+          turn: 1,
+          type: OrderType.BUILD_STRUCTURE,
+          buildingType: BuildingType.SHIPYARD,
+          planetId: home.id,
+          area: 3,
+        })
+        await finishTurn(1)
+        const yard = (await api.getPlayerView.query({ gameId })).buildings.find((building) => building.type === BuildingType.SHIPYARD)
+        Assert.isDefined(yard)
+        for (const turn of [2, 3]) {
+          await api.submitOrder.mutate({ gameId, turn, type: OrderType.BUILD_SHIP, shipType: ShipType.COLONY, shipyardId: yard.id })
+          await finishTurn(turn)
+        }
+        const ships = (await api.getPlayerView.query({ gameId })).ships.filter((ship) => ship.type === ShipType.COLONY)
+        expect(ships).toHaveLength(2)
+        const destination = BodyRef.planet({ planetId: target.id })
+        const destinations = [destination, BodyRef.planet({ planetId: secondTarget.id })]
+        for (const [index, ship] of ships.entries()) {
+          const shipDestination = destinations[index]
+          Assert.isDefined(shipDestination)
+          await api.submitOrder.mutate({
+            gameId,
+            turn: 4,
+            type: OrderType.MOVE_SHIP,
+            shipId: ship.id,
+            destination: shipDestination,
+          })
+        }
+        await finishTurn(4)
+        const arrived = await api.getPlayerView.query({ gameId })
+        for (const ship of ships) {
+          await api.submitOrder.mutate({ gameId, turn: 5, type: OrderType.CLAIM_PLANET, shipId: ship.id })
+        }
+
+        // Act
+        await finishTurn(5)
+        const claimed = await api.getPlayerView.query({ gameId })
+        await api.submitOrder.mutate({
+          gameId,
+          turn: 6,
+          type: OrderType.BUILD_STRUCTURE,
+          buildingType: BuildingType.MINE,
+          planetId: target.id,
+          area: 2,
+        })
+        await finishTurn(6)
+        const built = await api.getPlayerView.query({ gameId })
+
+        // Assert
+        const planets = claimed.galaxy.systems.flatMap(({ planets }) => planets)
+        expect(planets.find(({ id }) => id === target.id)).toStrictEqual({ ...target, ownerPlayerId: initial.player.id })
+        expect(planets.find(({ id }) => id === secondTarget.id)).toStrictEqual({ ...secondTarget, ownerPlayerId: initial.player.id })
+        expect(claimed.player.credits).toBe(arrived.player.credits + 5)
+        expect(claimed.ships.filter((ship) => ship.type !== ShipType.COLONY)).toStrictEqual(initial.ships)
+        const remaining = claimed.ships.filter((ship) => ship.type === ShipType.COLONY)
+        expect(remaining).toHaveLength(remainingShips)
+        for (const ship of remaining) {
+          expect(arrived.ships).toContainEqual(ship)
+          expect(ship.navigation).toStrictEqual(NavigationState.stationed({ at: destination }))
+        }
+        const center = { id: expect.any(String), planetId: target.id, area: 1, type: BuildingType.COMMAND_CENTER }
+        expect(claimed.buildings.filter(({ planetId }) => planetId === target.id)).toStrictEqual([center])
+        expect(built.buildings.filter(({ planetId }) => planetId === target.id)).toStrictEqual([
+          center,
+          { id: expect.any(String), planetId: target.id, area: 2, type: BuildingType.MINE },
+        ])
+      },
+    )
 
     it("should process the current turn and queue the next one", async () => {
       // Arrange

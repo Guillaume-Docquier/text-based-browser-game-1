@@ -87,11 +87,16 @@ export class GalaxyPage extends GamePage {
     await this.starSystemMap.getByRole("button", { name: /^Transport,/ }).click()
   }
 
+  public async selectColonyShipOnMap(): Promise<void> {
+    await this.starSystemMap.getByRole("button", { name: /^Colony ship,/ }).click()
+  }
+
   public get cancelMoveButton(): Locator {
     return this.shipDetails.getByRole("button", { name: "Cancel move" })
   }
 
   public async chooseDestination(name: string): Promise<void> {
+    await this.shipDetails.getByRole("radio", { name: "Move", exact: true }).check()
     await this.shipDetails.getByRole("combobox", { name: "Destination" }).fill(name)
     await this.page.getByRole("option", { name: `${name} (` }).click()
   }
@@ -107,6 +112,37 @@ export class GalaxyPage extends GamePage {
 
   public async selectTransportInHangar(): Promise<void> {
     await this.planetView.getByRole("button", { name: /^Transport / }).click()
+  }
+
+  public get planetName(): Locator {
+    return this.planetView.getByRole("heading", { level: 1 })
+  }
+
+  public get colonyShip(): Locator {
+    return this.planetView.getByRole("button", { name: /^Colony ship / })
+  }
+
+  public async buildColonyShip(): Promise<void> {
+    await this.planetView.getByRole("combobox", { name: "Ship type" }).click()
+    await this.page.getByRole("option", { name: "Colony ship" }).click()
+    await this.planetView.getByRole("button", { name: "Submit build order" }).click()
+  }
+
+  public async selectColonyShip(): Promise<void> {
+    await this.colonyShip.click()
+  }
+
+  public async claimPlanet(): Promise<void> {
+    await this.shipDetails.getByRole("radio", { name: "Claim planet" }).check()
+    await this.shipDetails.getByRole("button", { name: "Submit claim" }).click()
+  }
+
+  public get cancelClaimButton(): Locator {
+    return this.shipDetails.getByRole("button", { name: "Cancel claim" })
+  }
+
+  public async cancelClaim(): Promise<void> {
+    await this.cancelClaimButton.click()
   }
 
   public async openPlanetProfile(planet: PlanetLocator): Promise<void> {

@@ -2,6 +2,7 @@ import { Assert } from "@guillaume-docquier/tools-ts"
 import type { Effect } from "#shared/turn-resolution/effects/Effect.ts"
 import { EffectType } from "#shared/turn-resolution/effects/EffectType.ts"
 import type { GameStateDelta } from "#shared/turn-resolution/game-state-deltas/GameStateDelta.ts"
+import { PlanetDelta } from "#shared/turn-resolution/game-state-deltas/PlanetDelta.ts"
 import type { IndexedGameState } from "#shared/turn-resolution/models/IndexedGameState.ts"
 import { applyBuildShipEffect } from "./applyBuildShipEffect.ts"
 import { applyBuildStructureEffect } from "./applyBuildStructureEffect.ts"
@@ -13,6 +14,12 @@ export function applyEffect(state: IndexedGameState, delta: GameStateDelta, effe
   switch (effect.type) {
     case EffectType.MOVE_SHIP:
       applyMoveShipEffect(state, delta, effect)
+      break
+    case EffectType.REMOVE_SHIP:
+      delta.removedShipIds.push(effect.shipId)
+      break
+    case EffectType.SET_PLANET_OWNER:
+      delta.planets.getOrInsertComputed(effect.planetId, PlanetDelta.create).ownerPlayerId = effect.playerId
       break
     case EffectType.SPEND_CREDITS:
       applySpendCreditsEffect(delta, effect)

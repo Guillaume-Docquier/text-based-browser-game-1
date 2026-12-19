@@ -1,6 +1,7 @@
 import { Distance, noop, UnitOfDistance } from "@guillaume-docquier/tools-ts"
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { useState } from "react"
+import { createClaimPlanetOrderStub } from "shared/domain/orders/Order.stub.ts"
 import { createPlayerStub } from "shared/domain/players/Player.stub.ts"
 import { PlayerColor } from "shared/domain/players/PlayerColor.ts"
 import { BodyRef } from "shared/domain/world/BodyRef.ts"
@@ -26,13 +27,17 @@ const players = [player, opponent]
 const orbit = Distance.in(Distance.create(5, UnitOfDistance.ASTRONOMICAL_UNITS), UnitOfDistance.LIGHT_YEARS)
 const terra = createPlanetStub({ id: "terra", name: "Terra", coordinates: "5:4:2", x: orbit, y: 0 })
 const atTerra = NavigationState.stationed({ at: BodyRef.planet({ planetId: terra.id }) })
+const mars = createPlanetStub({
+  id: "00000000-0000-4000-8000-000000000003",
+  name: "Mars",
+  biome: PlanetBiome.VOLCANIC,
+  x: -orbit * 2,
+  y: 0,
+})
 const system = StarSystemSchema.parse(
   createStarSystemStub({
     star: createStarStub({ id: "00000000-0000-4000-8000-000000000001", name: "Sol" }),
-    planets: [
-      terra,
-      createPlanetStub({ id: "00000000-0000-4000-8000-000000000003", name: "Mars", biome: PlanetBiome.VOLCANIC, x: -orbit * 2, y: 0 }),
-    ],
+    planets: [terra, mars],
   }),
 )
 
@@ -97,6 +102,28 @@ export const StationedShips: Story = {
       ],
       players,
       player.id,
+    ),
+  },
+}
+
+const terraColony = createShipStub({ ownerPlayerId: player.id, type: ShipType.COLONY, navigation: atTerra })
+const marsColony = createShipStub({
+  ownerPlayerId: player.id,
+  type: ShipType.COLONY,
+  navigation: NavigationState.stationed({ at: BodyRef.planet({ planetId: mars.id }) }),
+})
+export const ClaimPreviews: Story = {
+  ...Interactive,
+  args: {
+    stations: stationedShips(
+      [marsColony, terraColony],
+      players,
+      player.id,
+      destinations({ systems: [system] }),
+      new Map([
+        [marsColony.id, { state: "draft" }],
+        [terraColony.id, { state: "committed", order: createClaimPlanetOrderStub({ shipId: terraColony.id, playerId: player.id }) }],
+      ]),
     ),
   },
 }

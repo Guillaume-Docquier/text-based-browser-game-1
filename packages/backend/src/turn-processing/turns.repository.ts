@@ -11,7 +11,8 @@ import { PostgresRepository } from "#lib/db/PostgresRepository.ts"
 import { accountsTable, gamesTable, starsTable, planetsTable, playersTable, turnsProcessingTable, turnsTable } from "#lib/db/schema.ts"
 import { getGameBuildings } from "#lib/db/world/buildings/getGameBuildings.ts"
 import { insertGameBuildings } from "#lib/db/world/buildings/insertGameBuildings.ts"
-import { getGameShips, insertGameShips, updateGameShips } from "#lib/db/world/ships/gameShips.ts"
+import { updateGamePlanets } from "#lib/db/world/planets/updateGamePlanets.ts"
+import { getGameShips, insertGameShips, removeGameShips, updateGameShips } from "#lib/db/world/ships/gameShips.ts"
 import { couldNot } from "#lib/errors.ts"
 
 export type TurnForProcessing = Branded<
@@ -238,10 +239,15 @@ export class TurnsRepository extends PostgresRepository {
   }
 }
 
-async function applyGameStateDelta({ gameId, players, newBuildings, newShips, ships }: GameStateDelta, tx: Transaction): Promise<void> {
+async function applyGameStateDelta(
+  { gameId, players, newBuildings, newShips, ships, removedShipIds, planets }: GameStateDelta,
+  tx: Transaction,
+): Promise<void> {
   await insertGameShips(gameId, newShips, tx)
   await updateGameShips(gameId, ships.values(), tx)
+  await removeGameShips(gameId, removedShipIds, tx)
   await insertGameBuildings(gameId, newBuildings, tx)
+  await updateGamePlanets(gameId, planets.values(), tx)
 
   for (const playerDelta of players.values()) {
     const updated = await tx

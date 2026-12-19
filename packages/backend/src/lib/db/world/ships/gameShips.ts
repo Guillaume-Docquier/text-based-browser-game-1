@@ -1,5 +1,5 @@
 import { Assert } from "@guillaume-docquier/tools-ts"
-import { and, eq } from "drizzle-orm"
+import { and, eq, inArray } from "drizzle-orm"
 import type { GameId } from "shared/domain/games/GameId.ts"
 import { BodyRef } from "shared/domain/world/BodyRef.ts"
 import { BodyRefType } from "shared/domain/world/BodyRefType.ts"
@@ -21,13 +21,31 @@ export async function insertGameShips(gameId: GameId, ships: readonly Ship[], tx
   await tx.insert(shipsTable).values(ships.map(({ navigation, ...ship }) => ({ gameId, ...ship, ...navigationColumns(navigation) })))
 }
 
-export async function updateGameShips(gameId: GameId, deltas: Iterable<ShipDelta>, tx: Transaction): Promise<void> {
-  for (const { id, x, y, navigation } of deltas) {
-    await tx
-      .update(shipsTable)
-      .set(navigation === undefined ? { x, y } : { x, y, ...navigationColumns(navigation) })
-      .where(and(eq(shipsTable.gameId, gameId), eq(shipsTable.id, id)))
+export async function removeGameShips(gameId: GameId, shipIds: ShipId[], tx: Transaction): Promise<void> {
+  if (shipIds.length === 0) {
+    return
   }
+
+  const removed = await tx
+    .delete(shipsTable)
+    .where(and(eq(shipsTable.gameId, gameId), inArray(shipsTable.id, shipIds)))
+    .returning({ id: shipsTable.id })
+  Assert.isTrue(removed.length === shipIds.length)
+}
+
+export async function updateGameShips(gameId: GameId, deltas: Iterable<ShipDelta>, tx: Transaction): Promise<void> {
+  for (const delta of deltas) {
+    const updated = await tx
+      .update(shipsTable)
+      .set(deltaToRow(delta))
+      .where(and(eq(shipsTable.gameId, gameId), eq(shipsTable.id, delta.id)))
+      .returning({ id: shipsTable.id })
+    Assert.isTrue(updated.length === 1)
+  }
+}
+
+function deltaToRow({ id: _id, navigation, ...changes }: ShipDelta): Partial<typeof shipsTable.$inferSelect> {
+  return navigation === undefined ? changes : { ...changes, ...navigationColumns(navigation) }
 }
 
 function navigationColumns(

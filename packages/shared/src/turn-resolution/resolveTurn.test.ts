@@ -1,8 +1,17 @@
-import type { XY } from "@guillaume-docquier/tools-ts"
+import { Assert, Result, type XY } from "@guillaume-docquier/tools-ts"
 import { describe, expect, it } from "vitest"
 import { TurnNumber } from "#shared/domain/games/TurnNumber.ts"
-import { createBuildShipDraftOrderStub, createBuildStructureDraftOrderStub } from "#shared/domain/orders/DraftOrder.stub.ts"
-import { createBuildShipOrderStub, createMoveShipOrderStub, createBuildStructureOrderStub } from "#shared/domain/orders/Order.stub.ts"
+import {
+  createBuildShipDraftOrderStub,
+  createBuildStructureDraftOrderStub,
+  createClaimPlanetDraftOrderStub,
+} from "#shared/domain/orders/DraftOrder.stub.ts"
+import {
+  createBuildShipOrderStub,
+  createMoveShipOrderStub,
+  createBuildStructureOrderStub,
+  createClaimPlanetOrderStub,
+} from "#shared/domain/orders/Order.stub.ts"
 import { createPlayerStub } from "#shared/domain/players/Player.stub.ts"
 import type { PlayerId } from "#shared/domain/players/PlayerId.ts"
 import { BodyRef } from "#shared/domain/world/BodyRef.ts"
@@ -17,6 +26,7 @@ import { ShipType } from "#shared/domain/world/ships/ShipType.ts"
 import { createStarStub } from "#shared/domain/world/stars/Star.stub.ts"
 import { calculateBuildShipOrderCost } from "#shared/game-rules/orders/cost-calculators/calculateBuildShipOrderCost.ts"
 import { calculateBuildStructureOrderCost } from "#shared/game-rules/orders/cost-calculators/calculateBuildStructureOrderCost.ts"
+import { finalizeClaimPlanetOrder } from "#shared/game-rules/orders/finalizers/finalizeClaimPlanetOrder.ts"
 import { ShipTraits } from "#shared/game-rules/ships/ShipTraits.ts"
 import { createSeededRng } from "#shared/testing/createSeededRng.ts"
 import { CreditsDelta } from "#shared/turn-resolution/game-state-deltas/CreditsDelta.ts"
@@ -512,29 +522,205 @@ describe("resolveTurn", () => {
       new Map([[playerId, { id: playerId, creditsDelta: CreditsDelta.create(-9) }]]),
     )
   })
-})
 
-function singleBuildStateAtCurrentPrice(buildingType: BuildingType): { playerId: PlayerId; gameState: GameState } {
-  const player = createPlayerStub({ credits: 100 })
-  const planet = createPlanetStub({ ownerPlayerId: player.id, area: 2 })
-  const draft = createBuildStructureDraftOrderStub({ playerId: player.id, planetId: planet.id, area: 2, buildingType })
-  const gameState = createGameStateStub({
-    players: [player],
-    planets: [planet],
-    buildings: [createBuildingStub({ planetId: planet.id, area: 1, type: BuildingType.COMMAND_CENTER })],
-    orders: [createBuildStructureOrderStub({ ...draft, cost: calculateBuildStructureOrderCost(draft) })],
+  it("TR-CPO-0036 A Claim Planet order costs zero credits.", () => {
+    // Arrange
+    const alice = createPlayerStub({ credits: 0 })
+    const planet = createPlanetStub({ id: "B", ownerPlayerId: null, area: 6 })
+    const navigation = NavigationState.stationed({ at: BodyRef.planet({ planetId: planet.id }) })
+    const first = createShipStub({ type: ShipType.COLONY, ownerPlayerId: alice.id, navigation })
+    const draft = createClaimPlanetDraftOrderStub({ playerId: alice.id, shipId: first.id })
+    const state = createGameStateStub({ players: [alice], planets: [planet], ships: [first] })
+    const rng = createSeededRng()
+    const initialRngState = rng.getState()
+
+    // Act
+    const finalized = finalizeClaimPlanetOrder(draft, { ship: first, planet, committedOrders: [] })
+    const result = Result.map(finalized, {
+      success: (order) => {
+        const delta = resolveTurn({ ...state, orders: [order] }, rng)
+        return { cost: order.cost, players: delta.players, removedShipIds: delta.removedShipIds }
+      },
+    })
+
+    // Assert
+    expect(result).toStrictEqual(Result.Success({ cost: 0, players: new Map(), removedShipIds: [first.id] }))
+    expect(rng.getState()).toStrictEqual(initialRngState)
   })
-  return { playerId: player.id, gameState }
-}
 
-function planetWithTradeCenters(ownerPlayerId: PlayerId | null, count: number): { planet: Planet; buildings: Building[] } {
-  const planet = createPlanetStub({ ownerPlayerId, area: 6 })
-  const buildingTypes = [BuildingType.COMMAND_CENTER, ...Array.from({ length: count }, () => BuildingType.TRADE_CENTER)]
-  const buildings = buildingTypes.map((type, index) => createBuildingStub({ planetId: planet.id, area: index + 1, type }))
-  return { planet, buildings }
-}
+  it.each([
+    { seed: 0, winnerIndex: 0 },
+    { seed: 1, winnerIndex: 1 },
+    { seed: 2, winnerIndex: 2 },
+  ] as const)(
+    "TR-CPO-0037 When multiple ships attempt to claim the same planet on the same turn, a ship wins the contest at random. [seed $seed]",
+    ({ seed, winnerIndex }) => {
+      // Arrange
+      const alice = createPlayerStub({ credits: 0 })
+      const bob = createPlayerStub({ alias: "Bob" })
+      const planet = createPlanetStub({ id: "B", ownerPlayerId: null, area: 6 })
+      const navigation = NavigationState.stationed({ at: BodyRef.planet({ planetId: planet.id }) })
+      const first = createShipStub({ type: ShipType.COLONY, ownerPlayerId: alice.id, navigation })
+      const second = createShipStub({ type: ShipType.COLONY, ownerPlayerId: alice.id, navigation })
+      const rival = createShipStub({ type: ShipType.COLONY, ownerPlayerId: bob.id, navigation })
+      const ships = [first, second, rival] as const
+      const winner = ships[winnerIndex]
+      const orders = ships.map((ship) => createClaimPlanetOrderStub({ playerId: ship.ownerPlayerId, shipId: ship.id }))
+      const state = createGameStateStub({ players: [alice, bob], planets: [planet], ships, orders })
+      const rng = createSeededRng(seed)
+      const afterOneDraw = createSeededRng(seed)
+      afterOneDraw.float()
 
-describe("ship travel", () => {
+      // Act
+      const delta = resolveTurn(state, rng)
+
+      // Assert
+      expect(rng.getState()).toStrictEqual(afterOneDraw.getState())
+      expect(delta).toStrictEqual({
+        gameId: state.gameId,
+        turn: state.turn,
+        players: new Map(),
+        ships: new Map(),
+        newShips: [],
+        planets: new Map([[planet.id, { id: planet.id, ownerPlayerId: winner.ownerPlayerId }]]),
+        removedShipIds: [winner.id],
+        newBuildings: [{ id: expect.any(String), planetId: planet.id, area: 1, type: BuildingType.COMMAND_CENTER }],
+      })
+    },
+  )
+
+  it("TR-CPO-0038 When multiple ships attempt to claim the same planet on the same turn, a ship wins the contest deterministically.", () => {
+    // Arrange
+    const alice = createPlayerStub({ credits: 0 })
+    const bob = createPlayerStub({ alias: "Bob" })
+    const planet = createPlanetStub({ id: "B", ownerPlayerId: null, area: 6 })
+    const navigation = NavigationState.stationed({ at: BodyRef.planet({ planetId: planet.id }) })
+    const first = createShipStub({ type: ShipType.COLONY, ownerPlayerId: alice.id, navigation })
+    const rival = createShipStub({ type: ShipType.COLONY, ownerPlayerId: bob.id, navigation })
+    const other = createPlanetStub({ id: "A", ownerPlayerId: null })
+    const uncontested = createPlanetStub({ id: "C", ownerPlayerId: null })
+    const atOther = NavigationState.stationed({ at: BodyRef.planet({ planetId: other.id }) })
+    const aliceOther = createShipStub({ type: ShipType.COLONY, ownerPlayerId: alice.id, navigation: atOther })
+    const bobOther = createShipStub({ type: ShipType.COLONY, ownerPlayerId: bob.id, navigation: atOther })
+    const sole = createShipStub({
+      type: ShipType.COLONY,
+      ownerPlayerId: bob.id,
+      navigation: NavigationState.stationed({ at: BodyRef.planet({ planetId: uncontested.id }) }),
+    })
+    const ships = [first, sole, aliceOther, rival, bobOther]
+    const state = createGameStateStub({
+      players: [alice, bob],
+      planets: [other, planet, uncontested],
+      ships,
+      orders: ships.map((ship) => createClaimPlanetOrderStub({ playerId: ship.ownerPlayerId, shipId: ship.id })),
+    })
+
+    // Act
+    const delta = resolveTurn(structuredClone(state), createSeededRng(1))
+    const replay = resolveTurn(structuredClone(state), createSeededRng(1))
+
+    // Assert
+    expect(delta.removedShipIds).toStrictEqual([rival.id, sole.id, aliceOther.id])
+    expect(delta.planets).toStrictEqual(
+      new Map([
+        [planet.id, { id: planet.id, ownerPlayerId: bob.id }],
+        [uncontested.id, { id: uncontested.id, ownerPlayerId: bob.id }],
+        [other.id, { id: other.id, ownerPlayerId: alice.id }],
+      ]),
+    )
+    expect(replay).toStrictEqual(delta)
+  })
+
+  it.each([
+    { scenario: "one ship", owners: ["alice"], winnerIndex: 0 },
+    { scenario: "different players", owners: ["alice", "bob"], winnerIndex: 1 },
+    { scenario: "same player", owners: ["alice", "alice"], winnerIndex: 1 },
+  ] as const)(
+    "TR-CPO-0039 When winning the contest, a Claim Planet order transfers ownership of the target planet to the player. [$scenario]",
+    ({ owners, winnerIndex }) => {
+      // Arrange
+      const alice = createPlayerStub()
+      const bob = createPlayerStub({ alias: "Bob" })
+      const players = { alice, bob }
+      const planet = createPlanetStub({ ownerPlayerId: null, area: 6 })
+      const navigation = NavigationState.stationed({ at: BodyRef.planet({ planetId: planet.id }) })
+      const ships = owners.map((owner) => createShipStub({ type: ShipType.COLONY, ownerPlayerId: players[owner].id, navigation }))
+      const winner = ships[winnerIndex]
+      Assert.isDefined(winner)
+      const orders = ships.map((ship) => createClaimPlanetOrderStub({ playerId: ship.ownerPlayerId, shipId: ship.id }))
+      const state = createGameStateStub({ players: [alice, bob], planets: [createPlanetStub(), planet], ships, orders })
+
+      // Act
+      const delta = resolveTurn(state, createSeededRng(1))
+
+      // Assert
+      expect(delta.planets).toStrictEqual(new Map([[planet.id, { id: planet.id, ownerPlayerId: winner.ownerPlayerId }]]))
+      expect(delta.removedShipIds).toStrictEqual([winner.id])
+    },
+  )
+
+  it.each([
+    { scenario: "one ship", owners: ["alice"], winnerIndex: 0 },
+    { scenario: "different players", owners: ["alice", "bob"], winnerIndex: 1 },
+    { scenario: "same player", owners: ["alice", "alice"], winnerIndex: 1 },
+  ] as const)(
+    "TR-CPO-0040 When winning the contest, a Claim Planet order adds a Command Center on area 1 of the target planet. [$scenario]",
+    ({ owners, winnerIndex }) => {
+      // Arrange
+      const alice = createPlayerStub()
+      const bob = createPlayerStub({ alias: "Bob" })
+      const players = { alice, bob }
+      const planet = createPlanetStub({ ownerPlayerId: null, area: 6 })
+      const navigation = NavigationState.stationed({ at: BodyRef.planet({ planetId: planet.id }) })
+      const ships = owners.map((owner) => createShipStub({ type: ShipType.COLONY, ownerPlayerId: players[owner].id, navigation }))
+      const winner = ships[winnerIndex]
+      Assert.isDefined(winner)
+      const orders = ships.map((ship) => createClaimPlanetOrderStub({ playerId: ship.ownerPlayerId, shipId: ship.id }))
+      const state = createGameStateStub({ players: [alice, bob], planets: [createPlanetStub(), planet], ships, orders })
+      const winningOrders = orders.filter((order) => order.shipId === winner.id)
+
+      // Act
+      const delta = resolveTurn(state, createSeededRng(1))
+      const winnerAlone = resolveTurn({ ...state, orders: winningOrders }, createSeededRng(1))
+
+      // Assert
+      expect(delta.newBuildings).toStrictEqual([
+        { id: expect.any(String), planetId: planet.id, area: 1, type: BuildingType.COMMAND_CENTER },
+      ])
+      expect(delta.newBuildings).toStrictEqual(winnerAlone.newBuildings)
+      expect(delta.players).toStrictEqual(new Map())
+    },
+  )
+
+  it.each([
+    { scenario: "one ship", owners: ["alice"], winnerIndex: 0 },
+    { scenario: "different players", owners: ["alice", "bob"], winnerIndex: 1 },
+    { scenario: "same player", owners: ["alice", "alice"], winnerIndex: 1 },
+  ] as const)(
+    "TR-CPO-0041 When winning the contest, a Claim Planet order consumes the ship that claimed the planet. [$scenario]",
+    ({ owners, winnerIndex }) => {
+      // Arrange
+      const alice = createPlayerStub()
+      const bob = createPlayerStub({ alias: "Bob" })
+      const players = { alice, bob }
+      const planet = createPlanetStub({ ownerPlayerId: null, area: 6 })
+      const navigation = NavigationState.stationed({ at: BodyRef.planet({ planetId: planet.id }) })
+      const ships = owners.map((owner) => createShipStub({ type: ShipType.COLONY, ownerPlayerId: players[owner].id, navigation }))
+      const winner = ships[winnerIndex]
+      Assert.isDefined(winner)
+      const orders = ships.map((ship) => createClaimPlanetOrderStub({ playerId: ship.ownerPlayerId, shipId: ship.id }))
+      const state = createGameStateStub({ players: [alice, bob], planets: [planet], ships, orders })
+
+      // Act
+      const delta = resolveTurn(state, createSeededRng(1))
+
+      // Assert
+      expect(delta.removedShipIds).toStrictEqual([winner.id])
+      expect(delta.ships).toStrictEqual(new Map())
+      expect(delta.newShips).toStrictEqual([])
+    },
+  )
+
   it.each([ShipType.TRANSPORT, ShipType.COLONY, ShipType.SCOUT])(
     "TR-MSHO-0012 A Move Ship order sets the ship's departure speed to 0.5 × √(thrust / mass) LY per turn. [%s]",
     (type) => {
@@ -676,7 +862,7 @@ describe("ship travel", () => {
     expect(delta.players).toStrictEqual(new Map([[playerId, { id: playerId, creditsDelta: CreditsDelta.create(5 - 7 - 17) }]]))
   })
 
-  it("TR-SHIP-0019 A ship stationed at the start of the turn without a Move Ship order remains stationed at the same body.", () => {
+  it("TR-SHIP-0019 A ship stationed at the start of the turn without a Move Ship or Claim Planet order remains stationed at the same body.", () => {
     // Arrange
     const { world, playerId, planetRef, starRef } = createTravelWorld({ planet: { x: 10, y: 10 }, star: { x: 20, y: 10 } })
     const departing = createShipStub({
@@ -687,12 +873,39 @@ describe("ship travel", () => {
       navigation: NavigationState.stationed({ at: planetRef }),
     })
     const order = createMoveShipOrderStub({ playerId, shipId: departing.id, destination: starRef })
-    const idle = createShipStub({ ownerPlayerId: playerId, x: 10, y: 10, navigation: NavigationState.stationed({ at: planetRef }) })
+    const idleTransport = createShipStub({
+      type: ShipType.TRANSPORT,
+      ownerPlayerId: playerId,
+      x: 10,
+      y: 10,
+      navigation: NavigationState.stationed({ at: planetRef }),
+    })
+    const target = createPlanetStub({ x: 3, y: 7, ownerPlayerId: null })
+    const navigation = NavigationState.stationed({ at: BodyRef.planet({ planetId: target.id }) })
+    const idleColony = createShipStub({ type: ShipType.COLONY, ownerPlayerId: playerId, x: 3, y: 7, navigation })
+    const claiming = createShipStub({ type: ShipType.COLONY, ownerPlayerId: playerId, x: 3, y: 7, navigation })
+    const claim = createClaimPlanetOrderStub({ playerId, shipId: claiming.id })
+    const state = {
+      ...world,
+      planets: [...world.planets, target],
+      ships: [idleTransport, departing, idleColony, claiming],
+      orders: [order, claim],
+    }
+
     // Act
-    const delta = resolveTurn({ ...world, ships: [idle, departing], orders: [order] }, createSeededRng())
-    const after = { ...idle, ...delta.ships.get(idle.id) }
+    const delta = resolveTurn(state, createSeededRng())
+    const transportAfter = { ...idleTransport, ...delta.ships.get(idleTransport.id) }
+    const colonyAfter = { ...idleColony, ...delta.ships.get(idleColony.id) }
+
     // Assert
-    expect(after).toMatchObject({ id: idle.id, x: 10, y: 10, navigation: NavigationState.stationed({ at: planetRef }) })
+    expect(transportAfter).toMatchObject({ id: idleTransport.id, x: 10, y: 10, navigation: NavigationState.stationed({ at: planetRef }) })
+    expect(colonyAfter).toMatchObject({
+      id: idleColony.id,
+      x: 3,
+      y: 7,
+      navigation: NavigationState.stationed({ at: BodyRef.planet({ planetId: target.id }) }),
+    })
+    expect(delta.removedShipIds).toStrictEqual([claiming.id])
     expect(delta.ships.get(departing.id)).toMatchObject({ x: 12, y: 10 })
   })
 
@@ -842,6 +1055,26 @@ describe("ship travel", () => {
     },
   )
 })
+
+function singleBuildStateAtCurrentPrice(buildingType: BuildingType): { playerId: PlayerId; gameState: GameState } {
+  const player = createPlayerStub({ credits: 100 })
+  const planet = createPlanetStub({ ownerPlayerId: player.id, area: 2 })
+  const draft = createBuildStructureDraftOrderStub({ playerId: player.id, planetId: planet.id, area: 2, buildingType })
+  const gameState = createGameStateStub({
+    players: [player],
+    planets: [planet],
+    buildings: [createBuildingStub({ planetId: planet.id, area: 1, type: BuildingType.COMMAND_CENTER })],
+    orders: [createBuildStructureOrderStub({ ...draft, cost: calculateBuildStructureOrderCost(draft) })],
+  })
+  return { playerId: player.id, gameState }
+}
+
+function planetWithTradeCenters(ownerPlayerId: PlayerId | null, count: number): { planet: Planet; buildings: Building[] } {
+  const planet = createPlanetStub({ ownerPlayerId, area: 6 })
+  const buildingTypes = [BuildingType.COMMAND_CENTER, ...Array.from({ length: count }, () => BuildingType.TRADE_CENTER)]
+  const buildings = buildingTypes.map((type, index) => createBuildingStub({ planetId: planet.id, area: index + 1, type }))
+  return { planet, buildings }
+}
 
 function nextTravelTurnWithoutOrders(state: GameState, delta: GameStateDelta): GameState {
   return {

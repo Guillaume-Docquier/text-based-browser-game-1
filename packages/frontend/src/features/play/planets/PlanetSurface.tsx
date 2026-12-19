@@ -1,4 +1,5 @@
 import type { ReactElement } from "react"
+import type { Claim } from "../ships/stationedShips.ts"
 import { PlanetHex, type PlanetHexContent } from "./PlanetHex.tsx"
 
 const CENTER = [0, 0] as const
@@ -29,12 +30,14 @@ const POSITIONS = [CENTER, ...INNER_RING, ...OUTER_RING]
 export function PlanetSurface({
   count,
   contents,
+  claim,
   selected,
   onPreview,
   onSelect,
 }: {
   count: number
   contents: ReadonlyMap<number, PlanetHexContent>
+  claim: Claim["state"] | undefined
   selected: number | undefined
   onPreview: (area: number | undefined) => void
   onSelect: (area: number) => void
@@ -44,13 +47,15 @@ export function PlanetSurface({
       <div className="relative aspect-square w-[min(100cqw,100cqh)]">
         {POSITIONS.slice(0, count).map(([column, halfRow], index) => {
           const area = index + 1
+          const content: PlanetHexContent | undefined =
+            area === 1 && claim !== undefined ? { state: claim, claim: true } : contents.get(area)
           return (
             <div
               key={area}
               className="pointer-events-none absolute h-[19%] aspect-[1.1547] -translate-x-1/2 -translate-y-1/2"
               style={{ left: `${50 + column * 10 * Math.sqrt(3)}%`, top: `${50 + halfRow * 10}%` }}
             >
-              <PlanetHex area={area} content={contents.get(area)} selected={selected === area} onPreview={onPreview} onSelect={onSelect} />
+              <PlanetHex area={area} content={content} selected={selected === area} onPreview={onPreview} onSelect={onSelect} />
             </div>
           )
         })}
