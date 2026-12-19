@@ -35,10 +35,12 @@ export async function removeGameShips(gameId: GameId, shipIds: ShipId[], tx: Tra
 
 export async function updateGameShips(gameId: GameId, deltas: Iterable<ShipDelta>, tx: Transaction): Promise<void> {
   for (const delta of deltas) {
-    await tx
+    const updated = await tx
       .update(shipsTable)
       .set(deltaToRow(delta))
       .where(and(eq(shipsTable.gameId, gameId), eq(shipsTable.id, delta.id)))
+      .returning({ id: shipsTable.id })
+    Assert.isTrue(updated.length === 1)
   }
 }
 
