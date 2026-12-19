@@ -7,22 +7,20 @@ Accepted
 ### Amendment history
 
 - 2026-10-01: Clarified that this decision applies to entities within a game. The identifier for the game itself (`GameId`) is outside this decision and may remain numeric.
-- 2026-12-19 — Required UUID strings and PostgreSQL `uuid` columns so validation and storage both reject arbitrary text.
+- 2026-12-19 — Chose PostgreSQL `uuid` columns to reduce storage for entity IDs and their references. This requires UUID strings throughout the application.
 
 ## Context
 
-IDs for entities within a game are used across persistence, game logic, API contracts, and the frontend. These IDs cross a serialization boundary before reaching the frontend. Allowing numeric IDs in some places and string IDs in others requires conversions and makes references to the same entity less consistent across the system.
+Game logic, API contracts, and the frontend use strings to refer to entities within a game. A single representation avoids conversions between numbers and strings when IDs cross the API. The game only requires each ID to be unique within its scope, so the original decision left the string format open.
 
-Numeric IDs are a possible representation, but their compactness does not outweigh the cost of maintaining two representations as an ID moves through the application.
-
-An unrestricted string accepts a name in place of an ID. UUIDs let the application and database check the format while the application continues to use strings.
+PostgreSQL stores a UUID in 16 bytes in a `uuid` column. The same UUID in standard text form takes 36 bytes before storage overhead. An ID can appear in many rows. For example, each building stores a reference to its planet. Using `uuid` columns saves space each time we store the ID or a reference to it.
 
 ## Decision
 
-Represent every ID for an entity within a game as a UUID string in domain models, API contracts, and frontend code. Validate the UUID format in Zod schemas. Use PostgreSQL `uuid` for ID columns and their foreign keys. The identifier for the game itself (`GameId`) remains numeric.
+Use PostgreSQL `uuid` columns for the IDs of entities within a game and for all foreign keys that reference them. Keep the game’s own ID (`GameId`) numeric.
+
+Every ID the application accepts or generates must fit its database column. Generate UUIDs for in-game entities, validate them with Zod, and use UUID strings in domain models, API contracts, and frontend code.
 
 ## Consequences
 
-Entity references have one consistent representation across layers, and serialization does not require converting numeric IDs to strings for frontend use. New entity types follow the same convention without choosing an ID representation separately.
-
-Fixtures and generators must supply valid UUIDs. Code that requires numeric ordering or arithmetic must use a separate value.
+The application keeps a single string representation while PostgreSQL stores each UUID in a compact form. Generators and test fixtures must supply valid UUIDs even when a shorter label would uniquely identify an entity. Code that requires numeric ordering or arithmetic must use a separate value.
