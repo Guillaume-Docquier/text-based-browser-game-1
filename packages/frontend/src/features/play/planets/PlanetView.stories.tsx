@@ -45,7 +45,7 @@ const game = createPlayGameContextStub({
 })
 const owner = createPlayerStub({ id: game.playerView.player.id, alias: "Mira" })
 const ownerPlayerId = game.playerView.player.id
-const terraId = PlanetId.create("terra")
+const terraId = PlanetId.create("00000000-0000-4000-8000-000000000002")
 const atTerra = NavigationState.stationed({ at: BodyRef.planet({ planetId: terraId }) })
 const defaultShips = [
   createShipStub({ ownerPlayerId, type: ShipType.SCOUT, navigation: atTerra }),
@@ -198,7 +198,11 @@ export const CrowdedHangar: Story = {
 }
 
 export const Unclaimed: Story = {
-  args: { buildings: [], planet: createPlanetStub({ id: "atlas", name: "Atlas", area: 2, metalDeposit: 0 }), ownerName: undefined },
+  args: {
+    buildings: [],
+    planet: createPlanetStub({ id: "00000000-0000-4000-8000-000000000003", name: "Atlas", area: 2, metalDeposit: 0 }),
+    ownerName: undefined,
+  },
 }
 
 export const Transport: Story = {

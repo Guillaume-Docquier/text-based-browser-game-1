@@ -8,6 +8,7 @@ import { type Locator, page, userEvent } from "vitest/browser"
 import * as stories from "./PlanetView.stories.tsx"
 
 const { Interactive, CrowdedHangar, Claimable, Unclaimed, TradeCenter, Shipyard, Mine, LockedIn } = composeStories(stories)
+const terraId = stories.default.args.planet.id
 const area = (number: number): Locator => page.getByRole("button", { name: `Area ${number}`, exact: true })
 
 describe("Planet view", () => {
@@ -170,8 +171,8 @@ describe("Planet view", () => {
       args: {
         ...Interactive.args,
         buildings: [
-          createBuildingStub({ planetId: "terra", area: 1, type: BuildingType.COMMAND_CENTER }),
-          ...[3, 5, 7].map((site) => createBuildingStub({ planetId: "terra", area: site, type: BuildingType.SHIPYARD })),
+          createBuildingStub({ planetId: terraId, area: 1, type: BuildingType.COMMAND_CENTER }),
+          ...[3, 5, 7].map((site) => createBuildingStub({ planetId: terraId, area: site, type: BuildingType.SHIPYARD })),
         ],
       },
     })
@@ -289,8 +290,8 @@ describe("Planet view", () => {
         credits: 12,
         committed: true,
         buildings: [
-          createBuildingStub({ planetId: "terra", area: 1, type: BuildingType.COMMAND_CENTER }),
-          createBuildingStub({ planetId: "terra", area: 2, type: BuildingType.COMMAND_CENTER }),
+          createBuildingStub({ planetId: terraId, area: 1, type: BuildingType.COMMAND_CENTER }),
+          createBuildingStub({ planetId: terraId, area: 2, type: BuildingType.COMMAND_CENTER }),
         ],
       },
     })
