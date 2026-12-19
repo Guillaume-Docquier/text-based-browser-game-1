@@ -10,20 +10,17 @@ import type { Ship } from "#shared/domain/world/ships/Ship.ts"
 import type { ShipId } from "#shared/domain/world/ships/ShipId.ts"
 import { ShipTraits } from "#shared/game-rules/ships/ShipTraits.ts"
 
-function isStationed(ship: Ship): ship is Ship & { navigation: Stationed } {
-  return ship.navigation.type === NavigationStateType.STATIONED
-}
-
 export const ShipRules = {
   COST_PER_DISTANCE: Credits.create(5),
-  isStationed,
+  isStationed: (ship: Ship): ship is Ship & { navigation: Stationed } => ship.navigation.type === NavigationStateType.STATIONED,
   canDepart: (ship: Ship): ship is Ship & { navigation: Stationed } =>
-    isStationed(ship) && ShipTraits[ship.type].abilities.some((ability) => ability.type === AbilityType.MOVE),
+    ShipRules.isStationed(ship) && ShipRules.hasAbility(ship, AbilityType.MOVE),
   canClaimPlanet: (ship: Ship): ship is Ship & { navigation: Stationed & { at: PlanetRef } } =>
-    isStationed(ship) &&
-    ship.navigation.at.type === BodyRefType.PLANET &&
-    ShipTraits[ship.type].abilities.some((ability) => ability.type === AbilityType.CLAIM_PLANET),
-  hasAction: (shipId: ShipId, committedOrders: readonly Order[]): boolean => committedOrders.some((order) => isShipAction(order, shipId)),
+    ShipRules.isStationed(ship) && ship.navigation.at.type === BodyRefType.PLANET && ShipRules.hasAbility(ship, AbilityType.CLAIM_PLANET),
+  hasAbility: (ship: Ship, abilityType: AbilityType): boolean =>
+    ShipTraits[ship.type].abilities.some((ability) => ability.type === abilityType),
+  hasOrder: (shipId: ShipId, committedOrders: readonly Order[]): boolean =>
+    committedOrders.some((order) => isShipOrderForShip(order, shipId)),
   shipSpeed: (ship: Ship): number => {
     const shipTraits = ShipTraits[ship.type]
     return 0.5 * Math.sqrt(shipTraits.thrust / shipTraits.mass)
@@ -34,7 +31,7 @@ export const ShipRules = {
 }
 
 // CONSTRAINT: codescene flags this with high cyclomatic complexity, but the method is simple. @codescene(disable:"Complex Method")
-function isShipAction(order: Order, shipId: ShipId): boolean {
+function isShipOrderForShip(order: Order, shipId: ShipId): boolean {
   switch (order.type) {
     case OrderType.MOVE_SHIP:
     case OrderType.CLAIM_PLANET:

@@ -51,7 +51,7 @@ export function ShipOrders({
       </OrderSummary>
     )
   }
-  if (!canStart || committedOrders === undefined || ShipRules.hasAction(ship.id, committedOrders)) {
+  if (!canStart || committedOrders === undefined || ShipRules.hasOrder(ship.id, committedOrders)) {
     return null
   }
   return <ActionPicker key={`${ship.id}/${playerView.turn}/${canChangeOrders}`} ship={ship} action={actions.submit} />

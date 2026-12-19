@@ -32,7 +32,7 @@ export function getShipForOrder(
   if (!ShipRules.isStationed(ship)) {
     return Result.Failure(ShipOrderValidationError.SHIP_IN_TRANSIT)
   }
-  if (ShipRules.hasAction(ship.id, committedOrders)) {
+  if (ShipRules.hasOrder(ship.id, committedOrders)) {
     return Result.Failure(ShipOrderValidationError.SHIP_ALREADY_ORDERED)
   }
   return Result.Success(ship)
