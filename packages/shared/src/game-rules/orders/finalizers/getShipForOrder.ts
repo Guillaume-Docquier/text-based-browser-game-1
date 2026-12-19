@@ -6,13 +6,13 @@ import type { Stationed } from "#shared/domain/world/ships/NavigationState.ts"
 import type { Ship } from "#shared/domain/world/ships/Ship.ts"
 import { ShipRules } from "#shared/game-rules/ships/ShipRules.ts"
 
-export type ShipOrderFinalizationContext = {
+type ShipOrderFinalizationContext = {
   ship: Ship | undefined
   committedOrders: readonly Order[]
 }
 
-export type ShipOrderValidationError = Enumify<typeof ShipOrderValidationError>
-export const ShipOrderValidationError = {
+type ShipOrderValidationError = Enumify<typeof ShipOrderValidationError>
+const ShipOrderValidationError = {
   SHIP_NOT_FOUND: "SHIP_NOT_FOUND",
   SHIP_NOT_OWNED: "SHIP_NOT_OWNED",
   SHIP_IN_TRANSIT: "SHIP_IN_TRANSIT",
