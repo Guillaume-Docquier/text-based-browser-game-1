@@ -24,16 +24,13 @@ type OrderExecutionPlan = {
 export function orderToExecutionPlan(order: Order, state: IndexedGameState): OrderExecutionPlan {
   switch (order.type) {
     case OrderType.BUILD_SHIP:
-      return paidOrderPlan(order, BuildShipEffect.create({ ...order, sourceRef: order.id }))
+      return buildShipPlan(order)
     case OrderType.BUILD_STRUCTURE:
-      return paidOrderPlan(order, BuildStructureEffect.create({ ...order, sourceRef: order.id }))
-    case OrderType.MOVE_SHIP: {
-      const ship = state.ships.get(order.shipId)
-      Assert.isDefined(ship)
-      return paidOrderPlan(order, MoveShipEffect.create({ ...order, sourceRef: order.id, speed: ShipRules.shipSpeed(ship) }))
-    }
+      return buildStructurePlan(order)
+    case OrderType.MOVE_SHIP:
+      return moveShipPlan(order, state)
     case OrderType.CLAIM_PLANET:
-      return { effects: [], contestEntries: [claimPlanetEntry(order, state)] }
+      return claimPlanetPlan(order, state)
     case OrderType.LOAD_CARGO:
     case OrderType.UNLOAD_CARGO:
     case OrderType.DONATE_RESOURCE:
@@ -42,21 +39,46 @@ export function orderToExecutionPlan(order: Order, state: IndexedGameState): Ord
   }
 }
 
-function paidOrderPlan(order: Order, effect: Effect): OrderExecutionPlan {
+function buildShipPlan(order: OrderOfType<typeof OrderType.BUILD_SHIP>): OrderExecutionPlan {
   return {
-    effects: [SpendCreditsEffect.create({ sourceRef: order.id, playerId: order.playerId, credits: order.cost }), effect],
+    effects: [
+      SpendCreditsEffect.create({ sourceRef: order.id, playerId: order.playerId, credits: order.cost }),
+      BuildShipEffect.create({ ...order, sourceRef: order.id }),
+    ],
     contestEntries: [],
   }
 }
 
-function claimPlanetEntry(order: OrderOfType<typeof OrderType.CLAIM_PLANET>, state: IndexedGameState): ContestEntry {
+function buildStructurePlan(order: OrderOfType<typeof OrderType.BUILD_STRUCTURE>): OrderExecutionPlan {
+  return {
+    effects: [
+      SpendCreditsEffect.create({ sourceRef: order.id, playerId: order.playerId, credits: order.cost }),
+      BuildStructureEffect.create({ ...order, sourceRef: order.id }),
+    ],
+    contestEntries: [],
+  }
+}
+
+function moveShipPlan(order: OrderOfType<typeof OrderType.MOVE_SHIP>, state: IndexedGameState): OrderExecutionPlan {
+  const ship = state.ships.get(order.shipId)
+  Assert.isDefined(ship)
+  return {
+    effects: [
+      SpendCreditsEffect.create({ sourceRef: order.id, playerId: order.playerId, credits: order.cost }),
+      MoveShipEffect.create({ ...order, sourceRef: order.id, speed: ShipRules.shipSpeed(ship) }),
+    ],
+    contestEntries: [],
+  }
+}
+
+function claimPlanetPlan(order: OrderOfType<typeof OrderType.CLAIM_PLANET>, state: IndexedGameState): OrderExecutionPlan {
   const ship = state.ships.get(order.shipId)
   Assert.isDefined(ship)
   Assert.isTrue(ShipRules.canClaimPlanet(ship))
 
   const { planetId } = ship.navigation.at
   const sourceRef = order.id
-  return {
+  const entry: ContestEntry = {
     contestId: ContestId.claimPlanet(planetId),
     winningEffects: [
       SetPlanetOwnerEffect.create({ sourceRef, planetId, playerId: order.playerId }),
@@ -64,4 +86,5 @@ function claimPlanetEntry(order: OrderOfType<typeof OrderType.CLAIM_PLANET>, sta
       RemoveShipEffect.create({ sourceRef, shipId: order.shipId }),
     ],
   }
+  return { effects: [], contestEntries: [entry] }
 }
