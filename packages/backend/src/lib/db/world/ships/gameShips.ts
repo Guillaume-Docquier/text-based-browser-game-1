@@ -34,12 +34,16 @@ export async function removeGameShips(gameId: GameId, shipIds: ShipId[], tx: Tra
 }
 
 export async function updateGameShips(gameId: GameId, deltas: Iterable<ShipDelta>, tx: Transaction): Promise<void> {
-  for (const { id, x, y, navigation } of deltas) {
+  for (const delta of deltas) {
     await tx
       .update(shipsTable)
-      .set(navigation === undefined ? { x, y } : { x, y, ...navigationColumns(navigation) })
-      .where(and(eq(shipsTable.gameId, gameId), eq(shipsTable.id, id)))
+      .set(deltaToRow(delta))
+      .where(and(eq(shipsTable.gameId, gameId), eq(shipsTable.id, delta.id)))
   }
+}
+
+function deltaToRow({ id: _id, navigation, ...changes }: ShipDelta): Partial<typeof shipsTable.$inferSelect> {
+  return navigation === undefined ? changes : { ...changes, ...navigationColumns(navigation) }
 }
 
 function navigationColumns(
