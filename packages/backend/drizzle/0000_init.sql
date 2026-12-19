@@ -20,7 +20,7 @@ CREATE TABLE "accounts" (
 CREATE TABLE "buildings" (
 	"game_id" integer NOT NULL,
 	"id" uuid NOT NULL,
-	"planet_id" text NOT NULL,
+	"planet_id" uuid NOT NULL,
 	"area" integer NOT NULL,
 	"type" "building_type" NOT NULL,
 	"details" jsonb NOT NULL,
@@ -54,8 +54,8 @@ CREATE TABLE "orders" (
 --> statement-breakpoint
 CREATE TABLE "planets" (
 	"game_id" integer NOT NULL,
-	"star_id" text NOT NULL,
-	"id" text NOT NULL,
+	"star_id" uuid NOT NULL,
+	"id" uuid NOT NULL,
 	"owner_player_id" uuid,
 	"name" varchar(36) NOT NULL,
 	"preset" "planet_preset" NOT NULL,
@@ -91,12 +91,12 @@ CREATE TABLE "ships" (
 	"turns_traveled" integer,
 	"turns_required" integer,
 	"navigation" "navigation_state" NOT NULL,
-	"at_star_id" text,
-	"at_planet_id" text,
-	"origin_star_id" text,
-	"origin_planet_id" text,
-	"destination_star_id" text,
-	"destination_planet_id" text,
+	"at_star_id" uuid,
+	"at_planet_id" uuid,
+	"origin_star_id" uuid,
+	"origin_planet_id" uuid,
+	"destination_star_id" uuid,
+	"destination_planet_id" uuid,
 	CONSTRAINT "ships_game_id_id_pk" PRIMARY KEY("game_id","id"),
 	CONSTRAINT "ships_navigation_bodies" CHECK (
       case "ships"."navigation"
@@ -112,7 +112,7 @@ CREATE TABLE "ships" (
 --> statement-breakpoint
 CREATE TABLE "stars" (
 	"game_id" integer NOT NULL,
-	"id" text NOT NULL,
+	"id" uuid NOT NULL,
 	"name" text NOT NULL,
 	"preset" "star_preset" NOT NULL,
 	"coordinates" text NOT NULL,

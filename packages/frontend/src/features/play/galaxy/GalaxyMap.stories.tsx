@@ -9,6 +9,7 @@ import { GalaxySchema } from "shared/domain/world/Galaxy.ts"
 import { createPlanetStub } from "shared/domain/world/planets/Planet.stub.ts"
 import { NavigationState } from "shared/domain/world/ships/NavigationState.ts"
 import { createShipStub } from "shared/domain/world/ships/Ship.stub.ts"
+import { ShipType } from "shared/domain/world/ships/ShipType.ts"
 import { createStarStub } from "shared/domain/world/stars/Star.stub.ts"
 import { StarPreset } from "shared/domain/world/stars/StarPreset.ts"
 import { createStarSystemStub } from "shared/domain/world/StarSystem.stub.ts"
@@ -17,11 +18,11 @@ import { destinations } from "../ships/destinations.ts"
 import { stationedShips } from "../ships/stationedShips.ts"
 import { GalaxyMap } from "./GalaxyMap.tsx"
 
-const player = createPlayerStub()
+const player = createPlayerStub({ alias: "Alice" })
 const opponent = createPlayerStub()
 const rival = createPlayerStub()
-const terra = createPlanetStub({ id: "terra" })
-const mars = createPlanetStub({ id: "mars" })
+const terra = createPlanetStub()
+const mars = createPlanetStub()
 const atTerra = NavigationState.stationed({ at: BodyRef.planet({ planetId: terra.id }) })
 const meta = {
   title: "Application/Galaxy Map",
@@ -32,7 +33,7 @@ const meta = {
         systems: [
           createStarSystemStub({
             planets: [terra, mars],
-            star: createStarStub({ id: "00000000-0000-4000-8000-000000000001", name: "Sol", preset: StarPreset.SOL, x: 30, y: 40 }),
+            star: createStarStub({ name: "Sol", preset: StarPreset.SOL, x: 30, y: 40 }),
           }),
         ],
       }),
@@ -116,6 +117,7 @@ export const InTransit: Story = {
 }
 
 const departing = createShipStub({
+  type: ShipType.TRANSPORT,
   ownerPlayerId: player.id,
   x: origin.x,
   y: origin.y,

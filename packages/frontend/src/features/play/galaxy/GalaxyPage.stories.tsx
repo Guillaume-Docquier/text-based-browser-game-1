@@ -13,7 +13,6 @@ import { PlayGameContextProvider } from "../PlayContext.tsx"
 import { GalaxyViews } from "./GalaxyPage.tsx"
 
 const terra = createPlanetStub({
-  id: "terra",
   name: "Terra",
   area: 6,
   x: 30 + Distance.in(Distance.create(5, UnitOfDistance.ASTRONOMICAL_UNITS), UnitOfDistance.LIGHT_YEARS),
@@ -24,7 +23,7 @@ const context = createPlayGameContextStub({
     systems: [
       StarSystemSchema.parse(
         createStarSystemStub({
-          star: createStarStub({ id: "00000000-0000-4000-8000-000000000003", name: "Sol", x: 30, y: 40 }),
+          star: createStarStub({ name: "Sol", x: 30, y: 40 }),
           planets: [terra],
         }),
       ),

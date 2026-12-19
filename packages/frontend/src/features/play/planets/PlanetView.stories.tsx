@@ -11,11 +11,10 @@ import { OrderType } from "shared/domain/orders/OrderType.ts"
 import { Credits } from "shared/domain/players/Credits.ts"
 import { createPlayerStub } from "shared/domain/players/Player.stub.ts"
 import { BodyRef } from "shared/domain/world/BodyRef.ts"
-import { BuildingId } from "shared/domain/world/buildings/BuildingId.ts"
+import { createBuildingStub } from "shared/domain/world/buildings/Building.stub.ts"
 import { BuildingType } from "shared/domain/world/buildings/BuildingType.ts"
 import { AreaNumber } from "shared/domain/world/planets/AreaNumber.ts"
 import { createPlanetStub } from "shared/domain/world/planets/Planet.stub.ts"
-import { PlanetId } from "shared/domain/world/planets/PlanetId.ts"
 import { PlanetSize } from "shared/domain/world/planets/PlanetSize.ts"
 import { NavigationState } from "shared/domain/world/ships/NavigationState.ts"
 import { createShipStub } from "shared/domain/world/ships/Ship.stub.ts"
@@ -32,8 +31,8 @@ import { PlayGameContextProvider } from "../PlayContext.tsx"
 import { destinations } from "../ships/destinations.ts"
 import { PlanetView } from "./PlanetView.tsx"
 
-const sol = createStarStub({ name: "Sol", coordinates: "01:02:00", x: 0.0001 })
-const juno = createPlanetStub({ name: "Juno", coordinates: "56:95:04", x: 2.5 })
+const sol = createStarStub({ name: "Sol", coordinates: "01:02:00", x: 0.0001, y: 0 })
+const juno = createPlanetStub({ name: "Juno", coordinates: "56:95:04", x: 2.5, y: 0 })
 const iris = createStarStub({ name: "Iris", coordinates: "56:95:00", x: 2.5001 })
 const game = createPlayGameContextStub({
   galaxy: {
@@ -45,11 +44,21 @@ const game = createPlayGameContextStub({
 })
 const owner = createPlayerStub({ id: game.playerView.player.id, alias: "Mira" })
 const ownerPlayerId = game.playerView.player.id
-const terraId = PlanetId.create("terra")
-const atTerra = NavigationState.stationed({ at: BodyRef.planet({ planetId: terraId }) })
+const terra = createPlanetStub({
+  ownerPlayerId,
+  name: "Terra",
+  coordinates: "1:2:1",
+  x: 0,
+  y: 0,
+  size: PlanetSize.LARGE,
+  area: 19,
+  metalProduction: 8,
+  metalDeposit: 1240,
+})
+const atTerra = NavigationState.stationed({ at: BodyRef.planet({ planetId: terra.id }) })
 const defaultShips = [
   createShipStub({ ownerPlayerId, type: ShipType.SCOUT, navigation: atTerra }),
-  createShipStub({ ownerPlayerId, navigation: atTerra }),
+  createShipStub({ ownerPlayerId, type: ShipType.TRANSPORT, navigation: atTerra, x: terra.x, y: terra.y }),
   createShipStub({ ownerPlayerId, type: ShipType.SCOUT, navigation: atTerra }),
 ]
 type StoryProps = ComponentProps<typeof PlanetView> & {
@@ -160,24 +169,8 @@ const meta = {
     credits: 100,
     locked: false,
     committed: false,
-    planet: createPlanetStub({
-      id: terraId,
-      ownerPlayerId,
-      name: "Terra",
-      coordinates: "1:2:1",
-      size: PlanetSize.LARGE,
-      area: 19,
-      metalProduction: 8,
-      metalDeposit: 1240,
-    }),
-    buildings: [
-      {
-        id: BuildingId.create(),
-        planetId: terraId,
-        area: AreaNumber.create(1),
-        type: BuildingType.COMMAND_CENTER,
-      },
-    ],
+    planet: terra,
+    buildings: [createBuildingStub({ planetId: terra.id, area: 1, type: BuildingType.COMMAND_CENTER })],
     ownerName: "Mira",
     onBack: fn(),
   },
@@ -198,7 +191,11 @@ export const CrowdedHangar: Story = {
 }
 
 export const Unclaimed: Story = {
-  args: { buildings: [], planet: createPlanetStub({ id: "atlas", name: "Atlas", area: 2, metalDeposit: 0 }), ownerName: undefined },
+  args: {
+    buildings: [],
+    planet: createPlanetStub({ name: "Atlas", ownerPlayerId: null, area: 2, metalDeposit: 0 }),
+    ownerName: undefined,
+  },
 }
 
 export const Transport: Story = {
@@ -293,7 +290,7 @@ export const Claimable: Story = {
     planet: { ...meta.args.planet, ownerPlayerId: null },
     buildings: [],
     ownerName: undefined,
-    ships: [createShipStub({ ownerPlayerId, type: ShipType.COLONY, navigation: atTerra })],
+    ships: [createShipStub({ ownerPlayerId, type: ShipType.COLONY, navigation: atTerra, x: terra.x, y: terra.y })],
   },
 }
 

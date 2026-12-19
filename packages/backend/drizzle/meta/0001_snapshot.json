@@ -1,6 +1,6 @@
 {
-  "id": "5855ca20-7a98-48ac-b4d0-83e85d4e86a4",
-  "prevId": "1e852410-4dee-4c06-aef7-585c1bf35dad",
+  "id": "58715876-dca7-46ce-95ca-2096846712c8",
+  "prevId": "ea562dd8-2c3e-484a-98cf-b9096c772858",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -97,7 +97,7 @@
         },
         "planet_id": {
           "name": "planet_id",
-          "type": "text",
+          "type": "uuid",
           "primaryKey": false,
           "notNull": true
         },
@@ -399,13 +399,13 @@
         },
         "star_id": {
           "name": "star_id",
-          "type": "text",
+          "type": "uuid",
           "primaryKey": false,
           "notNull": true
         },
         "id": {
           "name": "id",
-          "type": "text",
+          "type": "uuid",
           "primaryKey": false,
           "notNull": true
         },
@@ -684,37 +684,37 @@
         },
         "at_star_id": {
           "name": "at_star_id",
-          "type": "text",
+          "type": "uuid",
           "primaryKey": false,
           "notNull": false
         },
         "at_planet_id": {
           "name": "at_planet_id",
-          "type": "text",
+          "type": "uuid",
           "primaryKey": false,
           "notNull": false
         },
         "origin_star_id": {
           "name": "origin_star_id",
-          "type": "text",
+          "type": "uuid",
           "primaryKey": false,
           "notNull": false
         },
         "origin_planet_id": {
           "name": "origin_planet_id",
-          "type": "text",
+          "type": "uuid",
           "primaryKey": false,
           "notNull": false
         },
         "destination_star_id": {
           "name": "destination_star_id",
-          "type": "text",
+          "type": "uuid",
           "primaryKey": false,
           "notNull": false
         },
         "destination_planet_id": {
           "name": "destination_planet_id",
-          "type": "text",
+          "type": "uuid",
           "primaryKey": false,
           "notNull": false
         }
@@ -858,7 +858,7 @@
         },
         "id": {
           "name": "id",
-          "type": "text",
+          "type": "uuid",
           "primaryKey": false,
           "notNull": true
         },
