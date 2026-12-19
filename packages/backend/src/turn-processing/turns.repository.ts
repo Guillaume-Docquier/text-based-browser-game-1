@@ -239,7 +239,7 @@ export class TurnsRepository extends PostgresRepository {
 }
 
 async function applyGameStateDelta(
-  { gameId, players, newBuildings, newShips, ships, removedShipIds, planetOwners }: GameStateDelta,
+  { gameId, players, newBuildings, newShips, ships, removedShipIds, planets }: GameStateDelta,
   tx: Transaction,
 ): Promise<void> {
   await insertGameShips(gameId, newShips, tx)
@@ -247,11 +247,11 @@ async function applyGameStateDelta(
   await removeGameShips(gameId, removedShipIds, tx)
   await insertGameBuildings(gameId, newBuildings, tx)
 
-  for (const [planetId, ownerPlayerId] of planetOwners) {
+  for (const { id, ...changes } of planets.values()) {
     const updated = await tx
       .update(planetsTable)
-      .set({ ownerPlayerId })
-      .where(and(eq(planetsTable.gameId, gameId), eq(planetsTable.id, planetId)))
+      .set(changes)
+      .where(and(eq(planetsTable.gameId, gameId), eq(planetsTable.id, id)))
       .returning({ id: planetsTable.id })
     Assert.isTrue(updated.length === 1)
   }

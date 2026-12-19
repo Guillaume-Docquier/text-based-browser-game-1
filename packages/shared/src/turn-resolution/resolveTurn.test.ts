@@ -605,7 +605,7 @@ describe("Claim Planet orders", () => {
         players: new Map(),
         ships: new Map(),
         newShips: [],
-        planetOwners: new Map([[planet.id, winner.ownerPlayerId]]),
+        planets: new Map([[planet.id, { id: planet.id, ownerPlayerId: winner.ownerPlayerId }]]),
         removedShipIds: [winner.id],
         newBuildings: [{ id: expect.any(String), planetId: planet.id, area: 1, type: BuildingType.COMMAND_CENTER }],
       })
@@ -638,11 +638,11 @@ describe("Claim Planet orders", () => {
 
     // Assert
     expect(delta.removedShipIds).toStrictEqual([rival.id, sole.id, aliceOther.id])
-    expect(delta.planetOwners).toStrictEqual(
+    expect(delta.planets).toStrictEqual(
       new Map([
-        [planet.id, bob.id],
-        [uncontested.id, bob.id],
-        [other.id, alice.id],
+        [planet.id, { id: planet.id, ownerPlayerId: bob.id }],
+        [uncontested.id, { id: uncontested.id, ownerPlayerId: bob.id }],
+        [other.id, { id: other.id, ownerPlayerId: alice.id }],
       ]),
     )
     expect(replay).toStrictEqual(delta)
@@ -659,7 +659,7 @@ describe("Claim Planet orders", () => {
       const delta = resolveTurn(state, createSeededRng(1))
 
       // Assert
-      expect(delta.planetOwners).toStrictEqual(new Map([[planet.id, winner.ownerPlayerId]]))
+      expect(delta.planets).toStrictEqual(new Map([[planet.id, { id: planet.id, ownerPlayerId: winner.ownerPlayerId }]]))
       expect(delta.removedShipIds).toStrictEqual([winner.id])
     },
   )
