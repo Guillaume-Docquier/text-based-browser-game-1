@@ -17,6 +17,8 @@ Agents discover skills automatically. Do not name, link to, or hint at specific 
 
 ## Testing
 
+Write tests that catch meaningful regressions. Never add tests solely to satisfy Codecov.
+
 If the existing test strategies cannot cover a behavior you think needs testing, raise it with the human. Explain what failure the test would catch and why the available approaches cannot exercise it. Wait for agreement on the need and approach before building or extending a test harness or other test infrastructure for that case.
 
 ## Project priorities
