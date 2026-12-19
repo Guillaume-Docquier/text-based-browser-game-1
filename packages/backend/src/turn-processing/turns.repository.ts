@@ -11,6 +11,7 @@ import { PostgresRepository } from "#lib/db/PostgresRepository.ts"
 import { accountsTable, gamesTable, starsTable, planetsTable, playersTable, turnsProcessingTable, turnsTable } from "#lib/db/schema.ts"
 import { getGameBuildings } from "#lib/db/world/buildings/getGameBuildings.ts"
 import { insertGameBuildings } from "#lib/db/world/buildings/insertGameBuildings.ts"
+import { updateGamePlanets } from "#lib/db/world/planets/updateGamePlanets.ts"
 import { getGameShips, insertGameShips, removeGameShips, updateGameShips } from "#lib/db/world/ships/gameShips.ts"
 import { couldNot } from "#lib/errors.ts"
 
@@ -246,15 +247,7 @@ async function applyGameStateDelta(
   await updateGameShips(gameId, ships.values(), tx)
   await removeGameShips(gameId, removedShipIds, tx)
   await insertGameBuildings(gameId, newBuildings, tx)
-
-  for (const { id, ...changes } of planets.values()) {
-    const updated = await tx
-      .update(planetsTable)
-      .set(changes)
-      .where(and(eq(planetsTable.gameId, gameId), eq(planetsTable.id, id)))
-      .returning({ id: planetsTable.id })
-    Assert.isTrue(updated.length === 1)
-  }
+  await updateGamePlanets(gameId, planets.values(), tx)
 
   for (const playerDelta of players.values()) {
     const updated = await tx
