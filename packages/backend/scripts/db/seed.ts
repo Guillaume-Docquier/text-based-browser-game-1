@@ -132,13 +132,13 @@ async function seedAccounts({
   await resetTable(db, accountsTable)
   logger.info("├─ Adding sample accounts")
   const newAccounts: Account[] = [
-    ...(user !== undefined ? [createAccount(user, { onboarded: false })] : []),
-    createAccount({ clerkId: "fake1", email: "fake1@email.com", alias: "pro" }, { onboarded: true }),
-    createAccount({ clerkId: "fake2", email: "fake2@email.com", alias: "smurf" }, { onboarded: true }),
-    createAccount({ clerkId: "fake3", alias: "xXPlanetSupaDestroyazXx" }, { onboarded: true }),
+    ...(user !== undefined ? [createAccount(user)] : []),
+    createAccount({ clerkId: "fake1", email: "fake1@email.com", alias: "pro" }),
+    createAccount({ clerkId: "fake2", email: "fake2@email.com", alias: "smurf" }),
+    createAccount({ clerkId: "fake3", alias: "xXPlanetSupaDestroyazXx" }),
     ...Array.from({ length: MAX_NB_SEATS - 3 }, (_, index) => {
       const number = index + 4
-      return createAccount({ clerkId: `fake${number}`, alias: `player${number}` }, { onboarded: true })
+      return createAccount({ clerkId: `fake${number}`, alias: `player${number}` })
     }),
   ]
 
@@ -244,13 +244,13 @@ function assertSuccess<TSuccess>(result: Result<TSuccess, string>): TSuccess {
   return result.value
 }
 
-function createAccount(user: User, { onboarded }: { onboarded: boolean }): Account {
+function createAccount(user: User): Account {
   return {
     id: typedParse(AccountIdSchema, v4()),
     authId: user.clerkId,
     email: user.email ?? null,
     alias: typedParse(AliasSchema, user.alias ?? v4()),
-    onboarded,
+    onboarded: user.alias !== undefined,
   }
 }
 
