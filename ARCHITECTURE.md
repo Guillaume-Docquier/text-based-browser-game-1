@@ -24,7 +24,7 @@ packages/backend/src/api/ ───▶ packages/backend/src/turn-processing/
 
 See [ADR-007](docs/architecture/decisions/007-code-sharing.md) and [ADR-022](docs/architecture/decisions/022-frontend-api-contract-types.md).
 
-Entity IDs are UUID strings in domain models, API contracts, and the frontend. PostgreSQL stores them in `uuid` columns. `GameId` remains numeric. Clerk supplies the external `authId` as text. See [ADR-030](docs/architecture/decisions/030-use-string-ids-for-game-entities.md).
+Persisted entity IDs are UUID strings in domain models, API contracts, and the frontend. PostgreSQL stores them in `uuid` columns. `GameId` remains numeric. Clerk supplies the external `authId` as text. See [ADR-030](docs/architecture/decisions/030-use-string-ids-for-game-entities.md).
 
 ## Toolchain
 
