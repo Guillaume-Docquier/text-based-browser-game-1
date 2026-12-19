@@ -17,7 +17,7 @@ PostgreSQL stores a UUID in 16 bytes in a `uuid` column. The same UUID in standa
 
 ## Decision
 
-Use PostgreSQL `uuid` columns for the IDs of entities within a game and for all foreign keys that reference them. Keep the game’s own ID (`GameId`) numeric.
+Use PostgreSQL `uuid` columns for the IDs of entities within a game and for all foreign keys that reference them. Keep the game's own ID (`GameId`) numeric.
 
 Every ID the application accepts or generates must fit its database column. Generate UUIDs for in-game entities, validate them with Zod, and use UUID strings in domain models, API contracts, and frontend code.
 
