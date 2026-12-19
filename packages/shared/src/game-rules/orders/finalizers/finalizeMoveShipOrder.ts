@@ -5,17 +5,23 @@ import { OrderId } from "#shared/domain/orders/OrderId.ts"
 import type { OrderType } from "#shared/domain/orders/OrderType.ts"
 import type { Credits } from "#shared/domain/players/Credits.ts"
 import { BodyRef } from "#shared/domain/world/BodyRef.ts"
+import type { Ship } from "#shared/domain/world/ships/Ship.ts"
 import { calculateMoveShipOrderCost } from "#shared/game-rules/orders/cost-calculators/calculateMoveShipOrderCost.ts"
 import { ShipRules } from "#shared/game-rules/ships/ShipRules.ts"
-import { getShipForOrder, type ShipOrderFinalizationContext, ShipOrderValidationError } from "./getShipForOrder.ts"
+import { getShipForOrder } from "./getShipForOrder.ts"
 
-export type MoveShipOrderFinalizationContext = ShipOrderFinalizationContext & {
+export type MoveShipOrderFinalizationContext = {
+  ship: Ship | undefined
+  committedOrders: readonly Order[]
   destination: XY | undefined
   credits: Credits
 }
 export type MoveShipOrderValidationError = Enumify<typeof MoveShipOrderValidationError>
 export const MoveShipOrderValidationError = {
-  ...ShipOrderValidationError,
+  SHIP_NOT_FOUND: "SHIP_NOT_FOUND",
+  SHIP_NOT_OWNED: "SHIP_NOT_OWNED",
+  SHIP_IN_TRANSIT: "SHIP_IN_TRANSIT",
+  SHIP_ALREADY_ORDERED: "SHIP_ALREADY_ORDERED",
   SHIP_MISSING_ABILITY: "SHIP_MISSING_ABILITY",
   INVALID_DESTINATION: "INVALID_DESTINATION",
   INSUFFICIENT_CREDITS: "INSUFFICIENT_CREDITS",
