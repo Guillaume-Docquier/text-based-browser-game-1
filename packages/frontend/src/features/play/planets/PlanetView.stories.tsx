@@ -11,11 +11,10 @@ import { OrderType } from "shared/domain/orders/OrderType.ts"
 import { Credits } from "shared/domain/players/Credits.ts"
 import { createPlayerStub } from "shared/domain/players/Player.stub.ts"
 import { BodyRef } from "shared/domain/world/BodyRef.ts"
-import { BuildingId } from "shared/domain/world/buildings/BuildingId.ts"
+import { createBuildingStub } from "shared/domain/world/buildings/Building.stub.ts"
 import { BuildingType } from "shared/domain/world/buildings/BuildingType.ts"
 import { AreaNumber } from "shared/domain/world/planets/AreaNumber.ts"
 import { createPlanetStub } from "shared/domain/world/planets/Planet.stub.ts"
-import { PlanetId } from "shared/domain/world/planets/PlanetId.ts"
 import { PlanetSize } from "shared/domain/world/planets/PlanetSize.ts"
 import { NavigationState } from "shared/domain/world/ships/NavigationState.ts"
 import { createShipStub } from "shared/domain/world/ships/Ship.stub.ts"
@@ -45,8 +44,16 @@ const game = createPlayGameContextStub({
 })
 const owner = createPlayerStub({ id: game.playerView.player.id, alias: "Mira" })
 const ownerPlayerId = game.playerView.player.id
-const terraId = PlanetId.create("00000000-0000-4000-8000-000000000002")
-const atTerra = NavigationState.stationed({ at: BodyRef.planet({ planetId: terraId }) })
+const terra = createPlanetStub({
+  ownerPlayerId,
+  name: "Terra",
+  coordinates: "1:2:1",
+  size: PlanetSize.LARGE,
+  area: 19,
+  metalProduction: 8,
+  metalDeposit: 1240,
+})
+const atTerra = NavigationState.stationed({ at: BodyRef.planet({ planetId: terra.id }) })
 const defaultShips = [
   createShipStub({ ownerPlayerId, type: ShipType.SCOUT, navigation: atTerra }),
   createShipStub({ ownerPlayerId, navigation: atTerra }),
@@ -160,24 +167,8 @@ const meta = {
     credits: 100,
     locked: false,
     committed: false,
-    planet: createPlanetStub({
-      id: terraId,
-      ownerPlayerId,
-      name: "Terra",
-      coordinates: "1:2:1",
-      size: PlanetSize.LARGE,
-      area: 19,
-      metalProduction: 8,
-      metalDeposit: 1240,
-    }),
-    buildings: [
-      {
-        id: BuildingId.create(),
-        planetId: terraId,
-        area: AreaNumber.create(1),
-        type: BuildingType.COMMAND_CENTER,
-      },
-    ],
+    planet: terra,
+    buildings: [createBuildingStub({ planetId: terra.id, area: 1, type: BuildingType.COMMAND_CENTER })],
     ownerName: "Mira",
     onBack: fn(),
   },
@@ -200,7 +191,7 @@ export const CrowdedHangar: Story = {
 export const Unclaimed: Story = {
   args: {
     buildings: [],
-    planet: createPlanetStub({ id: "00000000-0000-4000-8000-000000000003", name: "Atlas", area: 2, metalDeposit: 0 }),
+    planet: createPlanetStub({ name: "Atlas", area: 2, metalDeposit: 0 }),
     ownerName: undefined,
   },
 }

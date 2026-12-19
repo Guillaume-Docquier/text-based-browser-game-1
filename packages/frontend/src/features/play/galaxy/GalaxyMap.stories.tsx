@@ -20,8 +20,8 @@ import { GalaxyMap } from "./GalaxyMap.tsx"
 const player = createPlayerStub()
 const opponent = createPlayerStub()
 const rival = createPlayerStub()
-const terra = createPlanetStub({ id: "00000000-0000-4000-8000-000000000002", name: "Terra" })
-const mars = createPlanetStub({ id: "00000000-0000-4000-8000-000000000003", name: "Mars" })
+const terra = createPlanetStub()
+const mars = createPlanetStub()
 const atTerra = NavigationState.stationed({ at: BodyRef.planet({ planetId: terra.id }) })
 const meta = {
   title: "Application/Galaxy Map",
@@ -32,7 +32,7 @@ const meta = {
         systems: [
           createStarSystemStub({
             planets: [terra, mars],
-            star: createStarStub({ id: "00000000-0000-4000-8000-000000000001", name: "Sol", preset: StarPreset.SOL, x: 30, y: 40 }),
+            star: createStarStub({ name: "Sol", preset: StarPreset.SOL, x: 30, y: 40 }),
           }),
         ],
       }),

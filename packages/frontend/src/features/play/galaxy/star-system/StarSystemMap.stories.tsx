@@ -25,10 +25,9 @@ const player = createPlayerStub({ alias: "Mira" })
 const opponent = createPlayerStub({ alias: "Leo", color: PlayerColor.PURPLE })
 const players = [player, opponent]
 const orbit = Distance.in(Distance.create(5, UnitOfDistance.ASTRONOMICAL_UNITS), UnitOfDistance.LIGHT_YEARS)
-const terra = createPlanetStub({ id: "00000000-0000-4000-8000-000000000002", name: "Terra", coordinates: "5:4:2", x: orbit, y: 0 })
+const terra = createPlanetStub({ name: "Terra", coordinates: "5:4:2", x: orbit, y: 0 })
 const atTerra = NavigationState.stationed({ at: BodyRef.planet({ planetId: terra.id }) })
 const mars = createPlanetStub({
-  id: "00000000-0000-4000-8000-000000000003",
   name: "Mars",
   biome: PlanetBiome.VOLCANIC,
   x: -orbit * 2,
@@ -36,7 +35,7 @@ const mars = createPlanetStub({
 })
 const system = StarSystemSchema.parse(
   createStarSystemStub({
-    star: createStarStub({ id: "00000000-0000-4000-8000-000000000001", name: "Sol" }),
+    star: createStarStub({ name: "Sol" }),
     planets: [terra, mars],
   }),
 )

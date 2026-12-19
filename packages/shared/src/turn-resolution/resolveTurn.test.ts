@@ -526,7 +526,7 @@ describe("resolveTurn", () => {
   it("TR-CPO-0036 A Claim Planet order costs zero credits.", () => {
     // Arrange
     const alice = createPlayerStub({ credits: 0 })
-    const planet = createPlanetStub({ ownerPlayerId: null, area: 6 })
+    const planet = createPlanetStub()
     const navigation = NavigationState.stationed({ at: BodyRef.planet({ planetId: planet.id }) })
     const first = createShipStub({ type: ShipType.COLONY, ownerPlayerId: alice.id, navigation })
     const draft = createClaimPlanetDraftOrderStub({ playerId: alice.id, shipId: first.id })
@@ -558,7 +558,7 @@ describe("resolveTurn", () => {
       // Arrange
       const alice = createPlayerStub({ credits: 0 })
       const bob = createPlayerStub({ alias: "Bob" })
-      const planet = createPlanetStub({ ownerPlayerId: null, area: 6 })
+      const planet = createPlanetStub()
       const navigation = NavigationState.stationed({ at: BodyRef.planet({ planetId: planet.id }) })
       const first = createShipStub({ type: ShipType.COLONY, ownerPlayerId: alice.id, navigation })
       const second = createShipStub({ type: ShipType.COLONY, ownerPlayerId: alice.id, navigation })
@@ -593,12 +593,12 @@ describe("resolveTurn", () => {
     // Arrange
     const alice = createPlayerStub({ credits: 0 })
     const bob = createPlayerStub({ alias: "Bob" })
-    const planet = createPlanetStub({ id: "00000000-0000-4000-8000-000000000002", ownerPlayerId: null, area: 6 })
+    const planet = createPlanetStub()
     const navigation = NavigationState.stationed({ at: BodyRef.planet({ planetId: planet.id }) })
     const first = createShipStub({ type: ShipType.COLONY, ownerPlayerId: alice.id, navigation })
     const rival = createShipStub({ type: ShipType.COLONY, ownerPlayerId: bob.id, navigation })
-    const other = createPlanetStub({ id: "00000000-0000-4000-8000-000000000001", ownerPlayerId: null })
-    const uncontested = createPlanetStub({ id: "00000000-0000-4000-8000-000000000003", ownerPlayerId: null })
+    const other = createPlanetStub()
+    const uncontested = createPlanetStub()
     const atOther = NavigationState.stationed({ at: BodyRef.planet({ planetId: other.id }) })
     const aliceOther = createShipStub({ type: ShipType.COLONY, ownerPlayerId: alice.id, navigation: atOther })
     const bobOther = createShipStub({ type: ShipType.COLONY, ownerPlayerId: bob.id, navigation: atOther })
