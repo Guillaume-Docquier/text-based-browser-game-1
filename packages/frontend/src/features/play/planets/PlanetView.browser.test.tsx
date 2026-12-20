@@ -1,5 +1,6 @@
 import { Assert } from "@guillaume-docquier/tools-ts"
 import { composeStories } from "@storybook/react-vite"
+import { createPlayerStub } from "shared/domain/players/Player.stub.ts"
 import { createBuildingStub } from "shared/domain/world/buildings/Building.stub.ts"
 import { BuildingType } from "shared/domain/world/buildings/BuildingType.ts"
 import { createShipStub } from "shared/domain/world/ships/Ship.stub.ts"
@@ -362,12 +363,26 @@ describe("Planet view", () => {
     await expect.element(page.getByRole("button", { name: "Submit construction" })).toBeDisabled()
   })
 
+  it("should leave empty areas blank on another player's planet", async () => {
+    const otherPlayer = createPlayerStub({ alias: "Alex" })
+    await Interactive.run({
+      args: {
+        ...Interactive.args,
+        planet: { ...stories.default.args.planet, ownerPlayerId: otherPlayer.id },
+        ownerName: otherPlayer.alias,
+      },
+    })
+    await expect.element(area(2)).toHaveAccessibleDescription("Empty area")
+    await expect.element(area(2)).not.toHaveTextContent("+")
+  })
+
   it("should show only available sites and zero production for a depleted planet", async () => {
     await Unclaimed.run()
     await expect.element(page.getByText("Unclaimed")).toBeVisible()
     await expect.element(page.getByText("0 / turn")).toBeVisible()
     await expect.element(page.getByText("0 metal")).toBeVisible()
     await expect.element(area(1)).toHaveAccessibleDescription("Empty area")
+    await expect.element(area(1)).not.toHaveTextContent("+")
     expect(page.getByRole("button", { name: /^Area / }).all()).toHaveLength(2)
   })
 
