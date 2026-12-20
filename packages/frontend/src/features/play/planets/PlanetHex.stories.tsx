@@ -37,3 +37,12 @@ export const Interactive: StoryObj = {
     </div>
   ),
 }
+
+export const EmptyWithoutBuildPrompt: StoryObj<typeof meta> = {
+  args: { area: 1, content: undefined, showBuildPrompt: false, selected: false, onPreview: noop, onSelect: noop },
+  render: (args) => (
+    <div className="aspect-[1.1547] w-28">
+      <PlanetHex {...args} />
+    </div>
+  ),
+}
