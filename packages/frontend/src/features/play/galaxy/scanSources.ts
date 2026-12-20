@@ -8,22 +8,21 @@ export type ScanSource = XY & { id: string; range: number }
 
 export function scanSources({ player, galaxy, ships }: PlayerView): ScanSource[] {
   const sources: ScanSource[] = []
+  function addSource({ id, x, y }: XY & { id: string }, range: number): void {
+    if (range > 0) {
+      sources.push({ id, x, y, range })
+    }
+  }
+
   for (const { planets } of galaxy.systems) {
     for (const planet of planets) {
-      if (planet.state !== ObservationState.VISIBLE) {
-        continue
-      }
-      const range = PlanetRules.scanRange(player.id, planet)
-      if (range > 0) {
-        sources.push({ id: planet.id, x: planet.x, y: planet.y, range })
+      if (planet.state === ObservationState.VISIBLE) {
+        addSource(planet, PlanetRules.scanRange(player.id, planet))
       }
     }
   }
   for (const ship of ships) {
-    const range = ShipRules.scanRange(player.id, ship)
-    if (range > 0) {
-      sources.push({ id: ship.id, x: ship.x, y: ship.y, range })
-    }
+    addSource(ship, ShipRules.scanRange(player.id, ship))
   }
   return sources
 }

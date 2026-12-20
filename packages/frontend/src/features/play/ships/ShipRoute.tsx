@@ -40,7 +40,8 @@ export function MapBodyLink({ body, map }: { body: Destination; map: MapNavigati
       className="w-fit text-xs font-medium text-sky-400 tabular-nums underline decoration-sky-400/60 underline-offset-4 hover:text-sky-300"
       tabIndex={map.pinned ? 0 : -1}
       onClick={(event) => {
-        if (map.onSelectBody === undefined || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) {
+        const modifiedClick = event.ctrlKey || event.metaKey || event.shiftKey || event.altKey
+        if (map.onSelectBody === undefined || modifiedClick) {
           return
         }
         event.preventDefault()

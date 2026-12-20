@@ -20,11 +20,12 @@ const sol = createStarStub({ name: "Sol", coordinates: "01:02:00", x: 20, y: 20 
 const terra = createPlanetStub({ name: "Terra", coordinates: "01:02:01", x: 20.00008, y: 20 })
 const iris = createStarStub({ name: "Iris", coordinates: "04:05:00", x: 27, y: 20 })
 const juno = createPlanetStub({ name: "Juno", coordinates: "04:05:03", x: 27.0001, y: 20 })
+const rhea = createPlanetStub({ name: "Rhea", coordinates: "04:05:04", x: 27.0002, y: 20 })
 const context = createPlayGameContextStub({
   galaxy: {
     systems: [
       { star: visibleStar(sol), planets: [visiblePlanet(terra, sol.id)] },
-      { star: unknownStar(iris), planets: [unknownPlanet(juno, iris.id)] },
+      { star: unknownStar(iris), planets: [unknownPlanet(juno, iris.id), unknownPlanet(rhea, iris.id)] },
     ],
   },
 })
@@ -91,6 +92,34 @@ async function selectDestination(hidden: string, coordinates: string, label: str
 }
 
 describe("Moves by public coordinates", () => {
+  it("should distinguish unknown planets by their full coordinates in a narrow Hangar", async () => {
+    await page.viewport(768, 900)
+    await renderApplicationPage(<MoveView hangar onSubmit={noop} />)
+    const transport = page.getByRole("button", { name: /Transport Alice/ })
+    const details = page.getByRole("region", { name: "Ship details" })
+    await page.mark("Compare unknown planets in one system", async () => {
+      await transport.click()
+      await details.getByRole("radio", { name: "Move" }).click()
+      await details.getByRole("combobox", { name: "Destination" }).fill("04:05")
+      for (const name of ["Unknown planet (04:05:03)", "Unknown planet (04:05:04)"]) {
+        const option = page.getByRole("option", { name })
+        await expect.element(option).toBeVisible()
+        const label = option.getByText(name, { exact: true }).element()
+        expect(label.scrollWidth).toBeLessThanOrEqual(label.clientWidth)
+        expect(label.getBoundingClientRect().right).toBeLessThanOrEqual(window.innerWidth)
+      }
+    })
+    await page.mark("Identify the second planet in the preview and the Hangar", async () => {
+      await page.getByRole("option", { name: "Unknown planet (04:05:04)" }).click()
+      const preview = details.getByText("Unknown planet (04:05:04)", { exact: true })
+      const pill = transport.getByText("→ Unknown planet (04:05:04)")
+      for (const label of [preview, pill]) {
+        await expect.element(label).toBeVisible()
+        expect(label.element().scrollWidth).toBeLessThanOrEqual(label.element().clientWidth)
+      }
+    })
+  })
+
   it.each(targets)("should submit a move to $label from the Hangar", async ({ label, coordinates, hidden, ref }) => {
     await page.viewport(1280, 900)
     let submitted: OrderDetails | undefined
