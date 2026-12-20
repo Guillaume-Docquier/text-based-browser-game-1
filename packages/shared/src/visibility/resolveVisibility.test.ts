@@ -181,6 +181,9 @@ describe("resolveVisibility", () => {
       const scout = createShipStub({ x: 10, y: 20, type: ShipType.SCOUT })
       const transport = createShipStub({ x: 40, y: 40, type: ShipType.TRANSPORT, ownerPlayerId: scout.ownerPlayerId })
       const diagonal = createShipStub({ x: 70, y: 70, type: ShipType.SCOUT, ownerPlayerId: scout.ownerPlayerId })
+      const diagonalTransport = createShipStub({ x: 50.75, y: 51, type: ShipType.TRANSPORT, ownerPlayerId: scout.ownerPlayerId })
+      const pointOnTrip = { x: 50.3, y: 50.4 }
+      const perpendicular = { x: 0.8, y: -0.6 }
       const range = ShipRules.scanRange(scout.ownerPlayerId, scout)
       const transportRange = ShipRules.scanRange(transport.ownerPlayerId, transport)
       const cases = [
@@ -202,6 +205,20 @@ describe("resolveVisibility", () => {
         },
         { x: 35, y: 42, location: "Perpendicular to transport trip", distance: 2, expectedCount: 0 },
         {
+          x: pointOnTrip.x + perpendicular.x * transportRange,
+          y: pointOnTrip.y + perpendicular.y * transportRange,
+          location: "Diagonal transport survey boundary",
+          distance: transportRange,
+          expectedCount: 1,
+        },
+        {
+          x: pointOnTrip.x + perpendicular.x * (transportRange + 0.0001),
+          y: pointOnTrip.y + perpendicular.y * (transportRange + 0.0001),
+          location: "Outside diagonal transport survey",
+          distance: transportRange + 0.0001,
+          expectedCount: 0,
+        },
+        {
           x: 65 + 0.6 * range,
           y: 65 - 0.6 * range,
           location: "Diagonal trip midpoint",
@@ -217,11 +234,12 @@ describe("resolveVisibility", () => {
       const input = createVisibilityInputStub({
         ...targets,
         playerIds: [scout.ownerPlayerId, rival],
-        ships: [transport, scout, diagonal],
+        ships: [transport, scout, diagonal, diagonalTransport],
         movements: [
           { shipId: scout.id, from: { x: 10, y: 10 }, to: scout },
           { shipId: transport.id, from: { x: 30, y: 40 }, to: transport },
           { shipId: diagonal.id, from: { x: 60, y: 60 }, to: diagonal },
+          { shipId: diagonalTransport.id, from: { x: 50, y: 50 }, to: diagonalTransport },
         ],
       })
       // Act

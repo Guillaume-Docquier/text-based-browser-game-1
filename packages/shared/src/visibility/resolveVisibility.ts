@@ -151,13 +151,15 @@ function distanceToSegment(point: XY, { from, to }: ShipMovement): number {
   const dx = to.x - from.x
   const dy = to.y - from.y
   const lengthSquared = dx * dx + dy * dy
-  const projection = (point.x - from.x) * dx + (point.y - from.y) * dy
+  const offsetX = point.x - from.x
+  const offsetY = point.y - from.y
+  const projection = offsetX * dx + offsetY * dy
   if (projection <= 0) {
-    return Math.hypot(point.x - from.x, point.y - from.y)
+    return Math.hypot(offsetX, offsetY)
   }
   if (projection >= lengthSquared) {
     return Math.hypot(point.x - to.x, point.y - to.y)
   }
-  const fraction = projection / lengthSquared
-  return Math.hypot(point.x - (from.x + fraction * dx), point.y - (from.y + fraction * dy))
+  const crossProduct = dx * offsetY - dy * offsetX
+  return Math.abs(crossProduct) / Math.sqrt(lengthSquared)
 }
