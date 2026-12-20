@@ -29,6 +29,7 @@ export function PlanetView({
   const [pinned, setPinned] = useState<PlanetSelection>()
   const [preview, setPreview] = useState<PlanetSelection>()
   const { playerView } = usePlayGameContext()
+  const ownsPlanet = planet.ownerPlayerId === playerView.player.id
   const ships = useStations().planets.get(planet.id) ?? []
   const displayed = pinned ?? preview
   const displayedShip = ships.find(({ ship }) => ship.id === displayed)
@@ -58,6 +59,7 @@ export function PlanetView({
           </Button>
           <PlanetSurface
             count={planet.area}
+            showBuildPrompt={ownsPlanet}
             contents={construction.contents}
             claim={planetClaimState(ships)}
             selected={typeof pinned === "number" ? pinned : undefined}
@@ -80,7 +82,7 @@ export function PlanetView({
                 planet={planet}
                 buildings={buildings}
                 construction={construction}
-                actions={planet.ownerPlayerId === playerView.player.id ? pinnedActions : undefined}
+                actions={ownsPlanet ? pinnedActions : undefined}
               />
             </>
           )}

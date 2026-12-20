@@ -29,6 +29,7 @@ const POSITIONS = [CENTER, ...INNER_RING, ...OUTER_RING]
 
 export function PlanetSurface({
   count,
+  showBuildPrompt,
   contents,
   claim,
   selected,
@@ -36,6 +37,7 @@ export function PlanetSurface({
   onSelect,
 }: {
   count: number
+  showBuildPrompt: boolean
   contents: ReadonlyMap<number, PlanetHexContent>
   claim: Claim["state"] | undefined
   selected: number | undefined
@@ -55,7 +57,14 @@ export function PlanetSurface({
               className="pointer-events-none absolute h-[19%] aspect-[1.1547] -translate-x-1/2 -translate-y-1/2"
               style={{ left: `${50 + column * 10 * Math.sqrt(3)}%`, top: `${50 + halfRow * 10}%` }}
             >
-              <PlanetHex area={area} content={content} selected={selected === area} onPreview={onPreview} onSelect={onSelect} />
+              <PlanetHex
+                area={area}
+                content={content}
+                showBuildPrompt={showBuildPrompt}
+                selected={selected === area}
+                onPreview={onPreview}
+                onSelect={onSelect}
+              />
             </div>
           )
         })}

@@ -20,17 +20,19 @@ const HEXAGON = "polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%)"
 export function PlanetHex({
   area,
   content,
+  showBuildPrompt,
   selected,
   onPreview,
   onSelect,
 }: {
   area: number
   content: PlanetHexContent | undefined
+  showBuildPrompt: boolean
   selected: boolean
   onPreview: (area: number | undefined) => void
   onSelect: (area: number) => void
 }): ReactElement {
-  const { art, description, banner, construction } = presentArea(content)
+  const { art, description, banner, construction, placeholder } = presentArea(content, showBuildPrompt)
 
   return (
     <button
@@ -60,7 +62,7 @@ export function PlanetHex({
       {construction !== undefined && <ConstructionOutline state={construction} />}
       <span className="absolute inset-px grid place-items-center text-2xl font-light text-muted-foreground group-hover:text-foreground group-aria-pressed:text-primary-foreground">
         {art === undefined ? (
-          "+"
+          placeholder
         ) : (
           <img
             src={art}
@@ -99,14 +101,18 @@ function ShipBuildBanner({ name, state }: ShipBanner): ReactElement {
   )
 }
 
-function presentArea(content: PlanetHexContent | undefined): {
+function presentArea(
+  content: PlanetHexContent | undefined,
+  showBuildPrompt: boolean,
+): {
   description: string
+  placeholder?: string
   art?: string
   banner?: ShipBanner
   construction?: "draft" | "committed"
 } {
   if (content === undefined) {
-    return { description: "Empty area" }
+    return { description: "Empty area", placeholder: showBuildPrompt ? "+" : "" }
   }
   if ("claim" in content) {
     const { name, art } = BUILDING_PRESENTATION[BuildingType.COMMAND_CENTER]

@@ -23,7 +23,14 @@ export const Interactive: StoryObj = {
       {[false, true].map((selected, row) =>
         contents.map((content, column) => (
           <div key={`${row}-${content?.state ?? "empty"}`} className="aspect-[1.1547]">
-            <PlanetHex area={row * contents.length + column + 1} content={content} selected={selected} onPreview={noop} onSelect={noop} />
+            <PlanetHex
+              area={row * contents.length + column + 1}
+              content={content}
+              showBuildPrompt
+              selected={selected}
+              onPreview={noop}
+              onSelect={noop}
+            />
           </div>
         )),
       )}
