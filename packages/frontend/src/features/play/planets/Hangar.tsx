@@ -2,10 +2,11 @@ import { cn } from "cn"
 import { Flag } from "lucide-react"
 import type { ReactElement } from "react"
 import type { ShipId } from "shared/domain/world/ships/ShipId.ts"
+import { ObservationState } from "shared/game-rules/visibility/VisibilityRules.ts"
 import { ScrollArea } from "@/components/scroll-area.tsx"
 import { orderStyle } from "../orders/orderStyle.ts"
 import { ShipMarker } from "../ships/ShipMarker.tsx"
-import type { StationedShip } from "../ships/stationedShips.ts"
+import type { StationEntry } from "../ships/stationedShips.ts"
 
 export function Hangar({
   ships,
@@ -13,7 +14,7 @@ export function Hangar({
   onPreview,
   onSelect,
 }: {
-  ships: readonly StationedShip[]
+  ships: readonly StationEntry[]
   selected: ShipId | undefined
   onPreview: (id: ShipId | undefined) => void
   onSelect: (id: ShipId) => void
@@ -83,12 +84,13 @@ export function Hangar({
                   {order !== undefined && (
                     <span
                       className={cn(
-                        "mt-1 block w-fit max-w-full truncate rounded-md px-2 text-xs font-semibold",
+                        "mt-1 block w-fit max-w-full rounded-md px-2 text-xs font-semibold",
                         orderStyle[order.state].pill,
+                        "destination" in order && order.destination.body.state !== ObservationState.UNKNOWN && "truncate",
                       )}
                     >
                       {"destination" in order ? (
-                        `→ ${order.destination.body.name}`
+                        `→ ${order.destination.body.state === ObservationState.UNKNOWN ? order.destination.label : order.destination.name}`
                       ) : (
                         <>
                           <Flag aria-hidden className="mr-1 inline size-3 align-text-bottom" fill="currentColor" />

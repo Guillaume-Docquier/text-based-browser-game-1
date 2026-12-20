@@ -4,6 +4,7 @@ import type { OrderDetails } from "shared/domain/orders/OrderDetails.ts"
 import { OrderType } from "shared/domain/orders/OrderType.ts"
 import type { BuildingId } from "shared/domain/world/buildings/BuildingId.ts"
 import { constructionCapacity } from "shared/game-rules/buildings/constructionCapacity.ts"
+import { ObservationState } from "shared/game-rules/visibility/VisibilityRules.ts"
 import { useOrderDraft } from "../../orders/OrderDraftContext.tsx"
 import { usePlayGameContext } from "../../PlayContext.tsx"
 import type { PlanetHexContent, ShipBuild } from "../PlanetHex.tsx"
@@ -11,6 +12,7 @@ import type { PlanetHexContent, ShipBuild } from "../PlanetHex.tsx"
 export type Construction = {
   contents: ReadonlyMap<number, PlanetHexContent>
   builds: ReadonlyMap<number, OrderOfType<typeof OrderType.BUILD_STRUCTURE>>
+  ownsPlanet: boolean
   capacity: number
   used: number | undefined
 }
@@ -23,10 +25,18 @@ type BuildOrders = {
 export function usePlanetConstruction(planet: Planet, buildings: readonly Building[]): Construction {
   const { committedOrders, playerView } = usePlayGameContext()
   const draft = useOrderDraft()
-  const orders = indexBuildOrders(planet, committedOrders ?? [], draft?.details)
+  const ownsPlanet = planet.state === ObservationState.VISIBLE && planet.ownerPlayerId === playerView.player.id
+  const details = ownsPlanet ? draft?.details : undefined
+  const orders = indexBuildOrders(planet, ownsPlanet ? (committedOrders ?? []) : [], details)
   const builds = orders.structures
-  const used = planet.ownerPlayerId === playerView.player.id && committedOrders !== undefined ? builds.size : undefined
-  return { contents: surfaceContents(planet, buildings, orders, draft?.details), builds, capacity: constructionCapacity(buildings), used }
+  const used = ownsPlanet && committedOrders !== undefined ? builds.size : undefined
+  return {
+    contents: surfaceContents(planet, buildings, orders, details),
+    builds,
+    capacity: constructionCapacity(buildings),
+    used,
+    ownsPlanet,
+  }
 }
 
 function surfaceContents(

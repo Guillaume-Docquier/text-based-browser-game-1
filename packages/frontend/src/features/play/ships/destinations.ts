@@ -1,25 +1,31 @@
-import type { Galaxy, Planet, StarSystem } from "@api-types"
+import type { Galaxy, Planet, Star } from "@api-types"
 import { BodyRef } from "shared/domain/world/BodyRef.ts"
+import { planetName, starName } from "../observationLabel.ts"
 
 export type Destination = {
   id: string
+  name: string
   label: string
   coordinates: string
   ref: BodyRef
-  body: Planet | StarSystem["star"]
-  star: StarSystem["star"]
+  body: Planet | Star
+  star: Star
+}
+
+function destination(star: Star, body: Planet | Star, name: string, ref: BodyRef): Destination {
+  const coordinates = body.coordinates
+    .split(":")
+    .map((part) => part.padStart(2, "0"))
+    .join(":")
+  return { id: body.id, name, label: `${name} (${coordinates})`, coordinates, ref, body, star }
 }
 
 export function destinations(galaxy: Galaxy): Map<string, Destination> {
   const options = new Map<string, Destination>()
   for (const { star, planets } of galaxy.systems) {
-    for (const body of [star, ...planets]) {
-      const ref = "biome" in body ? BodyRef.planet({ planetId: body.id }) : BodyRef.star({ starId: body.id })
-      const coordinates = body.coordinates
-        .split(":")
-        .map((part) => part.padStart(2, "0"))
-        .join(":")
-      options.set(body.id, { id: body.id, label: `${body.name} (${coordinates})`, coordinates, ref, body, star })
+    options.set(star.id, destination(star, star, starName(star), BodyRef.star({ starId: star.id })))
+    for (const planet of planets) {
+      options.set(planet.id, destination(star, planet, planetName(planet), BodyRef.planet({ planetId: planet.id })))
     }
   }
   return options

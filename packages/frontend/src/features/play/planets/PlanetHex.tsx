@@ -21,6 +21,7 @@ export function PlanetHex({
   area,
   content,
   showBuildPrompt,
+  explored = false,
   selected,
   onPreview,
   onSelect,
@@ -28,11 +29,13 @@ export function PlanetHex({
   area: number
   content: PlanetHexContent | undefined
   showBuildPrompt: boolean
+  explored?: boolean
   selected: boolean
   onPreview: (area: number | undefined) => void
   onSelect: (area: number) => void
 }): ReactElement {
-  const { art, description, banner, construction, placeholder } = presentArea(content, showBuildPrompt)
+  const presentation = presentArea(content, showBuildPrompt)
+  const { description, banner, construction } = presentation
 
   return (
     <button
@@ -49,32 +52,25 @@ export function PlanetHex({
       onClick={() => {
         onSelect(area)
       }}
-      className="group @container pointer-events-auto relative grid size-full cursor-pointer place-items-center bg-muted-foreground/60 hover:bg-foreground aria-pressed:bg-primary focus-visible:bg-foreground"
+      className={cn(
+        "group @container pointer-events-auto relative grid size-full cursor-pointer place-items-center bg-muted-foreground/60 hover:bg-foreground focus-visible:bg-foreground",
+        explored ? "aria-pressed:bg-foreground/80" : "aria-pressed:bg-primary",
+      )}
       style={{ clipPath: HEXAGON }}
     >
       <span
         style={{ clipPath: HEXAGON }}
         className={cn(
           "absolute inset-px bg-card group-focus-visible:inset-1",
-          construction === undefined ? "group-aria-pressed:bg-primary" : "group-aria-pressed:inset-[4%]",
+          explored
+            ? "group-aria-pressed:inset-[3%] group-aria-pressed:bg-muted"
+            : construction === undefined
+              ? "group-aria-pressed:bg-primary"
+              : "group-aria-pressed:inset-[4%]",
         )}
       />
       {construction !== undefined && <ConstructionOutline state={construction} />}
-      <span className="absolute inset-px grid place-items-center text-2xl font-light text-muted-foreground group-hover:text-foreground group-aria-pressed:text-primary-foreground">
-        {art === undefined ? (
-          placeholder
-        ) : (
-          <img
-            src={art}
-            alt=""
-            className={cn(
-              "aspect-square object-contain",
-              banner === undefined ? "w-[63%]" : "w-[55%] -translate-y-[16%] @max-[92px]:w-[48%] @max-[92px]:-translate-y-[23%]",
-              construction === "draft" && "opacity-75 grayscale-50",
-            )}
-          />
-        )}
-      </span>
+      <HexArtwork {...presentation} />
       {content !== undefined && "claim" in content && (
         <span className="absolute w-[40%] aspect-[40/46]">
           <ClaimFlag state={content.state} />
@@ -82,6 +78,34 @@ export function PlanetHex({
       )}
       {banner !== undefined && <ShipBuildBanner {...banner} />}
     </button>
+  )
+}
+
+type AreaPresentation = {
+  description: string
+  placeholder?: string
+  art?: string
+  banner?: ShipBanner
+  construction?: "draft" | "committed"
+}
+
+function HexArtwork({ art, banner, construction, placeholder }: AreaPresentation): ReactElement {
+  return (
+    <span className="absolute inset-px grid place-items-center text-2xl font-light text-muted-foreground group-hover:text-foreground group-aria-pressed:text-primary-foreground">
+      {art === undefined ? (
+        placeholder
+      ) : (
+        <img
+          src={art}
+          alt=""
+          className={cn(
+            "aspect-square object-contain",
+            banner === undefined ? "w-[63%]" : "w-[55%] -translate-y-[16%] @max-[92px]:w-[48%] @max-[92px]:-translate-y-[23%]",
+            construction === "draft" && "opacity-75 grayscale-50",
+          )}
+        />
+      )}
+    </span>
   )
 }
 
@@ -101,16 +125,7 @@ function ShipBuildBanner({ name, state }: ShipBanner): ReactElement {
   )
 }
 
-function presentArea(
-  content: PlanetHexContent | undefined,
-  showBuildPrompt: boolean,
-): {
-  description: string
-  placeholder?: string
-  art?: string
-  banner?: ShipBanner
-  construction?: "draft" | "committed"
-} {
+function presentArea(content: PlanetHexContent | undefined, showBuildPrompt: boolean): AreaPresentation {
   if (content === undefined) {
     return { description: "Empty area", placeholder: showBuildPrompt ? "+" : "" }
   }

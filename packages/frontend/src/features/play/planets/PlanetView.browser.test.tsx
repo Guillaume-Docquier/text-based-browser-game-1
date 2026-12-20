@@ -3,16 +3,80 @@ import { composeStories } from "@storybook/react-vite"
 import { createPlayerStub } from "shared/domain/players/Player.stub.ts"
 import { createBuildingStub } from "shared/domain/world/buildings/Building.stub.ts"
 import { BuildingType } from "shared/domain/world/buildings/BuildingType.ts"
+import { PlanetSize } from "shared/domain/world/planets/PlanetSize.ts"
 import { createShipStub } from "shared/domain/world/ships/Ship.stub.ts"
 import { describe, expect, it } from "vitest"
 import { type Locator, page, userEvent } from "vitest/browser"
 import * as stories from "./PlanetView.stories.tsx"
 
-const { Interactive, CrowdedHangar, Claimable, Unclaimed, TradeCenter, Shipyard, Mine, LockedIn } = composeStories(stories)
+const { Interactive, CrowdedHangar, Claimable, Unclaimed, Unknown, Explored, SurveyedThisTurn, TradeCenter, Shipyard, Mine, LockedIn } =
+  composeStories(stories)
 const terraId = stories.default.args.planet.id
 const area = (number: number): Locator => page.getByRole("button", { name: `Area ${number}`, exact: true })
 
 describe("Planet view", () => {
+  it.each([
+    [PlanetSize.SMALL, "2–6", 2, 4],
+    [PlanetSize.MEDIUM, "7–12", 7, 5],
+    [PlanetSize.LARGE, "13–19", 13, 6],
+  ] as const)("should show only a size-based preview for an unknown %s planet", async (size, range, guaranteed, possible) => {
+    await page.viewport(1280, 900)
+    const planet = Unknown.args.planet
+    Assert.isDefined(planet)
+    await Unknown.run({ args: { ...Unknown.args, planet: { ...planet, size } } })
+    const attributes = page.getByRole("region", { name: "Planet attributes" })
+    const surface = page.getByRole("region", { name: "Planet surface" })
+    await page.mark("Read public attributes and check for hidden contents", async () => {
+      await expect.element(attributes.getByRole("heading", { name: "Unknown planet" })).toBeVisible()
+      await expect.element(attributes.getByText("45:86:15")).toBeVisible()
+      await expect.element(attributes.getByText(range)).toBeVisible()
+      expect(attributes.getByText("Unknown", { exact: true }).all()).toHaveLength(5)
+      for (const name of ["Buildings", "Hangar", "Warehouse"]) {
+        await expect.element(page.getByRole("region", { name }).getByText("Unknown")).toBeVisible()
+      }
+    })
+    await page.mark("Check the possible and guaranteed areas without inspection controls", async () => {
+      expect(surface.getByRole("img", { name: /Guaranteed area/ }).all()).toHaveLength(guaranteed)
+      expect(surface.getByRole("img", { name: /Possible area/ }).all()).toHaveLength(possible)
+      expect(surface.getByText("?", { exact: true }).all()).toHaveLength(guaranteed + possible)
+      await expect.element(surface.getByRole("button", { name: /^Area / })).not.toBeInTheDocument()
+    })
+  })
+
+  it("should allow inspection but no orders on the last observed surface", async () => {
+    await page.viewport(1280, 900)
+    await Explored.run()
+    const details = page.getByRole("region", { name: "Area details" })
+    const attributes = page.getByRole("region", { name: "Planet attributes" })
+    await page.mark("Read the last observation and inspect the selected command center", async () => {
+      await expect.element(attributes.getByRole("heading", { name: "Neris" })).toBeVisible()
+      await expect.element(attributes.getByText("Last seen 8 turns ago")).toBeVisible()
+      await expect.element(attributes.getByText("Nova")).toBeVisible()
+      await expect.element(attributes.getByText("10", { exact: true })).toBeVisible()
+      await expect.element(attributes.getByText("11 metal")).toBeVisible()
+      expect(page.getByRole("button", { name: /^Area / }).all()).toHaveLength(10)
+      await expect.element(details.getByRole("heading", { name: "Command center" })).toBeVisible()
+      for (const name of ["Hangar", "Warehouse"]) {
+        await expect.element(page.getByRole("region", { name }).getByText("Unknown")).toBeVisible()
+      }
+    })
+    await page.mark("Inspect a shipyard and an empty area", async () => {
+      await area(2).click()
+      await expect.element(details.getByRole("heading", { name: "Shipyard" })).toBeVisible()
+      await expect.element(details.getByRole("combobox", { name: "Ship type" })).not.toBeInTheDocument()
+      await area(3).click()
+      await expect.element(details.getByText("Empty area")).toBeVisible()
+      await expect.element(details.getByRole("combobox", { name: "Building" })).not.toBeInTheDocument()
+    })
+  })
+
+  it("should distinguish an unclaimed planet surveyed this turn from a visible planet", async () => {
+    await SurveyedThisTurn.run()
+    await expect.element(page.getByText("Surveyed this turn")).toBeVisible()
+    await expect.element(page.getByText("Unclaimed")).toBeVisible()
+    await expect.element(page.getByRole("region", { name: "Hangar" }).getByText("Unknown")).toBeVisible()
+  })
+
   it("should scroll the ships independently of the Hangar and Warehouse headings", async () => {
     await page.viewport(1500, 880)
     await CrowdedHangar.run()
@@ -378,6 +442,7 @@ describe("Planet view", () => {
 
   it("should show only available sites and zero production for a depleted planet", async () => {
     await Unclaimed.run()
+    await expect.element(page.getByRole("region", { name: "Planet attributes" }).getByText("2", { exact: true })).toBeVisible()
     await expect.element(page.getByText("Unclaimed")).toBeVisible()
     await expect.element(page.getByText("0 / turn")).toBeVisible()
     await expect.element(page.getByText("0 metal")).toBeVisible()

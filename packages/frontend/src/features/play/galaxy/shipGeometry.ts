@@ -1,7 +1,8 @@
 import type { StarSystem } from "@api-types"
 import { Distance, UnitOfDistance, type XY } from "@guillaume-docquier/tools-ts"
 import type { ShipId } from "shared/domain/world/ships/ShipId.ts"
-import type { ShipTrip, StationedShip, Stations } from "../ships/stationedShips.ts"
+import type { Destination } from "../ships/destinations.ts"
+import type { Flight, ShipEntry, StationEntry, Stations } from "../ships/stationedShips.ts"
 import { starStyle } from "./starStyle.ts"
 import type { ViewBounds } from "./useMapPanZoom.ts"
 
@@ -10,24 +11,24 @@ export const SYSTEM_CENTER = 500
 const UNITS_PER_AU = 18
 export const PAN_RADIUS = 75 * UNITS_PER_AU
 const LY_PER_AU = Distance.in(Distance.create(1, UnitOfDistance.ASTRONOMICAL_UNITS), UnitOfDistance.LIGHT_YEARS)
+export const SYSTEM_UNITS_PER_LY = UNITS_PER_AU / LY_PER_AU
 const SYSTEM_RADIUS = 75 * LY_PER_AU
 
-export type MapFocus = { point: XY; shipId: ShipId }
+export type MapFocus = { point: XY; shipId?: ShipId }
 export type Marker = {
-  entry: StationedShip
+  entry: ShipEntry
   position: XY
-  angle?: number
-  location?: string
-  transit?: { origin: string; destination: string }
+  orientationDegrees?: number
 }
+type ShipTrip = { entry: ShipEntry; origin: Destination; destination: Destination }
 export type Segment = { from: XY; to: XY }
-export type Route = { entry: StationedShip; completed?: Segment; remaining?: Segment }
+export type Route = { entry: ShipEntry; completed?: Segment; remaining?: Segment }
 export type MapShips = { markers: Marker[]; routes: Route[] }
 
 export function systemPosition(star: XY, point: XY): XY {
   return {
-    x: SYSTEM_CENTER + ((point.x - star.x) * UNITS_PER_AU) / LY_PER_AU,
-    y: SYSTEM_CENTER + ((point.y - star.y) * UNITS_PER_AU) / LY_PER_AU,
+    x: SYSTEM_CENTER + (point.x - star.x) * SYSTEM_UNITS_PER_LY,
+    y: SYSTEM_CENTER + (point.y - star.y) * SYSTEM_UNITS_PER_LY,
   }
 }
 
@@ -44,6 +45,10 @@ function direction(from: XY, to: XY): number {
   return Math.atan2(to.y - from.y, to.x - from.x)
 }
 
+function orientationDegrees(angle: number): number {
+  return 90 + (angle * 180) / Math.PI
+}
+
 function beside(point: XY, angle: number, distance: number): XY {
   return { x: point.x + distance * Math.cos(angle), y: point.y + distance * Math.sin(angle) }
 }
@@ -52,21 +57,16 @@ export function systemShips(
   system: StarSystem,
   stations: Stations,
   size: number,
-  bodies: ReadonlyArray<XY & { radius: number; name: string; coordinates: string; ships: StationedShip[] | undefined }>,
+  bodies: ReadonlyArray<XY & { radius: number; ships: StationEntry[] | undefined }>,
 ): MapShips {
   const markers: Marker[] = []
   const routes: Route[] = []
   for (const body of bodies) {
     const ships = body.ships ?? []
-    const location = `${body.name} (${body.coordinates
-      .split(":")
-      .map((part) => part.padStart(2, "0"))
-      .join(":")})`
     for (const [index, entry] of ships.entries()) {
       if (entry.departure === undefined) {
         markers.push({
           entry,
-          location,
           position: { x: body.x + (index - (ships.length - 1) / 2) * size, y: body.y - body.radius - size * 0.6 },
         })
         continue
@@ -74,20 +74,30 @@ export function systemShips(
       const to = systemPosition(system.star, entry.departure.destination.body)
       const angle = direction(body, to)
       const position = beside(body, angle, body.radius + size * 0.65)
-      markers.push({ entry, position, angle, location })
+      markers.push({ entry, position, orientationDegrees: orientationDegrees(angle) })
       routes.push({ entry, remaining: { from: position, to } })
     }
   }
-  for (const { entry, origin, destination } of stations.flights) {
-    const from = systemPosition(system.star, origin.body)
-    const to = systemPosition(system.star, destination.body)
-    const position = systemPosition(system.star, entry.ship)
-    routes.push({ entry, completed: { from, to: position }, remaining: { from: position, to } })
-    if (insideSystem(system.star, entry.ship)) {
-      markers.push({ entry, position, angle: direction(from, to), transit: { origin: origin.label, destination: destination.label } })
-    }
+  for (const entry of stations.flights) {
+    addSystemFlight({ markers, routes }, system.star, entry)
   }
   return { markers, routes }
+}
+
+function addSystemFlight({ markers, routes }: MapShips, star: XY, entry: Flight): void {
+  const position = systemPosition(star, entry.ship)
+  if ("orientationDegrees" in entry) {
+    if (insideSystem(star, entry.ship)) {
+      markers.push({ entry, position, orientationDegrees: entry.orientationDegrees })
+    }
+    return
+  }
+  const from = systemPosition(star, entry.origin.body)
+  const to = systemPosition(star, entry.destination.body)
+  routes.push({ entry, completed: { from, to: position }, remaining: { from: position, to } })
+  if (insideSystem(star, entry.ship)) {
+    markers.push({ entry, position, orientationDegrees: orientationDegrees(direction(from, to)) })
+  }
 }
 
 export function galaxyPosition({ x, y }: XY): XY {
@@ -107,42 +117,54 @@ function galaxyMarker(trip: ShipTrip, from: XY, to: XY, offset: number): Marker 
   const { entry, origin, destination } = trip
   const same = origin.star.id === destination.star.id
   const angle = same ? 0 : direction(from, to)
-  const details =
-    entry.departure !== undefined ? { location: origin.label } : { transit: { origin: origin.label, destination: destination.label } }
+  const marker = { entry, orientationDegrees: orientationDegrees(angle) }
   if (same || insideSystem(destination.star, entry.ship)) {
-    return { entry, angle, position: beside(to, angle, -offset), ...details }
+    return { ...marker, position: beside(to, angle, -offset) }
   }
   if (entry.departure !== undefined || insideSystem(origin.star, entry.ship)) {
-    return { entry, angle, position: beside(from, angle, offset), ...details }
+    return { ...marker, position: beside(from, angle, offset) }
   }
-  return { entry, angle, position: galaxyPosition(entry.ship), ...details }
+  return { ...marker, position: galaxyPosition(entry.ship) }
 }
 
 export function galaxyShips(stations: Stations, size: number): MapShips {
-  const markers: Marker[] = []
-  const routes: Route[] = []
-  for (const trip of [...stations.flights, ...stations.departures]) {
-    const { entry, origin, destination } = trip
-    if (entry.departure?.state === "draft") {
-      continue
-    }
-    const from = galaxyPosition(origin.star)
-    const to = galaxyPosition(destination.star)
-    const offset = galaxyMarkerOffset(trip, size)
-    const marker = galaxyMarker(trip, from, to, offset)
-    markers.push(marker)
-    const length = distanceBetween(from, to)
-    if (origin.star.id === destination.star.id || (entry.departure !== undefined && length <= offset)) {
-      continue
-    }
-    if (entry.departure !== undefined) {
-      routes.push({ entry, remaining: { from: marker.position, to } })
-      continue
-    }
-    const split = beside(from, direction(from, to), Math.min(length, distanceBetween(from, marker.position)))
-    routes.push({ entry, completed: { from, to: split }, remaining: { from: split, to } })
+  const map: MapShips = { markers: [], routes: [] }
+  for (const entry of stations.flights) {
+    addGalaxyFlight(map, entry, size)
   }
-  return { markers, routes }
+  for (const trip of stations.departures) {
+    if (trip.entry.departure?.state === "committed") {
+      addGalaxyTrip(map, trip, size)
+    }
+  }
+  return map
+}
+
+function addGalaxyFlight(map: MapShips, entry: Flight, size: number): void {
+  if ("orientationDegrees" in entry) {
+    map.markers.push({ entry, position: galaxyPosition(entry.ship), orientationDegrees: entry.orientationDegrees })
+  } else {
+    addGalaxyTrip(map, { entry, origin: entry.origin, destination: entry.destination }, size)
+  }
+}
+
+function addGalaxyTrip({ markers, routes }: MapShips, trip: ShipTrip, size: number): void {
+  const { entry, origin, destination } = trip
+  const from = galaxyPosition(origin.star)
+  const to = galaxyPosition(destination.star)
+  const offset = galaxyMarkerOffset(trip, size)
+  const marker = galaxyMarker(trip, from, to, offset)
+  markers.push(marker)
+  const length = distanceBetween(from, to)
+  if (origin.star.id === destination.star.id || (entry.departure !== undefined && length <= offset)) {
+    return
+  }
+  if (entry.departure !== undefined) {
+    routes.push({ entry, remaining: { from: marker.position, to } })
+    return
+  }
+  const split = beside(from, direction(from, to), Math.min(length, distanceBetween(from, marker.position)))
+  routes.push({ entry, completed: { from, to: split }, remaining: { from: split, to } })
 }
 
 // INTENT: Clip before rendering. An interstellar dashed line can span millions of pixels at system zoom.

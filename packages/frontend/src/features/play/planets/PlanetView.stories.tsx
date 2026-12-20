@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { type ComponentProps, type ReactElement, useState } from "react"
+import { TurnNumber } from "shared/domain/games/TurnNumber.ts"
 import {
   createBuildShipOrderStub,
   createClaimPlanetOrderStub,
@@ -23,38 +24,47 @@ import { createStarStub } from "shared/domain/world/stars/Star.stub.ts"
 import { calculateBuildShipOrderCost } from "shared/game-rules/orders/cost-calculators/calculateBuildShipOrderCost.ts"
 import { calculateBuildStructureOrderCost } from "shared/game-rules/orders/cost-calculators/calculateBuildStructureOrderCost.ts"
 import { calculateMoveShipOrderCost } from "shared/game-rules/orders/cost-calculators/calculateMoveShipOrderCost.ts"
+import { ObservationState } from "shared/game-rules/visibility/VisibilityRules.ts"
 import { fn, within } from "storybook/test"
 import { CreditBalance } from "../components/CreditBalance.tsx"
 import { useCreditBalance } from "../orders/useCreditBalance.ts"
-import { createPlayGameContextStub } from "../PlayContext.stub.ts"
+import { createPlayGameContextStub, visibleStar, visiblePlanet, unknownPlanet } from "../PlayContext.stub.ts"
 import { PlayGameContextProvider } from "../PlayContext.tsx"
 import { destinations } from "../ships/destinations.ts"
 import { PlanetView } from "./PlanetView.tsx"
 
-const sol = createStarStub({ name: "Sol", coordinates: "01:02:00", x: 0.0001, y: 0 })
-const juno = createPlanetStub({ name: "Juno", coordinates: "56:95:04", x: 2.5, y: 0 })
-const iris = createStarStub({ name: "Iris", coordinates: "56:95:00", x: 2.5001 })
-const game = createPlayGameContextStub({
-  galaxy: {
-    systems: [
-      { star: sol, planets: [] },
-      { star: iris, planets: [juno] },
-    ],
-  },
+const turn = TurnNumber.create(14)
+const sol = visibleStar(createStarStub({ name: "Sol", coordinates: "01:02:00", x: 0.0001, y: 0 }), turn)
+const iris = visibleStar(createStarStub({ name: "Iris", coordinates: "56:95:00", x: 2.5001 }), turn)
+const juno = visiblePlanet(createPlanetStub({ name: "Juno", coordinates: "56:95:04", x: 2.5, y: 0 }), iris.id, turn)
+const game = createPlayGameContextStub()
+const nova = createPlayerStub({ alias: "Nova" })
+const neris = createPlanetStub({
+  name: "Neris",
+  coordinates: "45:86:10",
+  ownerPlayerId: nova.id,
+  size: PlanetSize.MEDIUM,
+  area: 10,
+  metalProduction: 2,
+  metalDeposit: 11,
 })
 const owner = createPlayerStub({ id: game.playerView.player.id, alias: "Mira" })
 const ownerPlayerId = game.playerView.player.id
-const terra = createPlanetStub({
-  ownerPlayerId,
-  name: "Terra",
-  coordinates: "1:2:1",
-  x: 0,
-  y: 0,
-  size: PlanetSize.LARGE,
-  area: 19,
-  metalProduction: 8,
-  metalDeposit: 1240,
-})
+const terra = visiblePlanet(
+  createPlanetStub({
+    ownerPlayerId,
+    name: "Terra",
+    coordinates: "1:2:1",
+    x: 0,
+    y: 0,
+    size: PlanetSize.LARGE,
+    area: 19,
+    metalProduction: 8,
+    metalDeposit: 1240,
+  }),
+  sol.id,
+  turn,
+)
 const atTerra = NavigationState.stationed({ at: BodyRef.planet({ planetId: terra.id }) })
 const defaultShips = [
   createShipStub({ ownerPlayerId, type: ShipType.SCOUT, navigation: atTerra }),
@@ -84,6 +94,7 @@ function InteractivePlanet({ ships = defaultShips, credits = 100, committed = fa
       ? [
           createBuildStructureOrderStub({
             playerId: ownerPlayerId,
+            turn,
             planetId: props.planet.id,
             area: 3,
             buildingType: BuildingType.TRADE_CENTER,
@@ -102,11 +113,12 @@ function InteractivePlanet({ ships = defaultShips, credits = 100, committed = fa
   return (
     <PlayGameContextProvider
       {...game}
-      gameDetails={{ ...game.gameDetails, creator: owner, players: [owner] }}
-      playerView={{ ...game.playerView, player, galaxy, ships, buildings: [...props.buildings] }}
-      ordersForTurn={{ turn: game.playerView.turn, orders }}
+      gameDetails={{ ...game.gameDetails, creator: owner, players: [owner, nova] }}
+      playerView={{ ...game.playerView, turn, player, galaxy, ships, buildings: [...props.buildings] }}
+      ordersForTurn={{ turn, orders }}
       turnState={{
         ...game.turnState,
+        turn,
         turnEndsAt,
         readinessByPlayerId: { [ownerPlayerId]: locked },
       }}
@@ -134,7 +146,7 @@ function InteractivePlanet({ ships = defaultShips, credits = 100, committed = fa
                     ])
                   }
                 }
-                const draft = { ...details, playerId: ownerPlayerId, gameId: game.playerView.gameId, turn: game.playerView.turn }
+                const draft = { ...details, playerId: ownerPlayerId, gameId: game.playerView.gameId, turn }
                 if (draft.type === OrderType.CLAIM_PLANET) {
                   setOrders([...orders, createClaimPlanetOrderStub(draft)])
                 }
@@ -193,8 +205,45 @@ export const CrowdedHangar: Story = {
 export const Unclaimed: Story = {
   args: {
     buildings: [],
-    planet: createPlanetStub({ name: "Atlas", ownerPlayerId: null, area: 2, metalDeposit: 0 }),
+    planet: visiblePlanet(createPlanetStub({ name: "Atlas", ownerPlayerId: null, area: 2, metalDeposit: 0 }), sol.id, turn),
+    ships: [],
     ownerName: undefined,
+  },
+}
+
+export const Unknown: Story = {
+  args: {
+    planet: unknownPlanet(createPlanetStub({ coordinates: "45:86:15", size: PlanetSize.MEDIUM }), sol.id),
+    ownerName: undefined,
+    buildings: [],
+    ships: [],
+  },
+}
+
+export const Explored: Story = {
+  args: {
+    planet: { ...visiblePlanet(neris, sol.id, TurnNumber.create(6)), state: ObservationState.EXPLORED },
+    ownerName: nova.alias,
+    buildings: [
+      createBuildingStub({ planetId: neris.id, area: 1, type: BuildingType.COMMAND_CENTER }),
+      createBuildingStub({ planetId: neris.id, area: 2, type: BuildingType.SHIPYARD }),
+      createBuildingStub({ planetId: neris.id, area: 4, type: BuildingType.REFINERY }),
+      createBuildingStub({ planetId: neris.id, area: 6, type: BuildingType.MINE }),
+      createBuildingStub({ planetId: neris.id, area: 7, type: BuildingType.TRADE_CENTER }),
+    ],
+    ships: [],
+  },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Area 1" }))
+  },
+}
+
+export const SurveyedThisTurn: Story = {
+  args: {
+    planet: { ...visiblePlanet(createPlanetStub({ name: "Atlas", area: 2 }), sol.id, turn), state: ObservationState.EXPLORED },
+    ownerName: undefined,
+    buildings: [],
+    ships: [],
   },
 }
 
