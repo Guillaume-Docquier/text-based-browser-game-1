@@ -5,10 +5,12 @@ import type { TurnNumber } from "shared/domain/games/TurnNumber.ts"
 import { TurnStatus } from "shared/domain/turns/TurnStatus.ts"
 import type { GameStateDelta } from "shared/turn-resolution/game-state-deltas/GameStateDelta.ts"
 import type { GameState } from "shared/turn-resolution/GameState.ts"
+import type { PlayerVisibility } from "shared/visibility/resolveVisibility.ts"
 import type { Transaction } from "#lib/db/createDb.ts"
 import { getOrdersForTurn } from "#lib/db/orders/getOrders.ts"
 import { PostgresRepository } from "#lib/db/PostgresRepository.ts"
 import { accountsTable, gamesTable, starsTable, planetsTable, playersTable, turnsProcessingTable, turnsTable } from "#lib/db/schema.ts"
+import { persistVisibility } from "#lib/db/visibility/persistVisibility.ts"
 import { getGameBuildings } from "#lib/db/world/buildings/getGameBuildings.ts"
 import { insertGameBuildings } from "#lib/db/world/buildings/insertGameBuildings.ts"
 import { updateGamePlanets } from "#lib/db/world/planets/updateGamePlanets.ts"
@@ -36,6 +38,7 @@ export type TurnToProcessModel = GameState & {
 
 export type ProcessedTurnModel = {
   gameStateDelta: GameStateDelta
+  visibility: readonly PlayerVisibility[]
   processedAt: Date
   rngState: RngState<number>
   nextTurn: TurnNumber
@@ -222,6 +225,7 @@ export class TurnsRepository extends PostgresRepository {
           .returning()
         Assert.isTrue(insertedTurns.length === 1)
 
+        await persistVisibility(tx, gameId, processedTurnModel.visibility)
         await tx.insert(turnsProcessingTable).values({
           gameId,
           turn: processedTurnModel.nextTurn,
@@ -231,7 +235,7 @@ export class TurnsRepository extends PostgresRepository {
     )
 
     if (Result.isFailure(saveResult)) {
-      this.logger.error("Could not save processed turn", { processedTurn: processedTurnModel, error: saveResult.error })
+      this.logger.error("Could not save processed turn", { gameId, turn, error: saveResult.error })
       return Result.Failure(couldNot("save processed turn"))
     }
 

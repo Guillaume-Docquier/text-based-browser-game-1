@@ -23,6 +23,7 @@ import type { OrderDetails } from "shared/domain/orders/OrderDetails.ts"
 import { OrderType } from "shared/domain/orders/OrderType.ts"
 import { PlayerColor } from "shared/domain/players/PlayerColor.ts"
 import { TurnStatus } from "shared/domain/turns/TurnStatus.ts"
+import type { Building } from "shared/domain/world/buildings/Building.ts"
 import type { BuildingDetails } from "shared/domain/world/buildings/BuildingDetails.ts"
 import { BuildingType } from "shared/domain/world/buildings/BuildingType.ts"
 import type { Planet } from "shared/domain/world/planets/Planet.ts"
@@ -30,6 +31,7 @@ import { PlanetBiome } from "shared/domain/world/planets/PlanetBiome.ts"
 import { PlanetPreset } from "shared/domain/world/planets/PlanetPreset.ts"
 import { PlanetSize } from "shared/domain/world/planets/PlanetSize.ts"
 import { NavigationStateType } from "shared/domain/world/ships/NavigationStateType.ts"
+import type { ShipId } from "shared/domain/world/ships/ShipId.ts"
 import { ShipType } from "shared/domain/world/ships/ShipType.ts"
 import { StarPreset } from "shared/domain/world/stars/StarPreset.ts"
 import { accountIdColumn } from "#lib/db/accounts/accountIdColumn.ts"
@@ -102,6 +104,7 @@ export const playersTable = pgTable(
     color: playerColorEnum("color").notNull(),
     credits: creditsColumn("credits"),
     isReady: boolean("is_ready").notNull().default(false),
+    visibleShipIds: shipIdColumn("visible_ship_ids").array().$type<ShipId[]>().notNull(),
     joinedAt: timestamp("joined_at").defaultNow().notNull(),
   },
   (table) => [
@@ -208,6 +211,79 @@ export const planetsTable = pgTable(
       columns: [table.gameId, table.ownerPlayerId],
       foreignColumns: [playersTable.gameId, playersTable.playerId],
       name: "planets_gameId_ownerPlayerId_game_players_fk",
+    }),
+  ],
+)
+
+export const playerStarObservationsTable = pgTable(
+  "player_star_observations",
+  {
+    gameId: gameIdColumn("game_id").notNull(),
+    playerId: playerIdColumn("player_id").notNull(),
+    starId: starIdColumn("star_id").notNull(),
+    observedTurn: turnNumberColumn("observed_turn").notNull(),
+    visibleAtObservation: boolean("visible_at_observation").notNull(),
+    name: text("name").notNull(),
+    preset: starPresetEnum("preset").notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.gameId, table.playerId, table.starId] }),
+    foreignKey({
+      columns: [table.gameId, table.playerId],
+      foreignColumns: [playersTable.gameId, playersTable.playerId],
+      name: "player_star_observations_player_fk",
+    }).onDelete("cascade"),
+    foreignKey({
+      columns: [table.gameId, table.starId],
+      foreignColumns: [starsTable.gameId, starsTable.id],
+      name: "player_star_observations_star_fk",
+    }).onDelete("cascade"),
+    foreignKey({
+      columns: [table.gameId, table.observedTurn],
+      foreignColumns: [turnsTable.gameId, turnsTable.turn],
+      name: "player_star_observations_turn_fk",
+    }),
+  ],
+)
+
+export const playerPlanetObservationsTable = pgTable(
+  "player_planet_observations",
+  {
+    gameId: gameIdColumn("game_id").notNull(),
+    playerId: playerIdColumn("player_id").notNull(),
+    planetId: planetIdColumn("planet_id").notNull(),
+    observedTurn: turnNumberColumn("observed_turn").notNull(),
+    visibleAtObservation: boolean("visible_at_observation").notNull(),
+    name: planetNameColumn("name").notNull(),
+    preset: planetPresetEnum("preset").notNull(),
+    ownerPlayerId: playerIdColumn("owner_player_id"),
+    biome: planetBiomeEnum("biome").notNull(),
+    area: integer("area").notNull(),
+    metalProduction: integer("metal_production").$type<Planet["metalProduction"]>().notNull(),
+    metalDeposit: integer("metal_deposit").$type<Planet["metalDeposit"]>().notNull(),
+    buildings: jsonb("buildings").$type<readonly Building[]>().notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.gameId, table.playerId, table.planetId] }),
+    foreignKey({
+      columns: [table.gameId, table.playerId],
+      foreignColumns: [playersTable.gameId, playersTable.playerId],
+      name: "player_planet_observations_player_fk",
+    }).onDelete("cascade"),
+    foreignKey({
+      columns: [table.gameId, table.planetId],
+      foreignColumns: [planetsTable.gameId, planetsTable.id],
+      name: "player_planet_observations_planet_fk",
+    }).onDelete("cascade"),
+    foreignKey({
+      columns: [table.gameId, table.observedTurn],
+      foreignColumns: [turnsTable.gameId, turnsTable.turn],
+      name: "player_planet_observations_turn_fk",
+    }),
+    foreignKey({
+      columns: [table.gameId, table.ownerPlayerId],
+      foreignColumns: [playersTable.gameId, playersTable.playerId],
+      name: "player_planet_observations_owner_fk",
     }),
   ],
 )

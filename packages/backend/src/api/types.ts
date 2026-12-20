@@ -1,4 +1,6 @@
 import type { inferRouterInputs, inferRouterOutputs } from "@trpc/server"
+import type { NavigationStateType } from "shared/domain/world/ships/NavigationStateType.ts"
+import type { ObservationState } from "shared/game-rules/visibility/VisibilityRules.ts"
 import type { TrpcRouter } from "./createApi.ts"
 
 type TrpcRouterInput = inferRouterInputs<TrpcRouter>
@@ -18,11 +20,17 @@ export type OrdersForTurn = TrpcRouterOutput["gameplay"]["orders"] extends Async
 export type TurnState = TrpcRouterOutput["gameplay"]["turnState"] extends AsyncIterable<infer Snapshot> ? Snapshot : never
 export type PlayerView = TrpcRouterOutput["gameplay"]["getPlayerView"]
 export type Ship = PlayerView["ships"][number]
+export type StationedShip = Ship & { navigation: Extract<Ship["navigation"], { type: typeof NavigationStateType.STATIONED }> }
 export type Building = PlayerView["buildings"][number]
 export type Galaxy = PlayerView["galaxy"]
 export type StarSystem = Galaxy["systems"][number]
+export type Star = StarSystem["star"]
+export type UnknownStar = Extract<Star, { state: typeof ObservationState.UNKNOWN }>
+export type KnownStar = Exclude<Star, UnknownStar>
 export type Planet = StarSystem["planets"][number]
-export type PlanetBiome = Planet["biome"]
+export type UnknownPlanet = Extract<Planet, { state: typeof ObservationState.UNKNOWN }>
+export type KnownPlanet = Exclude<Planet, UnknownPlanet>
+export type PlanetBiome = KnownPlanet["biome"]
 export type PlanetSize = Planet["size"]
 
 export type FinishOnboardingRequest = TrpcRouterInput["accounts"]["finishOnboarding"]

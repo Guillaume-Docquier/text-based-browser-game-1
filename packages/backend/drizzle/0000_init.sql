@@ -70,12 +70,41 @@ CREATE TABLE "planets" (
 	CONSTRAINT "planets_game_id_id_pk" PRIMARY KEY("game_id","id")
 );
 --> statement-breakpoint
+CREATE TABLE "player_planet_observations" (
+	"game_id" integer NOT NULL,
+	"player_id" uuid NOT NULL,
+	"planet_id" uuid NOT NULL,
+	"observed_turn" integer NOT NULL,
+	"visible_at_observation" boolean NOT NULL,
+	"name" varchar(36) NOT NULL,
+	"preset" "planet_preset" NOT NULL,
+	"owner_player_id" uuid,
+	"biome" "planet_biome" NOT NULL,
+	"area" integer NOT NULL,
+	"metal_production" integer NOT NULL,
+	"metal_deposit" integer NOT NULL,
+	"buildings" jsonb NOT NULL,
+	CONSTRAINT "player_planet_observations_game_id_player_id_planet_id_pk" PRIMARY KEY("game_id","player_id","planet_id")
+);
+--> statement-breakpoint
+CREATE TABLE "player_star_observations" (
+	"game_id" integer NOT NULL,
+	"player_id" uuid NOT NULL,
+	"star_id" uuid NOT NULL,
+	"observed_turn" integer NOT NULL,
+	"visible_at_observation" boolean NOT NULL,
+	"name" text NOT NULL,
+	"preset" "star_preset" NOT NULL,
+	CONSTRAINT "player_star_observations_game_id_player_id_star_id_pk" PRIMARY KEY("game_id","player_id","star_id")
+);
+--> statement-breakpoint
 CREATE TABLE "players" (
 	"game_id" integer NOT NULL,
 	"player_id" uuid NOT NULL,
 	"color" "player_color" NOT NULL,
 	"credits" integer,
 	"is_ready" boolean DEFAULT false NOT NULL,
+	"visible_ship_ids" uuid[] NOT NULL,
 	"joined_at" timestamp DEFAULT now() NOT NULL,
 	CONSTRAINT "players_game_id_player_id_pk" PRIMARY KEY("game_id","player_id"),
 	CONSTRAINT "players_game_id_color_unique" UNIQUE("game_id","color")
@@ -148,6 +177,13 @@ ALTER TABLE "orders" ADD CONSTRAINT "orders_game_id_turn_turns_game_id_turn_fk" 
 ALTER TABLE "orders" ADD CONSTRAINT "orders_game_id_player_id_players_game_id_player_id_fk" FOREIGN KEY ("game_id","player_id") REFERENCES "public"."players"("game_id","player_id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "planets" ADD CONSTRAINT "planets_gameId_starId_planets_fk" FOREIGN KEY ("game_id","star_id") REFERENCES "public"."stars"("game_id","id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "planets" ADD CONSTRAINT "planets_gameId_ownerPlayerId_game_players_fk" FOREIGN KEY ("game_id","owner_player_id") REFERENCES "public"."players"("game_id","player_id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "player_planet_observations" ADD CONSTRAINT "player_planet_observations_player_fk" FOREIGN KEY ("game_id","player_id") REFERENCES "public"."players"("game_id","player_id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "player_planet_observations" ADD CONSTRAINT "player_planet_observations_planet_fk" FOREIGN KEY ("game_id","planet_id") REFERENCES "public"."planets"("game_id","id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "player_planet_observations" ADD CONSTRAINT "player_planet_observations_turn_fk" FOREIGN KEY ("game_id","observed_turn") REFERENCES "public"."turns"("game_id","turn") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "player_planet_observations" ADD CONSTRAINT "player_planet_observations_owner_fk" FOREIGN KEY ("game_id","owner_player_id") REFERENCES "public"."players"("game_id","player_id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "player_star_observations" ADD CONSTRAINT "player_star_observations_player_fk" FOREIGN KEY ("game_id","player_id") REFERENCES "public"."players"("game_id","player_id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "player_star_observations" ADD CONSTRAINT "player_star_observations_star_fk" FOREIGN KEY ("game_id","star_id") REFERENCES "public"."stars"("game_id","id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "player_star_observations" ADD CONSTRAINT "player_star_observations_turn_fk" FOREIGN KEY ("game_id","observed_turn") REFERENCES "public"."turns"("game_id","turn") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "players" ADD CONSTRAINT "players_game_id_games_id_fk" FOREIGN KEY ("game_id") REFERENCES "public"."games"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "players" ADD CONSTRAINT "players_player_id_accounts_id_fk" FOREIGN KEY ("player_id") REFERENCES "public"."accounts"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "ships" ADD CONSTRAINT "ships_game_id_owner_player_id_players_game_id_player_id_fk" FOREIGN KEY ("game_id","owner_player_id") REFERENCES "public"."players"("game_id","player_id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint

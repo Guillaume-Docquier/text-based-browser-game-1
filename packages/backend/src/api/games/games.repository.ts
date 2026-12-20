@@ -14,7 +14,7 @@ import type { AccountId } from "shared/domain/accounts/AccountId.ts"
 import type { GameConfiguration } from "shared/domain/games/GameConfiguration.ts"
 import type { GameId } from "shared/domain/games/GameId.ts"
 import type { GameStatus } from "shared/domain/games/GameStatus.ts"
-import { TurnNumber } from "shared/domain/games/TurnNumber.ts"
+import type { TurnNumber } from "shared/domain/games/TurnNumber.ts"
 import type { PlayerColor } from "shared/domain/players/PlayerColor.ts"
 import type { PlayerId } from "shared/domain/players/PlayerId.ts"
 import { TurnStatus } from "shared/domain/turns/TurnStatus.ts"
@@ -22,6 +22,7 @@ import type { Building } from "shared/domain/world/buildings/Building.ts"
 import type { Galaxy } from "shared/domain/world/Galaxy.ts"
 import type { Ship } from "shared/domain/world/ships/Ship.ts"
 import { CreditRules } from "shared/game-rules/credits/CreditRules.ts"
+import type { PlayerVisibility } from "shared/visibility/resolveVisibility.ts"
 import type { GameCreationConfirmation } from "#api/games/GameCreationConfirmation.ts"
 import type { GameDetails, GameDetailsPlayer } from "#api/games/GameDetails.ts"
 import { GetGameByIdError } from "#api/games/getGameById.error.ts"
@@ -29,6 +30,7 @@ import { GetGameListingsError } from "#api/games/getGameListings.error.ts"
 import type { Transaction } from "#lib/db/createDb.ts"
 import { PostgresRepository } from "#lib/db/PostgresRepository.ts"
 import { accountsTable, gamesTable, playersTable, turnsTable, turnsProcessingTable, starsTable, planetsTable } from "#lib/db/schema.ts"
+import { persistVisibility } from "#lib/db/visibility/persistVisibility.ts"
 import { insertGameBuildings } from "#lib/db/world/buildings/insertGameBuildings.ts"
 import { insertGameShips } from "#lib/db/world/ships/gameShips.ts"
 import { CreateGameError } from "./createGame.error.ts"
@@ -118,6 +120,8 @@ export type StartGameModel = {
   readonly ships: readonly Ship[]
   readonly buildings: readonly Building[]
   readonly galaxy: Galaxy
+  readonly turn: TurnNumber
+  readonly visibility: readonly PlayerVisibility[]
 }
 
 export type GameListingModel = {
@@ -205,7 +209,7 @@ export class GamesRepository extends PostgresRepository {
   public async startGame(startGameModel: StartGameModel, tx: Transaction): Promise<void> {
     const gameTurn: NewTurnRow = {
       gameId: startGameModel.context.gameId,
-      turn: TurnNumber.create(1),
+      turn: startGameModel.turn,
       status: TurnStatus.COLLECTING_ACTIONS,
       startedAt: startGameModel.startedAt,
       endsAt: startGameModel.turnEndsAt,
@@ -250,6 +254,7 @@ export class GamesRepository extends PostgresRepository {
     }
     await insertGameShips(startGameModel.context.gameId, startGameModel.ships, tx)
     await insertGameBuildings(startGameModel.context.gameId, startGameModel.buildings, tx)
+    await persistVisibility(tx, startGameModel.context.gameId, startGameModel.visibility)
   }
 
   public async getGameListings(
@@ -299,6 +304,7 @@ export class GamesRepository extends PostgresRepository {
           gameId: game.id,
           playerId: branded(createGameModel.createdByAccountId),
           color: createGameModel.creatorPlayerColor,
+          visibleShipIds: [],
         })
 
         return { createdGameId: game.id }
@@ -377,7 +383,7 @@ export class GamesRepository extends PostgresRepository {
   }
 
   public async joinGame({ context, playerId, color, status }: JoinGameModel, tx: Transaction): Promise<void> {
-    const gamePlayers = await tx.insert(playersTable).values({ gameId: context.gameId, playerId, color }).returning()
+    const gamePlayers = await tx.insert(playersTable).values({ gameId: context.gameId, playerId, color, visibleShipIds: [] }).returning()
     Assert.isTrue(gamePlayers.length === 1)
 
     if (status !== context.status) {

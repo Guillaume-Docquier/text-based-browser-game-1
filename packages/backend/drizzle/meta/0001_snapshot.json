@@ -1,6 +1,6 @@
 {
-  "id": "58715876-dca7-46ce-95ca-2096846712c8",
-  "prevId": "ea562dd8-2c3e-484a-98cf-b9096c772858",
+  "id": "e30e62e0-4801-4eeb-9115-7bd88156bf06",
+  "prevId": "fc0eb67d-6d44-4d8f-a09b-3f99be3fb887",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -526,6 +526,280 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public.player_planet_observations": {
+      "name": "player_planet_observations",
+      "schema": "",
+      "columns": {
+        "game_id": {
+          "name": "game_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "player_id": {
+          "name": "player_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "planet_id": {
+          "name": "planet_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "observed_turn": {
+          "name": "observed_turn",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "visible_at_observation": {
+          "name": "visible_at_observation",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "varchar(36)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "preset": {
+          "name": "preset",
+          "type": "planet_preset",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "owner_player_id": {
+          "name": "owner_player_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "biome": {
+          "name": "biome",
+          "type": "planet_biome",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "area": {
+          "name": "area",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "metal_production": {
+          "name": "metal_production",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "metal_deposit": {
+          "name": "metal_deposit",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "buildings": {
+          "name": "buildings",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "player_planet_observations_player_fk": {
+          "name": "player_planet_observations_player_fk",
+          "tableFrom": "player_planet_observations",
+          "columnsFrom": [
+            "game_id",
+            "player_id"
+          ],
+          "tableTo": "players",
+          "columnsTo": [
+            "game_id",
+            "player_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        },
+        "player_planet_observations_planet_fk": {
+          "name": "player_planet_observations_planet_fk",
+          "tableFrom": "player_planet_observations",
+          "columnsFrom": [
+            "game_id",
+            "planet_id"
+          ],
+          "tableTo": "planets",
+          "columnsTo": [
+            "game_id",
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        },
+        "player_planet_observations_turn_fk": {
+          "name": "player_planet_observations_turn_fk",
+          "tableFrom": "player_planet_observations",
+          "columnsFrom": [
+            "game_id",
+            "observed_turn"
+          ],
+          "tableTo": "turns",
+          "columnsTo": [
+            "game_id",
+            "turn"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "player_planet_observations_owner_fk": {
+          "name": "player_planet_observations_owner_fk",
+          "tableFrom": "player_planet_observations",
+          "columnsFrom": [
+            "game_id",
+            "owner_player_id"
+          ],
+          "tableTo": "players",
+          "columnsTo": [
+            "game_id",
+            "player_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "player_planet_observations_game_id_player_id_planet_id_pk": {
+          "name": "player_planet_observations_game_id_player_id_planet_id_pk",
+          "columns": [
+            "game_id",
+            "player_id",
+            "planet_id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.player_star_observations": {
+      "name": "player_star_observations",
+      "schema": "",
+      "columns": {
+        "game_id": {
+          "name": "game_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "player_id": {
+          "name": "player_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "star_id": {
+          "name": "star_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "observed_turn": {
+          "name": "observed_turn",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "visible_at_observation": {
+          "name": "visible_at_observation",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "preset": {
+          "name": "preset",
+          "type": "star_preset",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "player_star_observations_player_fk": {
+          "name": "player_star_observations_player_fk",
+          "tableFrom": "player_star_observations",
+          "columnsFrom": [
+            "game_id",
+            "player_id"
+          ],
+          "tableTo": "players",
+          "columnsTo": [
+            "game_id",
+            "player_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        },
+        "player_star_observations_star_fk": {
+          "name": "player_star_observations_star_fk",
+          "tableFrom": "player_star_observations",
+          "columnsFrom": [
+            "game_id",
+            "star_id"
+          ],
+          "tableTo": "stars",
+          "columnsTo": [
+            "game_id",
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        },
+        "player_star_observations_turn_fk": {
+          "name": "player_star_observations_turn_fk",
+          "tableFrom": "player_star_observations",
+          "columnsFrom": [
+            "game_id",
+            "observed_turn"
+          ],
+          "tableTo": "turns",
+          "columnsTo": [
+            "game_id",
+            "turn"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "player_star_observations_game_id_player_id_star_id_pk": {
+          "name": "player_star_observations_game_id_player_id_star_id_pk",
+          "columns": [
+            "game_id",
+            "player_id",
+            "star_id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public.players": {
       "name": "players",
       "schema": "",
@@ -561,6 +835,12 @@
           "primaryKey": false,
           "notNull": true,
           "default": false
+        },
+        "visible_ship_ids": {
+          "name": "visible_ship_ids",
+          "type": "uuid[]",
+          "primaryKey": false,
+          "notNull": true
         },
         "joined_at": {
           "name": "joined_at",

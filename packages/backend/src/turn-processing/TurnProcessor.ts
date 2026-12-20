@@ -95,11 +95,12 @@ export class TurnProcessor {
 
   private processTurn({ closedAt, turnInterval, rngState, ...gameState }: TurnToProcessModel): ProcessedTurnModel {
     const rng = Rng.fromState(rngState, mulberry32Prng)
-    const gameStateDelta = resolveTurn(gameState, rng)
+    const { delta, visibility } = resolveTurn(gameState, rng)
 
     const processedAt = this.clock.now()
     return {
-      gameStateDelta,
+      gameStateDelta: delta,
+      visibility,
       processedAt,
       rngState: rng.getState(),
       nextTurn: TurnNumber.create(gameState.turn + 1),

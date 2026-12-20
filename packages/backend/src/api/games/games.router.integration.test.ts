@@ -1,12 +1,15 @@
-import { Datetime, Time, UnitOfTime, branded, UInt32 } from "@guillaume-docquier/tools-ts"
+import { Assert, Datetime, Time, UnitOfTime, branded, UInt32 } from "@guillaume-docquier/tools-ts"
 import { createGameConfigurationStub } from "shared/domain/games/GameConfiguration.stub.ts"
 import { MAX_NB_SEATS } from "shared/domain/games/GameConfiguration.ts"
 import { GameStatus } from "shared/domain/games/GameStatus.ts"
 import { PlayerColor } from "shared/domain/players/PlayerColor.ts"
 import type { PlayerId } from "shared/domain/players/PlayerId.ts"
-import { PlanetBiome } from "shared/domain/world/planets/PlanetBiome.ts"
+import { BuildingType } from "shared/domain/world/buildings/BuildingType.ts"
 import { PlanetPreset } from "shared/domain/world/planets/PlanetPreset.ts"
 import { PlanetSize } from "shared/domain/world/planets/PlanetSize.ts"
+import { ShipType } from "shared/domain/world/ships/ShipType.ts"
+import { StarPreset } from "shared/domain/world/stars/StarPreset.ts"
+import { ObservationState } from "shared/game-rules/visibility/VisibilityRules.ts"
 import { describe, expect, it } from "vitest"
 import { createApiStub } from "#api/createApi.stub.ts"
 import { CreateGameError, CreateGameErrorResponses } from "#api/games/createGame.error.ts"
@@ -134,14 +137,9 @@ describe("games.router", () => {
         x: 32.11537918975997,
         y: 44.60929634145043,
         id: "cd2c40c4-0233-5b79-9d85-2ad751dff9e9",
-        ownerPlayerId: null,
-        preset: PlanetPreset.NONE,
-        name: "planet 487331",
-        biome: PlanetBiome.OCEANIC,
+        starId: "cb06e903-c435-5823-b2ae-980c25b8367b",
+        state: ObservationState.UNKNOWN,
         size: PlanetSize.LARGE,
-        metalProduction: 0,
-        metalDeposit: 0,
-        area: 14,
       })
 
       const allStars = playerView.galaxy.systems.map(({ star }) => star)
@@ -182,7 +180,7 @@ describe("games.router", () => {
       )
     })
 
-    it("should assign one unique Home Planet to every player", async () => {
+    it("should start each player with their own home in vision and all of Sol explored", async () => {
       // Arrange
       await using db = await createIntegrationTestDb()
       using apiServer = new ApiServer(await createApiStub({ db }))
@@ -192,25 +190,52 @@ describe("games.router", () => {
       const secondOpponent = await apiServer.createClient({ authenticated: true })
 
       const { createdGameId } = await creator.client.games.create.mutate({
-        configuration: createGameConfigurationStub({ nbSeats: 3, mapGenerationSeed: 1234 }),
+        configuration: createGameConfigurationStub({ nbSeats: 3, mapGenerationSeed: 1 }),
       })
       await firstOpponent.client.games.join.mutate({ gameId: createdGameId })
       await secondOpponent.client.games.join.mutate({ gameId: createdGameId })
 
       // Act
       await creator.client.games.startGame.mutate({ gameId: createdGameId })
-      const playerView = await creator.client.gameplay.getPlayerView.query({ gameId: createdGameId })
+      const views = await Promise.all(
+        [creator, firstOpponent, secondOpponent].map(
+          async ({ client }) => await client.gameplay.getPlayerView.query({ gameId: createdGameId }),
+        ),
+      )
 
       // Assert
-      const homePlanetsOwnerIds = playerView.galaxy.systems
-        .flatMap(({ planets }) => planets)
-        .filter(({ ownerPlayerId }) => ownerPlayerId !== null)
-        .map(({ ownerPlayerId }) => ownerPlayerId)
+      const homeIds = new Set<string>()
+      for (const { galaxy, player, buildings, ships, turn } of views) {
+        expect(turn).toBe(1)
+        const ownedPlanets = galaxy.systems
+          .flatMap(({ planets }) => planets)
+          .filter((planet) => planet.state !== ObservationState.UNKNOWN)
+          .filter((planet) => planet.ownerPlayerId !== null)
+        expect(ownedPlanets).toMatchObject([
+          { state: ObservationState.VISIBLE, observedTurn: 1, ownerPlayerId: player.id, preset: PlanetPreset.HOME },
+        ])
+        const [home] = ownedPlanets
+        Assert.isDefined(home)
+        homeIds.add(home.id)
+        expect(galaxy.systems.find(({ star }) => star.id === home.starId)?.star).toMatchObject({
+          state: ObservationState.VISIBLE,
+          observedTurn: 1,
+        })
+        expect(buildings).toMatchObject([
+          { planetId: home.id, area: 1, type: BuildingType.COMMAND_CENTER },
+          { planetId: home.id, area: 2, type: BuildingType.TRADE_CENTER },
+        ])
+        expect(ships).toMatchObject([{ ownerPlayerId: player.id, type: ShipType.TRANSPORT, x: home.x, y: home.y }])
 
-      expect(homePlanetsOwnerIds).toHaveLength(3)
-      expect(homePlanetsOwnerIds).toStrictEqual(
-        expect.arrayContaining([creator.account.id, firstOpponent.account.id, secondOpponent.account.id]),
-      )
+        const sol = galaxy.systems.find(({ star }) => star.state === ObservationState.EXPLORED)
+        Assert.isDefined(sol)
+        expect(sol.star).toMatchObject({ name: "Sol", preset: StarPreset.SOL, state: ObservationState.EXPLORED, observedTurn: 1 })
+        expect(sol.planets).toHaveLength(8)
+        for (const planet of sol.planets) {
+          expect(planet).toMatchObject({ state: ObservationState.EXPLORED, observedTurn: 1, ownerPlayerId: null })
+        }
+      }
+      expect(homeIds.size).toBe(3)
     })
 
     it("should reject starting a game as a non-creator", async () => {

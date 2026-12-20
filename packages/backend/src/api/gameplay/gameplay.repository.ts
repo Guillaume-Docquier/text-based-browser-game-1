@@ -1,25 +1,45 @@
 import { type Branded, Assert, branded, type Logger, Result } from "@guillaume-docquier/tools-ts"
-import { and, desc, eq, gt } from "drizzle-orm"
+import { and, desc, eq, gt, ne } from "drizzle-orm"
 import type { GameId } from "shared/domain/games/GameId.ts"
 import type { TurnNumber } from "shared/domain/games/TurnNumber.ts"
 import type { OrderId } from "shared/domain/orders/OrderId.ts"
 import type { PlayerId } from "shared/domain/players/PlayerId.ts"
 import { TurnStatus } from "shared/domain/turns/TurnStatus.ts"
+import type { Planet } from "shared/domain/world/planets/Planet.ts"
+import type { Ship } from "shared/domain/world/ships/Ship.ts"
 import type { Star } from "shared/domain/world/stars/Star.ts"
+import type { PlanetObservation, StarObservation } from "shared/visibility/resolveVisibility.ts"
 import { GetPlayerViewError, GetPlayerViewRollbackError } from "#api/gameplay/getPlayerView.error.ts"
 import type { PlayerView } from "#api/gameplay/PlayerView.ts"
 import { UpdateReadinessError, UpdateReadinessRollbackError } from "#api/gameplay/updateReadiness.error.ts"
 import type { Clock } from "#lib/Clock.ts"
 import type { Transaction } from "#lib/db/createDb.ts"
 import { PostgresRepository } from "#lib/db/PostgresRepository.ts"
-import { ordersTable, planetsTable, playersTable, starsTable, turnsTable, turnsProcessingTable } from "#lib/db/schema.ts"
-import { getGameBuildings } from "#lib/db/world/buildings/getGameBuildings.ts"
-import { getGameShips } from "#lib/db/world/ships/gameShips.ts"
+import {
+  ordersTable,
+  planetsTable,
+  playerPlanetObservationsTable,
+  playersTable,
+  playerStarObservationsTable,
+  starsTable,
+  turnsTable,
+  turnsProcessingTable,
+} from "#lib/db/schema.ts"
+import { getVisibleGameShips } from "#lib/db/world/ships/gameShips.ts"
 import { GetOrdersError } from "./getOrders.error.ts"
 import { GetTurnStateError } from "./getTurnState.error.ts"
 import { OrdersForTurnSchema, type OrdersForTurn } from "./OrdersForTurn.ts"
 import type { OrdersForUpdate } from "./submitOrder.repository.ts"
 import type { TurnState } from "./TurnState.ts"
+
+type PublicStar = Pick<Star, "id" | "coordinates" | "x" | "y">
+type PublicPlanet = Pick<Planet, "id" | "coordinates" | "x" | "y" | "size"> & { starId: Star["id"] }
+
+export type PlayerViewSnapshot = Pick<PlayerView, "gameId" | "turn" | "player" | "opponents"> & {
+  stars: ReadonlyArray<{ star: PublicStar; observation: StarObservation | null }>
+  planets: ReadonlyArray<{ planet: PublicPlanet; observation: PlanetObservation | null }>
+  ships: readonly Ship[]
+}
 
 export type ReadinessForUpdate = Branded<
   "ReadinessForUpdate",
@@ -41,10 +61,10 @@ export class GameplayRepository extends PostgresRepository {
     this.clock = clock
   }
 
-  public async getPlayerView(
+  public async getPlayerViewSnapshot(
     { gameId, playerId }: { gameId: GameId; playerId: PlayerId },
     db: PostgresRepository["db"] = this.db,
-  ): Promise<Result<PlayerView, GetPlayerViewError>> {
+  ): Promise<Result<PlayerViewSnapshot, GetPlayerViewError>> {
     const playerViewResult = await Result.tryCatch(
       db.transaction(
         async (tx) => {
@@ -63,32 +83,30 @@ export class GameplayRepository extends PostgresRepository {
             throw new GetPlayerViewRollbackError(GetPlayerViewError.TURN_NOT_FOUND)
           }
 
-          const players = await tx
+          const [player] = await tx
             .select({
               id: playersTable.playerId,
               color: playersTable.color,
               credits: playersTable.credits,
+              visibleShipIds: playersTable.visibleShipIds,
             })
             .from(playersTable)
-            .where(eq(playersTable.gameId, gameId))
-          const player = players.find(({ id }) => id === playerId)
+            .where(and(eq(playersTable.gameId, gameId), eq(playersTable.playerId, playerId)))
           Assert.isDefined(player)
           Assert.isDefined(player.credits)
-          const opponents = Object.fromEntries(players.filter(({ id }) => id !== playerId).map(({ id, color }) => [id, { id, color }]))
 
-          const stars = await tx.select().from(starsTable).where(eq(starsTable.gameId, gameId)).orderBy(starsTable.id)
-          const planets = await tx.select().from(planetsTable).where(eq(planetsTable.gameId, gameId)).orderBy(planetsTable.id)
-
-          const buildings = await getGameBuildings(gameId, tx)
+          const opponents = await tx
+            .select({ id: playersTable.playerId, color: playersTable.color })
+            .from(playersTable)
+            .where(and(eq(playersTable.gameId, gameId), ne(playersTable.playerId, playerId)))
 
           return {
-            ships: await getGameShips(gameId, tx),
-            buildings,
-            player: { id: player.id, color: player.color, credits: player.credits },
-            opponents,
-            galaxy: toGalaxyModel({ stars, planets }),
             gameId,
             turn: turn.turn,
+            player: { id: player.id, color: player.color, credits: player.credits },
+            opponents: Object.fromEntries(opponents.map((opponent) => [opponent.id, opponent])),
+            ...(await readGalaxy(gameId, playerId, tx)),
+            ships: await getVisibleGameShips(gameId, player.visibleShipIds, tx),
           }
         },
         { isolationLevel: "repeatable read" },
@@ -259,22 +277,49 @@ export class GameplayRepository extends PostgresRepository {
   }
 }
 
-function toGalaxyModel({
-  stars,
-  planets,
-}: {
-  stars: ReadonlyArray<typeof starsTable.$inferSelect>
-  planets: ReadonlyArray<typeof planetsTable.$inferSelect>
-}): PlayerView["galaxy"] {
-  const planetsByStarId = Map.groupBy(planets, (planet) => planet.starId)
-  const systems = stars.map((star) => ({
-    star: toStarModel(star),
-    planets: planetsByStarId.get(star.id) ?? [],
-  }))
+async function readGalaxy(gameId: GameId, playerId: PlayerId, tx: Transaction): Promise<Pick<PlayerViewSnapshot, "stars" | "planets">> {
+  const starObservations = playerStarObservationsTable
+  const stars = await tx
+    .select({
+      star: { id: starsTable.id, coordinates: starsTable.coordinates, x: starsTable.x, y: starsTable.y },
+      observation: starObservations,
+    })
+    .from(starsTable)
+    .leftJoin(
+      starObservations,
+      and(
+        eq(starObservations.gameId, starsTable.gameId),
+        eq(starObservations.playerId, playerId),
+        eq(starObservations.starId, starsTable.id),
+      ),
+    )
+    .where(eq(starsTable.gameId, gameId))
+    .orderBy(starsTable.id)
 
-  return { systems }
-}
+  const planetObservations = playerPlanetObservationsTable
+  const planets = await tx
+    .select({
+      planet: {
+        id: planetsTable.id,
+        starId: planetsTable.starId,
+        coordinates: planetsTable.coordinates,
+        x: planetsTable.x,
+        y: planetsTable.y,
+        size: planetsTable.size,
+      },
+      observation: planetObservations,
+    })
+    .from(planetsTable)
+    .leftJoin(
+      planetObservations,
+      and(
+        eq(planetObservations.gameId, planetsTable.gameId),
+        eq(planetObservations.playerId, playerId),
+        eq(planetObservations.planetId, planetsTable.id),
+      ),
+    )
+    .where(eq(planetsTable.gameId, gameId))
+    .orderBy(planetsTable.id)
 
-function toStarModel({ id, name, preset, coordinates, x, y }: typeof starsTable.$inferSelect): Star {
-  return { id, name, preset, coordinates, x, y }
+  return { stars, planets }
 }

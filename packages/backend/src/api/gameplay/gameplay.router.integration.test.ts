@@ -13,6 +13,7 @@ import { PlanetId } from "shared/domain/world/planets/PlanetId.ts"
 import { NavigationState } from "shared/domain/world/ships/NavigationState.ts"
 import { ShipId } from "shared/domain/world/ships/ShipId.ts"
 import { ShipType } from "shared/domain/world/ships/ShipType.ts"
+import { ObservationState } from "shared/game-rules/visibility/VisibilityRules.ts"
 import { describe, expect, it } from "vitest"
 import { createApiStub } from "#api/createApi.stub.ts"
 import { GetPlayerViewError, GetPlayerViewErrorResponses } from "#api/gameplay/getPlayerView.error.ts"
@@ -49,7 +50,9 @@ type BuildCommand = Extract<SubmitOrderCommand, { type: typeof OrderType.BUILD_S
 
 async function buildMine(player: AuthenticatedApiClient, gameId: GameId): Promise<BuildCommand> {
   const view = await player.client.gameplay.getPlayerView.query({ gameId })
-  const home = view.galaxy.systems.flatMap(({ planets }) => planets).find((planet) => planet.ownerPlayerId === view.player.id)
+  const home = view.galaxy.systems
+    .flatMap(({ planets }) => planets)
+    .find((planet) => planet.state === ObservationState.VISIBLE && planet.ownerPlayerId === view.player.id)
   Assert.isDefined(home)
   return {
     gameId,
@@ -255,7 +258,9 @@ describe("gameplay.router", () => {
       const api = alice.client.gameplay
       const view = await api.getPlayerView.query({ gameId })
       const ship = view.ships.find(({ ownerPlayerId }) => ownerPlayerId === view.player.id)
-      const homeSystem = view.galaxy.systems.find(({ planets }) => planets.some(({ ownerPlayerId }) => ownerPlayerId === view.player.id))
+      const homeSystem = view.galaxy.systems.find(({ planets }) =>
+        planets.filter((planet) => planet.state !== ObservationState.UNKNOWN).some((planet) => planet.ownerPlayerId === view.player.id),
+      )
       Assert.isDefined(ship)
       Assert.isDefined(homeSystem)
       const claim = { gameId, turn: 1, type: OrderType.CLAIM_PLANET, shipId: ship.id }
@@ -297,7 +302,9 @@ describe("gameplay.router", () => {
       const home = await api.getPlayerView.query({ gameId })
       const shipyard = home.buildings.find(({ type }) => type === BuildingType.SHIPYARD)
       const system = home.galaxy.systems.find(({ planets }) => planets.some(({ id }) => id === construction.planetId))
-      const planet = system?.planets.find(({ ownerPlayerId }) => ownerPlayerId === null)
+      const planet = system?.planets
+        .filter((planet) => planet.state !== ObservationState.UNKNOWN)
+        .find((planet) => planet.ownerPlayerId === null)
       Assert.isDefined(shipyard)
       Assert.isDefined(planet)
       const buildColony = { gameId, turn: 2, type: OrderType.BUILD_SHIP, shipyardId: shipyard.id, shipType: ShipType.COLONY }
@@ -336,7 +343,10 @@ describe("gameplay.router", () => {
       await resolve(4)
       const next = await api.getPlayerView.query({ gameId })
       expect(next.ships).toStrictEqual(arrived.ships)
-      expect(next.galaxy).toStrictEqual(arrived.galaxy)
+      expect(next.galaxy.systems.flatMap(({ planets }) => planets).find(({ id }) => id === planet.id)).toStrictEqual({
+        ...planet,
+        observedTurn: 5,
+      })
       expect(next.buildings).toStrictEqual(arrived.buildings)
       expect(next.player.credits).toBe(50)
 
@@ -361,9 +371,13 @@ describe("gameplay.router", () => {
       const view = await api.getPlayerView.query({ gameId })
       const ship = view.ships.find((s) => s.ownerPlayerId === view.player.id)
       Assert.isDefined(ship)
-      const system = view.galaxy.systems.find((s) => s.planets.some((p) => p.ownerPlayerId === view.player.id))
+      const system = view.galaxy.systems.find((s) =>
+        s.planets.filter((planet) => planet.state !== ObservationState.UNKNOWN).some((planet) => planet.ownerPlayerId === view.player.id),
+      )
       Assert.isDefined(system)
-      const home = system.planets.find((p) => p.ownerPlayerId === view.player.id)
+      const home = system.planets
+        .filter((planet) => planet.state !== ObservationState.UNKNOWN)
+        .find((planet) => planet.ownerPlayerId === view.player.id)
       Assert.isDefined(home)
       const order = { gameId, turn: 1, shipId: ship.id, type: OrderType.MOVE_SHIP, destination: BodyRef.star({ starId: system.star.id }) }
       const badRequest = { data: { code: "BAD_REQUEST" } }
@@ -400,7 +414,7 @@ describe("gameplay.router", () => {
       const view = await api.getPlayerView.query({ gameId })
       const [ship] = view.ships
       Assert.isDefined(ship)
-      const sol = view.galaxy.systems.find((s) => s.star.name === "Sol")
+      const sol = view.galaxy.systems.find((s) => s.star.state === ObservationState.EXPLORED)
       Assert.isDefined(sol)
       const [planet] = sol.planets
       Assert.isDefined(planet)
@@ -1023,7 +1037,10 @@ describe("gameplay.router", () => {
       const reopened = await bob.client.gameplay.getPlayerView.query({ gameId })
 
       // Assert
-      const homes = initial.galaxy.systems.flatMap(({ planets }) => planets).filter(({ ownerPlayerId }) => ownerPlayerId !== null)
+      const homes = initial.galaxy.systems
+        .flatMap(({ planets }) => planets)
+        .filter((planet) => planet.state !== ObservationState.UNKNOWN)
+        .filter(({ ownerPlayerId }) => ownerPlayerId !== null)
       expect(homes).toHaveLength(2)
       expect(initial.ships).toHaveLength(2)
       expect(new Set(initial.ships.map(({ id }) => id)).size).toBe(2)
@@ -1060,7 +1077,10 @@ describe("gameplay.router", () => {
       const reopened = await opponent.client.gameplay.getPlayerView.query(game)
 
       // Assert
-      const homePlanets = view.galaxy.systems.flatMap(({ planets }) => planets).filter(({ ownerPlayerId }) => ownerPlayerId !== null)
+      const homePlanets = view.galaxy.systems
+        .flatMap(({ planets }) => planets)
+        .filter((planet) => planet.state !== ObservationState.UNKNOWN)
+        .filter(({ ownerPlayerId }) => ownerPlayerId !== null)
       expect(homePlanets).toHaveLength(2)
       expect(view.buildings).toHaveLength(4)
       for (const planet of homePlanets) {
