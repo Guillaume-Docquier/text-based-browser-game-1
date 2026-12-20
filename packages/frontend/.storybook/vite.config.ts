@@ -10,6 +10,7 @@ export default defineConfig({
     include: [
       "@base-ui/react/combobox",
       "@base-ui/react/dialog",
+      "@base-ui/react/popover",
       "@base-ui/react/scroll-area",
       "@base-ui/react/select",
       "@base-ui/react/separator",

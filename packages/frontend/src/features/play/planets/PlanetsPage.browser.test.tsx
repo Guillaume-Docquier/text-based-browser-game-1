@@ -1,116 +1,172 @@
-import { createPlayerStub } from "shared/domain/players/Player.stub.ts"
-import { createPlanetStub } from "shared/domain/world/planets/Planet.stub.ts"
-import { createStarStub } from "shared/domain/world/stars/Star.stub.ts"
+import { composeStories } from "@storybook/react-vite"
 import { describe, expect, it } from "vitest"
-import { page } from "vitest/browser"
-import { renderApplicationPage } from "@/testing/renderApplicationPage.tsx"
-import { createPlayGameContextStub } from "../PlayContext.stub.ts"
-import { PlayGameContextProvider } from "../PlayContext.tsx"
-import { PlanetsPage } from "./PlanetsPage.tsx"
+import { page, userEvent } from "vitest/browser"
+import * as stories from "./PlanetsPage.stories.tsx"
+
+const { Interactive } = composeStories(stories)
+const aster = "55:16:05"
+const eos = "51:34:10"
+const iona = "42:19:15"
+const juno = "46:11:05"
+const neris = "45:86:15"
+const terra = "45:68:10"
+const small = "54:23:20"
+const medium = "63:94:10"
+const large = "72:08:05"
+const unknown = [small, medium, large]
 
 async function renderPlanets(): Promise<void> {
-  const alice = createPlayerStub()
-  const bob = createPlayerStub({ id: "00000000-0000-4000-8000-000000000002", alias: "Bob" })
-  const planets = [
-    createPlanetStub({
-      name: "Atlas",
-      ownerPlayerId: bob.id,
-      coordinates: "1:2:1",
-      metalProduction: 2,
-      metalDeposit: 15,
-      area: 3,
-    }),
-    createPlanetStub({
-      name: "Eris",
-      ownerPlayerId: alice.id,
-      coordinates: "1:10:3",
-      metalProduction: 3,
-      metalDeposit: 10,
-      area: 2,
-    }),
-    createPlanetStub({
-      name: "Luna",
-      ownerPlayerId: bob.id,
-      coordinates: "1:3:2",
-      metalProduction: 4,
-      metalDeposit: 0,
-      area: 10,
-    }),
-    createPlanetStub({
-      name: "Terra",
-      ownerPlayerId: alice.id,
-      coordinates: "1:1:4",
-      metalProduction: 4,
-      metalDeposit: 20,
-      area: 4,
-    }),
-    createPlanetStub({ name: "Unclaimed" }),
-  ]
-  const context = createPlayGameContextStub({ galaxy: { systems: [{ star: createStarStub(), planets }] } })
-  context.gameDetails.players = [alice, bob]
-  await renderApplicationPage(
-    <PlayGameContextProvider {...context}>
-      <PlanetsPage />
-    </PlayGameContextProvider>,
-  )
+  await page.viewport(1100, 720)
+  await Interactive.run()
+  await page.getByRole("textbox", { name: "Search planets" }).click()
 }
 
-async function expectPlanets(names: readonly string[]): Promise<void> {
-  const rows = page
-    .getByRole("table", { name: "Owned planets" })
-    .getByRole("row")
-    .filter({ has: page.getByRole("link") })
-  await expect.poll(() => rows.all().map((row) => row.getByRole("cell").first().element().textContent)).toEqual(names)
+async function showUnknown(): Promise<void> {
+  await page.getByRole("button", { name: "Visibility" }).click()
+  await page.getByRole("checkbox", { name: "Unknown" }).click()
+  await userEvent.keyboard("{Escape}")
+}
+
+async function expectPlanets(coordinates: readonly string[]): Promise<void> {
+  const links = page.getByRole("table", { name: "Planets" }).getByRole("link")
+  await expect.poll(() => links.all().map((link) => link.element().textContent)).toEqual(coordinates)
+}
+
+async function expectCells(coordinates: string, cells: readonly string[]): Promise<void> {
+  const row = page.getByRole("row").filter({ has: page.getByRole("link", { name: coordinates }) })
+  await expect
+    .poll(() =>
+      row
+        .getByRole("cell")
+        .all()
+        .map((cell) => cell.element().textContent),
+    )
+    .toEqual(cells)
 }
 
 describe("PlanetsPage", () => {
-  it("should filter owned planets by player, name, and coordinates", async () => {
+  it("should start with all owners and only observed planets, in ascending owner order", async () => {
     await renderPlanets()
-    const ownerFilter = page.getByRole("combobox", { name: "Owner" })
-    const search = page.getByRole("textbox", { name: "Search planets" })
-    await page.mark("View all owned planets in default owner order", async () => {
+    await page.mark("Check the default filters and observed planets", async () => {
       await expect.element(page.getByRole("columnheader", { name: "Owner" })).toHaveAttribute("aria-sort", "ascending")
-      await expectPlanets(["Eris", "Terra", "Atlas", "Luna"])
+      await expect.element(page.getByRole("button", { name: "Owner", exact: true }).first()).toHaveTextContent("All")
+      await expect.element(page.getByRole("button", { name: "Visibility" })).toHaveTextContent("2 selected")
+      await expectPlanets([terra, juno, iona, neris, eos, aster])
     })
-    await page.mark("Select Bob and then restore all owners", async () => {
-      await ownerFilter.click()
-      await page.getByRole("option", { name: "Bob" }).click()
-      await expectPlanets(["Atlas", "Luna"])
-      await ownerFilter.click()
-      await page.getByRole("option", { name: "All players" }).click()
-      await expectPlanets(["Eris", "Terra", "Atlas", "Luna"])
-    })
-    await page.mark("Find different planets by name and coordinates", async () => {
-      await search.fill("lun")
-      await expectPlanets(["Luna"])
-      await search.fill("1:10:3")
-      await expectPlanets(["Eris"])
-      await search.fill("")
-      await expectPlanets(["Eris", "Terra", "Atlas", "Luna"])
+    await page.mark("Read current values, this turn's survey and older observations", async () => {
+      await expectCells(eos, ["Eos", "Orion", eos, "", "3", "55 metal", "12"])
+      await expectCells(aster, ["Aster", "Unclaimed", aster, "0 turns", "3", "49 metal", "3"])
+      await expectCells(iona, ["Iona", "Orion", iona, "1 turn", "0", "0 metal", "6"])
+      await expectCells(neris, ["Neris", "Orion", neris, "8 turns", "2", "11 metal", "10"])
     })
   })
 
-  it("should show the production rate and remaining metal, including exhausted deposits", async () => {
+  it("should combine owner and visibility selections without closing either menu on changes", async () => {
     await renderPlanets()
-    const atlas = page.getByRole("row", { name: /Atlas/ })
-    await expect.element(atlas.getByRole("cell", { name: "2", exact: true })).toBeVisible()
-    await expect.element(atlas.getByRole("cell", { name: "15 metal" })).toBeVisible()
-    const luna = page.getByRole("row", { name: /Luna/ })
-    await expect.element(luna.getByRole("cell", { name: "0", exact: true })).toBeVisible()
-    await expect.element(luna.getByRole("cell", { name: "0 metal" })).toBeVisible()
+    const owner = page.getByRole("button", { name: "Owner", exact: true }).first()
+    const visibility = page.getByRole("button", { name: "Visibility" })
+    const empty = page.getByText("No matching planets")
+    await page.mark("Exclude unknown owners, then enable all visibility states", async () => {
+      await owner.click()
+      await page.getByRole("checkbox", { name: "Unknown" }).click()
+      await expect.element(owner).toHaveTextContent("3 selected")
+      await userEvent.keyboard("{Escape}")
+      await showUnknown()
+      await expect.element(visibility).toHaveTextContent("All")
+      await expectPlanets([terra, juno, iona, neris, eos, aster])
+    })
+    await page.mark("Select only players, then one, then none and finally unknown owners", async () => {
+      await owner.click()
+      await page.getByRole("checkbox", { name: "Unclaimed" }).click()
+      await expectPlanets([terra, juno, iona, neris, eos])
+      await page.getByRole("checkbox", { name: "Mira" }).click()
+      await expect.element(owner).toHaveTextContent("Orion")
+      await expectPlanets([iona, neris, eos])
+      await page.getByRole("checkbox", { name: "Orion" }).click()
+      await expect.element(owner).toHaveTextContent("None")
+      await expect.element(empty).toBeVisible()
+      await page.getByRole("checkbox", { name: "Unknown" }).click()
+      await expectPlanets(unknown)
+      await page.getByRole("checkbox", { name: "Unclaimed" }).click()
+      await expectPlanets([aster, ...unknown])
+      await userEvent.keyboard("{Escape}")
+    })
+    await page.mark("Hide unknown planets and clear visibility without changing owners", async () => {
+      await visibility.click()
+      await page.getByRole("checkbox", { name: "Unknown" }).click()
+      await page.getByRole("checkbox", { name: "Visible", exact: true }).click()
+      await expect.element(visibility).toHaveTextContent("Previously seen")
+      await expectPlanets([aster])
+      await page.getByRole("checkbox", { name: "Previously seen" }).click()
+      await expect.element(visibility).toHaveTextContent("None")
+      await expect.element(empty).toBeVisible()
+      await expect.element(owner).toHaveTextContent("2 selected")
+    })
   })
 
-  it("should order the planets by each column in both directions", async () => {
+  it("should find observed names and public coordinates without treating unknown placeholders as names", async () => {
     await renderPlanets()
+    await showUnknown()
+    const search = page.getByRole("textbox", { name: "Search planets" })
+    await page.mark("Read unknown planets by coordinates and public size", async () => {
+      await expectCells(small, ["Unknown", "Unknown", small, "—", "Unknown", "Unknown", "2–6"])
+      await expectCells(medium, ["Unknown", "Unknown", medium, "—", "Unknown", "Unknown", "7–12"])
+      await expectCells(large, ["Unknown", "Unknown", large, "—", "Unknown", "Unknown", "13–19"])
+    })
+    await page.mark("Find a previously seen planet, then an unknown planet", async () => {
+      await search.fill(" nEr ")
+      await expectPlanets([neris])
+      await search.fill("Unknown")
+      await expect.element(page.getByText("No matching planets")).toBeVisible()
+      await search.fill("63:94")
+      await expectPlanets([medium])
+      await expect
+        .element(page.getByRole("link", { name: medium }))
+        .toHaveAttribute("href", "/games/1/play/galaxy?planetId=00000000-0000-4000-8000-000000000063")
+    })
+  })
+
+  it("should sort by every column while keeping unknown values last and breaking ties by ascending coordinates", async () => {
+    await renderPlanets()
+    await showUnknown()
     const orders = [
-      { column: "Planet", ascending: ["Atlas", "Eris", "Luna", "Terra"] },
-      { column: "Coordinates", ascending: ["Terra", "Atlas", "Luna", "Eris"] },
-      { column: "Metal production", ascending: ["Luna", "Atlas", "Eris", "Terra"] },
-      { column: "Remaining deposit", ascending: ["Luna", "Eris", "Atlas", "Terra"] },
-      { column: "Area", ascending: ["Eris", "Atlas", "Terra", "Luna"] },
-      { column: "Owner", ascending: ["Eris", "Terra", "Atlas", "Luna"] },
+      {
+        column: "Planet",
+        ascending: [aster, eos, iona, juno, neris, terra, ...unknown],
+        descending: [terra, neris, juno, iona, eos, aster, ...unknown],
+      },
+      {
+        column: "Coordinates",
+        ascending: [iona, terra, neris, juno, eos, small, aster, medium, large],
+        descending: [large, medium, aster, small, eos, juno, neris, terra, iona],
+      },
+      {
+        column: "Observation age",
+        ascending: [terra, juno, eos, aster, iona, neris, ...unknown],
+        descending: [neris, iona, terra, juno, eos, aster, ...unknown],
+      },
+      {
+        column: "Metal production",
+        ascending: [iona, neris, juno, eos, aster, terra, ...unknown],
+        descending: [terra, eos, aster, neris, juno, iona, ...unknown],
+      },
+      {
+        column: "Remaining deposit",
+        ascending: [iona, neris, juno, aster, eos, terra, ...unknown],
+        descending: [terra, eos, aster, juno, neris, iona, ...unknown],
+      },
+      {
+        column: "Area",
+        ascending: [aster, small, iona, juno, medium, neris, eos, terra, large],
+        descending: [large, terra, eos, neris, medium, juno, iona, small, aster],
+      },
+      {
+        column: "Owner",
+        ascending: [terra, juno, iona, neris, eos, aster, ...unknown],
+        descending: [iona, neris, eos, terra, juno, aster, ...unknown],
+      },
     ]
-    for (const { column, ascending } of orders) {
+    for (const { column, ascending, descending } of orders) {
       await page.mark(`Sort by ${column} and reverse the order`, async () => {
         const header = page.getByRole("columnheader", { name: column, exact: true })
         const sort = header.getByRole("button", { name: column, exact: true })
@@ -119,7 +175,7 @@ describe("PlanetsPage", () => {
         await expectPlanets(ascending)
         await sort.click()
         await expect.element(header).toHaveAttribute("aria-sort", "descending")
-        await expectPlanets(ascending.toReversed())
+        await expectPlanets(descending)
       })
     }
   })
