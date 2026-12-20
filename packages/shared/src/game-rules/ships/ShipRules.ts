@@ -1,6 +1,7 @@
 import type { Order } from "#shared/domain/orders/Order.ts"
 import { OrderType } from "#shared/domain/orders/OrderType.ts"
 import { Credits } from "#shared/domain/players/Credits.ts"
+import type { PlayerId } from "#shared/domain/players/PlayerId.ts"
 import type { PlanetRef } from "#shared/domain/world/BodyRef.ts"
 import { BodyRefType } from "#shared/domain/world/BodyRefType.ts"
 import { AbilityType } from "#shared/domain/world/ships/abilities/AbilityType.ts"
@@ -21,6 +22,8 @@ export const ShipRules = {
     ShipTraits[ship.type].abilities.some((ability) => ability.type === abilityType),
   hasOrder: (shipId: ShipId, committedOrders: readonly Order[]): boolean =>
     committedOrders.some((order) => isShipOrderForShip(order, shipId)),
+  scanRange: (viewerId: PlayerId, ship: Pick<Ship, "ownerPlayerId" | "type">): number =>
+    viewerId === ship.ownerPlayerId ? ShipTraits[ship.type].scanRange : 0,
   shipSpeed: (ship: Ship): number => {
     const shipTraits = ShipTraits[ship.type]
     return 0.5 * Math.sqrt(shipTraits.thrust / shipTraits.mass)

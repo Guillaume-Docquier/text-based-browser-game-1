@@ -1,6 +1,6 @@
 # Turn Resolution
 
-[`resolveTurn`](resolveTurn.ts) computes a `GameStateDelta` from the game state at the start of the turn and the orders submitted for that turn. Replay requires the same input order and initial random generator state.
+[`resolveTurn`](resolveTurn.ts) computes a `GameStateDelta` and each player's visibility update for the next turn from the game state at the start of the turn and the orders submitted for that turn. Replay requires the same input order and initial random generator state.
 
 The backend [Turn Processing worker](../../../backend/src/turn-processing/ARCHITECTURE.md) owns scheduling and persistence.
 
@@ -21,3 +21,7 @@ Effects on the same entity accumulate. For example, construction costs and Trade
 A contest selects one entry from a group of mutually exclusive outcomes. In the [order execution plan](effects/orderToExecutionPlan.ts), give competing [entries](models/ContestEntry.ts) the same contest ID. Put effects that depend on winning in the entry's `winningEffects`. Keep unconditional effects in the plan's `effects`.
 
 [Contest resolution](effects/resolveContests.ts) groups entries by ID in encounter order. A sole entry wins without a random draw. Otherwise, the supplied generator selects one entry with equal probability. Only the winning entry contributes its effects to the turn.
+
+## Visibility
+
+Turn Resolution applies the complete delta to a copy of the world, reusing unchanged entities. [Visibility](../visibility/resolveVisibility.ts) uses the resolved world for scans and observations. For surveys, Turn Resolution matches ships by ID and compares their positions at turn start and end. Only ships present at both times that changed position contribute a traveled segment.
