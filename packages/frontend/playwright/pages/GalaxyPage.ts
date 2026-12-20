@@ -95,10 +95,22 @@ export class GalaxyPage extends GamePage {
     return this.shipDetails.getByRole("button", { name: "Cancel move" })
   }
 
-  public async chooseDestination(name: string): Promise<void> {
+  public get stationCoordinates(): Locator {
+    return this.shipDetails.getByRole("link", { name: /^\d\d:\d\d:\d\d$/ })
+  }
+
+  public async openShipStation(): Promise<void> {
+    await this.stationCoordinates.click()
+  }
+
+  public shipCoordinate(coordinates: string): Locator {
+    return this.shipDetails.getByRole("link", { name: coordinates, exact: true })
+  }
+
+  public async chooseDestination(query: string, option = `${query} (`): Promise<void> {
     await this.shipDetails.getByRole("radio", { name: "Move", exact: true }).check()
-    await this.shipDetails.getByRole("combobox", { name: "Destination" }).fill(name)
-    await this.page.getByRole("option", { name: `${name} (` }).click()
+    await this.shipDetails.getByRole("combobox", { name: "Destination" }).fill(query)
+    await this.page.getByRole("option", { name: option }).click()
   }
   public async submitMove(): Promise<void> {
     await this.shipDetails.getByRole("button", { name: "Submit move" }).click()
