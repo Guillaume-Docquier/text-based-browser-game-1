@@ -80,6 +80,31 @@ function compareCoordinates(first: PlanetRow, second: PlanetRow): number {
   return TEXT_COLLATOR.compare(first.planet.coordinates, second.planet.coordinates)
 }
 
+function compareObservedValues(
+  first: PlanetRow,
+  second: PlanetRow,
+  column: Exclude<SortColumn, "coordinates" | "area">,
+  sign: number,
+): number {
+  const left = first.planet
+  const right = second.planet
+  if (left.state === ObservationState.UNKNOWN || right.state === ObservationState.UNKNOWN) {
+    return Number(left.state === ObservationState.UNKNOWN) - Number(right.state === ObservationState.UNKNOWN)
+  }
+  switch (column) {
+    case "owner":
+      return compareOwners(first.owner, second.owner, sign)
+    case "planet":
+      return sign * TEXT_COLLATOR.compare(left.name, right.name)
+    case "age":
+      return sign * (right.observedTurn - left.observedTurn)
+    case "metalProduction":
+      return sign * (metalProduction(left) - metalProduction(right))
+    case "metalDeposit":
+      return sign * (left.metalDeposit - right.metalDeposit)
+  }
+}
+
 export function sortPlanetRows(rows: readonly PlanetRow[], { column, direction }: PlanetSort): PlanetRow[] {
   const sign = direction === "ascending" ? 1 : -1
   function compare(first: PlanetRow, second: PlanetRow): number {
@@ -89,23 +114,7 @@ export function sortPlanetRows(rows: readonly PlanetRow[], { column, direction }
     if (column === "area") {
       return sign * (first.area - second.area)
     }
-    const left = first.planet
-    const right = second.planet
-    if (left.state === ObservationState.UNKNOWN || right.state === ObservationState.UNKNOWN) {
-      return Number(left.state === ObservationState.UNKNOWN) - Number(right.state === ObservationState.UNKNOWN)
-    }
-    switch (column) {
-      case "owner":
-        return compareOwners(first.owner, second.owner, sign)
-      case "planet":
-        return sign * TEXT_COLLATOR.compare(left.name, right.name)
-      case "age":
-        return sign * (right.observedTurn - left.observedTurn)
-      case "metalProduction":
-        return sign * (metalProduction(left) - metalProduction(right))
-      case "metalDeposit":
-        return sign * (left.metalDeposit - right.metalDeposit)
-    }
+    return compareObservedValues(first, second, column, sign)
   }
   return rows.toSorted(Sort.compose(compare, compareCoordinates))
 }
