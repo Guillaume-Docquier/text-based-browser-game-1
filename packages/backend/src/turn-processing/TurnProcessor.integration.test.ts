@@ -10,6 +10,7 @@ import { ShipType } from "shared/domain/world/ships/ShipType.ts"
 import { ObservationState } from "shared/game-rules/visibility/VisibilityRules.ts"
 import { afterEach, describe, expect, vi, it } from "vitest"
 import { createApiStub } from "#api/createApi.stub.ts"
+import type { KnownPlanet, Planet, PlayerView } from "#api/types.ts"
 import { ControlledClock } from "#lib/ControlledClock.ts"
 import { ApiServer } from "#testing/ApiServer.ts"
 import { createIntegrationTestDb } from "#testing/createIntegrationTestDb.ts"
@@ -170,18 +171,7 @@ describe("TurnProcessor", () => {
         }
 
         const initial = await api.getPlayerView.query({ gameId })
-        const home = initial.galaxy.systems
-          .flatMap(({ planets }) => planets)
-          .filter((planet) => planet.state !== ObservationState.UNKNOWN)
-          .find((planet) => planet.ownerPlayerId === initial.player.id)
-        Assert.isDefined(home)
-        const system = initial.galaxy.systems.find(({ star }) => star.id === home.starId)
-        Assert.isDefined(system)
-        const targets = system.planets.filter((planet) => planet.id !== home.id)
-        const target = targets[0]
-        const secondTarget = targets[secondTargetIndex]
-        Assert.isDefined(secondTarget)
-        Assert.isDefined(target)
+        const { home, target, secondTarget } = selectClaimTargets(initial, secondTargetIndex)
         await api.submitOrder.mutate({
           gameId,
           turn: 1,
@@ -233,13 +223,7 @@ describe("TurnProcessor", () => {
         const built = await api.getPlayerView.query({ gameId })
 
         // Assert
-        const planets = claimed.galaxy.systems.flatMap(({ planets }) => planets)
-        expect(planets.find(({ id }) => id === target.id)).toStrictEqual({ ...target, ownerPlayerId: initial.player.id, observedTurn: 6 })
-        expect(planets.find(({ id }) => id === secondTarget.id)).toStrictEqual({
-          ...secondTarget,
-          ownerPlayerId: initial.player.id,
-          observedTurn: 6,
-        })
+        expectClaimedPlanets(claimed, [target, secondTarget], { ownerPlayerId: initial.player.id, observedTurn: TurnNumber.create(6) })
         expect(claimed.player.credits).toBe(arrived.player.credits + 5)
         expect(claimed.ships.filter((ship) => ship.type !== ShipType.COLONY)).toStrictEqual(initial.ships)
         const remaining = claimed.ships.filter((ship) => ship.type === ShipType.COLONY)
@@ -492,6 +476,33 @@ describe("TurnProcessor", () => {
     })
   })
 })
+
+function selectClaimTargets(view: PlayerView, secondTargetIndex: number): { home: Planet; target: Planet; secondTarget: Planet } {
+  const home = view.galaxy.systems
+    .flatMap(({ planets }) => planets)
+    .find((planet) => planet.state !== ObservationState.UNKNOWN && planet.ownerPlayerId === view.player.id)
+  Assert.isDefined(home)
+  const system = view.galaxy.systems.find(({ star }) => star.id === home.starId)
+  Assert.isDefined(system)
+
+  const targets = system.planets.filter((planet) => planet.id !== home.id)
+  const target = targets[0]
+  const secondTarget = targets[secondTargetIndex]
+  Assert.isDefined(target)
+  Assert.isDefined(secondTarget)
+  return { home, target, secondTarget }
+}
+
+function expectClaimedPlanets(
+  view: PlayerView,
+  targets: readonly Planet[],
+  expected: Pick<KnownPlanet, "ownerPlayerId" | "observedTurn">,
+): void {
+  const planets = view.galaxy.systems.flatMap(({ planets }) => planets)
+  for (const target of targets) {
+    expect(planets.find(({ id }) => id === target.id)).toStrictEqual({ ...target, ...expected })
+  }
+}
 
 function afterIdleTurn<T extends { state: ObservationState }>(body: T): T {
   return body.state === ObservationState.VISIBLE ? { ...body, observedTurn: TurnNumber.create(2) } : body

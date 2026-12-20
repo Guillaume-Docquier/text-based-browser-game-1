@@ -135,8 +135,18 @@ function PlanetTableBody({ gameId, rows }: { gameId: GameId; rows: readonly Plan
   )
 }
 
+function formatObservationAge({ planet, age }: PlanetRow): string {
+  if (planet.state === ObservationState.VISIBLE) {
+    return ""
+  }
+  if (age === undefined) {
+    return "—"
+  }
+  return `${age} ${age === 1 ? "turn" : "turns"}`
+}
+
 function PlanetTableRow({ gameId, row }: { gameId: GameId; row: PlanetRow }): ReactElement {
-  const { owner, planet, age, areaLabel } = row
+  const { owner, planet, areaLabel } = row
   const unknown = planet.state === ObservationState.UNKNOWN
   const dimmed = planet.state !== ObservationState.VISIBLE
 
@@ -159,7 +169,7 @@ function PlanetTableRow({ gameId, row }: { gameId: GameId; row: PlanetRow }): Re
           {planet.coordinates}
         </Link>
       </td>
-      <td className="tabular-nums">{age === undefined ? "—" : dimmed && `${age} ${age === 1 ? "turn" : "turns"}`}</td>
+      <td className="tabular-nums">{formatObservationAge(row)}</td>
       <td className="text-right tabular-nums">{unknown ? "Unknown" : metalProduction(planet)}</td>
       <td className="text-right tabular-nums">{unknown ? "Unknown" : remainingDeposit(planet)}</td>
       <td className="text-right tabular-nums">{areaLabel}</td>
