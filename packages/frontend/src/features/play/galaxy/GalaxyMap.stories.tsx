@@ -209,11 +209,16 @@ const starlightGalaxy: Galaxy = {
   ],
 }
 export const Starlight: Story = {
-  ...Interactive,
+  parameters: { layout: "fullscreen" },
+  render: (args) => (
+    <div className="h-dvh w-full">
+      <GalaxyMap {...args} />
+    </div>
+  ),
   args: {
     galaxy: starlightGalaxy,
     focus: { point: { x: 550, y: 550 } },
-    scans: [western, eastern].map(({ id, x, y }) => ({ id, x, y, range: 3 })),
+    scans: [western, eastern].map(({ id, x, y }) => ({ id, x, y, range: 7 })),
     stations: stationedShips([], [player, opponent], player.id, destinations(starlightGalaxy)),
   },
 }

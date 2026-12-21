@@ -98,6 +98,15 @@ export const Interactive: Story = {
   },
 }
 
+export const Starlight: Story = {
+  parameters: { layout: "fullscreen" },
+  render: (args) => (
+    <div className="h-dvh w-full">
+      <StarSystemMap {...args} />
+    </div>
+  ),
+}
+
 export const StationedShips: Story = {
   ...Interactive,
   args: {

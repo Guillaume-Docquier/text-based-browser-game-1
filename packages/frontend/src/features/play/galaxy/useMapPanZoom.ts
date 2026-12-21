@@ -7,6 +7,7 @@ type Point = {
 
 type ViewportTransform = Point & {
   scale: number
+  pan: Point
 }
 
 type CenterOnOptions = {
@@ -31,7 +32,7 @@ type MapGesture =
       scaleFactor: number
     }
 
-const INITIAL_TRANSFORM: ViewportTransform = { x: 0, y: 0, scale: 1 }
+const INITIAL_TRANSFORM: ViewportTransform = { x: 0, y: 0, scale: 1, pan: { x: 0, y: 0 } }
 const MIN_SCALE = 0.75
 const MAX_SCALE = 36
 const DRAG_THRESHOLD = 3
@@ -43,9 +44,9 @@ const CENTERING_FALLBACK_BUFFER_MS = 100
 
 export type ViewBounds = { left: number; right: number; top: number; bottom: number }
 
-function centerTransform(viewportCenter: Point, point: Point, requestedScale: number): ViewportTransform {
+function centerTransform(viewportCenter: Point, point: Point, requestedScale: number, pan = INITIAL_TRANSFORM.pan): ViewportTransform {
   const scale = clampScale(requestedScale)
-  return { x: viewportCenter.x - point.x * scale, y: viewportCenter.y - point.y * scale, scale }
+  return { x: viewportCenter.x - point.x * scale, y: viewportCenter.y - point.y * scale, scale, pan }
 }
 
 function constrain(transform: ViewportTransform, center: Point, radius: number): ViewportTransform {
@@ -57,7 +58,17 @@ function constrain(transform: ViewportTransform, center: Point, radius: number):
     return transform
   }
   const excess = 1 - (radius * scale) / length
-  return { scale, x: x + dx * excess, y: y + dy * excess }
+  return { ...transform, x: x + dx * excess, y: y + dy * excess }
+}
+
+function panTo(current: ViewportTransform, next: ViewportTransform): ViewportTransform {
+  return {
+    ...next,
+    pan: {
+      x: current.pan.x + (next.x - current.x),
+      y: current.pan.y + (next.y - current.y),
+    },
+  }
 }
 
 export function useMapPanZoom({
@@ -72,6 +83,8 @@ export function useMapPanZoom({
   panRadius?: number
 }): {
   bounds: ViewBounds
+  viewport: { x: number; y: number; width: number; height: number }
+  pan: Point
   centeringDurationMs: number
   isCentering: boolean
   isPanning: boolean
@@ -189,7 +202,10 @@ export function useMapPanZoom({
     setIsPanning(true)
 
     const gesture = updatePointersAndCreateGesture({ pointers: pointers.current, movement })
-    setViewportTransform((currentTransform) => constrain(applyGesture(currentTransform, gesture), viewportCenter, panRadius))
+    setViewportTransform((current) => {
+      const next = constrain(applyGesture(current, gesture), viewportCenter, panRadius)
+      return gesture.type === "pan" ? panTo(current, next) : next
+    })
   }
 
   function onPointerEnd(event: PointerEvent<SVGSVGElement>): void {
@@ -206,7 +222,7 @@ export function useMapPanZoom({
       return
     }
 
-    const centeredTransform = centerTransform(viewportCenter, point, options.scale ?? viewportTransform.scale)
+    const centeredTransform = centerTransform(viewportCenter, point, options.scale ?? viewportTransform.scale, viewportTransform.pan)
     const panDistance = distance(viewportTransform, centeredTransform)
     const scaleDistance = Math.abs(viewportTransform.scale - centeredTransform.scale)
     if (panDistance <= CENTERING_POSITION_EPSILON && scaleDistance <= CENTERING_POSITION_EPSILON) {
@@ -219,7 +235,9 @@ export function useMapPanZoom({
     centeringCompletion.current = options.onCentered
     setCenteringDurationMs(durationMs)
     setIsCentering(true)
-    setViewportTransform(centeredTransform)
+    const visibleTarget =
+      Math.abs(centeredTransform.x - viewportTransform.x) <= halfSize.x && Math.abs(centeredTransform.y - viewportTransform.y) <= halfSize.y
+    setViewportTransform(scaleDistance === 0 && visibleTarget ? panTo(viewportTransform, centeredTransform) : centeredTransform)
     centeringTimer.current = setTimeout(finishCentering, durationMs + CENTERING_FALLBACK_BUFFER_MS)
   }
 
@@ -249,12 +267,19 @@ export function useMapPanZoom({
 
   const { x, y, scale } = viewportTransform
   return {
+    viewport: {
+      x: viewportCenter.x - halfSize.x,
+      y: viewportCenter.y - halfSize.y,
+      width: 2 * halfSize.x,
+      height: 2 * halfSize.y,
+    },
     bounds: {
       left: (viewportCenter.x - x - halfSize.x) / scale,
       right: (viewportCenter.x - x + halfSize.x) / scale,
       top: (viewportCenter.y - y - halfSize.y) / scale,
       bottom: (viewportCenter.y - y + halfSize.y) / scale,
     },
+    pan: viewportTransform.pan,
     centeringDurationMs,
     isCentering,
     isPanning,
@@ -397,6 +422,7 @@ function zoomAroundPoint({
   }
 
   return {
+    pan: currentTransform.pan,
     x: currentPoint.x - worldPoint.x * scale,
     y: currentPoint.y - worldPoint.y * scale,
     scale,

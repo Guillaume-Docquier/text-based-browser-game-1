@@ -16,7 +16,7 @@ import { ClaimFlag } from "../../ships/ClaimFlag.tsx"
 import { getShipMarkerSize } from "../../ships/getShipMarkerSize.ts"
 import type { OrderActions } from "../../ships/ShipOrders.tsx"
 import { planetClaimState, type Claim, type Stations } from "../../ships/stationedShips.ts"
-import { MapViewport, type MapCamera } from "../MapViewport.tsx"
+import { MapLayer, MapViewport, type MapCamera } from "../MapViewport.tsx"
 import type { ScanSource } from "../scanSources.ts"
 import { systemPosition, systemShips, PAN_RADIUS, SYSTEM_CENTER, type MapFocus } from "../shipGeometry.ts"
 import { ShipCard, ShipMarkers, ShipRoutes, useShipSelection } from "../ShipLayer.tsx"
@@ -92,11 +92,11 @@ export function StarSystemMap({
         label={`${starName(system.star)} Star System map`}
         viewBox={`${CENTER - viewRadius} ${CENTER - viewRadius} ${viewRadius * 2} ${viewRadius * 2}`}
         panZoom={panZoom}
+        background={<SystemBackground planets={planets} star={system.star} scans={scans} camera={panZoom} />}
         onDeselect={() => {
           selection.select(undefined)
         }}
       >
-        <SystemBackground planets={planets} star={system.star} scans={scans} camera={panZoom} />
         <ShipRoutes routes={routes} bounds={panZoom.bounds} />
         <SystemBodies
           system={system}
@@ -183,13 +183,10 @@ function SystemBackground({
 }): ReactElement {
   return (
     <>
-      <Orbits planets={planets} lit={false} />
-      <Starlight
-        scans={scans}
-        bounds={camera.isCentering ? centeringBounds(camera.bounds) : camera.bounds}
-        pixelsPerUnit={camera.pixelsPerUnit * camera.scale}
-        star={star}
-      >
+      <MapLayer camera={camera}>
+        <Orbits planets={planets} lit={false} />
+      </MapLayer>
+      <Starlight scans={scans} bounds={camera.isCentering ? centeringBounds(camera.bounds) : camera.bounds} camera={camera} star={star}>
         {star.state === ObservationState.VISIBLE && <StarGlow />}
         <Orbits planets={planets} lit />
       </Starlight>

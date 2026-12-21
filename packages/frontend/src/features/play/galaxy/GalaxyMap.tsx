@@ -94,6 +94,14 @@ export function GalaxyMap({
         label="Galaxy map"
         viewBox={`${-GALAXY_PADDING} ${-GALAXY_PADDING} ${GALAXY_MAP_SIZE} ${GALAXY_MAP_SIZE}`}
         panZoom={panZoom}
+        background={
+          <Starlight
+            scans={scans}
+            bounds={panZoom.isCentering ? GALAXY_BOUNDS : panZoom.bounds}
+            camera={panZoom}
+            clipPath="url(#galaxy-bounds)"
+          />
+        }
         onDeselect={() => {
           selection.select(undefined)
         }}
@@ -114,11 +122,6 @@ export function GalaxyMap({
           </clipPath>
         </defs>
         <g clipPath="url(#galaxy-bounds)">
-          <Starlight
-            scans={scans}
-            bounds={panZoom.isCentering ? GALAXY_BOUNDS : panZoom.bounds}
-            pixelsPerUnit={panZoom.pixelsPerUnit * panZoom.scale}
-          />
           <GalaxyGrid />
           <ShipRoutes routes={routes} bounds={panZoom.bounds} />
           <GalaxyRegions onSelect={selectRegion} />

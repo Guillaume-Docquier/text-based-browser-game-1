@@ -8,12 +8,14 @@ export function MapViewport({
   viewBox,
   panZoom,
   onDeselect,
+  background,
   children,
 }: PropsWithChildren<{
   label: string
   viewBox: string
   panZoom: MapCamera
   onDeselect: () => void
+  background: ReactElement
 }>): ReactElement {
   return (
     <svg
@@ -35,14 +37,34 @@ export function MapViewport({
         panZoom.onPointerUp(event)
       }}
     >
-      <g
-        transform={panZoom.transform}
-        className={panZoom.isCentering ? "transition-transform ease-in-out" : undefined}
-        style={panZoom.isCentering ? { transitionDuration: `${panZoom.centeringDurationMs}ms` } : undefined}
-        onTransitionEnd={panZoom.onTransformTransitionEnd}
-      >
-        {children}
+      <g aria-hidden="true" pointerEvents="none">
+        {background}
       </g>
+      <MapLayer camera={panZoom} onTransitionEnd={panZoom.onTransformTransitionEnd}>
+        {children}
+      </MapLayer>
     </svg>
+  )
+}
+
+export function MapLayer({
+  camera,
+  transform = camera.transform,
+  onTransitionEnd,
+  children,
+}: PropsWithChildren<{
+  camera: MapCamera
+  transform?: string
+  onTransitionEnd?: MapCamera["onTransformTransitionEnd"]
+}>): ReactElement {
+  return (
+    <g
+      transform={transform}
+      className={camera.isCentering ? "transition-transform ease-in-out" : undefined}
+      style={camera.isCentering ? { transitionDuration: `${camera.centeringDurationMs}ms` } : undefined}
+      onTransitionEnd={onTransitionEnd}
+    >
+      {children}
+    </g>
   )
 }

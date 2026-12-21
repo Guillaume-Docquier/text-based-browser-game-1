@@ -1,7 +1,9 @@
-import { mulberry32Prng, Range, Rng, type XY } from "@guillaume-docquier/tools-ts"
+import type { XY } from "@guillaume-docquier/tools-ts"
 import { type PropsWithChildren, type ReactElement, useId } from "react"
+import { type MapCamera, MapLayer } from "./MapViewport.tsx"
 import type { ScanSource } from "./scanSources.ts"
 import { GALAXY_UNITS_PER_LY, galaxyPosition, SYSTEM_UNITS_PER_LY, systemPosition } from "./shipGeometry.ts"
+import { StarBitmap } from "./StarBitmap.tsx"
 import type { ViewBounds } from "./useMapPanZoom.ts"
 
 type Disc = XY & { id: string; radius: number; fade: number }
@@ -28,67 +30,50 @@ function coverage(sources: readonly ScanSource[], bounds: ViewBounds, pixelsPerU
   return discs
 }
 
-const TILE = 256
-function starField(): XY[] {
-  const rng = Rng.create(mulberry32Prng(706))
-  const coordinate = Range.integer({ min: 0, max: TILE - 1 })
-  return Array.from({ length: 134 }, () => ({ x: rng.int(coordinate), y: rng.int(coordinate) }))
-}
-const STARS = starField()
-
-function Sky({ id, pixelsPerUnit }: { id: string; pixelsPerUnit: number }): ReactElement {
-  return (
-    <pattern id={id} patternUnits="userSpaceOnUse" width={TILE} height={TILE} patternTransform={`scale(${1 / pixelsPerUnit})`}>
-      <rect width={TILE} height={TILE} fill="#0e203c" />
-      <circle cx="92" cy="130" r="112" fill={`url(#${id}-haze)`} />
-      {STARS.map(({ x, y }, i) => (
-        <circle key={`${x},${y}`} cx={x} cy={y} r={i % 11 === 0 ? 0.85 : 0.55} fill="#bedbff" opacity={0.16 + (i % 4) * 0.08} />
-      ))}
-    </pattern>
-  )
-}
-
 export function Starlight({
   scans,
   bounds,
-  pixelsPerUnit,
+  camera,
+  clipPath,
   star,
   children,
 }: PropsWithChildren<{
   scans: readonly ScanSource[]
   bounds: ViewBounds
-  pixelsPerUnit: number
+  camera: MapCamera
+  clipPath?: string
   star?: XY
 }>): ReactElement | null {
   const id = useId()
-  const discs = coverage(scans, bounds, pixelsPerUnit, star)
-  if (discs !== "full" && discs.length === 0) {
+  if (scans.length === 0) {
     return null
   }
 
+  const { viewport, pixelsPerUnit } = camera
+  const discs = coverage(scans, bounds, pixelsPerUnit * camera.scale, star)
+  const inView = discs === "full" || discs.length > 0
+
   // CONSTRAINT: At system scale a scan can span millions of units. Paint the gradient only over the viewport.
-  const rect = { x: bounds.left, y: bounds.top, width: bounds.right - bounds.left, height: bounds.bottom - bounds.top }
   return (
-    <g pointerEvents="none" aria-hidden="true">
+    <>
       <defs>
-        <radialGradient id={`${id}-haze`}>
-          <stop stopColor="#3867ad" stopOpacity="0.23" />
-          <stop offset="1" stopColor="#3867ad" stopOpacity="0" />
-        </radialGradient>
-        <Sky id={id} pixelsPerUnit={pixelsPerUnit} />
-        {discs !== "full" && (
-          <mask id={`${id}-coverage`} maskUnits="userSpaceOnUse" {...rect}>
-            {discs.map((disc) => (
-              <Scan key={disc.id} id={`${id}-${disc.id}`} disc={disc} bounds={bounds} />
-            ))}
-          </mask>
-        )}
+        <mask id={id} maskUnits="userSpaceOnUse" {...viewport}>
+          <MapLayer camera={camera}>
+            <g clipPath={clipPath}>
+              {discs === "full" ? (
+                <rect x={bounds.left} y={bounds.top} width={bounds.right - bounds.left} height={bounds.bottom - bounds.top} fill="white" />
+              ) : (
+                discs.map((disc) => <Scan key={disc.id} id={`${id}-${disc.id}`} disc={disc} bounds={bounds} />)
+              )}
+            </g>
+          </MapLayer>
+        </mask>
       </defs>
-      <g mask={discs === "full" ? undefined : `url(#${id}-coverage)`}>
-        <rect {...rect} fill={`url(#${id})`} />
-        {children}
+      <g mask={inView ? `url(#${id})` : undefined}>
+        <StarBitmap camera={camera} visible={inView} />
+        {children !== undefined && <MapLayer camera={camera}>{inView && children}</MapLayer>}
       </g>
-    </g>
+    </>
   )
 }
 
