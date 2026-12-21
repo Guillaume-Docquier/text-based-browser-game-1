@@ -26,7 +26,6 @@ import { TurnStatus } from "shared/domain/turns/TurnStatus.ts"
 import type { Building } from "shared/domain/world/buildings/Building.ts"
 import type { BuildingDetails } from "shared/domain/world/buildings/BuildingDetails.ts"
 import { BuildingType } from "shared/domain/world/buildings/BuildingType.ts"
-import type { Planet } from "shared/domain/world/planets/Planet.ts"
 import { PlanetBiome } from "shared/domain/world/planets/PlanetBiome.ts"
 import { PlanetPreset } from "shared/domain/world/planets/PlanetPreset.ts"
 import { PlanetSize } from "shared/domain/world/planets/PlanetSize.ts"
@@ -37,12 +36,14 @@ import { StarPreset } from "shared/domain/world/stars/StarPreset.ts"
 import { accountIdColumn } from "#lib/db/accounts/accountIdColumn.ts"
 import { gameIdColumn } from "#lib/db/games/gameIdColumn.ts"
 import { turnNumberColumn } from "#lib/db/games/turnNumberColumn.ts"
+import { nonNegativeIntegerColumn } from "#lib/db/nonNegativeIntegerColumn.ts"
 import { orderIdColumn } from "#lib/db/orders/orderIdColumn.ts"
 import { areaNumberColumn } from "#lib/db/planets/areaNumberColumn.ts"
 import { planetIdColumn } from "#lib/db/planets/planetIdColumn.ts"
 import { planetNameColumn } from "#lib/db/planets/planetNameColumn.ts"
 import { creditsColumn } from "#lib/db/players/creditsColumn.ts"
 import { playerIdColumn } from "#lib/db/players/playerIdColumn.ts"
+import { positiveIntegerColumn } from "#lib/db/positiveIntegerColumn.ts"
 import { starIdColumn } from "#lib/db/stars/starIdColumn.ts"
 import { buildingIdColumn } from "#lib/db/world/buildings/buildingIdColumn.ts"
 import { shipIdColumn } from "#lib/db/world/ships/shipIdColumn.ts"
@@ -194,11 +195,11 @@ export const planetsTable = pgTable(
     y: doublePrecision("y").notNull(),
     biome: planetBiomeEnum("biome").notNull(),
     size: planetSizeEnum("size").notNull(),
-    metalProduction: integer("metal_production").$type<Planet["metalProduction"]>().notNull(),
-    metalDeposit: integer("metal_deposit").$type<Planet["metalDeposit"]>().notNull(),
-    area: integer("area").notNull(),
-    areaMin: integer("area_min").notNull(),
-    areaMax: integer("area_max").notNull(),
+    metalProduction: nonNegativeIntegerColumn("metal_production").notNull(),
+    metalDeposit: nonNegativeIntegerColumn("metal_deposit").notNull(),
+    area: positiveIntegerColumn("area").notNull(),
+    areaMin: positiveIntegerColumn("area_min").notNull(),
+    areaMax: positiveIntegerColumn("area_max").notNull(),
   },
   (table) => [
     primaryKey({
@@ -260,9 +261,9 @@ export const playerPlanetObservationsTable = pgTable(
     preset: planetPresetEnum("preset").notNull(),
     ownerPlayerId: playerIdColumn("owner_player_id"),
     biome: planetBiomeEnum("biome").notNull(),
-    area: integer("area").notNull(),
-    metalProduction: integer("metal_production").$type<Planet["metalProduction"]>().notNull(),
-    metalDeposit: integer("metal_deposit").$type<Planet["metalDeposit"]>().notNull(),
+    area: positiveIntegerColumn("area").notNull(),
+    metalProduction: nonNegativeIntegerColumn("metal_production").notNull(),
+    metalDeposit: nonNegativeIntegerColumn("metal_deposit").notNull(),
     buildings: jsonb("buildings").$type<readonly Building[]>().notNull(),
   },
   (table) => [

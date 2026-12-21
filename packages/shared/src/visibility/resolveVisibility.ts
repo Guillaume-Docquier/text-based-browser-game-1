@@ -52,7 +52,7 @@ export type PlanetObservation = Readonly<{
   preset: Planet["preset"]
   ownerPlayerId: PlayerId | null
   biome: PlanetBiome
-  area: number
+  area: Planet["area"]
   metalProduction: Planet["metalProduction"]
   metalDeposit: Planet["metalDeposit"]
   buildings: readonly Building[]

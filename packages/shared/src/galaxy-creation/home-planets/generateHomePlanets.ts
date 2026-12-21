@@ -1,5 +1,6 @@
 import { Assert, type Rng, type XY } from "@guillaume-docquier/tools-ts"
 import type { PlayerId } from "#shared/domain/players/PlayerId.ts"
+import { PositiveInteger } from "#shared/domain/PositiveInteger.ts"
 import type { Galaxy } from "#shared/domain/world/Galaxy.ts"
 import { NO_METAL, type Planet } from "#shared/domain/world/planets/Planet.ts"
 import { PlanetBiome } from "#shared/domain/world/planets/PlanetBiome.ts"
@@ -11,7 +12,7 @@ import { isHomeDistance } from "./homeDistance.ts"
 const HOME_ATTRIBUTES = {
   preset: PlanetPreset.HOME,
   biome: PlanetBiome.OCEANIC,
-  ...planetSizeAttributes(PlanetSize.MEDIUM, 9),
+  ...planetSizeAttributes(PlanetSize.MEDIUM, PositiveInteger.create(9)),
 } as const satisfies Partial<Planet>
 
 export function generateHomePlanets({

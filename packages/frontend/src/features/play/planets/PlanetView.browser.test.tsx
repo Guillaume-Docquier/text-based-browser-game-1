@@ -1,6 +1,7 @@
 import { Assert } from "@guillaume-docquier/tools-ts"
 import { composeStories } from "@storybook/react-vite"
 import { createPlayerStub } from "shared/domain/players/Player.stub.ts"
+import { PositiveInteger } from "shared/domain/PositiveInteger.ts"
 import { createBuildingStub } from "shared/domain/world/buildings/Building.stub.ts"
 import { BuildingType } from "shared/domain/world/buildings/BuildingType.ts"
 import { PlanetSize } from "shared/domain/world/planets/PlanetSize.ts"
@@ -23,7 +24,12 @@ describe("Planet view", () => {
     await page.viewport(1280, 900)
     const planet = Unknown.args.planet
     Assert.isDefined(planet)
-    await Unknown.run({ args: { ...Unknown.args, planet: { ...planet, size, areaMin, areaMax } } })
+    await Unknown.run({
+      args: {
+        ...Unknown.args,
+        planet: { ...planet, size, areaMin: PositiveInteger.create(areaMin), areaMax: PositiveInteger.create(areaMax) },
+      },
+    })
     const attributes = page.getByRole("region", { name: "Planet attributes" })
     const surface = page.getByRole("region", { name: "Planet surface" })
     await page.mark("Read public attributes and check for hidden contents", async () => {
