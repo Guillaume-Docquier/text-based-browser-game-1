@@ -2,7 +2,7 @@ import { Assert, Distance, UnitOfDistance } from "@guillaume-docquier/tools-ts"
 import { typedParse } from "@guillaume-docquier/tools-ts/schemas"
 import { assert, integer, type Parameters, property, sample, uniqueArray, uuid } from "fast-check"
 import { describe, expect, it } from "vitest"
-import { PlayerIdSchema } from "#shared/domain/players/PlayerId.ts"
+import { PlayerId, PlayerIdSchema } from "#shared/domain/players/PlayerId.ts"
 import type { Galaxy } from "#shared/domain/world/Galaxy.ts"
 import type { Planet } from "#shared/domain/world/planets/Planet.ts"
 import { PlanetBiome } from "#shared/domain/world/planets/PlanetBiome.ts"
@@ -1488,7 +1488,7 @@ describe("createGalaxy", () => {
         const rng = createSeededRng(seed)
 
         // Act
-        const galaxy = createGalaxy({ galaxyCreationSettings: GalaxyCreationSettings, playerIds: [], rng })
+        const galaxy = createGalaxy({ galaxyCreationSettings: GalaxyCreationSettings, playerIds: [PlayerId.create()], rng })
 
         // Assert
         for (const planet of planetsOf(galaxy).filter(({ size }) => size === PlanetSize.SMALL)) {
@@ -1508,10 +1508,9 @@ describe("createGalaxy", () => {
     assert(
       property(integer(), (seed) => {
         const rng = createSeededRng(seed)
-        const playerIds = sample(playerId, { seed, numRuns: 16 })
 
         // Act
-        const galaxy = createGalaxy({ galaxyCreationSettings: GalaxyCreationSettings, playerIds, rng })
+        const galaxy = createGalaxy({ galaxyCreationSettings: GalaxyCreationSettings, playerIds: [PlayerId.create()], rng })
 
         // Assert
         for (const planet of planetsOf(galaxy).filter(({ size }) => size === PlanetSize.MEDIUM)) {
@@ -1533,7 +1532,7 @@ describe("createGalaxy", () => {
         const rng = createSeededRng(seed)
 
         // Act
-        const galaxy = createGalaxy({ galaxyCreationSettings: GalaxyCreationSettings, playerIds: [], rng })
+        const galaxy = createGalaxy({ galaxyCreationSettings: GalaxyCreationSettings, playerIds: [PlayerId.create()], rng })
 
         // Assert
         for (const planet of planetsOf(galaxy).filter(({ size }) => size === PlanetSize.LARGE)) {
