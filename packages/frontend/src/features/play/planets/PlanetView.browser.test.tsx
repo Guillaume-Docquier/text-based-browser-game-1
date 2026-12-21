@@ -16,14 +16,14 @@ const area = (number: number): Locator => page.getByRole("button", { name: `Area
 
 describe("Planet view", () => {
   it.each([
-    [PlanetSize.SMALL, "2–6", 2, 4],
-    [PlanetSize.MEDIUM, "7–12", 7, 5],
-    [PlanetSize.LARGE, "13–19", 13, 6],
-  ] as const)("should show only a size-based preview for an unknown %s planet", async (size, range, guaranteed, possible) => {
+    { size: PlanetSize.SMALL, areaMin: 2, areaMax: 6, range: "2–6", possible: 4 },
+    { size: PlanetSize.MEDIUM, areaMin: 8, areaMax: 11, range: "8–11", possible: 3 },
+    { size: PlanetSize.LARGE, areaMin: 13, areaMax: 19, range: "13–19", possible: 6 },
+  ])("should preview the public area range of an unknown $size planet", async ({ size, areaMin, areaMax, range, possible }) => {
     await page.viewport(1280, 900)
     const planet = Unknown.args.planet
     Assert.isDefined(planet)
-    await Unknown.run({ args: { ...Unknown.args, planet: { ...planet, size } } })
+    await Unknown.run({ args: { ...Unknown.args, planet: { ...planet, size, areaMin, areaMax } } })
     const attributes = page.getByRole("region", { name: "Planet attributes" })
     const surface = page.getByRole("region", { name: "Planet surface" })
     await page.mark("Read public attributes and check for hidden contents", async () => {
@@ -36,9 +36,9 @@ describe("Planet view", () => {
       }
     })
     await page.mark("Check the possible and guaranteed areas without inspection controls", async () => {
-      expect(surface.getByRole("img", { name: /Guaranteed area/ }).all()).toHaveLength(guaranteed)
+      expect(surface.getByRole("img", { name: /Guaranteed area/ }).all()).toHaveLength(areaMin)
       expect(surface.getByRole("img", { name: /Possible area/ }).all()).toHaveLength(possible)
-      expect(surface.getByText("?", { exact: true }).all()).toHaveLength(guaranteed + possible)
+      expect(surface.getByText("?", { exact: true }).all()).toHaveLength(areaMax)
       await expect.element(surface.getByRole("button", { name: /^Area / })).not.toBeInTheDocument()
     })
   })

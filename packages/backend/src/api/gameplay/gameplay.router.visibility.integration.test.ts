@@ -178,6 +178,8 @@ describe("Player View visibility", () => {
       y: target.y,
       starId: target.starId,
       size: target.size,
+      areaMin: 7,
+      areaMax: 12,
       state: ObservationState.UNKNOWN,
     })
     expect(departing.buildings).toStrictEqual(initial.buildings)

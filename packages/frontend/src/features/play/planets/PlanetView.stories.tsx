@@ -213,7 +213,7 @@ export const Unclaimed: Story = {
 
 export const Unknown: Story = {
   args: {
-    planet: unknownPlanet(createPlanetStub({ coordinates: "45:86:15", size: PlanetSize.MEDIUM }), sol.id),
+    planet: unknownPlanet(createPlanetStub({ coordinates: "45:86:15", size: PlanetSize.MEDIUM, areaMin: 7, areaMax: 12 }), sol.id),
     ownerName: undefined,
     buildings: [],
     ships: [],

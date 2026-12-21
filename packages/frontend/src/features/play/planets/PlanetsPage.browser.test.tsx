@@ -108,9 +108,9 @@ describe("PlanetsPage", () => {
     await renderPlanets()
     await showUnknown()
     const search = page.getByRole("textbox", { name: "Search planets" })
-    await page.mark("Read unknown planets by coordinates and public size", async () => {
+    await page.mark("Read unknown planets by coordinates and public area range", async () => {
       await expectCells(small, ["Unknown", "Unknown", small, "—", "Unknown", "Unknown", "2–6"])
-      await expectCells(medium, ["Unknown", "Unknown", medium, "—", "Unknown", "Unknown", "7–12"])
+      await expectCells(medium, ["Unknown", "Unknown", medium, "—", "Unknown", "Unknown", "9–12"])
       await expectCells(large, ["Unknown", "Unknown", large, "—", "Unknown", "Unknown", "13–19"])
     })
     await page.mark("Find a previously seen planet, then an unknown planet", async () => {
@@ -157,8 +157,8 @@ describe("PlanetsPage", () => {
       },
       {
         column: "Area",
-        ascending: [aster, small, iona, juno, medium, neris, eos, terra, large],
-        descending: [large, terra, eos, neris, medium, juno, iona, small, aster],
+        ascending: [aster, small, iona, juno, neris, medium, eos, terra, large],
+        descending: [large, terra, eos, medium, neris, juno, iona, small, aster],
       },
       {
         column: "Owner",

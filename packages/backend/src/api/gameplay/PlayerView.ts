@@ -37,7 +37,10 @@ const StarViewSchema = z.discriminatedUnion("state", [
 ])
 
 const PlanetViewSchema = z.discriminatedUnion("state", [
-  PlanetSchema.pick({ id: true, coordinates: true, x: true, y: true, size: true }).extend({ starId: StarIdSchema, ...unknown }),
+  PlanetSchema.pick({ id: true, coordinates: true, x: true, y: true, size: true, areaMin: true, areaMax: true }).extend({
+    starId: StarIdSchema,
+    ...unknown,
+  }),
   PlanetSchema.extend({ starId: StarIdSchema, ...known }),
 ])
 

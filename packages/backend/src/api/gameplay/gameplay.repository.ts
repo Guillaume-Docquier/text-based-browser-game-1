@@ -33,7 +33,7 @@ import type { OrdersForUpdate } from "./submitOrder.repository.ts"
 import type { TurnState } from "./TurnState.ts"
 
 type PublicStar = Pick<Star, "id" | "coordinates" | "x" | "y">
-type PublicPlanet = Pick<Planet, "id" | "coordinates" | "x" | "y" | "size"> & { starId: Star["id"] }
+type PublicPlanet = Pick<Planet, "id" | "coordinates" | "x" | "y" | "size" | "areaMin" | "areaMax"> & { starId: Star["id"] }
 
 export type PlayerViewSnapshot = Pick<PlayerView, "gameId" | "turn" | "player" | "opponents"> & {
   stars: ReadonlyArray<{ star: PublicStar; observation: StarObservation | null }>
@@ -306,6 +306,8 @@ async function readGalaxy(gameId: GameId, playerId: PlayerId, tx: Transaction): 
         x: planetsTable.x,
         y: planetsTable.y,
         size: planetsTable.size,
+        areaMin: planetsTable.areaMin,
+        areaMax: planetsTable.areaMax,
       },
       observation: planetObservations,
     })

@@ -67,6 +67,8 @@ CREATE TABLE "planets" (
 	"metal_production" integer NOT NULL,
 	"metal_deposit" integer NOT NULL,
 	"area" integer NOT NULL,
+	"area_min" integer NOT NULL,
+	"area_max" integer NOT NULL,
 	CONSTRAINT "planets_game_id_id_pk" PRIMARY KEY("game_id","id")
 );
 --> statement-breakpoint

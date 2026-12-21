@@ -1,6 +1,6 @@
 {
-  "id": "e30e62e0-4801-4eeb-9115-7bd88156bf06",
-  "prevId": "fc0eb67d-6d44-4d8f-a09b-3f99be3fb887",
+  "id": "9e521d3f-6edb-4e92-a130-4163f5b8c018",
+  "prevId": "239f08a6-bde7-43e2-b2f3-f179d34e5958",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -474,6 +474,18 @@
         },
         "area": {
           "name": "area",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "area_min": {
+          "name": "area_min",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "area_max": {
+          "name": "area_max",
           "type": "integer",
           "primaryKey": false,
           "notNull": true

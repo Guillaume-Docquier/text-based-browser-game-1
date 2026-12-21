@@ -71,8 +71,8 @@ export function visibleStar(star: Star, observedTurn = TurnNumber.create(1)): Kn
   return { ...star, state: ObservationState.VISIBLE, observedTurn }
 }
 
-export function unknownPlanet({ id, coordinates, x, y, size }: Planet, starId: StarId): UnknownPlanet {
-  return { id, coordinates, x, y, size, starId, state: ObservationState.UNKNOWN }
+export function unknownPlanet({ id, coordinates, x, y, size, areaMin, areaMax }: Planet, starId: StarId): UnknownPlanet {
+  return { id, coordinates, x, y, size, areaMin, areaMax, starId, state: ObservationState.UNKNOWN }
 }
 
 export function unknownStar({ id, coordinates, x, y }: Star): UnknownStar {

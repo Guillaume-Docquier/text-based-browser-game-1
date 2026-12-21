@@ -1,7 +1,6 @@
-import type { Planet, PlanetSize } from "@api-types"
+import type { Planet } from "@api-types"
 import { ArrowLeft } from "lucide-react"
 import type { ReactElement } from "react"
-import { AREA_RANGES } from "shared/domain/world/planets/PlanetSize.ts"
 import { ObservationState } from "shared/game-rules/visibility/VisibilityRules.ts"
 import { Button } from "@/components/button.tsx"
 import { PLANET_BIOME_COLORS } from "@/features/play/galaxy/star-system/planetBiomeColors.ts"
@@ -69,7 +68,7 @@ export function PlanetSurface({
       </Button>
 
       {planet.state === ObservationState.UNKNOWN ? (
-        <UnknownSurface size={planet.size} />
+        <HexGrid count={planet.areaMax}>{(area) => <UnknownHex guaranteed={area <= planet.areaMin} />}</HexGrid>
       ) : (
         <HexGrid count={planet.area}>
           {(area) => {
@@ -92,11 +91,6 @@ export function PlanetSurface({
       )}
     </section>
   )
-}
-
-function UnknownSurface({ size }: { size: PlanetSize }): ReactElement {
-  const { min, max } = AREA_RANGES[size]
-  return <HexGrid count={max}>{(area) => <UnknownHex guaranteed={area <= min} />}</HexGrid>
 }
 
 function HexGrid({ count, children }: { count: number; children: (area: number) => ReactElement }): ReactElement {

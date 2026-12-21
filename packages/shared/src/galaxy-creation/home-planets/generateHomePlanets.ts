@@ -5,13 +5,13 @@ import { NO_METAL, type Planet } from "#shared/domain/world/planets/Planet.ts"
 import { PlanetBiome } from "#shared/domain/world/planets/PlanetBiome.ts"
 import { PlanetPreset } from "#shared/domain/world/planets/PlanetPreset.ts"
 import { PlanetSize } from "#shared/domain/world/planets/PlanetSize.ts"
+import { planetSizeAttributes } from "../attributes/generatePlanetAttributes.ts"
 import { isHomeDistance } from "./homeDistance.ts"
 
 const HOME_ATTRIBUTES = {
   preset: PlanetPreset.HOME,
-  size: PlanetSize.MEDIUM,
   biome: PlanetBiome.OCEANIC,
-  area: 9,
+  ...planetSizeAttributes(PlanetSize.MEDIUM, 9),
 } as const satisfies Partial<Planet>
 
 export function generateHomePlanets({

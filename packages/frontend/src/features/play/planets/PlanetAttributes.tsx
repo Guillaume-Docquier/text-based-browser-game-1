@@ -2,7 +2,6 @@ import type { Planet } from "@api-types"
 import { cn } from "cn"
 import { Clock } from "lucide-react"
 import type { ReactElement } from "react"
-import { AREA_RANGES } from "shared/domain/world/planets/PlanetSize.ts"
 import { ObservationState } from "shared/game-rules/visibility/VisibilityRules.ts"
 import { observationLabel, planetName } from "../observationLabel.ts"
 import { usePlayGameContext } from "../PlayContext.tsx"
@@ -44,11 +43,10 @@ export function PlanetAttributes({
 
 function PlanetFacts({ planet, capacity, used }: { planet: Planet; capacity: number; used: number | undefined }): ReactElement {
   const unknown = planet.state === ObservationState.UNKNOWN
-  const { min, max } = AREA_RANGES[planet.size]
   const facts = [
     ["Coordinates", planet.coordinates],
     ["Size", formatCategory(planet.size)],
-    ["Area", unknown ? `${min}–${max}` : planet.area],
+    ["Area", unknown ? `${planet.areaMin}–${planet.areaMax}` : planet.area],
     ["Biome", unknown ? "Unknown" : formatCategory(planet.biome)],
     ["Metal production", unknown ? "Unknown" : `${metalProduction(planet)} / turn`],
     ["Remaining deposit", unknown ? "Unknown" : remainingDeposit(planet)],

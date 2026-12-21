@@ -70,10 +70,16 @@ const planets = [
   visiblePlanet(juno, star.id, turn),
   { ...visiblePlanet(neris, star.id, TurnNumber.create(6)), state: ObservationState.EXPLORED },
   visiblePlanet(terra, star.id, turn),
-  unknownPlanet(createPlanetStub({ coordinates: "72:08:05", size: PlanetSize.LARGE }), star.id),
-  unknownPlanet(createPlanetStub({ coordinates: "54:23:20", size: PlanetSize.SMALL }), star.id),
+  unknownPlanet(createPlanetStub({ coordinates: "72:08:05", size: PlanetSize.LARGE, areaMin: 13, areaMax: 19 }), star.id),
+  unknownPlanet(createPlanetStub({ coordinates: "54:23:20", size: PlanetSize.SMALL, areaMin: 2, areaMax: 6 }), star.id),
   unknownPlanet(
-    createPlanetStub({ id: "00000000-0000-4000-8000-000000000063", coordinates: "63:94:10", size: PlanetSize.MEDIUM }),
+    createPlanetStub({
+      id: "00000000-0000-4000-8000-000000000063",
+      coordinates: "63:94:10",
+      size: PlanetSize.MEDIUM,
+      areaMin: 9,
+      areaMax: 12,
+    }),
     star.id,
   ),
 ]

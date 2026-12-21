@@ -2,7 +2,6 @@ import type { Planet, Player, UnknownPlanet } from "@api-types"
 import { Assert, Sort } from "@guillaume-docquier/tools-ts"
 import type { TurnNumber } from "shared/domain/games/TurnNumber.ts"
 import type { PlayerId } from "shared/domain/players/PlayerId.ts"
-import { AREA_RANGES } from "shared/domain/world/planets/PlanetSize.ts"
 import { ObservationState, VisibilityRules } from "shared/game-rules/visibility/VisibilityRules.ts"
 import { PLAYER_COLOR_HEX } from "@/lib/playerColorHex.ts"
 import { metalProduction } from "./planetMetal.ts"
@@ -48,9 +47,8 @@ export function planetRows(planets: readonly Planet[], owners: readonly Owner[],
   })
 }
 
-function estimatedArea(planet: UnknownPlanet): Pick<PlanetRow, "area" | "areaLabel"> {
-  const { min, max } = AREA_RANGES[planet.size]
-  return { area: (min + max) / 2, areaLabel: `${min}–${max}` }
+function estimatedArea({ areaMin, areaMax }: UnknownPlanet): Pick<PlanetRow, "area" | "areaLabel"> {
+  return { area: (areaMin + areaMax) / 2, areaLabel: `${areaMin}–${areaMax}` }
 }
 
 export function filterPlanetRows(

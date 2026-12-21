@@ -197,6 +197,8 @@ export const planetsTable = pgTable(
     metalProduction: integer("metal_production").$type<Planet["metalProduction"]>().notNull(),
     metalDeposit: integer("metal_deposit").$type<Planet["metalDeposit"]>().notNull(),
     area: integer("area").notNull(),
+    areaMin: integer("area_min").notNull(),
+    areaMax: integer("area_max").notNull(),
   },
   (table) => [
     primaryKey({

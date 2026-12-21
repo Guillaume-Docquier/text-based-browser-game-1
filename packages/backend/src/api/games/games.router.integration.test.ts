@@ -140,6 +140,8 @@ describe("games.router", () => {
         starId: "cb06e903-c435-5823-b2ae-980c25b8367b",
         state: ObservationState.UNKNOWN,
         size: PlanetSize.LARGE,
+        areaMin: 13,
+        areaMax: 19,
       })
 
       const allStars = playerView.galaxy.systems.map(({ star }) => star)

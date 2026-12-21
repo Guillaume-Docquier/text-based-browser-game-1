@@ -1492,7 +1492,7 @@ describe("createGalaxy", () => {
 
         // Assert
         for (const planet of planetsOf(galaxy).filter(({ size }) => size === PlanetSize.SMALL)) {
-          expect(planet).toStrictEqual(expect.objectContaining({ area: expect.toBeOneOf(allowed) }))
+          expect(planet).toMatchObject({ area: expect.toBeOneOf(allowed), areaMin: 2, areaMax: 6 })
           observed.add(planet.area)
         }
       }),
@@ -1508,13 +1508,14 @@ describe("createGalaxy", () => {
     assert(
       property(integer(), (seed) => {
         const rng = createSeededRng(seed)
+        const playerIds = sample(playerId, { seed, numRuns: 16 })
 
         // Act
-        const galaxy = createGalaxy({ galaxyCreationSettings: GalaxyCreationSettings, playerIds: [], rng })
+        const galaxy = createGalaxy({ galaxyCreationSettings: GalaxyCreationSettings, playerIds, rng })
 
         // Assert
         for (const planet of planetsOf(galaxy).filter(({ size }) => size === PlanetSize.MEDIUM)) {
-          expect(planet).toStrictEqual(expect.objectContaining({ area: expect.toBeOneOf(allowed) }))
+          expect(planet).toMatchObject({ area: expect.toBeOneOf(allowed), areaMin: 7, areaMax: 12 })
           observed.add(planet.area)
         }
       }),
@@ -1536,7 +1537,7 @@ describe("createGalaxy", () => {
 
         // Assert
         for (const planet of planetsOf(galaxy).filter(({ size }) => size === PlanetSize.LARGE)) {
-          expect(planet).toStrictEqual(expect.objectContaining({ area: expect.toBeOneOf(allowed) }))
+          expect(planet).toMatchObject({ area: expect.toBeOneOf(allowed), areaMin: 13, areaMax: 19 })
           observed.add(planet.area)
         }
       }),

@@ -6,7 +6,7 @@ import { PlanetBiome } from "#shared/domain/world/planets/PlanetBiome.ts"
 import { PlanetIdSchema } from "#shared/domain/world/planets/PlanetId.ts"
 import { PlanetNameSchema } from "#shared/domain/world/planets/PlanetName.ts"
 import { PlanetPreset } from "#shared/domain/world/planets/PlanetPreset.ts"
-import { AREA_RANGES, PlanetSize } from "#shared/domain/world/planets/PlanetSize.ts"
+import { PlanetSize } from "#shared/domain/world/planets/PlanetSize.ts"
 import { generateName } from "#shared/galaxy-creation/attributes/generateName.ts"
 import { toBodyCoordinates } from "#shared/galaxy-creation/attributes/toBodyCoordinates.ts"
 import type { PlanetTopology } from "#shared/galaxy-creation/topology/planetTopologyGenerator.ts"
@@ -26,6 +26,17 @@ const OTHER_ROCKY = {
   chances: 1,
   deposit: Range.integer({ min: 5, max: 15 }),
   production: Range.integer({ min: 1, max: 3 }),
+}
+
+const AREA_RANGES = {
+  [PlanetSize.SMALL]: Range.integer({ min: 2, max: 6 }),
+  [PlanetSize.MEDIUM]: Range.integer({ min: 7, max: 12 }),
+  [PlanetSize.LARGE]: Range.integer({ min: 13, max: 19 }),
+}
+
+export function planetSizeAttributes(size: PlanetSize, area: number): Pick<Planet, "size" | "area" | "areaMin" | "areaMax"> {
+  const { min, max } = AREA_RANGES[size]
+  return { size, area, areaMin: min, areaMax: max }
 }
 
 function generateMetal(biome: PlanetBiome, preset: PlanetPreset, rng: Rng): Pick<Planet, "metalProduction" | "metalDeposit"> {
@@ -62,9 +73,8 @@ export function generatePlanetAttributes({
     preset,
     name: typedParse(PlanetNameSchema, definition?.name ?? generateName("planet", rng)),
     biome,
-    size,
     ...generateMetal(biome, preset, rng),
-    area: rng.int(AREA_RANGES[size]),
+    ...planetSizeAttributes(size, rng.int(AREA_RANGES[size])),
     x: planet.x,
     y: planet.y,
     id: typedParse(PlanetIdSchema, v5(`planet:${planetNumber}`, v5.URL)),

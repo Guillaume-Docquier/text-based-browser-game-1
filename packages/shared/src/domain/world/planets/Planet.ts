@@ -32,6 +32,8 @@ export type Planet = {
   readonly metalProduction: NonNegativeInteger
   readonly metalDeposit: NonNegativeInteger
   readonly area: number
+  readonly areaMin: number
+  readonly areaMax: number
 }
 
 export const PlanetSchema = z.object({
@@ -47,4 +49,6 @@ export const PlanetSchema = z.object({
   metalProduction: NonNegativeIntegerSchema,
   metalDeposit: NonNegativeIntegerSchema,
   area: z.number(),
+  areaMin: z.number(),
+  areaMax: z.number(),
 }) satisfies z.ZodType<Planet>
