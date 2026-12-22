@@ -25,6 +25,19 @@ export default defineConfig({
   },
   plugins: ["vitest"],
   overrides: [
+    {
+      files: ["src/lib/db/schema.ts"],
+      rules: {
+        "eslint-js/no-restricted-syntax": [
+          ...baseConfig.rules["eslint-js/no-restricted-syntax"],
+          {
+            selector: "MemberExpression[computed=false][property.name='$type'], MemberExpression[computed=true][property.value='$type']",
+            message:
+              "Replace inline .$type with the reusable column factory for this domain type. If none exists, create one in its own module. Accept the column name and apply .$type<T>() to the PostgreSQL builder that matches the type's constraints. Keep .notNull() and other table constraints in the table definition.",
+          },
+        ],
+      },
+    },
     noRestrictedImports({ files: ["**/*"], patterns: [noIntegrationDb, noConcurrencyDb] }),
     noRestrictedImports({
       files: ["**/*.ts"],
