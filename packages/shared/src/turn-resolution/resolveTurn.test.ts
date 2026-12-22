@@ -1063,7 +1063,7 @@ describe("resolveTurn", () => {
     },
   )
 
-  it("TR-FOW-0042 Resolving turn N returns a visibility update for every player for turn N+1, even without orders.", () => {
+  it("TR-FOW-0042 Resolving turn N returns a Fog of War Update for every player for turn N+1, even when no orders were submitted.", () => {
     // Arrange
     const alice = createPlayerStub()
     const bob = createPlayerStub()
@@ -1097,7 +1097,7 @@ describe("resolveTurn", () => {
     })
   })
 
-  it("TR-FOW-0043 Each planet owned at end of turn gives its owner vision of all stars, planets and ships within scan range of its center after resolution.", () => {
+  it("TR-FOW-0043 Each planet owned after resolving turn N gives its owner vision of all stars, planets and ships within scan range of its center for turn N+1.", () => {
     // Arrange
     const alice = createPlayerStub()
     const bob = createPlayerStub({ credits: 100 })
@@ -1153,7 +1153,7 @@ describe("resolveTurn", () => {
     expect(view.visibleShipIds).toStrictEqual([arrival.id])
   })
 
-  it("TR-FOW-0044 Each ship owned at end of turn gives its owner vision of all stars, planets and ships within scan range of its position after resolution.", () => {
+  it("TR-FOW-0044 Each ship owned after resolving turn N gives its owner vision of all stars, planets and ships within scan range of its resulting position for turn N+1.", () => {
     // Arrange
     const alice = createPlayerStub({ credits: 100 })
     const bob = createPlayerStub()
@@ -1202,7 +1202,7 @@ describe("resolveTurn", () => {
     { phase: "arrival", startY: 8, endY: 11, destinationY: 11, start: "afterTwoTurns" },
     { phase: "one-turn trip", startY: 0, endY: 3, destinationY: 3, start: "stationed" },
   ] as const)(
-    "TR-FOW-0045 Each ship that moved during the turn and only those ships provide survey data. [$phase]",
+    "TR-FOW-0045 A ship contributes a survey to its owner's Fog of War Update for turn N+1 if and only if it exists at both the start and end of turn N and moved during that turn. [$phase]",
     ({ startY, endY, destinationY, start }) => {
       // Arrange
       const alice = createPlayerStub({ credits: 100 })
@@ -1292,7 +1292,7 @@ describe("resolveTurn", () => {
     },
   )
 
-  it("TR-FOW-0046 A newly claimed planet becomes a scan source immediately for this turn's vision updates.", () => {
+  it("TR-FOW-0046 A planet claimed during turn N becomes a scan source for its owner in the Fog of War Update for turn N+1.", () => {
     // Arrange
     const player = createPlayerStub()
     const planet = createPlanetStub()
@@ -1327,7 +1327,7 @@ describe("resolveTurn", () => {
     ])
   })
 
-  it("TR-FOW-0047 A newly built ship becomes a scan source immediately for this turn's vision updates.", () => {
+  it("TR-FOW-0047 A ship built during turn N becomes a scan source for its owner in the Fog of War Update for turn N+1.", () => {
     // Arrange
     const player = createPlayerStub({ credits: 100 })
     const port = createPlanetStub({ ownerPlayerId: player.id, area: 2 })
@@ -1368,7 +1368,7 @@ describe("resolveTurn", () => {
     ).toBeUndefined()
   })
 
-  it("TR-FOW-0048 A newly built ship is observable immediately by players for this turn's vision updates.", () => {
+  it("TR-FOW-0048 A ship built during turn N is visible in the Fog of War Update for turn N+1 to each player whose scan coverage includes its position.", () => {
     // Arrange
     const alice = createPlayerStub({ credits: 100 })
     const bob = createPlayerStub()
@@ -1394,7 +1394,7 @@ describe("resolveTurn", () => {
     expect(fogOfWarUpdateFor(fogOfWarUpdates, carol.id).visibleShipIds).toStrictEqual([])
   })
 
-  it("TR-FOW-0049 A ship consumed by a successful claim is not a scan source for this turn's vision updates.", () => {
+  it("TR-FOW-0049 A ship consumed by a successful claim during turn N provides no scan coverage for turn N+1.", () => {
     // Arrange
     const player = createPlayerStub()
     const planet = createPlanetStub()
@@ -1435,7 +1435,7 @@ describe("resolveTurn", () => {
     ).toBeUndefined()
   })
 
-  it("TR-FOW-0050 A ship consumed by a successful claim is not observable by players for this turn's vision updates.", () => {
+  it("TR-FOW-0050 A ship consumed by a successful claim during turn N is absent from every player's visible ship IDs for turn N+1.", () => {
     // Arrange
     const alice = createPlayerStub()
     const bob = createPlayerStub()

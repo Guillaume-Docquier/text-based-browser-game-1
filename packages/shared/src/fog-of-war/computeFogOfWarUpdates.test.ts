@@ -18,7 +18,7 @@ import { ShipRules } from "#shared/game-rules/ships/ShipRules.ts"
 import { computeFogOfWarUpdates, type PlayerFogOfWarUpdate } from "./computeFogOfWarUpdates.ts"
 
 describe("computeFogOfWarUpdates", () => {
-  it("FOW-0001 When there are no movements, Visibility returns observations of all bodies in vision and the visible ship IDs for every player.", () => {
+  it("FOW-0001 When there are no ship movements, each player receives a Fog of War Update containing observations of all stars and planets in their vision and the IDs of all visible ships.", () => {
     // Arrange
     const home = createPlanetStub({ ownerPlayerId: PlayerId.create(), x: 20 })
     Assert.isDefined(home.ownerPlayerId)
@@ -59,7 +59,7 @@ describe("computeFogOfWarUpdates", () => {
     )
   })
 
-  it("FOW-0002 When there are no movements, every observation has visibleAtObservation: true.", () => {
+  it("FOW-0002 When there are no ship movements, every observation has `visibleAtObservation` set to `true`.", () => {
     // Arrange
     const ship = createShipStub()
     const positions = [
@@ -78,7 +78,7 @@ describe("computeFogOfWarUpdates", () => {
     expect(bodies.map((body) => body.visibleAtObservation)).toStrictEqual([true, true, true, true])
   })
 
-  it("FOW-0003 Each observation's `observedTurn` equals the supplied turn number.", () => {
+  it("FOW-0003 Each observation's `observedTurn` equals the turn number of the supplied game state.", () => {
     // Arrange
     const ship = createShipStub({ x: 10 })
     const positions = [
@@ -270,7 +270,7 @@ describe("computeFogOfWarUpdates", () => {
     expect(other.planetObservations).toStrictEqual([])
   })
 
-  it("FOW-SCAN-0008 Multiple scan sources or surveys observing the same body produce one observation per player.", () => {
+  it("FOW-SCAN-0008 When multiple scan sources or surveys observe the same body, the player's Fog of War Update contains exactly one observation of that body.", () => {
     // Arrange
     const alice = PlayerId.create()
     const bob = PlayerId.create()
@@ -301,7 +301,7 @@ describe("computeFogOfWarUpdates", () => {
     }
   })
 
-  it("FOW-SCAN-0009 A surveyed body outside the player's vision has visibleAtObservation: false.", () => {
+  it("FOW-SCAN-0009 An observation of a surveyed body outside the player's vision has `visibleAtObservation` set to `false`.", () => {
     // Arrange
     const ship = createShipStub({ x: 8, y: 8 })
     const onPath = { x: 4, y: 4 }
@@ -323,7 +323,7 @@ describe("computeFogOfWarUpdates", () => {
     expect(report.planetObservations).toMatchObject([{ planetId: planet.id, visibleAtObservation: false }])
   })
 
-  it("FOW-SCAN-0010 A surveyed body in the player's vision has visibleAtObservation: true.", () => {
+  it("FOW-SCAN-0010 An observation of a surveyed body in the player's vision has `visibleAtObservation` set to `true`.", () => {
     // Arrange
     const ship = createShipStub({ x: 10 })
     const second = createShipStub({ ownerPlayerId: ship.ownerPlayerId, x: 4 })
@@ -349,7 +349,7 @@ describe("computeFogOfWarUpdates", () => {
     expect(bodies.map((body) => body.visibleAtObservation)).toStrictEqual([true, true, true, true])
   })
 
-  it("FOW-SCAN-0011 Each player receives one observation marked visible for each body in vision, including their own.", () => {
+  it("FOW-SCAN-0011 Each player's Fog of War Update contains exactly one observation marked visible for each star and planet in their vision, including their own planets.", () => {
     // Arrange
     const alice = PlayerId.create()
     const bob = PlayerId.create()
@@ -372,7 +372,7 @@ describe("computeFogOfWarUpdates", () => {
     }
   })
 
-  it("FOW-PLNT-0012 Each planet observation includes its supplied name, preset, owner, biome, exact area, metal production, remaining deposit and complete building list.", () => {
+  it("FOW-PLNT-0012 Each planet observation contains the planet's name, preset, owner, biome, exact area, metal production, remaining metal deposit and complete building list from the supplied game state.", () => {
     // Arrange
     const ship = createShipStub({ x: 10 })
     const planet = createPlanetStub({
@@ -429,7 +429,7 @@ describe("computeFogOfWarUpdates", () => {
     })
   })
 
-  it("FOW-SHIP-0013 Each player receives exactly the IDs of ships within their scan coverage, including their own ships, without duplicates.", () => {
+  it("FOW-SHIP-0013 Each player's Fog of War Update contains exactly the IDs of ships within their scan coverage, including their own ships, without duplicates.", () => {
     // Arrange
     const ship = createShipStub({ x: 10, type: ShipType.SCOUT })
     const alice = ship.ownerPlayerId
@@ -459,7 +459,7 @@ describe("computeFogOfWarUpdates", () => {
     )
   })
 
-  it("FOW-STAR-0014 Each star observation includes its supplied name and preset.", () => {
+  it("FOW-STAR-0014 Each star observation contains the star's name and preset from the supplied game state.", () => {
     // Arrange
     const ship = createShipStub({ x: 10 })
     const sun = createStarStub({ name: "Sun", preset: StarPreset.SOL })
