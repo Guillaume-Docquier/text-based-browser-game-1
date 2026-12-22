@@ -24,4 +24,4 @@ A contest selects one entry from a group of mutually exclusive outcomes. In the 
 
 ## Fog of War
 
-Turn Resolution sets `GameStateDelta.nextTurn` when it creates the delta. Applying the delta produces the next [GameState](../domain/games/GameState.ts) with that turn number, no orders and the same instances of unchanged entities. [Fog of War](../fog-of-war/computeFogOfWarUpdate.ts) uses this state for scans and the observation turn. For surveys, Turn Resolution matches ships by ID and compares their positions at turn start and end. Only ships present at both times that changed position contribute a traveled segment.
+Turn Resolution sets `GameStateDelta.nextTurn` when it creates the delta. Applying the delta produces the next [GameState](../domain/games/GameState.ts) with that turn number, no orders and the same instances of unchanged entities. [Fog of War](../fog-of-war/computeFogOfWarUpdates.ts) uses this state for scans and the observation turn. For surveys, Turn Resolution matches ships by ID and compares their positions at turn start and end. Only ships present at both times that changed position contribute a traveled segment.

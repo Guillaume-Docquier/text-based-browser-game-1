@@ -17,8 +17,8 @@ const TestFiles = { category: "stubs-and-tests", pattern: ["**/*.stub.ts", "**/*
 export const restrictedModules = [
   {
     ...Elements.FOG_OF_WAR,
-    rootFiles: ["computeFogOfWarUpdate.ts", "computeFogOfWarUpdate.stub.ts"],
-    suite: "computeFogOfWarUpdate.test.ts",
+    rootFiles: ["computeFogOfWarUpdates.ts"],
+    suite: "computeFogOfWarUpdates.test.ts",
     prefix: "FOW",
   },
   { ...Elements.GALAXY_CREATION, rootFiles: ["GalaxyCreationSettings.ts", "createGalaxy.ts"], suite: "createGalaxy.test.ts", prefix: "GC" },

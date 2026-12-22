@@ -17,7 +17,7 @@ import type { Ship } from "shared/domain/world/ships/Ship.ts"
 import { ShipId } from "shared/domain/world/ships/ShipId.ts"
 import { ShipType } from "shared/domain/world/ships/ShipType.ts"
 import { StarPreset } from "shared/domain/world/stars/StarPreset.ts"
-import { computeFogOfWarUpdate } from "shared/fog-of-war/computeFogOfWarUpdate.ts"
+import { computeFogOfWarUpdates } from "shared/fog-of-war/computeFogOfWarUpdates.ts"
 import { createGalaxy } from "shared/galaxy-creation/createGalaxy.ts"
 import { GalaxyCreationSettings } from "shared/galaxy-creation/GalaxyCreationSettings.ts"
 import { CreditRules } from "shared/game-rules/credits/CreditRules.ts"
@@ -127,7 +127,7 @@ function startingWorld(
     buildings,
     orders: [],
   }
-  const scans = computeFogOfWarUpdate(gameState, [])
+  const scans = computeFogOfWarUpdates(gameState, [])
 
   const sol = galaxy.systems.find(({ star }) => star.preset === StarPreset.SOL)
   Assert.isDefined(sol)

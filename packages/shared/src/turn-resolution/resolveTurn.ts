@@ -1,7 +1,7 @@
 import { Assert, type Rng } from "@guillaume-docquier/tools-ts"
 import type { GameState } from "#shared/domain/games/GameState.ts"
 import { Credits } from "#shared/domain/players/Credits.ts"
-import { computeFogOfWarUpdate, type PlayerFogOfWarUpdate, type ShipMovement } from "#shared/fog-of-war/computeFogOfWarUpdate.ts"
+import { computeFogOfWarUpdates, type PlayerFogOfWarUpdate, type ShipMovement } from "#shared/fog-of-war/computeFogOfWarUpdates.ts"
 import { applyEffect } from "#shared/turn-resolution/effects/applyEffect.ts"
 import { buildingToEffects } from "#shared/turn-resolution/effects/buildingToEffects.ts"
 import { orderToExecutionPlan } from "#shared/turn-resolution/effects/orderToExecutionPlan.ts"
@@ -39,7 +39,7 @@ export function resolveTurn(gameState: GameState, rng: Rng): TurnResolution {
 
   const nextGameState = applyGameStateDelta(gameState, gameStateDelta)
   const movements = getShipMovements(indexedGameState, nextGameState)
-  const fogOfWarUpdates = computeFogOfWarUpdate(nextGameState, movements)
+  const fogOfWarUpdates = computeFogOfWarUpdates(nextGameState, movements)
 
   return { gameStateDelta, fogOfWarUpdates }
 }

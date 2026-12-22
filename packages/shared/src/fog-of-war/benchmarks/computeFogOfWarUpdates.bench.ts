@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { writeFileSync } from "node:fs"
 import { inject, it } from "vitest"
-import { computeFogOfWarUpdate, type PlayerFogOfWarUpdate } from "#shared/fog-of-war/computeFogOfWarUpdate.ts"
+import { computeFogOfWarUpdates, type PlayerFogOfWarUpdate } from "#shared/fog-of-war/computeFogOfWarUpdates.ts"
 import { createBenchmarkScenarios, type BenchmarkCase } from "./createBenchmarkScenarios.ts"
 import { formatPerformanceReport } from "./formatPerformanceReport.ts"
 
@@ -11,7 +11,7 @@ declare module "vitest" {
   }
 }
 
-it("measures computeFogOfWarUpdate across five galaxies", async ({ bench }) => {
+it("measures computeFogOfWarUpdates across five galaxies", async ({ bench }) => {
   const galaxies = createBenchmarkScenarios()
   const expected = warmUp(galaxies)
   const samples = new Map<BenchmarkCase, number[]>()
@@ -20,7 +20,7 @@ it("measures computeFogOfWarUpdate across five galaxies", async ({ bench }) => {
     const { seed, scenario, state, movements } = input
     let updates: readonly PlayerFogOfWarUpdate[] = []
     const result = await bench(`${scenario.name} / ${seed}`, { async: false }, () => {
-      updates = computeFogOfWarUpdate(state, movements)
+      updates = computeFogOfWarUpdates(state, movements)
     }).run({ iterations: 1, time: 0, warmup: false })
     assert.deepEqual(counts(updates), expected.get(input))
     const times = samples.get(input) ?? []
@@ -43,14 +43,14 @@ function warmUp(galaxies: BenchmarkCase[][]): Map<BenchmarkCase, number[]> {
   const [early, late] = galaxies[0] ?? []
   assert.ok(early !== undefined && late !== undefined)
   for (let i = 0; i < 8; i++) {
-    computeFogOfWarUpdate(early.state, early.movements)
+    computeFogOfWarUpdates(early.state, early.movements)
   }
   for (let i = 0; i < 3; i++) {
-    computeFogOfWarUpdate(late.state, late.movements)
+    computeFogOfWarUpdates(late.state, late.movements)
   }
   return new Map(
     galaxies.flat().map((input) => {
-      const updates = computeFogOfWarUpdate(input.state, input.movements)
+      const updates = computeFogOfWarUpdates(input.state, input.movements)
       assert.equal(updates.length, input.state.players.length)
       assert.ok(updates.reduce((sum, u) => sum + u.visibleShipIds.length, 0) >= input.scenario.ships)
       assert.ok(updates.reduce((sum, u) => sum + u.planetObservations.length, 0) >= input.scenario.owned)

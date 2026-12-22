@@ -59,9 +59,9 @@ describe("shared module boundaries", () => {
     it.each([
       ["benchmarks/createBenchmarkScenarios.ts", galaxyImport, []],
       ["benchmarks/createBenchmarkScenarios.ts", testingImport, []],
-      ["computeFogOfWarUpdate.ts", galaxyImport, forbidden],
-      ["computeFogOfWarUpdate.ts", testingImport, forbidden],
-      ["computeFogOfWarUpdate.ts", benchmarkImport, forbidden],
+      ["computeFogOfWarUpdates.ts", galaxyImport, forbidden],
+      ["computeFogOfWarUpdates.ts", testingImport, forbidden],
+      ["computeFogOfWarUpdates.ts", benchmarkImport, forbidden],
     ] as const)(
       "should isolate galaxy generation and seeded fixture setup in the benchmarks folder (%s, %s)",
       async (file, code, expected) => {
@@ -173,7 +173,7 @@ describe("shared module boundaries", () => {
       ["game-rules/orders/finalizers/finalizeMoveShipOrder.ts", "MoveShipOrderFinalizationContext", []],
       ["domain/games/GameId.ts", "GameId", []],
       ["domain/games/GameState.ts", "GameState", []],
-      ["fog-of-war/computeFogOfWarUpdate.ts", "PlayerFogOfWarUpdate", forbidden],
+      ["fog-of-war/computeFogOfWarUpdates.ts", "PlayerFogOfWarUpdate", forbidden],
       ["turn-resolution/effects/Effect.ts", "Effect", forbidden],
       ["galaxy-creation/GalaxyCreationSettings.ts", "GalaxyCreationSettings", forbidden],
     ] as const)("should enforce the dependency rule for imports from %s", async (target, name, expected) => {

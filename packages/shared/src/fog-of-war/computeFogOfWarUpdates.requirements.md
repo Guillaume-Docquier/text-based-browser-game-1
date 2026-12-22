@@ -1,4 +1,4 @@
-# `computeFogOfWarUpdate` requirements
+# `computeFogOfWarUpdates` requirements
 
 Next ID number: 0015
 

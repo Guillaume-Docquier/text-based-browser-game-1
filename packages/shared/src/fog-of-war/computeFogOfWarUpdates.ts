@@ -20,7 +20,7 @@ export type PlayerFogOfWarUpdate = Readonly<{
   visibleShipIds: readonly ShipId[]
 }>
 
-export function computeFogOfWarUpdate(gameState: GameState, movements: readonly ShipMovement[]): readonly PlayerFogOfWarUpdate[] {
+export function computeFogOfWarUpdates(gameState: GameState, movements: readonly ShipMovement[]): readonly PlayerFogOfWarUpdate[] {
   const { players, stars, planets, ships } = gameState
   if (players.length === 0) {
     return []

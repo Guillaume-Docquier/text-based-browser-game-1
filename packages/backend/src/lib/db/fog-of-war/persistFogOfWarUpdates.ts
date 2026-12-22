@@ -2,7 +2,7 @@ import { Assert } from "@guillaume-docquier/tools-ts"
 import { and, eq, type SQL, sql } from "drizzle-orm"
 import type { PgColumn } from "drizzle-orm/pg-core"
 import type { GameId } from "shared/domain/games/GameId.ts"
-import type { PlayerFogOfWarUpdate } from "shared/fog-of-war/computeFogOfWarUpdate.ts"
+import type { PlayerFogOfWarUpdate } from "shared/fog-of-war/computeFogOfWarUpdates.ts"
 import type { Transaction } from "#lib/db/createDb.ts"
 import { playerPlanetObservationsTable, playersTable, playerStarObservationsTable } from "#lib/db/schema.ts"
 

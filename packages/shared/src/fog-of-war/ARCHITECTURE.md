@@ -1,6 +1,6 @@
 # Fog of War
 
-[computeFogOfWarUpdate](computeFogOfWarUpdate.ts) takes the game state and this turn's ship movements. It returns one update per player, in player order. Each update contains current star and planet observations and visible ship IDs. The caller keeps previous observations.
+[computeFogOfWarUpdates](computeFogOfWarUpdates.ts) takes the game state and this turn's ship movements. It returns one update per player, in player order. Each update contains current star and planet observations and visible ship IDs. The caller keeps previous observations.
 
 ## Algorithm
 

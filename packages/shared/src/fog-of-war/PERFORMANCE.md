@@ -1,12 +1,12 @@
 # Fog of War performance
 
-Milliseconds per call to `computeFogOfWarUpdate` for all 16 players. P95 uses the nearest rank. Lower times are faster.
+Milliseconds per call to `computeFogOfWarUpdates` for all 16 players. P95 uses the nearest rank. Lower times are faster.
 
 | Scenario    | Owned planets | Ships | Movements | Samples |   Min | Median | Average |   P95 |   Max |
 | :---------- | ------------: | ----: | --------: | ------: | ----: | -----: | ------: | ----: | ----: |
-| Early game  |            20 |    20 |        20 |      40 | 0.157 |  0.211 |   0.227 | 0.345 | 0.387 |
-| Late game   |           200 |   500 |       300 |      40 | 0.548 |  0.636 |   0.646 | 0.772 | 0.800 |
-| Stress test |          1000 |  5000 |      3000 |      40 | 3.153 |  3.386 |   3.547 | 4.180 | 5.173 |
+| Early game  |            20 |    20 |        20 |      40 | 0.166 |  0.221 |   0.230 | 0.291 | 0.346 |
+| Late game   |           200 |   500 |       300 |      40 | 0.576 |  0.655 |   0.680 | 0.790 | 0.904 |
+| Stress test |          1000 |  5000 |      3000 |      40 | 3.432 |  3.668 |   3.822 | 4.549 | 5.387 |
 
 ## Workload
 

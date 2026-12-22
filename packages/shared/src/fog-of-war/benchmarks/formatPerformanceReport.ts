@@ -17,7 +17,7 @@ export function formatPerformanceReport(samples: ReadonlyMap<BenchmarkCase, numb
 
   const markdown = `# Fog of War performance
 
-Milliseconds per call to \`computeFogOfWarUpdate\` for all 16 players. P95 uses the nearest rank. Lower times are faster.
+Milliseconds per call to \`computeFogOfWarUpdates\` for all 16 players. P95 uses the nearest rank. Lower times are faster.
 
 | Scenario | Owned planets | Ships | Movements | Samples | ${metrics.join(" | ")} |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
