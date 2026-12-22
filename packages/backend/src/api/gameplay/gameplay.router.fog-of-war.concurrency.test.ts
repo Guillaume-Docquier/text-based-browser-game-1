@@ -14,7 +14,7 @@ import { createConcurrencyTestDb } from "#testing/createConcurrencyTestDb.ts"
 import { createTurnProcessorStub } from "#turn-processing/TurnProcessor.stub.ts"
 import { TurnsRepository } from "#turn-processing/turns.repository.ts"
 
-describe("Player View reloads", () => {
+describe("Player View fog of war across reloads", () => {
   it("should keep a consistent turn across a commit and hide concurrent renames until the next observation", async () => {
     // Arrange
     await using postgres = await createConcurrencyTestDb()

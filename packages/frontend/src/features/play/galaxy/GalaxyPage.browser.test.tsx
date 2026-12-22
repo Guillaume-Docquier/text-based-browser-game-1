@@ -55,7 +55,7 @@ describe("Galaxy page camera", () => {
   })
 })
 
-describe("Galaxy page visibility", () => {
+describe("Galaxy page fog of war", () => {
   it("should open an unknown star and display only its public system geography", async () => {
     await page.viewport(900, 800)
     await Interactive.run()

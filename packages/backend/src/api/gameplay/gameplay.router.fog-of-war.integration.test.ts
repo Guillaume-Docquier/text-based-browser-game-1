@@ -17,7 +17,7 @@ import { createIntegrationTestDb } from "#testing/createIntegrationTestDb.ts"
 import { readOrders } from "#testing/subscribeToTrpc.ts"
 import { createTurnProcessorStub } from "#turn-processing/TurnProcessor.stub.ts"
 
-describe("Player View visibility", () => {
+describe("Player View fog of war", () => {
   it.each([
     {
       seed: 3,
