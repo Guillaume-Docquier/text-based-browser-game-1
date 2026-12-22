@@ -9,3 +9,10 @@ galaxy_dir=packages/shared/src/galaxy-creation
 if ! git diff --cached --quiet --no-renames -- "$galaxy_dir"; then
   pnpm map-gen:previews && git add -- "$galaxy_dir/previews"
 fi
+
+fog_dir=packages/shared/src/fog-of-war
+if ! git diff --cached --quiet --no-renames -- "$fog_dir/*.ts"; then
+  if ! pnpm bench:fow:write || ! git add -- "$fog_dir/PERFORMANCE.md"; then
+    echo "Warning: could not refresh the Fog of War report. Run pnpm bench:fow:write to retry." >&2
+  fi
+fi

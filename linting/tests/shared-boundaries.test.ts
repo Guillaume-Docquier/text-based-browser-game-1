@@ -51,6 +51,32 @@ describe("shared module boundaries", () => {
     `
   }
 
+  describe("fog-of-war", () => {
+    const directory = "packages/shared/src/fog-of-war"
+    const galaxyImport = typeImport("galaxy-creation/GalaxyCreationSettings.ts", "GalaxyCreationSettings")
+    const benchmarkImport = typeImport("fog-of-war/benchmarks/createBenchmarkScenarios.ts", "BenchmarkCase")
+
+    it.each([
+      ["benchmarks/createBenchmarkScenarios.ts", galaxyImport, []],
+      ["benchmarks/createBenchmarkScenarios.ts", testingImport, []],
+      ["computeFogOfWarUpdate.ts", galaxyImport, forbidden],
+      ["computeFogOfWarUpdate.ts", testingImport, forbidden],
+      ["computeFogOfWarUpdate.ts", benchmarkImport, forbidden],
+    ] as const)(
+      "should isolate galaxy generation and seeded fixture setup in the benchmarks folder (%s, %s)",
+      async (file, code, expected) => {
+        // Arrange
+        const fixture = { path: `${directory}/${file}`, code }
+
+        // Act
+        const diagnostics = await session.lint(fixture)
+
+        // Assert
+        expect(diagnostics).toStrictEqual(expected)
+      },
+    )
+  })
+
   describe("turn-resolution", () => {
     const directory = "packages/shared/src/turn-resolution"
 

@@ -8,7 +8,7 @@ export default defineConfig({
   test: {
     coverage: {
       include: ["src/**/*.ts"],
-      exclude: ["**/.stryker/**"],
+      exclude: ["**/.stryker/**", "src/fog-of-war/benchmarks/**"],
       provider: "v8",
       reporter: ["text", ["lcov", { projectRoot: fileURLToPath(new URL("../..", import.meta.url)) }]],
       reportsDirectory: "./coverage",

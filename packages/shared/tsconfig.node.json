@@ -5,6 +5,6 @@
     "lib": ["esnext"],
     "types": ["node"]
   },
-  "include": ["*.ts", "src/galaxy-creation/scripts"],
+  "include": ["*.ts", "src/galaxy-creation/scripts", "src/fog-of-war/benchmarks"],
   "exclude": []
 }
