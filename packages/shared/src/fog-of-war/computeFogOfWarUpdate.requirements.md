@@ -1,4 +1,4 @@
-# `resolveVisibility` requirements
+# `computeFogOfWarUpdate` requirements
 
 Next ID number: 0015
 
@@ -10,7 +10,7 @@ Next ID number: 0015
 | SCAN | Scan coverage and surveys. |
 | SHIP | Visible ships.             |
 | STAR | Star observations.         |
-| VIS  | Visibility, this module.   |
+| VIS  | Visibility in Fog of War.  |
 
 ## Requirements
 

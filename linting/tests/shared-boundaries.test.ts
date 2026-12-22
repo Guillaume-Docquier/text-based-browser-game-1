@@ -57,7 +57,7 @@ describe("shared module boundaries", () => {
     it.each([
       ["resolveTurn.ts", []],
       ["resolveTurn.test.ts", []],
-      ["GameState.ts", []],
+      ["GameState.ts", invalidRoot],
       ["TurnState.ts", invalidRoot],
       ["internal/resolveTurn.test.ts", []],
       ["resolveTurn.extra.test.ts", invalidRoot],
@@ -146,7 +146,8 @@ describe("shared module boundaries", () => {
     it.each([
       ["game-rules/orders/finalizers/finalizeMoveShipOrder.ts", "MoveShipOrderFinalizationContext", []],
       ["domain/games/GameId.ts", "GameId", []],
-      ["turn-resolution/GameState.ts", "GameState", forbidden],
+      ["domain/games/GameState.ts", "GameState", []],
+      ["fog-of-war/computeFogOfWarUpdate.ts", "PlayerFogOfWarUpdate", forbidden],
       ["turn-resolution/effects/Effect.ts", "Effect", forbidden],
       ["galaxy-creation/GalaxyCreationSettings.ts", "GalaxyCreationSettings", forbidden],
     ] as const)("should enforce the dependency rule for imports from %s", async (target, name, expected) => {

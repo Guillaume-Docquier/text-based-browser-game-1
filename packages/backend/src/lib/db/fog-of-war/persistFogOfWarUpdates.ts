@@ -2,15 +2,19 @@ import { Assert } from "@guillaume-docquier/tools-ts"
 import { and, eq, type SQL, sql } from "drizzle-orm"
 import type { PgColumn } from "drizzle-orm/pg-core"
 import type { GameId } from "shared/domain/games/GameId.ts"
-import type { PlayerVisibility } from "shared/visibility/resolveVisibility.ts"
+import type { PlayerFogOfWarUpdate } from "shared/fog-of-war/computeFogOfWarUpdate.ts"
 import type { Transaction } from "#lib/db/createDb.ts"
 import { playerPlanetObservationsTable, playersTable, playerStarObservationsTable } from "#lib/db/schema.ts"
 
 // CONSTRAINT: Each planet observation binds 13 parameters. Keep even full-galaxy observations below the PostgreSQL bind limit.
 const OBSERVATION_BATCH_SIZE = 1_000
 
-export async function persistVisibility(tx: Transaction, gameId: GameId, visibility: readonly PlayerVisibility[]): Promise<void> {
-  for (const { playerId, visibleShipIds } of visibility) {
+export async function persistFogOfWarUpdates(
+  tx: Transaction,
+  gameId: GameId,
+  fogOfWarUpdates: readonly PlayerFogOfWarUpdate[],
+): Promise<void> {
+  for (const { playerId, visibleShipIds } of fogOfWarUpdates) {
     const updated = await tx
       .update(playersTable)
       .set({ visibleShipIds: [...visibleShipIds] })
@@ -19,8 +23,8 @@ export async function persistVisibility(tx: Transaction, gameId: GameId, visibil
     Assert.isTrue(updated.length === 1)
   }
 
-  const stars = visibility.flatMap(({ playerId, starObservations }) => starObservations.map((star) => ({ gameId, playerId, ...star })))
-  const planets = visibility.flatMap(({ playerId, planetObservations }) =>
+  const stars = fogOfWarUpdates.flatMap(({ playerId, starObservations }) => starObservations.map((star) => ({ gameId, playerId, ...star })))
+  const planets = fogOfWarUpdates.flatMap(({ playerId, planetObservations }) =>
     planetObservations.map((planet) => ({ gameId, playerId, ...planet })),
   )
   for (const batch of batches(stars)) {

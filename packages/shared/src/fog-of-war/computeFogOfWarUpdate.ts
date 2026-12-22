@@ -1,4 +1,5 @@
 import type { XY } from "@guillaume-docquier/tools-ts"
+import type { GameState } from "#shared/domain/games/GameState.ts"
 import type { TurnNumber } from "#shared/domain/games/TurnNumber.ts"
 import type { PlayerId } from "#shared/domain/players/PlayerId.ts"
 import type { Building } from "#shared/domain/world/buildings/Building.ts"
@@ -6,22 +7,11 @@ import type { Planet } from "#shared/domain/world/planets/Planet.ts"
 import type { PlanetBiome } from "#shared/domain/world/planets/PlanetBiome.ts"
 import type { PlanetId } from "#shared/domain/world/planets/PlanetId.ts"
 import type { PlanetName } from "#shared/domain/world/planets/PlanetName.ts"
-import type { Ship } from "#shared/domain/world/ships/Ship.ts"
 import type { ShipId } from "#shared/domain/world/ships/ShipId.ts"
 import type { Star } from "#shared/domain/world/stars/Star.ts"
 import type { StarId } from "#shared/domain/world/stars/StarId.ts"
 import { PlanetRules } from "#shared/game-rules/planets/PlanetRules.ts"
 import { ShipRules } from "#shared/game-rules/ships/ShipRules.ts"
-
-export type VisibilityInput = Readonly<{
-  turn: TurnNumber
-  playerIds: readonly PlayerId[]
-  stars: readonly Star[]
-  planets: readonly Planet[]
-  buildings: readonly Building[]
-  ships: readonly Ship[]
-  movements: readonly ShipMovement[]
-}>
 
 export type ShipMovement = Readonly<{
   shipId: ShipId
@@ -29,7 +19,7 @@ export type ShipMovement = Readonly<{
   to: XY
 }>
 
-export type PlayerVisibility = Readonly<{
+export type PlayerFogOfWarUpdate = Readonly<{
   playerId: PlayerId
   starObservations: readonly StarObservation[]
   planetObservations: readonly PlanetObservation[]
@@ -84,18 +74,18 @@ export const PlanetObservation = {
   }),
 }
 
-export function resolveVisibility(input: VisibilityInput): readonly PlayerVisibility[] {
-  const buildings = Map.groupBy(input.buildings, (building) => building.planetId)
+export function computeFogOfWarUpdate(gameState: GameState, movements: readonly ShipMovement[]): readonly PlayerFogOfWarUpdate[] {
+  const buildings = Map.groupBy(gameState.buildings, (building) => building.planetId)
 
-  return input.playerIds.map((playerId) => {
-    const scans = playerScans(input, playerId)
+  return gameState.players.map(({ id: playerId }) => {
+    const scans = playerScans(gameState, movements, playerId)
     return {
       playerId,
-      starObservations: observe(input.stars, scans, (star, visible) => StarObservation.create(star, input.turn, visible)),
-      planetObservations: observe(input.planets, scans, (planet, visible) =>
-        PlanetObservation.create(planet, buildings.get(planet.id) ?? [], input.turn, visible),
+      starObservations: observe(gameState.stars, scans, (star, visible) => StarObservation.create(star, gameState.turn, visible)),
+      planetObservations: observe(gameState.planets, scans, (planet, visible) =>
+        PlanetObservation.create(planet, buildings.get(planet.id) ?? [], gameState.turn, visible),
       ),
-      visibleShipIds: input.ships.filter(scans.visible).map((ship) => ship.id),
+      visibleShipIds: gameState.ships.filter(scans.visible).map((ship) => ship.id),
     }
   })
 }
@@ -116,12 +106,12 @@ function scanSources<T extends XY>(entities: readonly T[], scanRange: (entity: T
   return sources
 }
 
-function playerScans(input: VisibilityInput, playerId: PlayerId): Scans {
-  const planets = scanSources(input.planets, (planet) => PlanetRules.scanRange(playerId, planet))
-  const ships = scanSources(input.ships, (ship) => ShipRules.scanRange(playerId, ship))
+function playerScans(gameState: GameState, movements: readonly ShipMovement[], playerId: PlayerId): Scans {
+  const planets = scanSources(gameState.planets, (planet) => PlanetRules.scanRange(playerId, planet))
+  const ships = scanSources(gameState.ships, (ship) => ShipRules.scanRange(playerId, ship))
   const sources = [...planets, ...ships]
   const shipRanges = new Map(ships.map(({ center, range }) => [center.id, range]))
-  const surveys = input.movements.flatMap((movement) => {
+  const surveys = movements.flatMap((movement) => {
     const range = shipRanges.get(movement.shipId)
     return range === undefined ? [] : [{ movement, range }]
   })

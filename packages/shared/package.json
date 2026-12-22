@@ -11,7 +11,7 @@
     "./galaxy-creation/*": "./src/galaxy-creation/*",
     "./game-rules/*": "./src/game-rules/*",
     "./turn-resolution/*": "./src/turn-resolution/*",
-    "./visibility/*": "./src/visibility/*",
+    "./fog-of-war/*": "./src/fog-of-war/*",
     "./testing/*": "./src/testing/*"
   },
   "scripts": {

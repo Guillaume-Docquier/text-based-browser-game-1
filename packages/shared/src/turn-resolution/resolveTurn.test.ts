@@ -1,5 +1,7 @@
 import { Assert, Result, type XY } from "@guillaume-docquier/tools-ts"
 import { describe, expect, it } from "vitest"
+import { createGameStateStub } from "#shared/domain/games/GameState.stub.ts"
+import type { GameState } from "#shared/domain/games/GameState.ts"
 import { TurnNumber } from "#shared/domain/games/TurnNumber.ts"
 import {
   createBuildShipDraftOrderStub,
@@ -26,6 +28,7 @@ import { createShipStub } from "#shared/domain/world/ships/Ship.stub.ts"
 import { ShipType } from "#shared/domain/world/ships/ShipType.ts"
 import { createStarStub } from "#shared/domain/world/stars/Star.stub.ts"
 import type { Star } from "#shared/domain/world/stars/Star.ts"
+import type { PlayerFogOfWarUpdate } from "#shared/fog-of-war/computeFogOfWarUpdate.ts"
 import { calculateBuildShipOrderCost } from "#shared/game-rules/orders/cost-calculators/calculateBuildShipOrderCost.ts"
 import { calculateBuildStructureOrderCost } from "#shared/game-rules/orders/cost-calculators/calculateBuildStructureOrderCost.ts"
 import { finalizeClaimPlanetOrder } from "#shared/game-rules/orders/finalizers/finalizeClaimPlanetOrder.ts"
@@ -35,10 +38,7 @@ import { ShipTraits } from "#shared/game-rules/ships/ShipTraits.ts"
 import { createSeededRng } from "#shared/testing/createSeededRng.ts"
 import { CreditsDelta } from "#shared/turn-resolution/game-state-deltas/CreditsDelta.ts"
 import type { GameStateDelta } from "#shared/turn-resolution/game-state-deltas/GameStateDelta.ts"
-import { createGameStateStub } from "#shared/turn-resolution/GameState.stub.ts"
-import type { GameState } from "#shared/turn-resolution/GameState.ts"
 import { resolveTurn } from "#shared/turn-resolution/resolveTurn.ts"
-import type { PlayerVisibility } from "#shared/visibility/resolveVisibility.ts"
 
 describe("resolveTurn", () => {
   it("TR-TC-0001 Every Trade Center gives its owner 5 credits.", () => {
@@ -63,10 +63,10 @@ describe("resolveTurn", () => {
     })
 
     // Act
-    const { delta } = resolveTurn(gameState, createSeededRng())
+    const { gameStateDelta } = resolveTurn(gameState, createSeededRng())
 
     // Assert
-    expect(delta.players).toStrictEqual<typeof delta.players>(
+    expect(gameStateDelta.players).toStrictEqual<typeof gameStateDelta.players>(
       new Map([
         [alice.id, { id: alice.id, creditsDelta: CreditsDelta.create(15) }],
         [bob.id, { id: bob.id, creditsDelta: CreditsDelta.create(5) }],
@@ -96,10 +96,10 @@ describe("resolveTurn", () => {
       })
 
       // Act
-      const { delta } = resolveTurn(gameState, createSeededRng())
+      const { gameStateDelta } = resolveTurn(gameState, createSeededRng())
 
       // Assert
-      expect(delta.newBuildings).toMatchObject([
+      expect(gameStateDelta.newBuildings).toMatchObject([
         { planetId: colony.id, area: 3, type: BuildingType.MINE },
         { planetId: home.id, area: 6, type: buildingType },
       ])
@@ -126,10 +126,10 @@ describe("resolveTurn", () => {
     })
 
     // Act
-    const { delta } = resolveTurn(gameState, createSeededRng())
+    const { gameStateDelta } = resolveTurn(gameState, createSeededRng())
 
     // Assert
-    expect(delta.players).toStrictEqual<typeof delta.players>(
+    expect(gameStateDelta.players).toStrictEqual<typeof gameStateDelta.players>(
       new Map([
         [alice.id, { id: alice.id, creditsDelta: CreditsDelta.create(-6) }],
         [bob.id, { id: bob.id, creditsDelta: CreditsDelta.create(-14) }],
@@ -157,10 +157,10 @@ describe("resolveTurn", () => {
     })
 
     // Act
-    const { delta } = resolveTurn(gameState, createSeededRng())
+    const { gameStateDelta } = resolveTurn(gameState, createSeededRng())
 
     // Assert
-    expect(delta.players).toStrictEqual<typeof delta.players>(
+    expect(gameStateDelta.players).toStrictEqual<typeof gameStateDelta.players>(
       new Map([[player.id, { id: player.id, creditsDelta: CreditsDelta.create(5 - 7 - 12) }]]),
     )
   })
@@ -201,7 +201,7 @@ describe("resolveTurn", () => {
     )
 
     // Act
-    const { delta: firstTurnDelta } = resolveTurn(firstTurnState, createSeededRng())
+    const { gameStateDelta: firstTurnDelta } = resolveTurn(firstTurnState, createSeededRng())
     const secondTurnState = {
       ...firstTurnState,
       turn: secondTurnNumber,
@@ -209,7 +209,7 @@ describe("resolveTurn", () => {
       buildings: [...firstTurnState.buildings, ...firstTurnDelta.newBuildings],
       orders: secondTurnOrders,
     }
-    const { delta: secondTurnDelta } = resolveTurn(secondTurnState, createSeededRng())
+    const { gameStateDelta: secondTurnDelta } = resolveTurn(secondTurnState, createSeededRng())
 
     // Assert
     expect(firstTurnDelta.newBuildings).toHaveLength(2)
@@ -237,12 +237,12 @@ describe("resolveTurn", () => {
     })
 
     // Act
-    const { delta } = resolveTurn(structuredClone(gameState), createSeededRng())
-    const { delta: replayDelta } = resolveTurn(structuredClone(gameState), createSeededRng())
+    const { gameStateDelta } = resolveTurn(structuredClone(gameState), createSeededRng())
+    const { gameStateDelta: replayDelta } = resolveTurn(structuredClone(gameState), createSeededRng())
 
     // Assert
-    expect(delta.newBuildings).toHaveLength(2)
-    expect(delta.newBuildings).toStrictEqual(replayDelta.newBuildings)
+    expect(gameStateDelta.newBuildings).toHaveLength(2)
+    expect(gameStateDelta.newBuildings).toStrictEqual(replayDelta.newBuildings)
   })
 
   it.each(Object.values(ShipType))("TR-BSHO-0028 A Build Ship order adds the ship stationed at the Shipyard's planet. [%s]", (shipType) => {
@@ -260,10 +260,10 @@ describe("resolveTurn", () => {
     })
 
     // Act
-    const { delta } = resolveTurn(gameState, createSeededRng())
+    const { gameStateDelta } = resolveTurn(gameState, createSeededRng())
 
     // Assert
-    expect(delta.newShips).toStrictEqual([
+    expect(gameStateDelta.newShips).toStrictEqual([
       {
         id: expect.any(String),
         ownerPlayerId: player.id,
@@ -294,10 +294,10 @@ describe("resolveTurn", () => {
     })
 
     // Act
-    const { delta } = resolveTurn(gameState, createSeededRng())
+    const { gameStateDelta } = resolveTurn(gameState, createSeededRng())
 
     // Assert
-    expect(delta.players).toStrictEqual<typeof delta.players>(
+    expect(gameStateDelta.players).toStrictEqual<typeof gameStateDelta.players>(
       new Map([
         [alice.id, { id: alice.id, creditsDelta: CreditsDelta.create(-8) }],
         [bob.id, { id: bob.id, creditsDelta: CreditsDelta.create(-12) }],
@@ -328,10 +328,10 @@ describe("resolveTurn", () => {
     })
 
     // Act
-    const { delta } = resolveTurn(gameState, createSeededRng())
+    const { gameStateDelta } = resolveTurn(gameState, createSeededRng())
 
     // Assert
-    expect(delta.players).toStrictEqual<typeof delta.players>(
+    expect(gameStateDelta.players).toStrictEqual<typeof gameStateDelta.players>(
       new Map([[player.id, { id: player.id, creditsDelta: CreditsDelta.create(5 - 20 - 7 - 50) }]]),
     )
   })
@@ -355,8 +355,8 @@ describe("resolveTurn", () => {
     })
 
     // Act
-    const { delta: first } = resolveTurn(firstTurn, createSeededRng())
-    const { delta: second } = resolveTurn(
+    const { gameStateDelta: first } = resolveTurn(firstTurn, createSeededRng())
+    const { gameStateDelta: second } = resolveTurn(
       createGameStateStub({
         ...firstTurn,
         turn: 2,
@@ -389,8 +389,8 @@ describe("resolveTurn", () => {
     })
 
     // Act
-    const { delta: first } = resolveTurn(structuredClone(gameState), createSeededRng())
-    const { delta: replay } = resolveTurn(structuredClone(gameState), createSeededRng())
+    const { gameStateDelta: first } = resolveTurn(structuredClone(gameState), createSeededRng())
+    const { gameStateDelta: replay } = resolveTurn(structuredClone(gameState), createSeededRng())
 
     // Assert
     expect(first.newShips).toHaveLength(2)
@@ -411,10 +411,10 @@ describe("resolveTurn", () => {
     })
 
     // Act
-    const { delta } = resolveTurn(gameState, createSeededRng())
+    const { gameStateDelta } = resolveTurn(gameState, createSeededRng())
 
     // Assert
-    expect(delta.players).toStrictEqual<typeof delta.players>(
+    expect(gameStateDelta.players).toStrictEqual<typeof gameStateDelta.players>(
       new Map([[player.id, { id: player.id, creditsDelta: CreditsDelta.create(-20) }]]),
     )
   })
@@ -433,10 +433,10 @@ describe("resolveTurn", () => {
     })
 
     // Act
-    const { delta } = resolveTurn(gameState, createSeededRng())
+    const { gameStateDelta } = resolveTurn(gameState, createSeededRng())
 
     // Assert
-    expect(delta.players).toStrictEqual<typeof delta.players>(
+    expect(gameStateDelta.players).toStrictEqual<typeof gameStateDelta.players>(
       new Map([[player.id, { id: player.id, creditsDelta: CreditsDelta.create(-10) }]]),
     )
   })
@@ -455,10 +455,10 @@ describe("resolveTurn", () => {
     })
 
     // Act
-    const { delta } = resolveTurn(gameState, createSeededRng())
+    const { gameStateDelta } = resolveTurn(gameState, createSeededRng())
 
     // Assert
-    expect(delta.players).toStrictEqual<typeof delta.players>(
+    expect(gameStateDelta.players).toStrictEqual<typeof gameStateDelta.players>(
       new Map([[player.id, { id: player.id, creditsDelta: CreditsDelta.create(-50) }]]),
     )
   })
@@ -468,10 +468,10 @@ describe("resolveTurn", () => {
     const { playerId, gameState } = singleBuildStateAtCurrentPrice(BuildingType.TRADE_CENTER)
 
     // Act
-    const { delta } = resolveTurn(gameState, createSeededRng())
+    const { gameStateDelta } = resolveTurn(gameState, createSeededRng())
 
     // Assert
-    expect(delta.players).toStrictEqual<typeof delta.players>(
+    expect(gameStateDelta.players).toStrictEqual<typeof gameStateDelta.players>(
       new Map([[playerId, { id: playerId, creditsDelta: CreditsDelta.create(-5) }]]),
     )
   })
@@ -481,10 +481,10 @@ describe("resolveTurn", () => {
     const { playerId, gameState } = singleBuildStateAtCurrentPrice(BuildingType.SHIPYARD)
 
     // Act
-    const { delta } = resolveTurn(gameState, createSeededRng())
+    const { gameStateDelta } = resolveTurn(gameState, createSeededRng())
 
     // Assert
-    expect(delta.players).toStrictEqual<typeof delta.players>(
+    expect(gameStateDelta.players).toStrictEqual<typeof gameStateDelta.players>(
       new Map([[playerId, { id: playerId, creditsDelta: CreditsDelta.create(-10) }]]),
     )
   })
@@ -494,10 +494,10 @@ describe("resolveTurn", () => {
     const { playerId, gameState } = singleBuildStateAtCurrentPrice(BuildingType.MINE)
 
     // Act
-    const { delta } = resolveTurn(gameState, createSeededRng())
+    const { gameStateDelta } = resolveTurn(gameState, createSeededRng())
 
     // Assert
-    expect(delta.players).toStrictEqual<typeof delta.players>(
+    expect(gameStateDelta.players).toStrictEqual<typeof gameStateDelta.players>(
       new Map([[playerId, { id: playerId, creditsDelta: CreditsDelta.create(-7) }]]),
     )
   })
@@ -507,10 +507,10 @@ describe("resolveTurn", () => {
     const { playerId, gameState } = singleBuildStateAtCurrentPrice(BuildingType.REFINERY)
 
     // Act
-    const { delta } = resolveTurn(gameState, createSeededRng())
+    const { gameStateDelta } = resolveTurn(gameState, createSeededRng())
 
     // Assert
-    expect(delta.players).toStrictEqual<typeof delta.players>(
+    expect(gameStateDelta.players).toStrictEqual<typeof gameStateDelta.players>(
       new Map([[playerId, { id: playerId, creditsDelta: CreditsDelta.create(-12) }]]),
     )
   })
@@ -520,10 +520,10 @@ describe("resolveTurn", () => {
     const { playerId, gameState } = singleBuildStateAtCurrentPrice(BuildingType.COMMAND_CENTER)
 
     // Act
-    const { delta } = resolveTurn(gameState, createSeededRng())
+    const { gameStateDelta } = resolveTurn(gameState, createSeededRng())
 
     // Assert
-    expect(delta.players).toStrictEqual<typeof delta.players>(
+    expect(gameStateDelta.players).toStrictEqual<typeof gameStateDelta.players>(
       new Map([[playerId, { id: playerId, creditsDelta: CreditsDelta.create(-9) }]]),
     )
   })
@@ -543,8 +543,8 @@ describe("resolveTurn", () => {
     const finalized = finalizeClaimPlanetOrder(draft, { ship: first, planet, committedOrders: [] })
     const result = Result.map(finalized, {
       success: (order) => {
-        const { delta } = resolveTurn({ ...state, orders: [order] }, rng)
-        return { cost: order.cost, players: delta.players, removedShipIds: delta.removedShipIds }
+        const { gameStateDelta } = resolveTurn({ ...state, orders: [order] }, rng)
+        return { cost: order.cost, players: gameStateDelta.players, removedShipIds: gameStateDelta.removedShipIds }
       },
     })
 
@@ -577,13 +577,13 @@ describe("resolveTurn", () => {
       afterOneDraw.float()
 
       // Act
-      const { delta } = resolveTurn(state, rng)
+      const { gameStateDelta } = resolveTurn(state, rng)
 
       // Assert
       expect(rng.getState()).toStrictEqual(afterOneDraw.getState())
-      expect(delta).toStrictEqual({
+      expect(gameStateDelta).toStrictEqual({
         gameId: state.gameId,
-        turn: state.turn,
+        nextTurn: TurnNumber.create(state.turn + 1),
         players: new Map(),
         ships: new Map(),
         newShips: [],
@@ -621,19 +621,19 @@ describe("resolveTurn", () => {
     })
 
     // Act
-    const { delta } = resolveTurn(structuredClone(state), createSeededRng(1))
-    const { delta: replay } = resolveTurn(structuredClone(state), createSeededRng(1))
+    const { gameStateDelta } = resolveTurn(structuredClone(state), createSeededRng(1))
+    const { gameStateDelta: replay } = resolveTurn(structuredClone(state), createSeededRng(1))
 
     // Assert
-    expect(delta.removedShipIds).toStrictEqual([rival.id, sole.id, aliceOther.id])
-    expect(delta.planets).toStrictEqual(
+    expect(gameStateDelta.removedShipIds).toStrictEqual([rival.id, sole.id, aliceOther.id])
+    expect(gameStateDelta.planets).toStrictEqual(
       new Map([
         [planet.id, { id: planet.id, ownerPlayerId: bob.id }],
         [uncontested.id, { id: uncontested.id, ownerPlayerId: bob.id }],
         [other.id, { id: other.id, ownerPlayerId: alice.id }],
       ]),
     )
-    expect(replay).toStrictEqual(delta)
+    expect(replay).toStrictEqual(gameStateDelta)
   })
 
   it.each([
@@ -656,11 +656,11 @@ describe("resolveTurn", () => {
       const state = createGameStateStub({ players: [alice, bob], planets: [createPlanetStub(), planet], ships, orders })
 
       // Act
-      const { delta } = resolveTurn(state, createSeededRng(1))
+      const { gameStateDelta } = resolveTurn(state, createSeededRng(1))
 
       // Assert
-      expect(delta.planets).toStrictEqual(new Map([[planet.id, { id: planet.id, ownerPlayerId: winner.ownerPlayerId }]]))
-      expect(delta.removedShipIds).toStrictEqual([winner.id])
+      expect(gameStateDelta.planets).toStrictEqual(new Map([[planet.id, { id: planet.id, ownerPlayerId: winner.ownerPlayerId }]]))
+      expect(gameStateDelta.removedShipIds).toStrictEqual([winner.id])
     },
   )
 
@@ -685,15 +685,15 @@ describe("resolveTurn", () => {
       const winningOrders = orders.filter((order) => order.shipId === winner.id)
 
       // Act
-      const { delta } = resolveTurn(state, createSeededRng(1))
-      const { delta: winnerAlone } = resolveTurn({ ...state, orders: winningOrders }, createSeededRng(1))
+      const { gameStateDelta } = resolveTurn(state, createSeededRng(1))
+      const { gameStateDelta: winnerAlone } = resolveTurn({ ...state, orders: winningOrders }, createSeededRng(1))
 
       // Assert
-      expect(delta.newBuildings).toStrictEqual([
+      expect(gameStateDelta.newBuildings).toStrictEqual([
         { id: expect.any(String), planetId: planet.id, area: 1, type: BuildingType.COMMAND_CENTER },
       ])
-      expect(delta.newBuildings).toStrictEqual(winnerAlone.newBuildings)
-      expect(delta.players).toStrictEqual(new Map())
+      expect(gameStateDelta.newBuildings).toStrictEqual(winnerAlone.newBuildings)
+      expect(gameStateDelta.players).toStrictEqual(new Map())
     },
   )
 
@@ -717,12 +717,12 @@ describe("resolveTurn", () => {
       const state = createGameStateStub({ players: [alice, bob], planets: [planet], ships, orders })
 
       // Act
-      const { delta } = resolveTurn(state, createSeededRng(1))
+      const { gameStateDelta } = resolveTurn(state, createSeededRng(1))
 
       // Assert
-      expect(delta.removedShipIds).toStrictEqual([winner.id])
-      expect(delta.ships).toStrictEqual(new Map())
-      expect(delta.newShips).toStrictEqual([])
+      expect(gameStateDelta.removedShipIds).toStrictEqual([winner.id])
+      expect(gameStateDelta.ships).toStrictEqual(new Map())
+      expect(gameStateDelta.newShips).toStrictEqual([])
     },
   )
 
@@ -737,9 +737,9 @@ describe("resolveTurn", () => {
       const order = createMoveShipOrderStub({ playerId, shipId: ship.id, destination: starRef })
       const idle = createShipStub({ type: ShipType.TRANSPORT, ownerPlayerId: playerId, navigation: ship.navigation, x: 10, y: 10 })
       // Act
-      const { delta } = resolveTurn({ ...world, ships: [idle, ship], orders: [order] }, createSeededRng())
+      const { gameStateDelta } = resolveTurn({ ...world, ships: [idle, ship], orders: [order] }, createSeededRng())
       // Assert
-      expect(delta.ships.get(ship.id)).toMatchObject({ x: 10 + speed, y: 10, navigation: { turnsTraveled: 1 } })
+      expect(gameStateDelta.ships.get(ship.id)).toMatchObject({ x: 10 + speed, y: 10, navigation: { turnsTraveled: 1 } })
     },
   )
 
@@ -761,9 +761,9 @@ describe("resolveTurn", () => {
       })
       const order = createMoveShipOrderStub({ playerId, shipId: ship.id, destination: starRef })
       // Act
-      const { delta } = resolveTurn({ ...world, ships: [ship], orders: [order] }, createSeededRng())
+      const { gameStateDelta } = resolveTurn({ ...world, ships: [ship], orders: [order] }, createSeededRng())
       // Assert
-      expect(delta.ships).toStrictEqual<typeof delta.ships>(
+      expect(gameStateDelta.ships).toStrictEqual<typeof gameStateDelta.ships>(
         new Map([[ship.id, { id: ship.id, ...target, navigation: NavigationState.stationed({ at: starRef }) }]]),
       )
     },
@@ -797,9 +797,9 @@ describe("resolveTurn", () => {
         orders: [order],
       })
       // Act
-      const { delta } = resolveTurn(state, createSeededRng())
+      const { gameStateDelta } = resolveTurn(state, createSeededRng())
       // Assert
-      expect(delta.ships.get(ship.id)).toStrictEqual({
+      expect(gameStateDelta.ships.get(ship.id)).toStrictEqual({
         id: ship.id,
         x: expect.closeTo(x, 12),
         y: expect.closeTo(y, 12),
@@ -826,9 +826,12 @@ describe("resolveTurn", () => {
       const order = createMoveShipOrderStub({ playerId, shipId: ship.id, destination: starRef, cost })
       const other = createPlayerStub()
       // Act
-      const { delta } = resolveTurn({ ...world, players: [other, ...world.players], ships: [ship], orders: [order] }, createSeededRng())
+      const { gameStateDelta } = resolveTurn(
+        { ...world, players: [other, ...world.players], ships: [ship], orders: [order] },
+        createSeededRng(),
+      )
       // Assert
-      expect(delta.players).toStrictEqual(new Map([[playerId, { id: playerId, creditsDelta: CreditsDelta.create(-cost) }]]))
+      expect(gameStateDelta.players).toStrictEqual(new Map([[playerId, { id: playerId, creditsDelta: CreditsDelta.create(-cost) }]]))
     },
   )
 
@@ -862,9 +865,9 @@ describe("resolveTurn", () => {
       orders: [build, move],
     })
     // Act
-    const { delta } = resolveTurn(state, createSeededRng())
+    const { gameStateDelta } = resolveTurn(state, createSeededRng())
     // Assert
-    expect(delta.players).toStrictEqual(new Map([[playerId, { id: playerId, creditsDelta: CreditsDelta.create(5 - 7 - 17) }]]))
+    expect(gameStateDelta.players).toStrictEqual(new Map([[playerId, { id: playerId, creditsDelta: CreditsDelta.create(5 - 7 - 17) }]]))
   })
 
   it("TR-SHIP-0019 A ship stationed at the start of the turn without a Move Ship or Claim Planet order remains stationed at the same body.", () => {
@@ -898,9 +901,9 @@ describe("resolveTurn", () => {
     }
 
     // Act
-    const { delta } = resolveTurn(state, createSeededRng())
-    const transportAfter = { ...idleTransport, ...delta.ships.get(idleTransport.id) }
-    const colonyAfter = { ...idleColony, ...delta.ships.get(idleColony.id) }
+    const { gameStateDelta } = resolveTurn(state, createSeededRng())
+    const transportAfter = { ...idleTransport, ...gameStateDelta.ships.get(idleTransport.id) }
+    const colonyAfter = { ...idleColony, ...gameStateDelta.ships.get(idleColony.id) }
 
     // Assert
     expect(transportAfter).toMatchObject({ id: idleTransport.id, x: 10, y: 10, navigation: NavigationState.stationed({ at: planetRef }) })
@@ -910,8 +913,8 @@ describe("resolveTurn", () => {
       y: 7,
       navigation: NavigationState.stationed({ at: BodyRef.planet({ planetId: target.id }) }),
     })
-    expect(delta.removedShipIds).toStrictEqual([claiming.id])
-    expect(delta.ships.get(departing.id)).toMatchObject({ x: 12, y: 10 })
+    expect(gameStateDelta.removedShipIds).toStrictEqual([claiming.id])
+    expect(gameStateDelta.ships.get(departing.id)).toMatchObject({ x: 12, y: 10 })
   })
 
   it("TR-SHIP-0021 A ship in transit retains its departure speed until it reaches its destination.", () => {
@@ -934,10 +937,10 @@ describe("resolveTurn", () => {
     })
     const state = { ...world, ships: [scout, transport], orders: [order] }
     // Act
-    const { delta: first } = resolveTurn(state, createSeededRng())
+    const { gameStateDelta: first } = resolveTurn(state, createSeededRng())
     const secondTurn = nextTravelTurnWithoutOrders(state, first)
-    const { delta: second } = resolveTurn(secondTurn, createSeededRng())
-    const { delta: third } = resolveTurn(nextTravelTurnWithoutOrders(secondTurn, second), createSeededRng())
+    const { gameStateDelta: second } = resolveTurn(secondTurn, createSeededRng())
+    const { gameStateDelta: third } = resolveTurn(nextTravelTurnWithoutOrders(secondTurn, second), createSeededRng())
     // Assert
     expect(first.ships.get(scout.id), "Turn 1, scout departs at 4 LY/turn").toMatchObject({
       x: 14,
@@ -992,13 +995,13 @@ describe("resolveTurn", () => {
       const order = createMoveShipOrderStub({ playerId, shipId: ship.id, destination: starRef })
       let current: GameState = { ...world, ships: [ship], orders: [order] }
       // Act
-      let delta = resolveTurn(current, createSeededRng()).delta
+      let gameStateDelta = resolveTurn(current, createSeededRng()).gameStateDelta
       for (let turn = 2; turn <= turns; turn++) {
-        current = nextTravelTurnWithoutOrders(current, delta)
-        delta = resolveTurn(current, createSeededRng()).delta
+        current = nextTravelTurnWithoutOrders(current, gameStateDelta)
+        gameStateDelta = resolveTurn(current, createSeededRng()).gameStateDelta
       }
       // Assert
-      expect(delta.ships).toStrictEqual<typeof delta.ships>(
+      expect(gameStateDelta.ships).toStrictEqual<typeof gameStateDelta.ships>(
         new Map([[ship.id, { id: ship.id, ...target, navigation: NavigationState.stationed({ at: starRef }) }]]),
       )
     },
@@ -1021,9 +1024,9 @@ describe("resolveTurn", () => {
         navigation: NavigationState.inTransit({ ...trip, turnsTraveled: 1 }),
       })
       // Act
-      const { delta } = resolveTurn({ ...world, ships: [ship], orders: [] }, createSeededRng())
+      const { gameStateDelta } = resolveTurn({ ...world, ships: [ship], orders: [] }, createSeededRng())
       // Assert
-      expect(delta.ships.get(ship.id)).toStrictEqual({
+      expect(gameStateDelta.ships.get(ship.id)).toStrictEqual({
         id: ship.id,
         x: expect.closeTo(x, 12),
         y: expect.closeTo(y, 12),
@@ -1053,10 +1056,10 @@ describe("resolveTurn", () => {
         arrival: NavigationState.stationed({ at: starRef }),
       }
       // Act
-      const { delta } = resolveTurn({ ...world, ships: [ship], orders: [] }, createSeededRng())
+      const { gameStateDelta } = resolveTurn({ ...world, ships: [ship], orders: [] }, createSeededRng())
       // Assert
-      expect(delta.players).toStrictEqual(new Map())
-      expect(delta.ships.get(ship.id)).toStrictEqual({ id: ship.id, x: endX, y: 10, navigation: expectedNavigation[phase] })
+      expect(gameStateDelta.players).toStrictEqual(new Map())
+      expect(gameStateDelta.ships.get(ship.id)).toStrictEqual({ id: ship.id, x: endX, y: 10, navigation: expectedNavigation[phase] })
     },
   )
 
@@ -1071,21 +1074,22 @@ describe("resolveTurn", () => {
     const state = createGameStateStub({ turn: 13, players: [alice, bob, carol], planets: [home], stars: [star], ships: [ship] })
 
     // Act
-    const { visibility } = resolveTurn(state, createSeededRng())
+    const { gameStateDelta, fogOfWarUpdates } = resolveTurn(state, createSeededRng())
 
     // Assert
-    expect(visibility).toHaveLength(3)
-    expect(visibilityFor(visibility, alice.id)).toMatchObject({
+    expect(gameStateDelta.nextTurn).toBe(14)
+    expect(fogOfWarUpdates).toHaveLength(3)
+    expect(fogOfWarUpdateFor(fogOfWarUpdates, alice.id)).toMatchObject({
       planetObservations: [{ planetId: home.id, observedTurn: 14 }],
       starObservations: [],
       visibleShipIds: [],
     })
-    expect(visibilityFor(visibility, bob.id)).toMatchObject({
+    expect(fogOfWarUpdateFor(fogOfWarUpdates, bob.id)).toMatchObject({
       planetObservations: [],
       starObservations: [{ starId: star.id, observedTurn: 14 }],
       visibleShipIds: [ship.id],
     })
-    expect(visibilityFor(visibility, carol.id)).toStrictEqual({
+    expect(fogOfWarUpdateFor(fogOfWarUpdates, carol.id)).toStrictEqual({
       playerId: carol.id,
       planetObservations: [],
       starObservations: [],
@@ -1128,10 +1132,10 @@ describe("resolveTurn", () => {
     })
 
     // Act
-    const { visibility } = resolveTurn(state, createSeededRng())
+    const { fogOfWarUpdates } = resolveTurn(state, createSeededRng())
 
     // Assert
-    const view = visibilityFor(visibility, alice.id)
+    const view = fogOfWarUpdateFor(fogOfWarUpdates, alice.id)
     expect(view.starObservations).toMatchObject([{ starId: nearStar.id, visibleAtObservation: true }])
     expect(view.planetObservations).toHaveLength(3)
     expect(
@@ -1182,10 +1186,10 @@ describe("resolveTurn", () => {
     })
 
     // Act
-    const { visibility } = resolveTurn(state, createSeededRng())
+    const { fogOfWarUpdates } = resolveTurn(state, createSeededRng())
 
     // Assert
-    const view = visibilityFor(visibility, alice.id)
+    const view = fogOfWarUpdateFor(fogOfWarUpdates, alice.id)
     expect(view.starObservations.find((observation) => observation.starId === target.id)).toMatchObject({ visibleAtObservation: true })
     expect(view.starObservations.find((observation) => observation.starId === origin.id)).toMatchObject({ visibleAtObservation: false })
     expect(view.planetObservations).toMatchObject([{ planetId: near.id, visibleAtObservation: true }])
@@ -1259,11 +1263,11 @@ describe("resolveTurn", () => {
       const before = structuredClone(state)
 
       // Act
-      const { visibility } = resolveTurn(state, createSeededRng())
+      const { fogOfWarUpdates } = resolveTurn(state, createSeededRng())
 
       // Assert
       expect(state).toStrictEqual(before)
-      const view = visibilityFor(visibility, alice.id)
+      const view = fogOfWarUpdateFor(fogOfWarUpdates, alice.id)
       expect(view.starObservations.find((observation) => observation.starId === tangent.id)).toMatchObject({
         visibleAtObservation: false,
         observedTurn: 2,
@@ -1308,10 +1312,10 @@ describe("resolveTurn", () => {
     })
 
     // Act
-    const { visibility } = resolveTurn(state, createSeededRng())
+    const { fogOfWarUpdates } = resolveTurn(state, createSeededRng())
 
     // Assert
-    const view = visibilityFor(visibility, player.id)
+    const view = fogOfWarUpdateFor(fogOfWarUpdates, player.id)
     expect(view.starObservations).toMatchObject([{ starId: target.id, visibleAtObservation: true }])
     expect(view.planetObservations).toMatchObject([
       {
@@ -1344,12 +1348,12 @@ describe("resolveTurn", () => {
     })
 
     // Act
-    const { delta, visibility } = resolveTurn(state, createSeededRng())
+    const { gameStateDelta, fogOfWarUpdates } = resolveTurn(state, createSeededRng())
 
     // Assert
-    const view = visibilityFor(visibility, player.id)
-    expect(delta.newShips).toMatchObject([{ type: shipType, ownerPlayerId: player.id, x: port.x, y: port.y }])
-    expect(view.visibleShipIds).toStrictEqual(delta.newShips.map((ship) => ship.id))
+    const view = fogOfWarUpdateFor(fogOfWarUpdates, player.id)
+    expect(gameStateDelta.newShips).toMatchObject([{ type: shipType, ownerPlayerId: player.id, x: port.x, y: port.y }])
+    expect(view.visibleShipIds).toStrictEqual(gameStateDelta.newShips.map((ship) => ship.id))
     expect(
       view.starObservations.find((body) => body.starId === atShipRange.id),
       `At ship range of ${shipRange} LY`,
@@ -1380,14 +1384,14 @@ describe("resolveTurn", () => {
     })
 
     // Act
-    const { delta, visibility } = resolveTurn(state, createSeededRng())
+    const { gameStateDelta, fogOfWarUpdates } = resolveTurn(state, createSeededRng())
 
     // Assert
-    const [ship] = delta.newShips
+    const [ship] = gameStateDelta.newShips
     Assert.isDefined(ship)
-    expect(visibilityFor(visibility, alice.id).visibleShipIds).toStrictEqual([ship.id])
-    expect(visibilityFor(visibility, bob.id).visibleShipIds).toStrictEqual([ship.id])
-    expect(visibilityFor(visibility, carol.id).visibleShipIds).toStrictEqual([])
+    expect(fogOfWarUpdateFor(fogOfWarUpdates, alice.id).visibleShipIds).toStrictEqual([ship.id])
+    expect(fogOfWarUpdateFor(fogOfWarUpdates, bob.id).visibleShipIds).toStrictEqual([ship.id])
+    expect(fogOfWarUpdateFor(fogOfWarUpdates, carol.id).visibleShipIds).toStrictEqual([])
   })
 
   it("TR-VIS-0049 A ship consumed by a successful claim is not a scan source for this turn's vision updates.", () => {
@@ -1414,11 +1418,11 @@ describe("resolveTurn", () => {
     })
 
     // Act
-    const { delta, visibility } = resolveTurn(state, createSeededRng())
+    const { gameStateDelta, fogOfWarUpdates } = resolveTurn(state, createSeededRng())
 
     // Assert
-    const view = visibilityFor(visibility, player.id)
-    expect(delta.removedShipIds).toStrictEqual([ship.id])
+    const view = fogOfWarUpdateFor(fogOfWarUpdates, player.id)
+    expect(gameStateDelta.removedShipIds).toStrictEqual([ship.id])
     expect(view.visibleShipIds).toStrictEqual([])
     expect(view.planetObservations).toMatchObject([{ planetId: planet.id, ownerPlayerId: player.id, visibleAtObservation: true }])
     expect(
@@ -1447,11 +1451,11 @@ describe("resolveTurn", () => {
     })
 
     // Act
-    const { visibility } = resolveTurn(state, createSeededRng())
+    const { fogOfWarUpdates } = resolveTurn(state, createSeededRng())
 
     // Assert
-    expect(visibilityFor(visibility, alice.id).visibleShipIds).toStrictEqual([witness.id])
-    expect(visibilityFor(visibility, bob.id).visibleShipIds).toStrictEqual([witness.id])
+    expect(fogOfWarUpdateFor(fogOfWarUpdates, alice.id).visibleShipIds).toStrictEqual([witness.id])
+    expect(fogOfWarUpdateFor(fogOfWarUpdates, bob.id).visibleShipIds).toStrictEqual([witness.id])
   })
 
   it.each(Object.values(BodyRefType))("TR-PLNT-0051 An owned planet has a scan range of 3 LY. [%s]", (targetType) => {
@@ -1459,10 +1463,10 @@ describe("resolveTurn", () => {
     const { state, atRange, beyond } = scanRangeWorld(BodyRefType.PLANET, targetType, [3, 3.001])
 
     // Act
-    const { visibility } = resolveTurn(state, createSeededRng())
+    const { fogOfWarUpdates } = resolveTurn(state, createSeededRng())
 
     // Assert
-    const observations = bodyObservations(visibility, targetType)
+    const observations = bodyObservations(fogOfWarUpdates, targetType)
     expect(observations.get(atRange.id), `${targetType} at ${atRange.x} LY`).toMatchObject({ visibleAtObservation: true })
     expect(observations.get(beyond.id), `${targetType} at ${beyond.x} LY`).toBeUndefined()
   })
@@ -1472,10 +1476,10 @@ describe("resolveTurn", () => {
     const { state, atRange, beyond } = scanRangeWorld(ShipType.COLONY, targetType, [1.5, 1.501])
 
     // Act
-    const { visibility } = resolveTurn(state, createSeededRng())
+    const { fogOfWarUpdates } = resolveTurn(state, createSeededRng())
 
     // Assert
-    const observations = bodyObservations(visibility, targetType)
+    const observations = bodyObservations(fogOfWarUpdates, targetType)
     expect(observations.get(atRange.id), `${targetType} at ${atRange.x} LY`).toMatchObject({ visibleAtObservation: true })
     expect(observations.get(beyond.id), `${targetType} at ${beyond.x} LY`).toBeUndefined()
   })
@@ -1485,10 +1489,10 @@ describe("resolveTurn", () => {
     const { state, atRange, beyond } = scanRangeWorld(ShipType.SCOUT, targetType, [2.5, 2.501])
 
     // Act
-    const { visibility } = resolveTurn(state, createSeededRng())
+    const { fogOfWarUpdates } = resolveTurn(state, createSeededRng())
 
     // Assert
-    const observations = bodyObservations(visibility, targetType)
+    const observations = bodyObservations(fogOfWarUpdates, targetType)
     expect(observations.get(atRange.id), `${targetType} at ${atRange.x} LY`).toMatchObject({ visibleAtObservation: true })
     expect(observations.get(beyond.id), `${targetType} at ${beyond.x} LY`).toBeUndefined()
   })
@@ -1498,17 +1502,17 @@ describe("resolveTurn", () => {
     const { state, atRange, beyond } = scanRangeWorld(ShipType.TRANSPORT, targetType, [1.5, 1.501])
 
     // Act
-    const { visibility } = resolveTurn(state, createSeededRng())
+    const { fogOfWarUpdates } = resolveTurn(state, createSeededRng())
 
     // Assert
-    const observations = bodyObservations(visibility, targetType)
+    const observations = bodyObservations(fogOfWarUpdates, targetType)
     expect(observations.get(atRange.id), `${targetType} at ${atRange.x} LY`).toMatchObject({ visibleAtObservation: true })
     expect(observations.get(beyond.id), `${targetType} at ${beyond.x} LY`).toBeUndefined()
   })
 })
 
-function visibilityFor(visibility: readonly PlayerVisibility[], playerId: PlayerId): PlayerVisibility {
-  const view = visibility.find((player) => player.playerId === playerId)
+function fogOfWarUpdateFor(fogOfWarUpdates: readonly PlayerFogOfWarUpdate[], playerId: PlayerId): PlayerFogOfWarUpdate {
+  const view = fogOfWarUpdates.find((player) => player.playerId === playerId)
   Assert.isDefined(view)
   return view
 }
@@ -1547,10 +1551,10 @@ function scanRangeWorld(
 }
 
 function bodyObservations(
-  visibility: readonly PlayerVisibility[],
+  fogOfWarUpdates: readonly PlayerFogOfWarUpdate[],
   type: BodyRefType,
 ): ReadonlyMap<Planet["id"] | Star["id"], { visibleAtObservation: boolean }> {
-  const [view] = visibility
+  const [view] = fogOfWarUpdates
   Assert.isDefined(view)
   return type === BodyRefType.STAR
     ? new Map(view.starObservations.map((observation) => [observation.starId, observation]))
@@ -1577,12 +1581,12 @@ function planetWithTradeCenters(ownerPlayerId: PlayerId | null, count: number): 
   return { planet, buildings }
 }
 
-function nextTravelTurnWithoutOrders(state: GameState, delta: GameStateDelta): GameState {
+function nextTravelTurnWithoutOrders(state: GameState, gameStateDelta: GameStateDelta): GameState {
   return {
     ...state,
-    turn: TurnNumber.create(delta.turn + 1),
+    turn: gameStateDelta.nextTurn,
     orders: [],
-    ships: state.ships.map((ship) => ({ ...ship, ...delta.ships.get(ship.id) })),
+    ships: state.ships.map((ship) => ({ ...ship, ...gameStateDelta.ships.get(ship.id) })),
   }
 }
 

@@ -1,31 +1,28 @@
 import { Assert, type Rng } from "@guillaume-docquier/tools-ts"
-import { TurnNumber } from "#shared/domain/games/TurnNumber.ts"
+import type { GameState } from "#shared/domain/games/GameState.ts"
 import { Credits } from "#shared/domain/players/Credits.ts"
+import { computeFogOfWarUpdate, type PlayerFogOfWarUpdate, type ShipMovement } from "#shared/fog-of-war/computeFogOfWarUpdate.ts"
 import { applyEffect } from "#shared/turn-resolution/effects/applyEffect.ts"
 import { buildingToEffects } from "#shared/turn-resolution/effects/buildingToEffects.ts"
 import { orderToExecutionPlan } from "#shared/turn-resolution/effects/orderToExecutionPlan.ts"
 import { resolveContests } from "#shared/turn-resolution/effects/resolveContests.ts"
 import { shipToEffects } from "#shared/turn-resolution/effects/shipToEffects.ts"
 import { GameStateDelta } from "#shared/turn-resolution/game-state-deltas/GameStateDelta.ts"
-import type { GameState } from "#shared/turn-resolution/GameState.ts"
 import { IndexedGameState } from "#shared/turn-resolution/models/IndexedGameState.ts"
-import { resolveVisibility, type PlayerVisibility, type ShipMovement } from "#shared/visibility/resolveVisibility.ts"
 
 export type TurnResolution = Readonly<{
-  delta: GameStateDelta
-  visibility: readonly PlayerVisibility[]
+  gameStateDelta: GameStateDelta
+  fogOfWarUpdates: readonly PlayerFogOfWarUpdate[]
 }>
 
-type ResolvedWorld = Pick<GameState, "players" | "ships" | "stars" | "planets" | "buildings">
-
 export function resolveTurn(gameState: GameState, rng: Rng): TurnResolution {
-  const state = IndexedGameState.create(gameState)
-  const plans = gameState.orders.map((order) => orderToExecutionPlan(order, state))
+  const indexedGameState = IndexedGameState.create(gameState)
+  const plans = gameState.orders.map((order) => orderToExecutionPlan(order, indexedGameState))
   const effects = [
     ...plans.flatMap((plan) => plan.effects),
     ...gameState.ships.flatMap(shipToEffects),
     ...gameState.buildings.flatMap((building) => {
-      const planet = state.planets.get(building.planetId)
+      const planet = indexedGameState.planets.get(building.planetId)
       Assert.isDefined(planet)
       return buildingToEffects({ playerId: planet.ownerPlayerId, building })
     }),
@@ -35,29 +32,24 @@ export function resolveTurn(gameState: GameState, rng: Rng): TurnResolution {
     ),
   ]
 
-  const delta = GameStateDelta.create(gameState)
+  const gameStateDelta = GameStateDelta.create(gameState)
   for (const effect of effects) {
-    applyEffect(state, delta, effect)
+    applyEffect(indexedGameState, gameStateDelta, effect)
   }
 
-  const endState = applyGameStateDelta(gameState, delta)
-  const movements = getShipMovements(state, endState)
-  const visibility = resolveVisibility({
-    turn: TurnNumber.create(gameState.turn + 1),
-    playerIds: endState.players.map((player) => player.id),
-    stars: endState.stars,
-    planets: endState.planets,
-    buildings: endState.buildings,
-    ships: endState.ships,
-    movements,
-  })
+  const nextGameState = applyGameStateDelta(gameState, gameStateDelta)
+  const movements = getShipMovements(indexedGameState, nextGameState)
+  const fogOfWarUpdates = computeFogOfWarUpdate(nextGameState, movements)
 
-  return { delta, visibility }
+  return { gameStateDelta, fogOfWarUpdates }
 }
 
-function applyGameStateDelta(state: GameState, delta: GameStateDelta): ResolvedWorld {
+function applyGameStateDelta(state: GameState, delta: GameStateDelta): GameState {
   const removed = new Set(delta.removedShipIds)
   return {
+    gameId: state.gameId,
+    turn: delta.nextTurn,
+    orders: [],
     stars: state.stars,
     players: state.players.map((player) => {
       const change = delta.players.get(player.id)
@@ -80,7 +72,7 @@ function applyGameStateDelta(state: GameState, delta: GameStateDelta): ResolvedW
   }
 }
 
-function getShipMovements(start: IndexedGameState, end: ResolvedWorld): ShipMovement[] {
+function getShipMovements(start: IndexedGameState, end: GameState): ShipMovement[] {
   const movements: ShipMovement[] = []
   for (const ship of end.ships) {
     const previous = start.ships.get(ship.id)

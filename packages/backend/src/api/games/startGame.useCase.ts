@@ -1,8 +1,8 @@
 import { Assert, Datetime, type Logger, mulberry32Prng, Result, Rng, Timer, UInt32 } from "@guillaume-docquier/tools-ts"
 import type { AccountId } from "shared/domain/accounts/AccountId.ts"
+import type { GameState } from "shared/domain/games/GameState.ts"
 import { GameStatus } from "shared/domain/games/GameStatus.ts"
 import { TurnNumber } from "shared/domain/games/TurnNumber.ts"
-import type { PlayerId } from "shared/domain/players/PlayerId.ts"
 import { BodyRef } from "shared/domain/world/BodyRef.ts"
 import type { Building } from "shared/domain/world/buildings/Building.ts"
 import { BuildingId } from "shared/domain/world/buildings/BuildingId.ts"
@@ -15,12 +15,13 @@ import type { Ship } from "shared/domain/world/ships/Ship.ts"
 import { ShipId } from "shared/domain/world/ships/ShipId.ts"
 import { ShipType } from "shared/domain/world/ships/ShipType.ts"
 import { StarPreset } from "shared/domain/world/stars/StarPreset.ts"
+import { PlanetObservation, computeFogOfWarUpdate, StarObservation } from "shared/fog-of-war/computeFogOfWarUpdate.ts"
 import { createGalaxy } from "shared/galaxy-creation/createGalaxy.ts"
 import { GalaxyCreationSettings } from "shared/galaxy-creation/GalaxyCreationSettings.ts"
-import { PlanetObservation, resolveVisibility, StarObservation } from "shared/visibility/resolveVisibility.ts"
+import { CreditRules } from "shared/game-rules/credits/CreditRules.ts"
 import type { Clock } from "#lib/Clock.ts"
 import type { CreateTransaction } from "#lib/db/createDb.ts"
-import type { GamesRepository, StartGameModel } from "./games.repository.ts"
+import type { GameForStart, GamesRepository, StartGameModel } from "./games.repository.ts"
 import type { StartGameCommand } from "./startGame.command.ts"
 import { StartGameError, StartGameRollbackError } from "./startGame.error.ts"
 
@@ -67,7 +68,11 @@ export class StartGameUseCase {
 
       const startTime = Timer.start()
       const rng = Rng.create(mulberry32Prng(gameForStart.mapGenerationSeed))
-      const galaxy = createGalaxy({ galaxyCreationSettings: GalaxyCreationSettings, playerIds: gameForStart.playerIds, rng })
+      const galaxy = createGalaxy({
+        galaxyCreationSettings: GalaxyCreationSettings,
+        playerIds: gameForStart.players.map((player) => player.id),
+        rng,
+      })
       this.logger.debug("Generated galaxy", { elapsedTime: Timer.since(startTime) })
 
       await this.gamesRepository.startGame(
@@ -78,7 +83,7 @@ export class StartGameUseCase {
           turnEndsAt,
           rngState: { generatorState: UInt32.random(), spareNormal: null },
           galaxy,
-          ...startingWorld(galaxy, gameForStart.playerIds),
+          ...startingWorld(galaxy, gameForStart),
         },
         tx,
       )
@@ -99,8 +104,8 @@ export class StartGameUseCase {
 
 function startingWorld(
   galaxy: Galaxy,
-  playerIds: readonly PlayerId[],
-): Pick<StartGameModel, "turn" | "ships" | "buildings" | "visibility"> {
+  { gameId, players }: GameForStart,
+): Pick<StartGameModel, "turn" | "ships" | "buildings" | "startingCredits" | "fogOfWarUpdates"> {
   const turn = TurnNumber.create(1)
   const planets = galaxy.systems.flatMap((system) => system.planets)
   const homePlanets = planets.filter((planet) => planet.ownerPlayerId !== null)
@@ -109,15 +114,18 @@ function startingWorld(
     { id: BuildingId.create(), planetId: planet.id, area: AreaNumber.create(1), type: BuildingType.COMMAND_CENTER },
     { id: BuildingId.create(), planetId: planet.id, area: AreaNumber.create(2), type: BuildingType.TRADE_CENTER },
   ])
-  const scans = resolveVisibility({
+  const startingCredits = CreditRules.STARTING_BALANCE
+  const gameState: GameState = {
+    gameId,
     turn,
-    playerIds,
+    players: players.map((player) => ({ ...player, credits: startingCredits })),
     stars: galaxy.systems.map(({ star }) => star),
     planets,
     ships,
     buildings,
-    movements: [],
-  })
+    orders: [],
+  }
+  const scans = computeFogOfWarUpdate(gameState, [])
 
   const sol = galaxy.systems.find(({ star }) => star.preset === StarPreset.SOL)
   Assert.isDefined(sol)
@@ -130,7 +138,7 @@ function startingWorld(
       false,
     ),
   )
-  const visibility = scans.map(({ starObservations, planetObservations, ...player }) => ({
+  const fogOfWarUpdates = scans.map(({ starObservations, planetObservations, ...player }) => ({
     ...player,
     starObservations: starObservations.some(({ starId }) => starId === sun.starId) ? starObservations : [...starObservations, sun],
     planetObservations: [
@@ -139,7 +147,7 @@ function startingWorld(
     ],
   }))
 
-  return { turn, ships, buildings, visibility }
+  return { turn, ships, buildings, startingCredits, fogOfWarUpdates }
 }
 
 function startingTransport({ id, x, y, ownerPlayerId }: Planet): Ship {

@@ -1,6 +1,6 @@
 # Turn Resolution
 
-[`resolveTurn`](resolveTurn.ts) computes a `GameStateDelta` and each player's visibility update for the next turn from the game state at the start of the turn and the orders submitted for that turn. Replay requires the same input order and initial random generator state.
+[`resolveTurn`](resolveTurn.ts) computes a `GameStateDelta` and each player's fog of war update for the next turn from the game state at the start of the turn and the orders submitted for that turn. Replay requires the same input order and initial random generator state.
 
 The backend [Turn Processing worker](../../../backend/src/turn-processing/ARCHITECTURE.md) owns scheduling and persistence.
 
@@ -22,6 +22,6 @@ A contest selects one entry from a group of mutually exclusive outcomes. In the 
 
 [Contest resolution](effects/resolveContests.ts) groups entries by ID in encounter order. A sole entry wins without a random draw. Otherwise, the supplied generator selects one entry with equal probability. Only the winning entry contributes its effects to the turn.
 
-## Visibility
+## Fog of War
 
-Turn Resolution applies the complete delta to a copy of the world, reusing unchanged entities. [Visibility](../visibility/resolveVisibility.ts) uses the resolved world for scans and observations. For surveys, Turn Resolution matches ships by ID and compares their positions at turn start and end. Only ships present at both times that changed position contribute a traveled segment.
+Turn Resolution sets `GameStateDelta.nextTurn` when it creates the delta. Applying the delta produces the next [GameState](../domain/games/GameState.ts) with that turn number, no orders and the same instances of unchanged entities. [Fog of War](../fog-of-war/computeFogOfWarUpdate.ts) uses this state for scans and the observation turn. For surveys, Turn Resolution matches ships by ID and compares their positions at turn start and end. Only ships present at both times that changed position contribute a traveled segment.

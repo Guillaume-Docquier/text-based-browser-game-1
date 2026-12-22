@@ -1,5 +1,6 @@
 import type { GameId } from "#shared/domain/games/GameId.ts"
-import type { TurnNumber } from "#shared/domain/games/TurnNumber.ts"
+import type { GameState } from "#shared/domain/games/GameState.ts"
+import { TurnNumber } from "#shared/domain/games/TurnNumber.ts"
 import type { PlayerId } from "#shared/domain/players/PlayerId.ts"
 import type { Building } from "#shared/domain/world/buildings/Building.ts"
 import type { PlanetId } from "#shared/domain/world/planets/PlanetId.ts"
@@ -11,7 +12,7 @@ import type { ShipDelta } from "#shared/turn-resolution/game-state-deltas/ShipDe
 
 export type GameStateDelta = Readonly<{
   gameId: GameId
-  turn: TurnNumber
+  nextTurn: TurnNumber
   players: Map<PlayerId, PlayerDelta>
   ships: Map<ShipId, ShipDelta>
   planets: Map<PlanetId, PlanetDelta>
@@ -20,9 +21,9 @@ export type GameStateDelta = Readonly<{
   newBuildings: Building[]
 }>
 export const GameStateDelta = {
-  create: ({ gameId, turn }: { gameId: GameId; turn: TurnNumber }): GameStateDelta => ({
+  create: ({ gameId, turn }: GameState): GameStateDelta => ({
     gameId,
-    turn,
+    nextTurn: TurnNumber.create(turn + 1),
     players: new Map(),
     ships: new Map(),
     planets: new Map(),

@@ -1,6 +1,8 @@
 import { Assert } from "@guillaume-docquier/tools-ts"
 import { describe, expect, it } from "vitest"
+import { createGameStateStub } from "#shared/domain/games/GameState.stub.ts"
 import { TurnNumber } from "#shared/domain/games/TurnNumber.ts"
+import { createPlayerStub } from "#shared/domain/players/Player.stub.ts"
 import { PlayerId } from "#shared/domain/players/PlayerId.ts"
 import { createBuildingStub } from "#shared/domain/world/buildings/Building.stub.ts"
 import { BuildingType } from "#shared/domain/world/buildings/BuildingType.ts"
@@ -13,12 +15,12 @@ import { createStarStub } from "#shared/domain/world/stars/Star.stub.ts"
 import { StarPreset } from "#shared/domain/world/stars/StarPreset.ts"
 import { PlanetRules } from "#shared/game-rules/planets/PlanetRules.ts"
 import { ShipRules } from "#shared/game-rules/ships/ShipRules.ts"
-import { createVisibilityInputStub, createTargetStub } from "./resolveVisibility.stub.ts"
-import { resolveVisibility, type PlayerVisibility } from "./resolveVisibility.ts"
+import { createTargetStub } from "./computeFogOfWarUpdate.stub.ts"
+import { computeFogOfWarUpdate, type PlayerFogOfWarUpdate } from "./computeFogOfWarUpdate.ts"
 
 const bodyTypes = ["star", "planet"] as const
 
-describe("resolveVisibility", () => {
+describe("computeFogOfWarUpdate", () => {
   it("VIS-0001 When there are no movements, Visibility returns observations of all bodies in vision and the visible ship IDs for every player.", () => {
     // Arrange
     const home = createPlanetStub({ ownerPlayerId: PlayerId.create(), x: 20 })
@@ -27,15 +29,18 @@ describe("resolveVisibility", () => {
     const ship = createShipStub()
     const nearby = createPlanetStub({ x: 1 })
     const spectator = PlayerId.create()
-    const input = createVisibilityInputStub({
-      playerIds: [ship.ownerPlayerId, home.ownerPlayerId, spectator],
+    const gameState = createGameStateStub({
+      players: [
+        createPlayerStub({ id: ship.ownerPlayerId }),
+        createPlayerStub({ id: home.ownerPlayerId }),
+        createPlayerStub({ id: spectator }),
+      ],
       planets: [home, nearby],
       stars: [star, createStarStub({ x: 50 })],
       ships: [ship],
-      movements: [],
     })
     // Act
-    const reports = resolveVisibility(input)
+    const reports = computeFogOfWarUpdate(gameState, [])
     // Assert
     expect(reports).toHaveLength(3)
     expect(reports).toStrictEqual(
@@ -64,9 +69,9 @@ describe("resolveVisibility", () => {
       { x: 1, y: 0 },
       { x: 0, y: 1 },
     ])
-    const input = createVisibilityInputStub({ ...targets, playerIds: [ship.ownerPlayerId], ships: [ship], movements: [] })
+    const gameState = createGameStateStub({ ...targets, players: [createPlayerStub({ id: ship.ownerPlayerId })], ships: [ship] })
     // Act
-    const [report] = resolveVisibility(input)
+    const [report] = computeFogOfWarUpdate(gameState, [])
     // Assert
     Assert.isDefined(report)
     const bodies = observations(report)
@@ -82,15 +87,15 @@ describe("resolveVisibility", () => {
       { x: 10, y: 0 },
     ])
     const turn = TurnNumber.create(14)
-    const input = createVisibilityInputStub({
+    const gameState = createGameStateStub({
       ...targets,
       turn,
-      playerIds: [ship.ownerPlayerId],
+      players: [createPlayerStub({ id: ship.ownerPlayerId })],
       ships: [ship],
-      movements: [{ shipId: ship.id, from: { x: 0, y: 0 }, to: ship }],
     })
+    const movements = [{ shipId: ship.id, from: { x: 0, y: 0 }, to: ship }]
     // Act
-    const [report] = resolveVisibility(input)
+    const [report] = computeFogOfWarUpdate(gameState, movements)
     // Assert
     Assert.isDefined(report)
     const bodies = observations(report)
@@ -113,9 +118,13 @@ describe("resolveVisibility", () => {
         { x: planet.x + range, y: planet.y + range },
       ])
       const [edge, interior, diagonal, beyond, corner] = targets.ids
-      const input = createVisibilityInputStub({ playerIds: [playerId], stars: targets.stars, planets: [planet, ...targets.planets] })
+      const gameState = createGameStateStub({
+        players: [createPlayerStub({ id: playerId })],
+        stars: targets.stars,
+        planets: [planet, ...targets.planets],
+      })
       // Act
-      const [report] = resolveVisibility(input)
+      const [report] = computeFogOfWarUpdate(gameState, [])
       // Assert
       Assert.isDefined(report)
       const observed = observations(report).map((body) => body.id)
@@ -142,9 +151,9 @@ describe("resolveVisibility", () => {
         { x: ship.x + range, y: ship.y + range },
       ])
       const [edge, interior, diagonal, beyond, corner] = targets.ids
-      const input = createVisibilityInputStub({ ...targets, playerIds: [ship.ownerPlayerId], ships: [ship] })
+      const gameState = createGameStateStub({ ...targets, players: [createPlayerStub({ id: ship.ownerPlayerId })], ships: [ship] })
       // Act
-      const [report] = resolveVisibility(input)
+      const [report] = computeFogOfWarUpdate(gameState, [])
       // Assert
       Assert.isDefined(report)
       const observed = observations(report).map((body) => body.id)
@@ -162,14 +171,14 @@ describe("resolveVisibility", () => {
     const other = PlayerId.create()
     const ship = createShipStub({ ownerPlayerId: other, x: 10 })
     const planets = [createPlanetStub({ ownerPlayerId: other }), createPlanetStub({ x: 20 })]
-    const input = createVisibilityInputStub({
-      playerIds: [viewer],
+    const gameState = createGameStateStub({
+      players: [createPlayerStub({ id: viewer })],
       ships: [ship],
       planets,
       stars: [createStarStub(), createStarStub({ x: 10 }), createStarStub({ x: 20 })],
     })
     // Act
-    const reports = resolveVisibility(input)
+    const reports = computeFogOfWarUpdate(gameState, [])
     // Assert
     expect(reports).toStrictEqual([{ playerId: viewer, planetObservations: [], starObservations: [], visibleShipIds: [] }])
   })
@@ -231,19 +240,19 @@ describe("resolveVisibility", () => {
         cases.map(({ x, y }) => ({ x, y })),
       )
       const rival = PlayerId.create()
-      const input = createVisibilityInputStub({
+      const gameState = createGameStateStub({
         ...targets,
-        playerIds: [scout.ownerPlayerId, rival],
+        players: [createPlayerStub({ id: scout.ownerPlayerId }), createPlayerStub({ id: rival })],
         ships: [transport, scout, diagonal, diagonalTransport],
-        movements: [
-          { shipId: scout.id, from: { x: 10, y: 10 }, to: scout },
-          { shipId: transport.id, from: { x: 30, y: 40 }, to: transport },
-          { shipId: diagonal.id, from: { x: 60, y: 60 }, to: diagonal },
-          { shipId: diagonalTransport.id, from: { x: 50, y: 50 }, to: diagonalTransport },
-        ],
       })
+      const movements = [
+        { shipId: scout.id, from: { x: 10, y: 10 }, to: scout },
+        { shipId: transport.id, from: { x: 30, y: 40 }, to: transport },
+        { shipId: diagonal.id, from: { x: 60, y: 60 }, to: diagonal },
+        { shipId: diagonalTransport.id, from: { x: 50, y: 50 }, to: diagonalTransport },
+      ]
       // Act
-      const reports = resolveVisibility(input)
+      const reports = computeFogOfWarUpdate(gameState, movements)
       // Assert
       const owner = reports.find((report) => report.playerId === scout.ownerPlayerId)
       const other = reports.find((report) => report.playerId === rival)
@@ -275,16 +284,16 @@ describe("resolveVisibility", () => {
         createShipStub({ ownerPlayerId: bob, x: -6 }),
       ]
       const targets = createTargetStub(kind, [{ x: 0, y: 0 }])
-      const input = createVisibilityInputStub({
+      const gameState = createGameStateStub({
         ...targets,
-        playerIds: [alice, bob],
+        players: [createPlayerStub({ id: alice }), createPlayerStub({ id: bob })],
         ships,
-        movements: ships
-          .filter((ship) => ship.ownerPlayerId === bob)
-          .map((ship) => ({ shipId: ship.id, from: { x: -ship.x, y: 0 }, to: ship })),
       })
+      const movements = ships
+        .filter((ship) => ship.ownerPlayerId === bob)
+        .map((ship) => ({ shipId: ship.id, from: { x: -ship.x, y: 0 }, to: ship }))
       // Act
-      const reports = resolveVisibility(input)
+      const reports = computeFogOfWarUpdate(gameState, movements)
       // Assert
       expect(reports.map((report) => report.playerId).sort()).toStrictEqual([alice, bob].sort())
       for (const report of reports) {
@@ -300,14 +309,14 @@ describe("resolveVisibility", () => {
       { x: 4, y: 4 },
       { x: 0, y: 6 },
     ])
-    const input = createVisibilityInputStub({
+    const gameState = createGameStateStub({
       ...targets,
-      playerIds: [ship.ownerPlayerId],
+      players: [createPlayerStub({ id: ship.ownerPlayerId })],
       ships: [ship],
-      movements: [{ shipId: ship.id, from: { x: 0, y: 0 }, to: ship }],
     })
+    const movements = [{ shipId: ship.id, from: { x: 0, y: 0 }, to: ship }]
     // Act
-    const [report] = resolveVisibility(input)
+    const [report] = computeFogOfWarUpdate(gameState, movements)
     // Assert
     Assert.isDefined(report)
     expect(observations(report)).toMatchObject([{ id: targets.ids[0], visibleAtObservation: false }])
@@ -321,14 +330,14 @@ describe("resolveVisibility", () => {
       { x: 4, y: 0 },
       { x: 10, y: 0 },
     ])
-    const input = createVisibilityInputStub({
+    const gameState = createGameStateStub({
       ...targets,
-      playerIds: [ship.ownerPlayerId],
+      players: [createPlayerStub({ id: ship.ownerPlayerId })],
       ships: [ship, second],
-      movements: [{ shipId: ship.id, from: { x: 0, y: 0 }, to: ship }],
     })
+    const movements = [{ shipId: ship.id, from: { x: 0, y: 0 }, to: ship }]
     // Act
-    const [report] = resolveVisibility(input)
+    const [report] = computeFogOfWarUpdate(gameState, movements)
     // Assert
     Assert.isDefined(report)
     const bodies = observations(report)
@@ -343,9 +352,13 @@ describe("resolveVisibility", () => {
     const first = createPlanetStub({ ownerPlayerId: alice, x: 1 })
     const second = createPlanetStub({ ownerPlayerId: bob, x: 2 })
     const star = createStarStub()
-    const input = createVisibilityInputStub({ playerIds: [alice, bob], planets: [first, second], stars: [star] })
+    const gameState = createGameStateStub({
+      players: [createPlayerStub({ id: alice }), createPlayerStub({ id: bob })],
+      planets: [first, second],
+      stars: [star],
+    })
     // Act
-    const reports = resolveVisibility(input)
+    const reports = computeFogOfWarUpdate(gameState, [])
     // Assert
     expect(reports.map((report) => report.playerId).sort()).toStrictEqual([alice, bob].sort())
     for (const report of reports) {
@@ -371,21 +384,21 @@ describe("resolveVisibility", () => {
     const mine = createBuildingStub({ planetId: planet.id, area: 4, type: BuildingType.MINE })
     const command = createBuildingStub({ planetId: planet.id, area: 1, type: BuildingType.COMMAND_CENTER })
     const other = createBuildingStub({ planetId: visible.id, area: 2, type: BuildingType.SHIPYARD })
-    const input = createVisibilityInputStub({
-      playerIds: [ship.ownerPlayerId],
+    const gameState = createGameStateStub({
+      players: [createPlayerStub({ id: ship.ownerPlayerId })],
       ships: [ship],
       planets: [planet, visible],
       buildings: [mine, other, command],
-      movements: [{ shipId: ship.id, from: { x: 0, y: 0 }, to: ship }],
     })
+    const movements = [{ shipId: ship.id, from: { x: 0, y: 0 }, to: ship }]
     // Act
-    const [report] = resolveVisibility(input)
+    const [report] = computeFogOfWarUpdate(gameState, movements)
     // Assert
     Assert.isDefined(report)
     expect(report.planetObservations).toHaveLength(2)
     expect(report.planetObservations.find((body) => body.planetId === planet.id)).toStrictEqual({
       planetId: planet.id,
-      observedTurn: input.turn,
+      observedTurn: gameState.turn,
       visibleAtObservation: false,
       name: "Rhea",
       preset: PlanetPreset.MARS,
@@ -399,7 +412,7 @@ describe("resolveVisibility", () => {
     expect(report.planetObservations.find((body) => body.planetId === planet.id)?.buildings).toHaveLength(2)
     expect(report.planetObservations.find((body) => body.planetId === visible.id)).toStrictEqual({
       planetId: visible.id,
-      observedTurn: input.turn,
+      observedTurn: gameState.turn,
       visibleAtObservation: true,
       name: visible.name,
       preset: visible.preset,
@@ -425,14 +438,14 @@ describe("resolveVisibility", () => {
     const edge = createShipStub({ ownerPlayerId: bob, x: 10 + range })
     const beyond = createShipStub({ ownerPlayerId: bob, x: 10 + range + 0.0001 })
     const alongRoute = createShipStub({ ownerPlayerId: bob, x: 2 })
-    const input = createVisibilityInputStub({
-      playerIds: [alice, bob],
+    const gameState = createGameStateStub({
+      players: [createPlayerStub({ id: alice }), createPlayerStub({ id: bob })],
       planets: [planet],
       ships: [ship, overlap, edge, beyond, alongRoute, planetOnly],
-      movements: [{ shipId: ship.id, from: { x: 0, y: 0 }, to: ship }],
     })
+    const movements = [{ shipId: ship.id, from: { x: 0, y: 0 }, to: ship }]
     // Act
-    const reports = resolveVisibility(input)
+    const reports = computeFogOfWarUpdate(gameState, movements)
     // Assert
     expect(reports.find((report) => report.playerId === alice)?.visibleShipIds.toSorted()).toStrictEqual(
       [ship.id, overlap.id, edge.id, planetOnly.id].sort(),
@@ -447,27 +460,27 @@ describe("resolveVisibility", () => {
     const ship = createShipStub({ x: 10 })
     const sun = createStarStub({ name: "Sun", preset: StarPreset.SOL })
     const other = createStarStub({ name: "Rigel", preset: StarPreset.NONE, x: 10 })
-    const input = createVisibilityInputStub({
-      playerIds: [ship.ownerPlayerId],
+    const gameState = createGameStateStub({
+      players: [createPlayerStub({ id: ship.ownerPlayerId })],
       stars: [sun, other],
       ships: [ship],
-      movements: [{ shipId: ship.id, from: { x: 0, y: 0 }, to: ship }],
     })
+    const movements = [{ shipId: ship.id, from: { x: 0, y: 0 }, to: ship }]
     // Act
-    const [report] = resolveVisibility(input)
+    const [report] = computeFogOfWarUpdate(gameState, movements)
     // Assert
     Assert.isDefined(report)
     expect(report.starObservations).toHaveLength(2)
     expect(report.starObservations).toStrictEqual(
       expect.arrayContaining([
-        { starId: sun.id, name: "Sun", preset: StarPreset.SOL, observedTurn: input.turn, visibleAtObservation: false },
-        { starId: other.id, name: "Rigel", preset: StarPreset.NONE, observedTurn: input.turn, visibleAtObservation: true },
+        { starId: sun.id, name: "Sun", preset: StarPreset.SOL, observedTurn: gameState.turn, visibleAtObservation: false },
+        { starId: other.id, name: "Rigel", preset: StarPreset.NONE, observedTurn: gameState.turn, visibleAtObservation: true },
       ]),
     )
   })
 })
 
-function observations(report: PlayerVisibility): Array<{ id: string; visibleAtObservation: boolean; observedTurn: TurnNumber }> {
+function observations(report: PlayerFogOfWarUpdate): Array<{ id: string; visibleAtObservation: boolean; observedTurn: TurnNumber }> {
   return [
     ...report.starObservations.map(({ starId, visibleAtObservation, observedTurn }) => ({
       id: starId,

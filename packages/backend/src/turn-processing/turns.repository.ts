@@ -1,16 +1,16 @@
 import { Assert, branded, type Branded, type Logger, Result, type RngState, Time, UnitOfTime } from "@guillaume-docquier/tools-ts"
 import { and, asc, eq, isNull, lte, sql } from "drizzle-orm"
 import type { GameId } from "shared/domain/games/GameId.ts"
+import type { GameState } from "shared/domain/games/GameState.ts"
 import type { TurnNumber } from "shared/domain/games/TurnNumber.ts"
 import { TurnStatus } from "shared/domain/turns/TurnStatus.ts"
+import type { PlayerFogOfWarUpdate } from "shared/fog-of-war/computeFogOfWarUpdate.ts"
 import type { GameStateDelta } from "shared/turn-resolution/game-state-deltas/GameStateDelta.ts"
-import type { GameState } from "shared/turn-resolution/GameState.ts"
-import type { PlayerVisibility } from "shared/visibility/resolveVisibility.ts"
 import type { Transaction } from "#lib/db/createDb.ts"
+import { persistFogOfWarUpdates } from "#lib/db/fog-of-war/persistFogOfWarUpdates.ts"
 import { getOrdersForTurn } from "#lib/db/orders/getOrders.ts"
 import { PostgresRepository } from "#lib/db/PostgresRepository.ts"
 import { accountsTable, gamesTable, starsTable, planetsTable, playersTable, turnsProcessingTable, turnsTable } from "#lib/db/schema.ts"
-import { persistVisibility } from "#lib/db/visibility/persistVisibility.ts"
 import { getGameBuildings } from "#lib/db/world/buildings/getGameBuildings.ts"
 import { insertGameBuildings } from "#lib/db/world/buildings/insertGameBuildings.ts"
 import { updateGamePlanets } from "#lib/db/world/planets/updateGamePlanets.ts"
@@ -38,10 +38,10 @@ export type TurnToProcessModel = GameState & {
 
 export type ProcessedTurnModel = {
   gameStateDelta: GameStateDelta
-  visibility: readonly PlayerVisibility[]
+  fogOfWarUpdates: readonly PlayerFogOfWarUpdate[]
   processedAt: Date
   rngState: RngState<number>
-  nextTurn: TurnNumber
+  processedTurn: TurnNumber
   nextTurnScheduledFor: Date
 }
 
@@ -185,13 +185,14 @@ export class TurnsRepository extends PostgresRepository {
     processedTurnModel: ProcessedTurnModel,
     db: PostgresRepository["db"] = this.db,
   ): Promise<Result<{ saved: true }, string>> {
-    const { gameId, turn } = processedTurnModel.gameStateDelta
+    const { gameStateDelta, processedTurn } = processedTurnModel
+    const { gameId, nextTurn } = gameStateDelta
     const saveResult = await Result.tryCatch(
       db.transaction(async (tx) => {
         const updatedTurns = await tx
           .update(turnsTable)
           .set({ status: TurnStatus.COMPLETED })
-          .where(and(eq(turnsTable.gameId, gameId), eq(turnsTable.turn, turn), eq(turnsTable.status, TurnStatus.PROCESSING)))
+          .where(and(eq(turnsTable.gameId, gameId), eq(turnsTable.turn, processedTurn), eq(turnsTable.status, TurnStatus.PROCESSING)))
           .returning()
         Assert.isTrue(updatedTurns.length === 1)
 
@@ -201,21 +202,21 @@ export class TurnsRepository extends PostgresRepository {
           .where(
             and(
               eq(turnsProcessingTable.gameId, gameId),
-              eq(turnsProcessingTable.turn, turn),
+              eq(turnsProcessingTable.turn, processedTurn),
               isNull(turnsProcessingTable.processingEndedAt),
             ),
           )
           .returning()
         Assert.isTrue(updatedProcessingRows.length === 1)
 
-        await applyGameStateDelta(processedTurnModel.gameStateDelta, tx)
+        await applyGameStateDelta(gameStateDelta, tx)
         await tx.update(playersTable).set({ isReady: false }).where(eq(playersTable.gameId, gameId))
 
         const insertedTurns = await tx
           .insert(turnsTable)
           .values({
             gameId,
-            turn: processedTurnModel.nextTurn,
+            turn: nextTurn,
             status: TurnStatus.COLLECTING_ACTIONS,
             startedAt: processedTurnModel.processedAt,
             endsAt: processedTurnModel.nextTurnScheduledFor,
@@ -225,17 +226,17 @@ export class TurnsRepository extends PostgresRepository {
           .returning()
         Assert.isTrue(insertedTurns.length === 1)
 
-        await persistVisibility(tx, gameId, processedTurnModel.visibility)
+        await persistFogOfWarUpdates(tx, gameId, processedTurnModel.fogOfWarUpdates)
         await tx.insert(turnsProcessingTable).values({
           gameId,
-          turn: processedTurnModel.nextTurn,
+          turn: nextTurn,
           scheduledFor: processedTurnModel.nextTurnScheduledFor,
         })
       }),
     )
 
     if (Result.isFailure(saveResult)) {
-      this.logger.error("Could not save processed turn", { gameId, turn, error: saveResult.error })
+      this.logger.error("Could not save processed turn", { gameId, turn: processedTurn, error: saveResult.error })
       return Result.Failure(couldNot("save processed turn"))
     }
 
