@@ -22,13 +22,12 @@ export type PlayerFogOfWarUpdate = Readonly<{
 
 export function computeFogOfWarUpdates(gameState: GameState, movements: readonly ShipMovement[]): readonly PlayerFogOfWarUpdate[] {
   const { players, stars, planets, ships } = gameState
-  if (players.length === 0) {
-    return []
-  }
+  Assert.isTrue(players.length > 0)
+
   // INTENT: One bit per player lets overlapping sources mark a target once and share its immutable snapshot.
   const owners = new Map<PlayerId, number>()
   const updates = players.map(({ id }, i) => {
-    owners.set(id, (owners.get(id) ?? 0) | (1 << i))
+    owners.set(id, 1 << i)
     return {
       playerId: id,
       starObservations: new Array<StarObservation>(),
@@ -66,9 +65,8 @@ function scanPlanets(grid: Grid, owners: Owners, planets: GameState["planets"]):
       continue
     }
     const mask = owners.get(planet.ownerPlayerId)
-    if (mask !== undefined) {
-      scan(grid, planet, { mask, range: PlanetRules.scanRange(planet.ownerPlayerId, planet) })
-    }
+    Assert.isDefined(mask)
+    scan(grid, planet, { mask, range: PlanetRules.scanRange(planet.ownerPlayerId, planet) })
   }
 }
 
@@ -76,9 +74,7 @@ function scanShips(grid: Grid, owners: Owners, ships: GameState["ships"], moveme
   const sources = new Map<ShipId, Source>()
   for (const ship of ships) {
     const mask = owners.get(ship.ownerPlayerId)
-    if (mask === undefined) {
-      continue
-    }
+    Assert.isDefined(mask)
     const source = { mask, range: ShipRules.scanRange(ship.ownerPlayerId, ship) }
     scan(grid, ship, source)
     if (movements.length !== 0) {
@@ -95,9 +91,8 @@ function surveyMovements(grid: Grid, sources: ReadonlyMap<ShipId, Source>, movem
   excludeShipOnlyCells(grid)
   for (const movement of movements) {
     const source = sources.get(movement.shipId)
-    if (source !== undefined) {
-      survey(grid, movement, source)
-    }
+    Assert.isDefined(source)
+    survey(grid, movement, source)
   }
 }
 
@@ -203,9 +198,7 @@ function survey(grid: Grid, { from, to }: ShipMovement, { mask, range }: Source)
 
 function cover<T extends Bounds>(grid: Grid, shape: T, visit: (grid: Grid, cell: number, shape: T) => boolean): void {
   const { mask, range, x0, y0, x1, y1 } = shape
-  if (range <= 0) {
-    return
-  }
+  Assert.isTrue(range > 0)
   const { width, height, scale, originX, originY, covered } = grid
   const r = range * (1 + ROUNDING_MARGIN)
   const left = Math.max(0, Math.floor((Math.min(x0, x1) - r) * scale) - originX)

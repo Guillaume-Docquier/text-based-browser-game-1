@@ -15,6 +15,7 @@
     "./testing/*": "./src/testing/*"
   },
   "scripts": {
+    "mutation:fog-of-war": "cd src/fog-of-war && stryker run .stryker/stryker.config.json",
     "mutation:galaxy-creation": "cd src/galaxy-creation && stryker run .stryker/stryker.config.json",
     "mutation:turn-resolution": "cd src/turn-resolution && stryker run .stryker/stryker.config.json",
     "test": "vitest run",

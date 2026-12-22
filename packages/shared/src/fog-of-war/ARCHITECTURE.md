@@ -2,6 +2,14 @@
 
 [computeFogOfWarUpdates](computeFogOfWarUpdates.ts) takes the game state and this turn's ship movements. It returns one update per player, in player order. Each update contains current star and planet observations and visible ship IDs. The caller keeps previous observations.
 
+## Input assumptions
+
+Callers must supply a consistent game state and valid ship movements. Fog of War assumes these inputs are valid. Assertions catch some violations during computation. Invalid inputs can cause the function to throw or return incorrect updates.
+
+- The game has at least one player. Player and entity IDs are unique within their respective collections.
+- Every ship and every owned planet references a player in the game. Unowned planets provide no scan coverage. Each building belongs to a planet in the game.
+- Each movement references a ship in the supplied state and describes the segment it traveled to its current position. At game start, the movement list is empty.
+
 ## Algorithm
 
 A naive implementation checks every target against each player's scanners and every body against that player's movements. This repeats distance checks even when targets are far away.
@@ -40,11 +48,11 @@ Index the targets once. Scan from owned planets and ships at their current posit
 ## Assumptions to revisit when rules change
 
 - [Games have at most 16 seats](../domain/games/GameConfiguration.ts). JavaScript bitwise operations use 32 bits. Player index 32 would reuse bit zero. Use multiple masks or process batches before exceeding 32 players.
-- Player and entity IDs are unique within their respective collections. Only owners have positive scan ranges. Shared vision or viewer-specific ranges require changing source selection and cell completion.
-- The state supplies the ships that can scan and survey. A movement uses its ship's current owner and range. A missing ship contributes nothing. Each movement describes a straight segment. Curved paths need multiple segments or different geometry.
+- Each owned planet and ship has a positive scan range for its owner. Other players receive no coverage from that source. Shared vision or viewer-specific ranges require changing source selection and cell completion.
+- Each survey uses the ship's current owner and scan range along a straight segment. Curved paths need multiple segments or different geometry.
 - Bodies stay fixed during a movement. Surveys reveal bodies only. Ship visibility depends on current positions. Changing these rules affects pass order, target layout and which cells can be skipped.
 - Observations and building lists are read-only and contain the same data for every recipient with the same visibility. Viewer-specific fields require separate snapshots.
-- Coordinates and ranges are finite, in light-years, at game scale. Target indices fit in signed 32-bit integers. Nonpositive ranges contribute nothing.
+- Coordinates and ranges are finite, in light-years, at game scale. Target indices fit in signed 32-bit integers.
 - The [current galaxy](../galaxy-creation/GalaxyCreationSettings.ts) is 100 light-years across. Short movements and local scans usually visit few cells. Dense clusters, long diagonal paths or much larger ranges can make candidate checks approach sources times targets. Recheck cell size and candidate counts if the map or fleet distribution changes.
 
 ## Measuring changes

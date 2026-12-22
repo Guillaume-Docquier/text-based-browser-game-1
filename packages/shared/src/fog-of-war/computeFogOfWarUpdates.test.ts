@@ -112,10 +112,12 @@ describe("computeFogOfWarUpdates", () => {
     const range = PlanetRules.scanRange(playerId, planet)
     const inRange = [
       { x: planet.x, y: planet.y - range },
+      { x: planet.x, y: planet.y - range * (1 - Number.EPSILON) },
       { x: planet.x + range / 2, y: planet.y },
       { x: planet.x + 0.6 * range, y: planet.y + 0.6 * range },
     ]
     const outOfRange = [
+      { x: planet.x, y: planet.y - range * (1 + Number.EPSILON) },
       { x: planet.x, y: planet.y + range + 0.0001 },
       { x: planet.x + range, y: planet.y + range },
     ]
@@ -140,10 +142,12 @@ describe("computeFogOfWarUpdates", () => {
     const range = ShipRules.scanRange(ship.ownerPlayerId, ship)
     const inRange = [
       { x: ship.x - range, y: ship.y },
+      { x: ship.x - range * (1 - Number.EPSILON), y: ship.y },
       { x: ship.x, y: ship.y + range / 2 },
       { x: ship.x + 0.6 * range, y: ship.y + 0.6 * range },
     ]
     const outOfRange = [
+      { x: ship.x - range * (1 + Number.EPSILON), y: ship.y },
       { x: ship.x + range + 0.0001, y: ship.y },
       { x: ship.x + range, y: ship.y + range },
     ]
@@ -170,7 +174,7 @@ describe("computeFogOfWarUpdates", () => {
     const ship = createShipStub({ ownerPlayerId: other, x: 10 })
     const planets = [createPlanetStub({ ownerPlayerId: other }), createPlanetStub({ x: 20 })]
     const gameState = createGameStateStub({
-      players: [createPlayerStub({ id: viewer })],
+      players: [createPlayerStub({ id: viewer }), createPlayerStub({ id: other })],
       ships: [ship],
       planets,
       stars: [createStarStub(), createStarStub({ x: 10 }), createStarStub({ x: 20 })],
@@ -178,7 +182,12 @@ describe("computeFogOfWarUpdates", () => {
     // Act
     const reports = computeFogOfWarUpdates(gameState, [])
     // Assert
-    expect(reports).toStrictEqual([{ playerId: viewer, planetObservations: [], starObservations: [], visibleShipIds: [] }])
+    expect(reports.find((report) => report.playerId === viewer)).toStrictEqual({
+      playerId: viewer,
+      planetObservations: [],
+      starObservations: [],
+      visibleShipIds: [],
+    })
   })
 
   it("FOW-SCAN-0007 A moving ship surveys a star or planet for its owner when the shortest distance to the traveled segment is at most the ship's scan range.", () => {
@@ -272,32 +281,42 @@ describe("computeFogOfWarUpdates", () => {
 
   it("FOW-SCAN-0008 When multiple scan sources or surveys observe the same body, the player's Fog of War Update contains exactly one observation of that body.", () => {
     // Arrange
-    const alice = PlayerId.create()
-    const bob = PlayerId.create()
-    const ships = [
-      createShipStub({ ownerPlayerId: alice }),
-      createShipStub({ ownerPlayerId: alice, x: 1 }),
-      createShipStub({ ownerPlayerId: bob, x: 6 }),
-      createShipStub({ ownerPlayerId: bob, x: -6 }),
+    const alice = createPlayerStub()
+    const bob = createPlayerStub()
+    const carol = createPlayerStub()
+    const star = createStarStub({ x: -0.5, y: -0.5 })
+    const west = createPlanetStub({ x: star.x - 0.25, y: star.y })
+    const east = createPlanetStub({ x: star.x + 0.25, y: star.y })
+    const center = createPlanetStub({ x: star.x, y: star.y + 0.25 })
+
+    // INTENT: Bob's parallel routes both survey the center, but each reaches only one outer planet. Carol surveys all three.
+    const range = ShipRules.scanRange(bob.id, { ownerPlayerId: bob.id, type: ShipType.TRANSPORT })
+    const destinationY = star.y + 2
+    const travelers = [
+      createShipStub({ ownerPlayerId: bob.id, type: ShipType.TRANSPORT, x: star.x - range, y: destinationY }),
+      createShipStub({ ownerPlayerId: bob.id, type: ShipType.TRANSPORT, x: star.x + range, y: destinationY }),
+      createShipStub({ ownerPlayerId: carol.id, type: ShipType.TRANSPORT, x: star.x, y: destinationY }),
     ]
-    const star = createStarStub()
-    const planet = createPlanetStub()
     const gameState = createGameStateStub({
       stars: [star],
-      planets: [planet],
-      players: [createPlayerStub({ id: alice }), createPlayerStub({ id: bob })],
-      ships,
+      planets: [west, center, east],
+      players: [alice, bob, carol],
+      ships: [
+        createShipStub({ ownerPlayerId: alice.id, x: west.x, y: west.y }),
+        createShipStub({ ownerPlayerId: alice.id, x: east.x, y: east.y }),
+        ...travelers,
+      ],
     })
-    const movements = ships
-      .filter((ship) => ship.ownerPlayerId === bob)
-      .map((ship) => ({ shipId: ship.id, from: { x: -ship.x, y: 0 }, to: ship }))
+    const movements = travelers.map((ship) => ({ shipId: ship.id, from: { x: ship.x, y: star.y }, to: ship }))
     // Act
     const reports = computeFogOfWarUpdates(gameState, movements)
     // Assert
-    expect(reports.map((report) => report.playerId).sort()).toStrictEqual([alice, bob].sort())
+    expect(reports.map((report) => report.playerId).sort()).toStrictEqual([alice.id, bob.id, carol.id].sort())
     for (const report of reports) {
-      expect(report.starObservations).toMatchObject([{ starId: star.id }])
-      expect(report.planetObservations).toMatchObject([{ planetId: planet.id }])
+      const visible = report.playerId === alice.id
+      expect(report.starObservations).toMatchObject([{ starId: star.id, visibleAtObservation: visible }])
+      expect(report.planetObservations.map(({ planetId }) => planetId).sort()).toStrictEqual([west.id, center.id, east.id].sort())
+      expect(report.planetObservations.map(({ visibleAtObservation }) => visibleAtObservation)).toStrictEqual([visible, visible, visible])
     }
   })
 
@@ -375,8 +394,9 @@ describe("computeFogOfWarUpdates", () => {
   it("FOW-PLNT-0012 Each planet observation contains the planet's name, preset, owner, biome, exact area, metal production, remaining metal deposit and complete building list from the supplied game state.", () => {
     // Arrange
     const ship = createShipStub({ x: 10 })
+    const owner = createPlayerStub()
     const planet = createPlanetStub({
-      ownerPlayerId: PlayerId.create(),
+      ownerPlayerId: owner.id,
       name: "Rhea",
       preset: PlanetPreset.MARS,
       biome: PlanetBiome.METALLIC,
@@ -385,21 +405,24 @@ describe("computeFogOfWarUpdates", () => {
       metalDeposit: 19,
     })
     const visible = createPlanetStub({ x: 10, area: 4 })
+    const undeveloped = createPlanetStub({ x: 5 })
     const mine = createBuildingStub({ planetId: planet.id, area: 4, type: BuildingType.MINE })
     const command = createBuildingStub({ planetId: planet.id, area: 1, type: BuildingType.COMMAND_CENTER })
     const other = createBuildingStub({ planetId: visible.id, area: 2, type: BuildingType.SHIPYARD })
     const gameState = createGameStateStub({
-      players: [createPlayerStub({ id: ship.ownerPlayerId })],
+      players: [createPlayerStub({ id: ship.ownerPlayerId }), owner],
       ships: [ship],
-      planets: [planet, visible],
+      planets: [planet, visible, undeveloped],
       buildings: [mine, other, command],
     })
     const movements = [{ shipId: ship.id, from: { x: 0, y: 0 }, to: ship }]
     // Act
-    const [report] = computeFogOfWarUpdates(gameState, movements)
+    const reports = computeFogOfWarUpdates(gameState, movements)
     // Assert
+    const report = reports.find((update) => update.playerId === ship.ownerPlayerId)
     Assert.isDefined(report)
-    expect(report.planetObservations).toHaveLength(2)
+    expect(report.planetObservations).toHaveLength(3)
+    expect(report.planetObservations.find((body) => body.planetId === undeveloped.id)?.buildings).toStrictEqual([])
     expect(report.planetObservations.find((body) => body.planetId === planet.id)).toStrictEqual({
       planetId: planet.id,
       observedTurn: gameState.turn,
