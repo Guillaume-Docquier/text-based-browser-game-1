@@ -11,6 +11,7 @@ Next ID number: 0055
 | CC   | Command Center.               |
 | CPO  | Claim Planet Order.           |
 | CS   | Colony Ship.                  |
+| FOW  | Fog of War.                   |
 | MINE | Mine.                         |
 | MSHO | Move Ship Order.              |
 | PLNT | Planet.                       |
@@ -21,7 +22,6 @@ Next ID number: 0055
 | TC   | Trade Center.                 |
 | TR   | Turn Resolution, this module. |
 | TS   | Transport Ship.               |
-| VIS  | Visibility.                   |
 
 ## Requirements
 
@@ -46,6 +46,15 @@ Next ID number: 0055
 | TR-CPO-0041  | When winning the contest, a Claim Planet order consumes the ship that claimed the planet.                                                                                                                      |
 | TR-CS-0035   | A Colony Ship costs 50 credits to build.                                                                                                                                                                       |
 | TR-CS-0052   | A Colony Ship has a scan range of 1.5 LY.                                                                                                                                                                      |
+| TR-FOW-0042  | Resolving turn N returns a visibility update for every player for turn N+1, even without orders.                                                                                                               |
+| TR-FOW-0043  | Each planet owned at end of turn gives its owner vision of all stars, planets and ships within scan range of its center after resolution.                                                                      |
+| TR-FOW-0044  | Each ship owned at end of turn gives its owner vision of all stars, planets and ships within scan range of its position after resolution.                                                                      |
+| TR-FOW-0045  | Each ship that moved during the turn and only those ships provide survey data.                                                                                                                                 |
+| TR-FOW-0046  | A newly claimed planet becomes a scan source immediately for this turn's vision updates.                                                                                                                       |
+| TR-FOW-0047  | A newly built ship becomes a scan source immediately for this turn's vision updates.                                                                                                                           |
+| TR-FOW-0048  | A newly built ship is observable immediately by players for this turn's vision updates.                                                                                                                        |
+| TR-FOW-0049  | A ship consumed by a successful claim is not a scan source for this turn's vision updates.                                                                                                                     |
+| TR-FOW-0050  | A ship consumed by a successful claim is not observable by players for this turn's vision updates.                                                                                                             |
 | TR-MINE-0008 | A Mine costs 7 credits to build.                                                                                                                                                                               |
 | TR-MSHO-0012 | A Move Ship order sets the ship's departure speed to 0.5 × √(thrust / mass) LY per turn.                                                                                                                       |
 | TR-MSHO-0014 | If the distance to the destination is less than or equal to the ship's speed, the ship ends the departure turn stationed at the destination with x and y equal to the destination's exact coordinates.         |
@@ -66,12 +75,3 @@ Next ID number: 0055
 | TR-TC-0011   | A Trade Center costs 5 credits to build.                                                                                                                                                                       |
 | TR-TS-0033   | A Transport Ship costs 20 credits to build.                                                                                                                                                                    |
 | TR-TS-0054   | A Transport Ship has a scan range of 1.5 LY.                                                                                                                                                                   |
-| TR-VIS-0042  | Resolving turn N returns a visibility update for every player for turn N+1, even without orders.                                                                                                               |
-| TR-VIS-0043  | Each planet owned at end of turn gives its owner vision of all stars, planets and ships within scan range of its center after resolution.                                                                      |
-| TR-VIS-0044  | Each ship owned at end of turn gives its owner vision of all stars, planets and ships within scan range of its position after resolution.                                                                      |
-| TR-VIS-0045  | Each ship that moved during the turn and only those ships provide survey data.                                                                                                                                 |
-| TR-VIS-0046  | A newly claimed planet becomes a scan source immediately for this turn's vision updates.                                                                                                                       |
-| TR-VIS-0047  | A newly built ship becomes a scan source immediately for this turn's vision updates.                                                                                                                           |
-| TR-VIS-0048  | A newly built ship is observable immediately by players for this turn's vision updates.                                                                                                                        |
-| TR-VIS-0049  | A ship consumed by a successful claim is not a scan source for this turn's vision updates.                                                                                                                     |
-| TR-VIS-0050  | A ship consumed by a successful claim is not observable by players for this turn's vision updates.                                                                                                             |

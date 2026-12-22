@@ -1063,7 +1063,7 @@ describe("resolveTurn", () => {
     },
   )
 
-  it("TR-VIS-0042 Resolving turn N returns a visibility update for every player for turn N+1, even without orders.", () => {
+  it("TR-FOW-0042 Resolving turn N returns a visibility update for every player for turn N+1, even without orders.", () => {
     // Arrange
     const alice = createPlayerStub()
     const bob = createPlayerStub()
@@ -1097,7 +1097,7 @@ describe("resolveTurn", () => {
     })
   })
 
-  it("TR-VIS-0043 Each planet owned at end of turn gives its owner vision of all stars, planets and ships within scan range of its center after resolution.", () => {
+  it("TR-FOW-0043 Each planet owned at end of turn gives its owner vision of all stars, planets and ships within scan range of its center after resolution.", () => {
     // Arrange
     const alice = createPlayerStub()
     const bob = createPlayerStub({ credits: 100 })
@@ -1153,7 +1153,7 @@ describe("resolveTurn", () => {
     expect(view.visibleShipIds).toStrictEqual([arrival.id])
   })
 
-  it("TR-VIS-0044 Each ship owned at end of turn gives its owner vision of all stars, planets and ships within scan range of its position after resolution.", () => {
+  it("TR-FOW-0044 Each ship owned at end of turn gives its owner vision of all stars, planets and ships within scan range of its position after resolution.", () => {
     // Arrange
     const alice = createPlayerStub({ credits: 100 })
     const bob = createPlayerStub()
@@ -1202,7 +1202,7 @@ describe("resolveTurn", () => {
     { phase: "arrival", startY: 8, endY: 11, destinationY: 11, start: "afterTwoTurns" },
     { phase: "one-turn trip", startY: 0, endY: 3, destinationY: 3, start: "stationed" },
   ] as const)(
-    "TR-VIS-0045 Each ship that moved during the turn and only those ships provide survey data. [$phase]",
+    "TR-FOW-0045 Each ship that moved during the turn and only those ships provide survey data. [$phase]",
     ({ startY, endY, destinationY, start }) => {
       // Arrange
       const alice = createPlayerStub({ credits: 100 })
@@ -1292,7 +1292,7 @@ describe("resolveTurn", () => {
     },
   )
 
-  it("TR-VIS-0046 A newly claimed planet becomes a scan source immediately for this turn's vision updates.", () => {
+  it("TR-FOW-0046 A newly claimed planet becomes a scan source immediately for this turn's vision updates.", () => {
     // Arrange
     const player = createPlayerStub()
     const planet = createPlanetStub()
@@ -1327,7 +1327,7 @@ describe("resolveTurn", () => {
     ])
   })
 
-  it("TR-VIS-0047 A newly built ship becomes a scan source immediately for this turn's vision updates.", () => {
+  it("TR-FOW-0047 A newly built ship becomes a scan source immediately for this turn's vision updates.", () => {
     // Arrange
     const player = createPlayerStub({ credits: 100 })
     const port = createPlanetStub({ ownerPlayerId: player.id, area: 2 })
@@ -1368,7 +1368,7 @@ describe("resolveTurn", () => {
     ).toBeUndefined()
   })
 
-  it("TR-VIS-0048 A newly built ship is observable immediately by players for this turn's vision updates.", () => {
+  it("TR-FOW-0048 A newly built ship is observable immediately by players for this turn's vision updates.", () => {
     // Arrange
     const alice = createPlayerStub({ credits: 100 })
     const bob = createPlayerStub()
@@ -1394,7 +1394,7 @@ describe("resolveTurn", () => {
     expect(fogOfWarUpdateFor(fogOfWarUpdates, carol.id).visibleShipIds).toStrictEqual([])
   })
 
-  it("TR-VIS-0049 A ship consumed by a successful claim is not a scan source for this turn's vision updates.", () => {
+  it("TR-FOW-0049 A ship consumed by a successful claim is not a scan source for this turn's vision updates.", () => {
     // Arrange
     const player = createPlayerStub()
     const planet = createPlanetStub()
@@ -1435,7 +1435,7 @@ describe("resolveTurn", () => {
     ).toBeUndefined()
   })
 
-  it("TR-VIS-0050 A ship consumed by a successful claim is not observable by players for this turn's vision updates.", () => {
+  it("TR-FOW-0050 A ship consumed by a successful claim is not observable by players for this turn's vision updates.", () => {
     // Arrange
     const alice = createPlayerStub()
     const bob = createPlayerStub()

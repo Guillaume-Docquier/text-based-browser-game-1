@@ -21,7 +21,7 @@ import { computeFogOfWarUpdate, type PlayerFogOfWarUpdate } from "./computeFogOf
 const bodyTypes = ["star", "planet"] as const
 
 describe("computeFogOfWarUpdate", () => {
-  it("VIS-0001 When there are no movements, Visibility returns observations of all bodies in vision and the visible ship IDs for every player.", () => {
+  it("FOW-0001 When there are no movements, Visibility returns observations of all bodies in vision and the visible ship IDs for every player.", () => {
     // Arrange
     const home = createPlanetStub({ ownerPlayerId: PlayerId.create(), x: 20 })
     Assert.isDefined(home.ownerPlayerId)
@@ -62,7 +62,7 @@ describe("computeFogOfWarUpdate", () => {
     )
   })
 
-  it.each(bodyTypes)("VIS-0002 When there are no movements, every observation has visibleAtObservation: true. [%s]", (kind) => {
+  it.each(bodyTypes)("FOW-0002 When there are no movements, every observation has visibleAtObservation: true. [%s]", (kind) => {
     // Arrange
     const ship = createShipStub()
     const targets = createTargetStub(kind, [
@@ -79,7 +79,7 @@ describe("computeFogOfWarUpdate", () => {
     expect(bodies.map((body) => body.visibleAtObservation)).toStrictEqual([true, true])
   })
 
-  it.each(bodyTypes)("VIS-0003 Each observation's `observedTurn` equals the supplied turn number. [%s]", (kind) => {
+  it.each(bodyTypes)("FOW-0003 Each observation's `observedTurn` equals the supplied turn number. [%s]", (kind) => {
     // Arrange
     const ship = createShipStub({ x: 10 })
     const targets = createTargetStub(kind, [
@@ -104,7 +104,7 @@ describe("computeFogOfWarUpdate", () => {
   })
 
   it.each(bodyTypes)(
-    "VIS-SCAN-0004 An owned planet provides scan coverage wherever the distance from its center is less than or equal to its scan range. [%s]",
+    "FOW-SCAN-0004 An owned planet provides scan coverage wherever the distance from its center is less than or equal to its scan range. [%s]",
     (kind) => {
       // Arrange
       const playerId = PlayerId.create()
@@ -138,7 +138,7 @@ describe("computeFogOfWarUpdate", () => {
   )
 
   it.each(bodyTypes)(
-    "VIS-SCAN-0005 An owned ship provides scan coverage wherever the distance from its current position is less than or equal to its scan range. [%s]",
+    "FOW-SCAN-0005 An owned ship provides scan coverage wherever the distance from its current position is less than or equal to its scan range. [%s]",
     (kind) => {
       // Arrange
       const ship = createShipStub({ x: 6, y: 8, type: ShipType.SCOUT })
@@ -165,7 +165,7 @@ describe("computeFogOfWarUpdate", () => {
     },
   )
 
-  it("VIS-SCAN-0006 A planet or ship the player does not own provides no scan coverage.", () => {
+  it("FOW-SCAN-0006 A planet or ship the player does not own provides no scan coverage.", () => {
     // Arrange
     const viewer = PlayerId.create()
     const other = PlayerId.create()
@@ -184,7 +184,7 @@ describe("computeFogOfWarUpdate", () => {
   })
 
   it.each(bodyTypes)(
-    "VIS-SCAN-0007 A moving ship surveys a star or planet for its owner when the shortest distance to the traveled segment is at most the ship's scan range. [%s]",
+    "FOW-SCAN-0007 A moving ship surveys a star or planet for its owner when the shortest distance to the traveled segment is at most the ship's scan range. [%s]",
     (kind) => {
       // Arrange
       const scout = createShipStub({ x: 10, y: 20, type: ShipType.SCOUT })
@@ -272,7 +272,7 @@ describe("computeFogOfWarUpdate", () => {
   )
 
   it.each(bodyTypes)(
-    "VIS-SCAN-0008 Multiple scan sources or surveys observing the same body produce one observation per player. [%s]",
+    "FOW-SCAN-0008 Multiple scan sources or surveys observing the same body produce one observation per player. [%s]",
     (kind) => {
       // Arrange
       const alice = PlayerId.create()
@@ -302,7 +302,7 @@ describe("computeFogOfWarUpdate", () => {
     },
   )
 
-  it.each(bodyTypes)("VIS-SCAN-0009 A surveyed body outside the player's vision has visibleAtObservation: false. [%s]", (kind) => {
+  it.each(bodyTypes)("FOW-SCAN-0009 A surveyed body outside the player's vision has visibleAtObservation: false. [%s]", (kind) => {
     // Arrange
     const ship = createShipStub({ x: 8, y: 8 })
     const targets = createTargetStub(kind, [
@@ -322,7 +322,7 @@ describe("computeFogOfWarUpdate", () => {
     expect(observations(report)).toMatchObject([{ id: targets.ids[0], visibleAtObservation: false }])
   })
 
-  it.each(bodyTypes)("VIS-SCAN-0010 A surveyed body in the player's vision has visibleAtObservation: true. [%s]", (kind) => {
+  it.each(bodyTypes)("FOW-SCAN-0010 A surveyed body in the player's vision has visibleAtObservation: true. [%s]", (kind) => {
     // Arrange
     const ship = createShipStub({ x: 10 })
     const second = createShipStub({ ownerPlayerId: ship.ownerPlayerId, x: 4 })
@@ -345,7 +345,7 @@ describe("computeFogOfWarUpdate", () => {
     expect(bodies.map((body) => body.visibleAtObservation)).toStrictEqual([true, true])
   })
 
-  it("VIS-SCAN-0011 Each player receives one observation marked visible for each body in vision, including their own.", () => {
+  it("FOW-SCAN-0011 Each player receives one observation marked visible for each body in vision, including their own.", () => {
     // Arrange
     const alice = PlayerId.create()
     const bob = PlayerId.create()
@@ -368,7 +368,7 @@ describe("computeFogOfWarUpdate", () => {
     }
   })
 
-  it("VIS-PLNT-0012 Each planet observation includes its supplied name, preset, owner, biome, exact area, metal production, remaining deposit and complete building list.", () => {
+  it("FOW-PLNT-0012 Each planet observation includes its supplied name, preset, owner, biome, exact area, metal production, remaining deposit and complete building list.", () => {
     // Arrange
     const ship = createShipStub({ x: 10 })
     const planet = createPlanetStub({
@@ -425,7 +425,7 @@ describe("computeFogOfWarUpdate", () => {
     })
   })
 
-  it("VIS-SHIP-0013 Each player receives exactly the IDs of ships within their scan coverage, including their own ships, without duplicates.", () => {
+  it("FOW-SHIP-0013 Each player receives exactly the IDs of ships within their scan coverage, including their own ships, without duplicates.", () => {
     // Arrange
     const ship = createShipStub({ x: 10, type: ShipType.SCOUT })
     const alice = ship.ownerPlayerId
@@ -455,7 +455,7 @@ describe("computeFogOfWarUpdate", () => {
     )
   })
 
-  it("VIS-STAR-0014 Each star observation includes its supplied name and preset.", () => {
+  it("FOW-STAR-0014 Each star observation includes its supplied name and preset.", () => {
     // Arrange
     const ship = createShipStub({ x: 10 })
     const sun = createStarStub({ name: "Sun", preset: StarPreset.SOL })
