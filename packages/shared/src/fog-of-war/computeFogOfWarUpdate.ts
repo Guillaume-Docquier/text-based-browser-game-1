@@ -1,15 +1,9 @@
 import type { XY } from "@guillaume-docquier/tools-ts"
 import type { GameState } from "#shared/domain/games/GameState.ts"
-import type { TurnNumber } from "#shared/domain/games/TurnNumber.ts"
+import { PlanetObservation } from "#shared/domain/observations/PlanetObservation.ts"
+import { StarObservation } from "#shared/domain/observations/StarObservation.ts"
 import type { PlayerId } from "#shared/domain/players/PlayerId.ts"
-import type { Building } from "#shared/domain/world/buildings/Building.ts"
-import type { Planet } from "#shared/domain/world/planets/Planet.ts"
-import type { PlanetBiome } from "#shared/domain/world/planets/PlanetBiome.ts"
-import type { PlanetId } from "#shared/domain/world/planets/PlanetId.ts"
-import type { PlanetName } from "#shared/domain/world/planets/PlanetName.ts"
 import type { ShipId } from "#shared/domain/world/ships/ShipId.ts"
-import type { Star } from "#shared/domain/world/stars/Star.ts"
-import type { StarId } from "#shared/domain/world/stars/StarId.ts"
 import { PlanetRules } from "#shared/game-rules/planets/PlanetRules.ts"
 import { ShipRules } from "#shared/game-rules/ships/ShipRules.ts"
 
@@ -25,54 +19,6 @@ export type PlayerFogOfWarUpdate = Readonly<{
   planetObservations: readonly PlanetObservation[]
   visibleShipIds: readonly ShipId[]
 }>
-
-export type StarObservation = Readonly<{
-  starId: StarId
-  observedTurn: TurnNumber
-  visibleAtObservation: boolean
-  name: string
-  preset: Star["preset"]
-}>
-
-export type PlanetObservation = Readonly<{
-  planetId: PlanetId
-  observedTurn: TurnNumber
-  visibleAtObservation: boolean
-  name: PlanetName
-  preset: Planet["preset"]
-  ownerPlayerId: PlayerId | null
-  biome: PlanetBiome
-  area: Planet["area"]
-  metalProduction: Planet["metalProduction"]
-  metalDeposit: Planet["metalDeposit"]
-  buildings: readonly Building[]
-}>
-
-export const StarObservation = {
-  create: (star: Star, observedTurn: TurnNumber, visibleAtObservation: boolean): StarObservation => ({
-    starId: star.id,
-    observedTurn,
-    visibleAtObservation,
-    name: star.name,
-    preset: star.preset,
-  }),
-}
-
-export const PlanetObservation = {
-  create: (planet: Planet, buildings: readonly Building[], observedTurn: TurnNumber, visibleAtObservation: boolean): PlanetObservation => ({
-    planetId: planet.id,
-    observedTurn,
-    visibleAtObservation,
-    name: planet.name,
-    preset: planet.preset,
-    ownerPlayerId: planet.ownerPlayerId,
-    biome: planet.biome,
-    area: planet.area,
-    metalProduction: planet.metalProduction,
-    metalDeposit: planet.metalDeposit,
-    buildings,
-  }),
-}
 
 export function computeFogOfWarUpdate(gameState: GameState, movements: readonly ShipMovement[]): readonly PlayerFogOfWarUpdate[] {
   const buildings = Map.groupBy(gameState.buildings, (building) => building.planetId)

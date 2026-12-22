@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { TurnNumber } from "#shared/domain/games/TurnNumber.ts"
+import { createPlanetObservationStub } from "#shared/domain/observations/PlanetObservation.stub.ts"
+import { createStarObservationStub } from "#shared/domain/observations/StarObservation.stub.ts"
 import { ObservationState, VisibilityRules } from "./VisibilityRules.ts"
 
 describe("VisibilityRules.state", () => {
@@ -8,22 +10,22 @@ describe("VisibilityRules.state", () => {
     { description: "no stored observation", observation: null, expected: ObservationState.UNKNOWN },
     {
       description: "currently in vision",
-      observation: { observedTurn: TurnNumber.create(14), visibleAtObservation: true },
+      observation: createStarObservationStub({ observedTurn: 14, visibleAtObservation: true }),
       expected: ObservationState.VISIBLE,
     },
     {
       description: "survey only",
-      observation: { observedTurn: TurnNumber.create(14), visibleAtObservation: false },
+      observation: createPlanetObservationStub({ observedTurn: 14, visibleAtObservation: false }),
       expected: ObservationState.EXPLORED,
     },
     {
       description: "left vision",
-      observation: { observedTurn: TurnNumber.create(4), visibleAtObservation: true },
+      observation: createPlanetObservationStub({ observedTurn: 4, visibleAtObservation: true }),
       expected: ObservationState.EXPLORED,
     },
     {
       description: "previous survey",
-      observation: { observedTurn: TurnNumber.create(4), visibleAtObservation: false },
+      observation: createStarObservationStub({ observedTurn: 4, visibleAtObservation: false }),
       expected: ObservationState.EXPLORED,
     },
   ])("should return $expected for $description", ({ observation, expected }) => {
