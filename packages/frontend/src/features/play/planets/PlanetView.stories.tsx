@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { type ComponentProps, type ReactElement, useState } from "react"
 import { TurnNumber } from "shared/domain/games/TurnNumber.ts"
+import { ObservationState } from "shared/domain/observations/ObservationState.ts"
 import {
   createBuildShipOrderStub,
   createClaimPlanetOrderStub,
@@ -24,7 +25,6 @@ import { createStarStub } from "shared/domain/world/stars/Star.stub.ts"
 import { calculateBuildShipOrderCost } from "shared/game-rules/orders/cost-calculators/calculateBuildShipOrderCost.ts"
 import { calculateBuildStructureOrderCost } from "shared/game-rules/orders/cost-calculators/calculateBuildStructureOrderCost.ts"
 import { calculateMoveShipOrderCost } from "shared/game-rules/orders/cost-calculators/calculateMoveShipOrderCost.ts"
-import { ObservationState } from "shared/game-rules/visibility/VisibilityRules.ts"
 import { fn, within } from "storybook/test"
 import { CreditBalance } from "../components/CreditBalance.tsx"
 import { useCreditBalance } from "../orders/useCreditBalance.ts"

@@ -1,7 +1,7 @@
 import type { Planet } from "@api-types"
 import { ArrowLeft } from "lucide-react"
 import type { ReactElement } from "react"
-import { ObservationState } from "shared/game-rules/visibility/VisibilityRules.ts"
+import { ObservationState } from "shared/domain/observations/ObservationState.ts"
 import { Button } from "@/components/button.tsx"
 import { PLANET_BIOME_COLORS } from "@/features/play/galaxy/star-system/planetBiomeColors.ts"
 import type { Claim } from "../ships/stationedShips.ts"

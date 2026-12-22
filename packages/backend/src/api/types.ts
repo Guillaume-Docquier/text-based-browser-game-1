@@ -1,6 +1,6 @@
 import type { inferRouterInputs, inferRouterOutputs } from "@trpc/server"
+import type { ObservationState } from "shared/domain/observations/ObservationState.ts"
 import type { NavigationStateType } from "shared/domain/world/ships/NavigationStateType.ts"
-import type { ObservationState } from "shared/game-rules/visibility/VisibilityRules.ts"
 import type { TrpcRouter } from "./createApi.ts"
 
 type TrpcRouterInput = inferRouterInputs<TrpcRouter>

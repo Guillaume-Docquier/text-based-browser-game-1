@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest"
 import { TurnNumber } from "#shared/domain/games/TurnNumber.ts"
+import { ObservationState } from "#shared/domain/observations/ObservationState.ts"
 import { createPlanetObservationStub } from "#shared/domain/observations/PlanetObservation.stub.ts"
 import { createStarObservationStub } from "#shared/domain/observations/StarObservation.stub.ts"
-import { ObservationState, VisibilityRules } from "./VisibilityRules.ts"
+import { ObservationRules } from "./ObservationRules.ts"
 
-describe("VisibilityRules.state", () => {
+describe("ObservationRules.state", () => {
   it.each([
     { description: "no observation", observation: undefined, expected: ObservationState.UNKNOWN },
     { description: "no stored observation", observation: null, expected: ObservationState.UNKNOWN },
@@ -32,13 +33,13 @@ describe("VisibilityRules.state", () => {
     // Arrange
     const turn = TurnNumber.create(14)
     // Act
-    const state = VisibilityRules.state(observation, turn)
+    const state = ObservationRules.state(observation, turn)
     // Assert
     expect(state).toBe(expected)
   })
 })
 
-describe("VisibilityRules.age", () => {
+describe("ObservationRules.age", () => {
   it.each([
     { observedTurn: 14, age: 0 },
     { observedTurn: 4, age: 10 },
@@ -46,7 +47,7 @@ describe("VisibilityRules.age", () => {
     // Arrange
     const turn = TurnNumber.create(14)
     // Act
-    const elapsed = VisibilityRules.age(TurnNumber.create(observedTurn), turn)
+    const elapsed = ObservationRules.age(TurnNumber.create(observedTurn), turn)
     // Assert
     expect(elapsed).toBe(age)
   })

@@ -1,8 +1,8 @@
 import type { PlayerView } from "@api-types"
 import type { XY } from "@guillaume-docquier/tools-ts"
+import { ObservationState } from "shared/domain/observations/ObservationState.ts"
 import { PlanetRules } from "shared/game-rules/planets/PlanetRules.ts"
 import { ShipRules } from "shared/game-rules/ships/ShipRules.ts"
-import { ObservationState } from "shared/game-rules/visibility/VisibilityRules.ts"
 
 export type ScanSource = XY & { id: string; range: number }
 

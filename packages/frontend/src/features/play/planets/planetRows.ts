@@ -1,8 +1,9 @@
 import type { Planet, Player, UnknownPlanet } from "@api-types"
 import { Assert, Sort } from "@guillaume-docquier/tools-ts"
 import type { TurnNumber } from "shared/domain/games/TurnNumber.ts"
+import { ObservationState } from "shared/domain/observations/ObservationState.ts"
 import type { PlayerId } from "shared/domain/players/PlayerId.ts"
-import { ObservationState, VisibilityRules } from "shared/game-rules/visibility/VisibilityRules.ts"
+import { ObservationRules } from "shared/game-rules/observations/ObservationRules.ts"
 import { PLAYER_COLOR_HEX } from "@/lib/playerColorHex.ts"
 import { metalProduction } from "./planetMetal.ts"
 
@@ -40,7 +41,7 @@ export function planetRows(planets: readonly Planet[], owners: readonly Owner[],
     return {
       planet,
       owner,
-      age: VisibilityRules.age(planet.observedTurn, turn),
+      age: ObservationRules.age(planet.observedTurn, turn),
       area: planet.area,
       areaLabel: planet.area.toLocaleString(),
     }

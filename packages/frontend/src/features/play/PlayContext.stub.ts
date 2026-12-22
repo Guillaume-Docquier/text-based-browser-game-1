@@ -2,6 +2,7 @@ import type { Galaxy, KnownPlanet, KnownStar, Ship, StarSystem, UnknownPlanet, U
 import { GameIdSchema } from "shared/domain/games/GameId.ts"
 import { GameStatus } from "shared/domain/games/GameStatus.ts"
 import { TurnNumber } from "shared/domain/games/TurnNumber.ts"
+import { ObservationState } from "shared/domain/observations/ObservationState.ts"
 import { createPlayerStub } from "shared/domain/players/Player.stub.ts"
 import { TurnStatus } from "shared/domain/turns/TurnStatus.ts"
 import type { createGalaxyStub } from "shared/domain/world/Galaxy.stub.ts"
@@ -11,7 +12,6 @@ import type { Star } from "shared/domain/world/stars/Star.ts"
 import type { StarId } from "shared/domain/world/stars/StarId.ts"
 import type { createStarSystemStub } from "shared/domain/world/StarSystem.stub.ts"
 import { CreditRules } from "shared/game-rules/credits/CreditRules.ts"
-import { ObservationState } from "shared/game-rules/visibility/VisibilityRules.ts"
 import type { PlayGameData } from "./PlayContext.tsx"
 
 export function createPlayGameContextStub({ galaxy = { systems: [] } }: { galaxy?: Galaxy } = {}): PlayGameData {

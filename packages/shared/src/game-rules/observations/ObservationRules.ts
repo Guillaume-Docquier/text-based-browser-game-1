@@ -1,16 +1,9 @@
-import type { Enumify } from "@guillaume-docquier/tools-ts"
 import type { TurnNumber } from "#shared/domain/games/TurnNumber.ts"
-
-export type ObservationState = Enumify<typeof ObservationState>
-export const ObservationState = {
-  UNKNOWN: "UNKNOWN",
-  VISIBLE: "VISIBLE",
-  EXPLORED: "EXPLORED",
-} as const
+import { ObservationState } from "#shared/domain/observations/ObservationState.ts"
 
 type Observation = Readonly<{ observedTurn: TurnNumber; visibleAtObservation: boolean }>
 
-export const VisibilityRules = {
+export const ObservationRules = {
   state: (observation: Observation | null | undefined, turn: TurnNumber): ObservationState => {
     if (observation === null || observation === undefined) {
       return ObservationState.UNKNOWN

@@ -1,5 +1,6 @@
 import { GameIdSchema } from "shared/domain/games/GameId.ts"
 import { TurnNumberSchema } from "shared/domain/games/TurnNumber.ts"
+import { ObservationState } from "shared/domain/observations/ObservationState.ts"
 import { CreditsSchema } from "shared/domain/players/Credits.ts"
 import { PlayerColorSchema } from "shared/domain/players/PlayerColor.ts"
 import { PlayerIdSchema } from "shared/domain/players/PlayerId.ts"
@@ -9,7 +10,6 @@ import { NavigationStateType } from "shared/domain/world/ships/NavigationStateTy
 import { ShipSchema } from "shared/domain/world/ships/Ship.ts"
 import { StarSchema } from "shared/domain/world/stars/Star.ts"
 import { StarIdSchema } from "shared/domain/world/stars/StarId.ts"
-import { ObservationState } from "shared/game-rules/visibility/VisibilityRules.ts"
 import { z } from "zod"
 
 export type PlayerViewPlayer = z.infer<typeof PlayerViewPlayerSchema>

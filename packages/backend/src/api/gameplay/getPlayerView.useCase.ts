@@ -1,9 +1,10 @@
 import { Assert, Result } from "@guillaume-docquier/tools-ts"
 import type { TurnNumber } from "shared/domain/games/TurnNumber.ts"
+import { ObservationState } from "shared/domain/observations/ObservationState.ts"
 import type { PlayerId } from "shared/domain/players/PlayerId.ts"
 import { BodyRefType } from "shared/domain/world/BodyRefType.ts"
 import { NavigationStateType } from "shared/domain/world/ships/NavigationStateType.ts"
-import { ObservationState, VisibilityRules } from "shared/game-rules/visibility/VisibilityRules.ts"
+import { ObservationRules } from "shared/game-rules/observations/ObservationRules.ts"
 import type { PlayerView } from "#api/gameplay/PlayerView.ts"
 import type { GameplayRepository, PlayerViewSnapshot } from "./gameplay.repository.ts"
 import type { GetPlayerViewError } from "./getPlayerView.error.ts"
@@ -50,7 +51,7 @@ export class GetPlayerViewUseCase {
 type SystemView = PlayerView["galaxy"]["systems"][number]
 
 function projectStar({ star, observation }: PlayerViewSnapshot["stars"][number], turn: TurnNumber): SystemView["star"] {
-  const state = VisibilityRules.state(observation, turn)
+  const state = ObservationRules.state(observation, turn)
   if (state === ObservationState.UNKNOWN) {
     return { ...star, state }
   }
@@ -59,7 +60,7 @@ function projectStar({ star, observation }: PlayerViewSnapshot["stars"][number],
 }
 
 function projectPlanet({ planet, observation }: PlayerViewSnapshot["planets"][number], turn: TurnNumber): SystemView["planets"][number] {
-  const state = VisibilityRules.state(observation, turn)
+  const state = ObservationRules.state(observation, turn)
   if (state === ObservationState.UNKNOWN) {
     return { ...planet, state }
   }

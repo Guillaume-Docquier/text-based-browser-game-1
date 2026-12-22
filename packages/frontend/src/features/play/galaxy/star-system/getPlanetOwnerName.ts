@@ -1,5 +1,5 @@
 import type { Planet, Player } from "@api-types"
-import { ObservationState } from "shared/game-rules/visibility/VisibilityRules.ts"
+import { ObservationState } from "shared/domain/observations/ObservationState.ts"
 
 export function getPlanetOwnerName(planet: Planet, players: readonly Player[]): string | undefined {
   if (planet.state === ObservationState.UNKNOWN || planet.ownerPlayerId === null) {

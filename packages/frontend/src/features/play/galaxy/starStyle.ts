@@ -1,6 +1,6 @@
 import type { Star } from "@api-types"
+import { ObservationState } from "shared/domain/observations/ObservationState.ts"
 import { StarPreset } from "shared/domain/world/stars/StarPreset.ts"
-import { ObservationState } from "shared/game-rules/visibility/VisibilityRules.ts"
 
 type StarStyle = {
   readonly radius: number
