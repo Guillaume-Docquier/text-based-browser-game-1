@@ -1,0 +1,54 @@
+# Fog of War
+
+[computeFogOfWarUpdate](computeFogOfWarUpdate.ts) takes the game state and this turn's ship movements. It returns one update per player, in player order. Each update contains current star and planet observations and visible ship IDs. The caller keeps previous observations.
+
+## Algorithm
+
+A naive implementation checks every target against each player's scanners and every body against that player's movements. This repeats distance checks even when targets are far away.
+
+Index the targets once. Scan from owned planets and ships at their current positions, then survey stars and planets along ship paths. Record the players who found each target. Walk the original arrays once more to produce the updates in input order.
+
+## Optimization techniques
+
+### Use one spatial index for all players
+
+- Store stars, planets and ships consecutively. The index identifies both the coordinates and the output object. The first ship index separates bodies from ships.
+- Store coordinates in two `Float64Array` buffers. Use `Int32Array` buffers for indices and masks. This avoids object allocation per grid entry and keeps double precision for distances.
+- Include zero in the bounds of each axis. Set the cell side in light-years to `max(1, spanX / 128, spanY / 128)`. This limits grid allocation for large maps. Floor the scaled coordinates and subtract the floored minimum on each axis, including for negative positions.
+- Store the first target index per cell and a next index per target. Use `-1` for the end of a list. Insert in reverse order at the head so every body's index precedes every ship's index in the same cell.
+- Visit only cells in the bounding box of the point or segment expanded by the scan range. Clamp the box to the grid. The box selects candidates. A distance check decides which targets qualify.
+
+### Avoid repeated work for overlapping scans
+
+- Assign bit `1 << i` to player index `i` and map owner IDs to bits. Look up the owner's range once per source. Reuse the ship's bit and range for its movements.
+- Keep a visible mask per target and a surveyed mask per body. Skip distance checks for targets already found for that player in the current pass.
+- Keep a completion mask per cell. Empty cells start at `-1` (all bits set). Set a player's bit only after every relevant target has been found. One miss must keep the cell open to another source.
+- Finish all scans before surveys. Visibility takes precedence, so a survey skips bodies already visible or surveyed by that player. A complete scan cell stays complete. Mark ship-only cells complete for everyone and stop each remaining list at the first ship.
+
+### Keep the range boundary inclusive
+
+- Expand the candidate box radius by a factor of `1 + 8 * Number.EPSILON` to avoid dropping candidates at cell boundaries. Use the original range for the final decision.
+- For a scan, compare squared distance with squared range. Within a relative margin of `8 * Number.EPSILON` around the squared range, use `Math.hypot(dx, dy) <= range` to preserve rounding at the boundary.
+- For a movement, compute the direction, length and squared length once. Project the offset from the start onto the direction with a dot product. At or beyond either end, use the distance to that endpoint. Test the start first so zero-length movements avoid division by zero.
+- For an interior projection, divide the absolute 2D cross product of direction and offset by the segment length. Compare to the range with `<=`.
+
+### Allocate observations only for recipients
+
+- Group buildings by planet once. Skip unobserved bodies. Create at most two observations per body at the game state's turn, one visible and one surveyed. Share each object among its recipients.
+- Iterate only set bits. Isolate the lowest bit with `mask & -mask`, get its player index with `31 - Math.clz32(bit)`, then clear it with `mask &= mask - 1`. This costs one iteration per output entry.
+
+## Assumptions to revisit when rules change
+
+- [Games have at most 16 seats](../domain/games/GameConfiguration.ts). JavaScript bitwise operations use 32 bits. Player index 32 would reuse bit zero. Use multiple masks or process batches before exceeding 32 players.
+- Player and entity IDs are unique within their respective collections. Only owners have positive scan ranges. Shared vision or viewer-specific ranges require changing source selection and cell completion.
+- The state supplies the ships that can scan and survey. A movement uses its ship's current owner and range. A missing ship contributes nothing. Each movement describes a straight segment. Curved paths need multiple segments or different geometry.
+- Bodies stay fixed during a movement. Surveys reveal bodies only. Ship visibility depends on current positions. Changing these rules affects pass order, target layout and which cells can be skipped.
+- Observations and building lists are read-only and contain the same data for every recipient with the same visibility. Viewer-specific fields require separate snapshots.
+- Coordinates and ranges are finite, in light-years, at game scale. Target indices fit in signed 32-bit integers. Nonpositive ranges contribute nothing.
+- The [current galaxy](../galaxy-creation/GalaxyCreationSettings.ts) is 100 light-years across. Short movements and local scans usually visit few cells. Dense clusters, long diagonal paths or much larger ranges can make candidate checks approach sources times targets. Recheck cell size and candidate counts if the map or fleet distribution changes.
+
+## Measuring changes
+
+Run `pnpm bench:fow` from the repository root to print timings or `pnpm bench:fow:write` to refresh [PERFORMANCE.md](PERFORMANCE.md). The pre-commit hook refreshes the report for staged TypeScript changes in this module. Compare runs on the same machine. The timings are informational.
+
+The [benchmarks](benchmarks/) generate five seeded galaxies with 16 players. They time only the computation. Early game and Late game represent expected play. Stress test measures a fleet well above expected play.
