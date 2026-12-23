@@ -12,12 +12,14 @@ import { BuildingType } from "shared/domain/world/buildings/BuildingType.ts"
 import { AreaNumber } from "shared/domain/world/planets/AreaNumber.ts"
 import { PlanetId } from "shared/domain/world/planets/PlanetId.ts"
 import { NavigationState } from "shared/domain/world/ships/NavigationState.ts"
+import { NavigationStateType } from "shared/domain/world/ships/NavigationStateType.ts"
 import { ShipId } from "shared/domain/world/ships/ShipId.ts"
 import { ShipType } from "shared/domain/world/ships/ShipType.ts"
 import { describe, expect, it } from "vitest"
 import { createApiStub } from "#api/createApi.stub.ts"
 import { GetPlayerViewError, GetPlayerViewErrorResponses } from "#api/gameplay/getPlayerView.error.ts"
 import { UpdateReadinessError, UpdateReadinessErrorResponses } from "#api/gameplay/updateReadiness.error.ts"
+import type { Planet, PlayerView, StarSystem } from "#api/types.ts"
 import { ControlledClock } from "#lib/ControlledClock.ts"
 import type { Database } from "#lib/db/createDb.ts"
 import type { NotificationHandlers, NotificationListener } from "#lib/db/PostgresNotificationListener.ts"
@@ -33,13 +35,55 @@ import { GetTurnStateError, GetTurnStateErrorResponses } from "./getTurnState.er
 import type { SubmitOrderCommand } from "./submitOrder.command.ts"
 import { SubmitOrderError, SubmitOrderErrorResponses } from "./submitOrder.error.ts"
 
-async function startGame(player: AuthenticatedApiClient, opponent?: AuthenticatedApiClient): Promise<GameId> {
+async function startGame(player: AuthenticatedApiClient, opponent?: AuthenticatedApiClient, mapGenerationSeed = 1234): Promise<GameId> {
   const { createdGameId: gameId } = await player.client.games.create.mutate({
-    configuration: createGameConfigurationStub({ mapGenerationSeed: 1234 }),
+    configuration: createGameConfigurationStub({ mapGenerationSeed }),
   })
   await opponent?.client.games.join.mutate({ gameId })
   await player.client.games.startGame.mutate({ gameId })
   return gameId
+}
+
+function systemAt(view: PlayerView, coordinates: string): StarSystem {
+  const system = view.galaxy.systems.find(({ star }) => star.coordinates === coordinates)
+  Assert.isDefined(system)
+  return system
+}
+
+function homePlanet(view: PlayerView): Planet {
+  const home = view.galaxy.systems
+    .flatMap(({ planets }) => planets)
+    .find((planet) => planet.state === ObservationState.VISIBLE && planet.ownerPlayerId === view.player.id)
+  Assert.isDefined(home)
+  return home
+}
+
+function planetById(view: PlayerView, id: Planet["id"]): Planet {
+  const planet = view.galaxy.systems.flatMap(({ planets }) => planets).find((body) => body.id === id)
+  Assert.isDefined(planet)
+  return planet
+}
+
+async function startGameWithTurnProcessor(
+  db: Database,
+  mapGenerationSeed: number,
+  player: AuthenticatedApiClient,
+  opponent?: AuthenticatedApiClient,
+): Promise<{ gameId: GameId; advanceToTurn: (nextTurn: number) => Promise<void> }> {
+  const gameId = await startGame(player, opponent, mapGenerationSeed)
+  const { turnProcessor } = await createTurnProcessorStub({ db })
+
+  let turn = 1
+  async function advanceToTurn(nextTurn: number): Promise<void> {
+    while (turn < nextTurn) {
+      await player.client.gameplay.updateReadiness.mutate({ gameId, turn, isReady: true })
+      await opponent?.client.gameplay.updateReadiness.mutate({ gameId, turn, isReady: true })
+      expect(await turnProcessor.processNextDueTurn()).toBe("processed")
+      turn++
+    }
+  }
+
+  return { gameId, advanceToTurn }
 }
 
 function claimPlanet(gameId: GameId): Extract<SubmitOrderCommand, { type: typeof OrderType.CLAIM_PLANET }> {
@@ -50,10 +94,7 @@ type BuildCommand = Extract<SubmitOrderCommand, { type: typeof OrderType.BUILD_S
 
 async function buildMine(player: AuthenticatedApiClient, gameId: GameId): Promise<BuildCommand> {
   const view = await player.client.gameplay.getPlayerView.query({ gameId })
-  const home = view.galaxy.systems
-    .flatMap(({ planets }) => planets)
-    .find((planet) => planet.state === ObservationState.VISIBLE && planet.ownerPlayerId === view.player.id)
-  Assert.isDefined(home)
+  const home = homePlanet(view)
   return {
     gameId,
     turn: TurnNumber.create(1),
@@ -1091,6 +1132,196 @@ describe("gameplay.router", () => {
       }
       expect(new Set(view.buildings.map(({ id }) => id)).size).toBe(4)
       expect(reopened.buildings).toStrictEqual(view.buildings)
+    })
+
+    it.each([
+      {
+        seed: 3,
+        destination: { coordinates: "55:61:00", name: "star 697237", observedTurn: 7 },
+        star: { coordinates: "65:20:00", state: ObservationState.VISIBLE, name: "star 258490", observedTurn: 4 },
+        planet: { coordinates: "65:20:50", state: ObservationState.UNKNOWN },
+      },
+      {
+        seed: 4,
+        destination: { coordinates: "63:07:00", name: "star 609265", observedTurn: 5 },
+        star: { coordinates: "53:99:00", state: ObservationState.UNKNOWN },
+        planet: { coordinates: "53:99:25", state: ObservationState.VISIBLE, name: "planet 575267", observedTurn: 4 },
+      },
+    ])(
+      "should observe $star.coordinates and $planet.coordinates independently on a trip to an unknown star",
+      async ({ seed, destination, star, planet }) => {
+        // Arrange
+        await using db = await createIntegrationTestDb()
+        using server = new ApiServer(await createApiStub({ db }))
+        const player = await server.createClient({ authenticated: true })
+        const { gameId, advanceToTurn } = await startGameWithTurnProcessor(db, seed, player)
+        const api = player.client.gameplay
+        const initial = await api.getPlayerView.query({ gameId })
+        const [ship] = initial.ships
+        Assert.isDefined(ship)
+        const target = systemAt(initial, destination.coordinates).star
+        const move = { gameId, turn: 1, type: OrderType.MOVE_SHIP, shipId: ship.id, destination: BodyRef.star({ starId: target.id }) }
+
+        // Act & Assert
+        expect(target).toStrictEqual({
+          id: expect.any(String),
+          coordinates: destination.coordinates,
+          x: expect.any(Number),
+          y: expect.any(Number),
+          state: ObservationState.UNKNOWN,
+        })
+        await api.submitOrder.mutate(move)
+        expect((await api.getPlayerView.query({ gameId })).galaxy).toStrictEqual(initial.galaxy)
+
+        await advanceToTurn(4)
+        const passing = await api.getPlayerView.query({ gameId })
+        expect(systemAt(passing, destination.coordinates).star).toStrictEqual(target)
+        const system = systemAt(passing, star.coordinates)
+        expect(system.star).toMatchObject(star)
+        expect(system.planets.find((body) => body.coordinates === planet.coordinates)).toMatchObject(planet)
+
+        await advanceToTurn(destination.observedTurn)
+        const approaching = await api.getPlayerView.query({ gameId })
+        expect(systemAt(approaching, destination.coordinates).star).toMatchObject({
+          ...destination,
+          id: target.id,
+          state: ObservationState.VISIBLE,
+        })
+      },
+    )
+
+    it("should hide a visible transport's orders and route from a player who sees both endpoints", async () => {
+      // Arrange
+      await using db = await createIntegrationTestDb()
+      using server = new ApiServer(await createApiStub({ db }))
+      const alice = await server.createClient({ authenticated: true })
+      const bob = await server.createClient({ authenticated: true })
+      const { gameId, advanceToTurn } = await startGameWithTurnProcessor(db, 1234, alice, bob)
+      const owner = alice.client.gameplay
+      const observer = bob.client.gameplay
+      const initial = await owner.getPlayerView.query({ gameId })
+      const home = homePlanet(initial)
+      const transportIndex = initial.ships.findIndex((ship) => ship.ownerPlayerId === initial.player.id)
+      const transport = initial.ships[transportIndex]
+      Assert.isDefined(transport)
+      const target = systemAt(initial, "55:71:00").star
+      const origin = BodyRef.planet({ planetId: home.id })
+      const destination = BodyRef.star({ starId: target.id })
+      const order = { gameId, turn: 1, type: OrderType.MOVE_SHIP, shipId: transport.id, destination }
+      const orientationDegrees = new Map([
+        ["55:83:05", 292.201053],
+        ["55:73:45", 267.017085],
+      ]).get(home.coordinates)
+      Assert.isDefined(orientationDegrees)
+
+      // Act & Assert
+      await owner.submitOrder.mutate(order)
+      expect((await observer.getPlayerView.query({ gameId })).ships).toStrictEqual(initial.ships)
+      expect((await readOrders(bob.client, gameId)).orders).toStrictEqual([])
+      expect((await readOrders(alice.client, gameId)).orders).toMatchObject([order])
+
+      await advanceToTurn(2)
+      const moving = await owner.getPlayerView.query({ gameId })
+      const observed = await observer.getPlayerView.query({ gameId })
+      expect(planetById(observed, home.id).state).toBe(ObservationState.VISIBLE)
+      expect(systemAt(observed, target.coordinates).star.state).toBe(ObservationState.VISIBLE)
+      const inTransit = moving.ships[transportIndex]
+      Assert.isDefined(inTransit)
+      const route = NavigationState.inTransit({ origin, destination, turnsTraveled: 1, turnsRequired: 2 })
+      const privateTransport = { ...transport, x: inTransit.x, y: inTransit.y, navigation: route }
+      expect(moving.ships).toStrictEqual(initial.ships.with(transportIndex, privateTransport))
+      const publicTransport = {
+        ...privateTransport,
+        navigation: { type: NavigationStateType.IN_TRANSIT, orientationDegrees: expect.closeTo(orientationDegrees, 5) },
+      }
+      expect(observed.ships).toStrictEqual(initial.ships.with(transportIndex, publicTransport))
+
+      await advanceToTurn(3)
+      const arrived = { ...transport, x: target.x, y: target.y, navigation: NavigationState.stationed({ at: destination }) }
+      const stationed = initial.ships.with(transportIndex, arrived)
+      expect((await owner.getPlayerView.query({ gameId })).ships).toStrictEqual(stationed)
+      expect((await observer.getPlayerView.query({ gameId })).ships).toStrictEqual(stationed)
+    })
+
+    it("should retain a surveyed planet's buildings until the next visit without retaining ships", async () => {
+      // Arrange
+      await using db = await createIntegrationTestDb()
+      using server = new ApiServer(await createApiStub({ db }))
+      const alice = await server.createClient({ authenticated: true })
+      const bob = await server.createClient({ authenticated: true })
+      const { gameId, advanceToTurn } = await startGameWithTurnProcessor(db, 4, alice, bob)
+      const visitor = alice.client.gameplay
+      const resident = bob.client.gameplay
+      const initial = await visitor.getPlayerView.query({ gameId })
+      const residentStart = await resident.getPlayerView.query({ gameId })
+      const [transport] = initial.ships
+      Assert.isDefined(transport)
+      const home = homePlanet(initial)
+      const target = homePlanet(residentStart)
+      const visit = { gameId, type: OrderType.MOVE_SHIP, shipId: transport.id, destination: BodyRef.planet({ planetId: target.id }) }
+      const visibleShips = [{ id: transport.id }, ...residentStart.ships].toSorted((a, b) => a.id.localeCompare(b.id))
+      const knownBuildings = [...initial.buildings, ...residentStart.buildings].toSorted((a, b) => a.planetId.localeCompare(b.planetId))
+
+      // Act & Assert
+      await visitor.submitOrder.mutate({ ...visit, turn: 1 })
+      const planned = await visitor.getPlayerView.query({ gameId })
+      expect(planetById(planned, target.id)).toStrictEqual(planetById(initial, target.id))
+      expect(planned).toMatchObject({ buildings: initial.buildings, ships: initial.ships })
+
+      await advanceToTurn(2)
+      const departing = await visitor.getPlayerView.query({ gameId })
+      expect(departing.ships).toMatchObject([{ id: transport.id }])
+      expect(planetById(departing, target.id)).toStrictEqual({
+        id: target.id,
+        coordinates: target.coordinates,
+        x: target.x,
+        y: target.y,
+        starId: target.starId,
+        size: target.size,
+        areaMin: target.areaMin,
+        areaMax: target.areaMax,
+        state: ObservationState.UNKNOWN,
+      })
+      expect(departing.buildings).toStrictEqual(initial.buildings)
+
+      await advanceToTurn(3)
+      const visiting = await visitor.getPlayerView.query({ gameId })
+      expect(planetById(visiting, target.id)).toStrictEqual({ ...target, observedTurn: 3 })
+      expect(visiting.ships).toMatchObject(visibleShips)
+      expect(visiting.buildings).toStrictEqual(knownBuildings)
+
+      await visitor.submitOrder.mutate({ ...visit, turn: 3, destination: BodyRef.planet({ planetId: home.id }) })
+      await advanceToTurn(4)
+      const leaving = await visitor.getPlayerView.query({ gameId })
+      const surveyed = { ...target, state: ObservationState.EXPLORED, observedTurn: 4 }
+      expect(planetById(leaving, target.id)).toStrictEqual(surveyed)
+      expect(leaving.ships).toMatchObject([{ id: transport.id }])
+      expect(leaving.buildings).toStrictEqual(knownBuildings)
+
+      await resident.submitOrder.mutate({
+        gameId,
+        turn: 4,
+        type: OrderType.BUILD_STRUCTURE,
+        buildingType: BuildingType.MINE,
+        planetId: target.id,
+        area: 3,
+      })
+      await advanceToTurn(5)
+      const built = await resident.getPlayerView.query({ gameId })
+      expect(built.buildings).toMatchObject([...residentStart.buildings, { planetId: target.id, type: BuildingType.MINE, area: 3 }])
+      const away = await visitor.getPlayerView.query({ gameId })
+      expect(planetById(away, target.id)).toStrictEqual(surveyed)
+      expect(away.buildings).toStrictEqual(knownBuildings)
+      expect(away.ships).toMatchObject([{ id: transport.id }])
+
+      await visitor.submitOrder.mutate({ ...visit, turn: 5 })
+      await advanceToTurn(7)
+      const revisited = await visitor.getPlayerView.query({ gameId })
+      expect(planetById(revisited, target.id)).toStrictEqual({ ...target, observedTurn: 7 })
+      expect(revisited.buildings).toStrictEqual(
+        [...initial.buildings, ...built.buildings].toSorted((a, b) => a.planetId.localeCompare(b.planetId)),
+      )
+      expect(revisited.ships).toMatchObject(visibleShips)
     })
 
     it("should reject invalid game ids", async () => {
