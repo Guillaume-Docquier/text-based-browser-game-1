@@ -21,7 +21,7 @@ export type GameStateDelta = Readonly<{
   newBuildings: Building[]
 }>
 export const GameStateDelta = {
-  create: ({ gameId, turn }: GameState): GameStateDelta => ({
+  create: ({ gameId, turn }: Pick<GameState, "gameId" | "turn">): GameStateDelta => ({
     gameId,
     nextTurn: TurnNumber.create(turn + 1),
     players: new Map(),
