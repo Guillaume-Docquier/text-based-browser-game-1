@@ -190,54 +190,54 @@ describe("games.router", () => {
       const creator = await apiServer.createClient({ authenticated: true })
       const firstOpponent = await apiServer.createClient({ authenticated: true })
       const secondOpponent = await apiServer.createClient({ authenticated: true })
+      const players = [creator, firstOpponent, secondOpponent]
 
-      const { createdGameId } = await creator.client.games.create.mutate({
+      const { createdGameId: gameId } = await creator.client.games.create.mutate({
         configuration: createGameConfigurationStub({ nbSeats: 3, mapGenerationSeed: 1 }),
       })
-      await firstOpponent.client.games.join.mutate({ gameId: createdGameId })
-      await secondOpponent.client.games.join.mutate({ gameId: createdGameId })
+      await firstOpponent.client.games.join.mutate({ gameId })
+      await secondOpponent.client.games.join.mutate({ gameId })
 
       // Act
-      await creator.client.games.startGame.mutate({ gameId: createdGameId })
+      await creator.client.games.startGame.mutate({ gameId })
       const views = await Promise.all(
-        [creator, firstOpponent, secondOpponent].map(
-          async ({ client }) => await client.gameplay.getPlayerView.query({ gameId: createdGameId }),
-        ),
+        players.map(async ({ client }) => {
+          const { galaxy, ...view } = await client.gameplay.getPlayerView.query({ gameId })
+          const ownedPlanets = galaxy.systems
+            .flatMap(({ planets }) => planets)
+            .filter((planet) => planet.state !== ObservationState.UNKNOWN)
+            .filter((planet) => planet.ownerPlayerId !== null)
+          const homeStar = galaxy.systems.find(({ star }) => star.id === ownedPlanets[0]?.starId)?.star
+          const exploredSystems = galaxy.systems.filter(({ star }) => star.state === ObservationState.EXPLORED)
+          return { ...view, ownedPlanets, homeStar, exploredSystems }
+        }),
       )
 
       // Assert
-      const homeIds = new Set<string>()
-      for (const { galaxy, player, buildings, ships, turn } of views) {
-        expect(turn).toBe(1)
-        const ownedPlanets = galaxy.systems
-          .flatMap(({ planets }) => planets)
-          .filter((planet) => planet.state !== ObservationState.UNKNOWN)
-          .filter((planet) => planet.ownerPlayerId !== null)
-        expect(ownedPlanets).toMatchObject([
-          { state: ObservationState.VISIBLE, observedTurn: 1, ownerPlayerId: player.id, preset: PlanetPreset.HOME },
-        ])
-        const [home] = ownedPlanets
-        Assert.isDefined(home)
-        homeIds.add(home.id)
-        expect(galaxy.systems.find(({ star }) => star.id === home.starId)?.star).toMatchObject({
-          state: ObservationState.VISIBLE,
-          observedTurn: 1,
-        })
-        expect(buildings).toMatchObject([
-          { planetId: home.id, area: 1, type: BuildingType.COMMAND_CENTER },
-          { planetId: home.id, area: 2, type: BuildingType.TRADE_CENTER },
-        ])
-        expect(ships).toMatchObject([{ ownerPlayerId: player.id, type: ShipType.TRANSPORT, x: home.x, y: home.y }])
-
-        const sol = galaxy.systems.find(({ star }) => star.state === ObservationState.EXPLORED)
-        Assert.isDefined(sol)
-        expect(sol.star).toMatchObject({ name: "Sol", preset: StarPreset.SOL, state: ObservationState.EXPLORED, observedTurn: 1 })
-        expect(sol.planets).toHaveLength(8)
-        for (const planet of sol.planets) {
-          expect(planet).toMatchObject({ state: ObservationState.EXPLORED, observedTurn: 1, ownerPlayerId: null })
-        }
+      const visible = { state: ObservationState.VISIBLE, observedTurn: 1 }
+      const explored = { state: ObservationState.EXPLORED, observedTurn: 1 }
+      const sol = {
+        star: { ...explored, name: "Sol", preset: StarPreset.SOL },
+        planets: Array.from({ length: 8 }, () => ({ ...explored, ownerPlayerId: null })),
       }
-      expect(homeIds.size).toBe(3)
+      const expectedViews = players.map(({ account }, index) => {
+        const home = views[index]?.ownedPlanets[0]
+        Assert.isDefined(home)
+        return {
+          turn: 1,
+          player: { id: account.id },
+          homeStar: visible,
+          ownedPlanets: [{ ...visible, ownerPlayerId: account.id, preset: PlanetPreset.HOME }],
+          exploredSystems: [sol],
+          buildings: [
+            { planetId: home.id, area: 1, type: BuildingType.COMMAND_CENTER },
+            { planetId: home.id, area: 2, type: BuildingType.TRADE_CENTER },
+          ],
+          ships: [{ ownerPlayerId: account.id, type: ShipType.TRANSPORT, x: home.x, y: home.y }],
+        }
+      })
+      expect(views).toMatchObject(expectedViews)
+      expect(new Set(views.map(({ ownedPlanets }) => ownedPlanets[0]?.id)).size).toBe(3)
     })
 
     it("should reject starting a game as a non-creator", async () => {
