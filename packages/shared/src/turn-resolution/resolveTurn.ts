@@ -1,6 +1,5 @@
 import { Assert, type Rng } from "@guillaume-docquier/tools-ts"
 import type { GameState } from "#shared/domain/games/GameState.ts"
-import { Credits } from "#shared/domain/players/Credits.ts"
 import { computeFogOfWarUpdates, type PlayerFogOfWarUpdate, type ShipMovement } from "#shared/fog-of-war/computeFogOfWarUpdates.ts"
 import { applyEffect } from "#shared/turn-resolution/effects/applyEffect.ts"
 import { buildingToEffects } from "#shared/turn-resolution/effects/buildingToEffects.ts"
@@ -17,9 +16,11 @@ export type TurnResolution = Readonly<{
 
 export function resolveTurn(gameState: GameState, rng: Rng): TurnResolution {
   const indexedGameState = IndexedGameState.create(gameState)
-  const plans = gameState.orders.map((order) => orderToExecutionPlan(order, indexedGameState))
+
+  const orderExecutionPlans = gameState.orders.map((order) => orderToExecutionPlan(order, indexedGameState))
+
   const effects = [
-    ...plans.flatMap((plan) => plan.effects),
+    ...orderExecutionPlans.flatMap((plan) => plan.effects),
     ...gameState.ships.flatMap(shipToEffects),
     ...gameState.buildings.flatMap((building) => {
       const planet = indexedGameState.planets.get(building.planetId)
@@ -27,7 +28,7 @@ export function resolveTurn(gameState: GameState, rng: Rng): TurnResolution {
       return buildingToEffects({ playerId: planet.ownerPlayerId, building })
     }),
     ...resolveContests(
-      plans.flatMap((plan) => plan.contestEntries),
+      orderExecutionPlans.flatMap((plan) => plan.contestEntries),
       rng,
     ),
   ]
@@ -37,42 +38,14 @@ export function resolveTurn(gameState: GameState, rng: Rng): TurnResolution {
     applyEffect(indexedGameState, gameStateDelta, effect)
   }
 
-  const nextGameState = applyGameStateDelta(gameState, gameStateDelta)
-  const movements = getShipMovements(indexedGameState, nextGameState)
+  const nextGameState = GameStateDelta.apply(gameStateDelta, gameState)
+  const movements = computeShipMovements(indexedGameState, nextGameState)
   const fogOfWarUpdates = computeFogOfWarUpdates(nextGameState, movements)
 
   return { gameStateDelta, fogOfWarUpdates }
 }
 
-function applyGameStateDelta(state: GameState, delta: GameStateDelta): GameState {
-  const removed = new Set(delta.removedShipIds)
-  return {
-    gameId: state.gameId,
-    turn: delta.nextTurn,
-    orders: [],
-    stars: state.stars,
-    players: state.players.map((player) => {
-      const change = delta.players.get(player.id)
-      if (change === undefined || change.creditsDelta === 0) {
-        return player
-      }
-      return { ...player, credits: Credits.create(player.credits + change.creditsDelta) }
-    }),
-    planets: state.planets.map((planet) => {
-      const change = delta.planets.get(planet.id)
-      return change !== undefined ? { ...planet, ...change } : planet
-    }),
-    buildings: [...state.buildings, ...delta.newBuildings],
-    ships: [...state.ships, ...delta.newShips]
-      .filter((ship) => !removed.has(ship.id))
-      .map((ship) => {
-        const change = delta.ships.get(ship.id)
-        return change !== undefined ? { ...ship, ...change } : ship
-      }),
-  }
-}
-
-function getShipMovements(start: IndexedGameState, end: GameState): ShipMovement[] {
+function computeShipMovements(start: IndexedGameState, end: GameState): ShipMovement[] {
   const movements: ShipMovement[] = []
   for (const ship of end.ships) {
     const previous = start.ships.get(ship.id)
@@ -80,7 +53,7 @@ function getShipMovements(start: IndexedGameState, end: GameState): ShipMovement
       continue
     }
 
-    movements.push({ shipId: ship.id, from: { x: previous.x, y: previous.y }, to: { x: ship.x, y: ship.y } })
+    movements.push({ shipId: ship.id, from: previous, to: ship })
   }
   return movements
 }

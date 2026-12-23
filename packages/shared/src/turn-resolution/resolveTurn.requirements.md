@@ -1,6 +1,6 @@
 # `resolveTurn` requirements
 
-Next ID number: 0055
+Next ID number: 0057
 
 ## Prefixes
 
@@ -55,6 +55,8 @@ Next ID number: 0055
 | TR-FOW-0048  | A ship built during turn N is visible in the Fog of War Update for turn N+1 to each player whose scan coverage includes its position.                                                                          |
 | TR-FOW-0049  | A ship consumed by a successful claim during turn N provides no scan coverage for turn N+1.                                                                                                                    |
 | TR-FOW-0050  | A ship consumed by a successful claim during turn N is absent from every player's visible ship IDs for turn N+1.                                                                                               |
+| TR-FOW-0055  | A building built during turn N is visible in the Fog of War Update for turn N+1 to each player whose scan coverage includes its planet's position.                                                             |
+| TR-FOW-0056  | A planet claimed during turn N is visible in the Fog of War Update for turn N+1 to each player whose scan coverage includes its position.                                                                      |
 | TR-MINE-0008 | A Mine costs 7 credits to build.                                                                                                                                                                               |
 | TR-MSHO-0012 | A Move Ship order sets the ship's departure speed to 0.5 × √(thrust / mass) LY per turn.                                                                                                                       |
 | TR-MSHO-0014 | If the distance to the destination is less than or equal to the ship's speed, the ship ends the departure turn stationed at the destination with x and y equal to the destination's exact coordinates.         |
