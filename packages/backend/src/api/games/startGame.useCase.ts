@@ -17,7 +17,7 @@ import type { Ship } from "shared/domain/world/ships/Ship.ts"
 import { ShipId } from "shared/domain/world/ships/ShipId.ts"
 import { ShipType } from "shared/domain/world/ships/ShipType.ts"
 import { StarPreset } from "shared/domain/world/stars/StarPreset.ts"
-import { computeFogOfWarUpdates } from "shared/fog-of-war/computeFogOfWarUpdates.ts"
+import { computeFogOfWarUpdates, type PlayerFogOfWarUpdate } from "shared/fog-of-war/computeFogOfWarUpdates.ts"
 import { createGalaxy } from "shared/galaxy-creation/createGalaxy.ts"
 import { GalaxyCreationSettings } from "shared/galaxy-creation/GalaxyCreationSettings.ts"
 import { CreditRules } from "shared/game-rules/credits/CreditRules.ts"
@@ -68,14 +68,8 @@ export class StartGameUseCase {
       const startedAt = this.clock.now()
       const turnEndsAt = Datetime.increment({ date: startedAt, time: gameForStart.turnInterval })
 
-      const startTime = Timer.start()
-      const rng = Rng.create(mulberry32Prng(gameForStart.mapGenerationSeed))
-      const galaxy = createGalaxy({
-        galaxyCreationSettings: GalaxyCreationSettings,
-        playerIds: gameForStart.players.map((player) => player.id),
-        rng,
-      })
-      this.logger.debug("Generated galaxy", { elapsedTime: Timer.since(startTime) })
+      const galaxy = makeGalaxy(gameForStart, this.logger)
+      const startingWorld = makeStartingWorld(gameForStart, galaxy)
 
       await this.gamesRepository.startGame(
         {
@@ -85,7 +79,7 @@ export class StartGameUseCase {
           turnEndsAt,
           rngState: { generatorState: UInt32.random(), spareNormal: null },
           galaxy,
-          ...startingWorld(galaxy, gameForStart),
+          ...startingWorld,
         },
         tx,
       )
@@ -104,62 +98,104 @@ export class StartGameUseCase {
   }
 }
 
-function startingWorld(
+function makeGalaxy(gameForStart: GameForStart, logger: Logger): Galaxy {
+  const startTime = Timer.start()
+  const rng = Rng.create(mulberry32Prng(gameForStart.mapGenerationSeed))
+  const galaxy = createGalaxy({
+    galaxyCreationSettings: GalaxyCreationSettings,
+    playerIds: gameForStart.players.map((player) => player.id),
+    rng,
+  })
+  logger.debug("Generated galaxy", { elapsedTime: Timer.since(startTime) })
+
+  return galaxy
+}
+
+function makeStartingWorld(
+  gameForStart: GameForStart,
   galaxy: Galaxy,
-  { gameId, players }: GameForStart,
 ): Pick<StartGameModel, "turn" | "ships" | "buildings" | "startingCredits" | "fogOfWarUpdates"> {
-  const turn = TurnNumber.create(1)
   const planets = galaxy.systems.flatMap((system) => system.planets)
   const homePlanets = planets.filter((planet) => planet.ownerPlayerId !== null)
-  const ships = homePlanets.map(startingTransport)
-  const buildings = homePlanets.flatMap<Building>((planet) => [
-    { id: BuildingId.create(), planetId: planet.id, area: AreaNumber.create(1), type: BuildingType.COMMAND_CENTER },
-    { id: BuildingId.create(), planetId: planet.id, area: AreaNumber.create(2), type: BuildingType.TRADE_CENTER },
-  ])
+
+  const turn = TurnNumber.create(1)
+  const ships = homePlanets.flatMap(makeStartingShips)
+  const buildings = homePlanets.flatMap(makeStartingBuildings)
   const startingCredits = CreditRules.STARTING_BALANCE
-  const gameState: GameState = {
-    gameId,
+  const fogOfWarUpdates = makeStartingObservations(
+    {
+      gameId: gameForStart.gameId,
+      turn,
+      players: gameForStart.players.map((player) => ({ ...player, credits: startingCredits })),
+      stars: galaxy.systems.map(({ star }) => star),
+      planets,
+      ships,
+      buildings,
+      orders: [],
+    },
+    galaxy,
+    buildings,
+  )
+
+  return {
     turn,
-    players: players.map((player) => ({ ...player, credits: startingCredits })),
-    stars: galaxy.systems.map(({ star }) => star),
-    planets,
     ships,
     buildings,
-    orders: [],
+    startingCredits,
+    fogOfWarUpdates,
   }
-  const scans = computeFogOfWarUpdates(gameState, [])
+}
+
+function makeStartingBuildings(homePlanet: Planet): Building[] {
+  Assert.isDefined(homePlanet.ownerPlayerId)
+  return [
+    { id: BuildingId.create(), planetId: homePlanet.id, area: AreaNumber.create(1), type: BuildingType.COMMAND_CENTER },
+    { id: BuildingId.create(), planetId: homePlanet.id, area: AreaNumber.create(2), type: BuildingType.TRADE_CENTER },
+  ]
+}
+
+function makeStartingShips(homePlanet: Planet): Ship[] {
+  Assert.isDefined(homePlanet.ownerPlayerId)
+  return [
+    {
+      id: ShipId.create(),
+      x: homePlanet.x,
+      y: homePlanet.y,
+      ownerPlayerId: homePlanet.ownerPlayerId,
+      type: ShipType.TRANSPORT,
+      navigation: NavigationState.stationed({ at: BodyRef.planet({ planetId: homePlanet.id }) }),
+    },
+  ]
+}
+
+function makeStartingObservations(gameState: GameState, galaxy: Galaxy, buildings: Building[]): readonly PlayerFogOfWarUpdate[] {
+  const fogOfWarUpdates = computeFogOfWarUpdates(gameState, [])
 
   const sol = galaxy.systems.find(({ star }) => star.preset === StarPreset.SOL)
   Assert.isDefined(sol)
-  const sun = StarObservation.full({ star: sol.star, observedTurn: turn, visibleAtObservation: false })
-  const solarPlanets = sol.planets.map((planet) =>
-    PlanetObservation.full({
+
+  const sunObservation = StarObservation.full({ star: sol.star, observedTurn: gameState.turn, visibleAtObservation: false })
+  const solarPlanetEntries = sol.planets.map((planet) => {
+    const observation = PlanetObservation.full({
       planet,
       buildings: buildings.filter((building) => building.planetId === planet.id),
-      observedTurn: turn,
+      observedTurn: gameState.turn,
       visibleAtObservation: false,
-    }),
-  )
-  const fogOfWarUpdates = scans.map(({ starObservations, planetObservations, ...player }) => ({
-    ...player,
-    starObservations: starObservations.some(({ starId }) => starId === sun.starId) ? starObservations : [...starObservations, sun],
-    planetObservations: [
-      ...planetObservations,
-      ...solarPlanets.filter((solarPlanet) => !planetObservations.some(({ planetId }) => planetId === solarPlanet.planetId)),
-    ],
-  }))
+    })
+    return [planet.id, observation] as const
+  })
 
-  return { turn, ships, buildings, startingCredits, fogOfWarUpdates }
-}
+  for (const { starObservations, planetObservations } of fogOfWarUpdates) {
+    if (!starObservations.some(({ starId }) => starId === sunObservation.starId)) {
+      starObservations.push(sunObservation)
+    }
 
-function startingTransport({ id, x, y, ownerPlayerId }: Planet): Ship {
-  Assert.isDefined(ownerPlayerId)
-  return {
-    id: ShipId.create(),
-    x,
-    y,
-    ownerPlayerId,
-    type: ShipType.TRANSPORT,
-    navigation: NavigationState.stationed({ at: BodyRef.planet({ planetId: id }) }),
+    const missingSolarPlanets = new Map(solarPlanetEntries)
+    for (const { planetId } of planetObservations) {
+      missingSolarPlanets.delete(planetId)
+    }
+    planetObservations.push(...missingSolarPlanets.values())
   }
+
+  return fogOfWarUpdates
 }

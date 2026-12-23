@@ -15,8 +15,8 @@ export type ShipMovement = Readonly<{
 
 export type PlayerFogOfWarUpdate = Readonly<{
   playerId: PlayerId
-  starObservations: readonly StarObservation[]
-  planetObservations: readonly PlanetObservation[]
+  starObservations: StarObservation[]
+  planetObservations: PlanetObservation[]
   visibleShipIds: readonly ShipId[]
 }>
 
