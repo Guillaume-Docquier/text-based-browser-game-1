@@ -8,7 +8,7 @@ import { expect } from "vitest"
 import type { Database } from "#lib/db/createDb.ts"
 import type { AuthenticatedApiClient } from "#testing/ApiClient.ts"
 import { createTurnProcessorStub } from "#turn-processing/TurnProcessor.stub.ts"
-import type { SubmitOrderCommand } from "../submitOrder.command.ts"
+import type { SubmitOrderCommand } from "../submitOrder/submitOrder.command.ts"
 import { homePlanet } from "./homePlanet.ts"
 
 type BuildCommand = Extract<SubmitOrderCommand, { type: typeof OrderType.BUILD_STRUCTURE }>

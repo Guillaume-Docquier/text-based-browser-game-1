@@ -45,7 +45,7 @@ describe("backend lint rules", () => {
   it.each([
     {
       behavior: "reject returning an awaited void expression in a regular module",
-      path: "packages/backend/src/api/gameplay/updateReadiness.useCase.ts",
+      path: "packages/backend/src/api/gameplay/updateReadiness/updateReadiness.useCase.ts",
       expected: ["typescript(no-confusing-void-expression)"],
     },
     {

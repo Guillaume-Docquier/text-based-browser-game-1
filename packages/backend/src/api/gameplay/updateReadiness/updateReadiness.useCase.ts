@@ -1,10 +1,10 @@
 import { type Logger, Result } from "@guillaume-docquier/tools-ts"
 import type { PlayerId } from "shared/domain/players/PlayerId.ts"
-import { UpdateReadinessError, UpdateReadinessRollbackError } from "#api/gameplay/updateReadiness.error.ts"
 import type { Clock } from "#lib/Clock.ts"
 import type { CreateTransaction } from "#lib/db/createDb.ts"
-import type { GameplayRepository } from "./gameplay.repository.ts"
+import type { GameplayRepository } from "../gameplay.repository.ts"
 import type { UpdateReadinessCommand } from "./updateReadiness.command.ts"
+import { UpdateReadinessError, UpdateReadinessRollbackError } from "./updateReadiness.error.ts"
 
 export class UpdateReadinessUseCase {
   private readonly logger: Logger

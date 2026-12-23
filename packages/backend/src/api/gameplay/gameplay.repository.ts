@@ -10,9 +10,6 @@ import { TurnStatus } from "shared/domain/turns/TurnStatus.ts"
 import type { Planet } from "shared/domain/world/planets/Planet.ts"
 import type { Ship } from "shared/domain/world/ships/Ship.ts"
 import type { Star } from "shared/domain/world/stars/Star.ts"
-import { GetPlayerViewError, GetPlayerViewRollbackError } from "#api/gameplay/getPlayerView.error.ts"
-import type { PlayerView } from "#api/gameplay/PlayerView.ts"
-import { UpdateReadinessError, UpdateReadinessRollbackError } from "#api/gameplay/updateReadiness.error.ts"
 import type { Clock } from "#lib/Clock.ts"
 import type { Transaction } from "#lib/db/createDb.ts"
 import { PostgresRepository } from "#lib/db/PostgresRepository.ts"
@@ -27,11 +24,14 @@ import {
   turnsProcessingTable,
 } from "#lib/db/schema.ts"
 import { getVisibleGameShips } from "#lib/db/world/ships/gameShips.ts"
-import { GetOrdersError } from "./getOrders.error.ts"
-import { GetTurnStateError } from "./getTurnState.error.ts"
-import { OrdersForTurnSchema, type OrdersForTurn } from "./OrdersForTurn.ts"
+import { GetPlayerViewError, GetPlayerViewRollbackError } from "./getPlayerView/getPlayerView.error.ts"
+import type { PlayerView } from "./getPlayerView/PlayerView.ts"
+import { GetOrdersError } from "./orders/getOrders.error.ts"
+import { OrdersForTurnSchema, type OrdersForTurn } from "./orders/OrdersForTurn.ts"
 import type { OrdersForUpdate } from "./submitOrder.repository.ts"
-import type { TurnState } from "./TurnState.ts"
+import { GetTurnStateError } from "./turnState/getTurnState.error.ts"
+import type { TurnState } from "./turnState/TurnState.ts"
+import { UpdateReadinessError, UpdateReadinessRollbackError } from "./updateReadiness/updateReadiness.error.ts"
 
 type PublicStar = Pick<Star, "id" | "coordinates" | "x" | "y">
 type PublicPlanet = Pick<Planet, "id" | "coordinates" | "x" | "y" | "size" | "areaMin" | "areaMax"> & { starId: Star["id"] }

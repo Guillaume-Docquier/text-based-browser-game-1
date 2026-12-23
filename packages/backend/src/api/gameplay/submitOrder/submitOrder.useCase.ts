@@ -8,9 +8,9 @@ import { finalizeBuildStructureOrder } from "shared/game-rules/orders/finalizers
 import { finalizeClaimPlanetOrder } from "shared/game-rules/orders/finalizers/finalizeClaimPlanetOrder.ts"
 import { finalizeMoveShipOrder } from "shared/game-rules/orders/finalizers/finalizeMoveShipOrder.ts"
 import type { CreateTransaction, Transaction } from "#lib/db/createDb.ts"
+import type { SubmitOrderRepository } from "../submitOrder.repository.ts"
 import type { SubmitOrderCommand } from "./submitOrder.command.ts"
 import { SubmitOrderError, SubmitOrderRollbackError } from "./submitOrder.error.ts"
-import type { SubmitOrderRepository } from "./submitOrder.repository.ts"
 
 export class SubmitOrderUseCase {
   private readonly logger: Logger

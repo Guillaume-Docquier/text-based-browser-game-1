@@ -1,10 +1,10 @@
 import { type Logger, Result } from "@guillaume-docquier/tools-ts"
 import type { PlayerId } from "shared/domain/players/PlayerId.ts"
 import type { CreateTransaction } from "#lib/db/createDb.ts"
+import type { GameplayRepository } from "../gameplay.repository.ts"
+import type { SubmitOrderRepository } from "../submitOrder.repository.ts"
 import type { CancelOrderCommand } from "./cancelOrder.command.ts"
 import { CancelOrderError, CancelOrderRollbackError } from "./cancelOrder.error.ts"
-import type { GameplayRepository } from "./gameplay.repository.ts"
-import type { SubmitOrderRepository } from "./submitOrder.repository.ts"
 
 export class CancelOrderUseCase {
   private readonly logger: Logger

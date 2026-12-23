@@ -3,7 +3,6 @@ import { createGameConfigurationStub } from "shared/domain/games/GameConfigurati
 import { TurnStatus } from "shared/domain/turns/TurnStatus.ts"
 import { describe, expect, it } from "vitest"
 import { createApiStub } from "#api/createApi.stub.ts"
-import { UpdateReadinessError, UpdateReadinessErrorResponses } from "#api/gameplay/updateReadiness.error.ts"
 import { ControlledClock } from "#lib/ControlledClock.ts"
 import { ApiServer } from "#testing/ApiServer.ts"
 import { createIntegrationTestDb } from "#testing/createIntegrationTestDb.ts"
@@ -11,6 +10,7 @@ import { readTurnState, subscribeToTurnState } from "#testing/subscribeToTrpc.ts
 import { createTurnProcessorStub } from "#turn-processing/TurnProcessor.stub.ts"
 import { createGameWithNonPlayer } from "./testing/createGameWithNonPlayer.ts"
 import { startGame } from "./testing/startGame.ts"
+import { UpdateReadinessError, UpdateReadinessErrorResponses } from "./updateReadiness/updateReadiness.error.ts"
 
 // INTENT: This test suite is often failing, but only in the CI. Not sure if it is hanging or just taking longer. If we get timeouts on a 20s budget, this is definitely hanging and there's an issue running on the CI that we should address.
 describe("gameplay.router.updateReadiness", { timeout: 20_000 }, () => {

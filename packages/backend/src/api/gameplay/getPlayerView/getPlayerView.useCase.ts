@@ -5,10 +5,10 @@ import type { PlayerId } from "shared/domain/players/PlayerId.ts"
 import { BodyRefType } from "shared/domain/world/BodyRefType.ts"
 import { NavigationStateType } from "shared/domain/world/ships/NavigationStateType.ts"
 import { ObservationRules } from "shared/game-rules/observations/ObservationRules.ts"
-import type { PlayerView } from "#api/gameplay/PlayerView.ts"
-import type { GameplayRepository, PlayerViewSnapshot } from "./gameplay.repository.ts"
+import type { GameplayRepository, PlayerViewSnapshot } from "../gameplay.repository.ts"
 import type { GetPlayerViewError } from "./getPlayerView.error.ts"
 import type { GetPlayerViewQuery } from "./getPlayerView.query.ts"
+import type { PlayerView } from "./PlayerView.ts"
 
 export class GetPlayerViewUseCase {
   private readonly gameplayRepository: GameplayRepository

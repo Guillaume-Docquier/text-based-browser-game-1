@@ -9,9 +9,9 @@ import type { NotificationHandlers, NotificationListener } from "#lib/db/Postgre
 import { ApiServer } from "#testing/ApiServer.ts"
 import { createIntegrationTestDb } from "#testing/createIntegrationTestDb.ts"
 import { readTurnState, subscribeToTurnState } from "#testing/subscribeToTrpc.ts"
-import { GetTurnStateError, GetTurnStateErrorResponses } from "./getTurnState.error.ts"
 import { createGameWithNonPlayer } from "./testing/createGameWithNonPlayer.ts"
 import { startGame } from "./testing/startGame.ts"
+import { GetTurnStateError, GetTurnStateErrorResponses } from "./turnState/getTurnState.error.ts"
 
 describe("gameplay.router.turnState", () => {
   it("should reject an authenticated player who has not joined the unstarted game", async () => {
