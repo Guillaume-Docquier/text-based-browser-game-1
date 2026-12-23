@@ -18,6 +18,7 @@ For every test reviewed, your final report should include an answer to each of t
 - Is the test understandable in isolation?
 - Is the test actually correct?
 - Does the test handle the right inputs?
+- Does the test compare the result directly?
 - Does the test produce a clear failure?
 
 ### Is The Test Understandable In Isolation?
@@ -39,25 +40,31 @@ After that first high level pass, now dig into the test's implementation to actu
 
 Most requirements will need `it.each` or property-based testing via `fast-check` to run the same test on different inputs. Does the test under review need `it.each`/property-based testing, does each case test a significant variation, and are there missing cases that should be considered?
 
+### Does The Test Compare The Result Directly?
+
+Could the test [compare the result directly](../../../TESTING.md#compare-results-directly) with an explicit expected value? Check whether an intermediate step hides useful information or lets unexpected results pass. For example, checking only the first report misses extra reports. Explain what the test would miss and suggest the simpler assertion.
+
+Accept transformations needed to verify a property, such as grouping stars by grid cell to detect collisions.
+
 ### Does The Test Produce A Clear Failure?
 
 When a test fails, do we understand what should be fixed based on the test output, without having to reverse engineer the test itself? A test that fails with `expected false to be true` is an example of generally unclear test failure, because it doesn't tell you what was verified. `expected { id: 1, owner: null } to be { id: 1, owner: String }` gives a lot more information. We expected an owner and did not get one for id 1.
 
-`expect.objectContaining()` and the 2nd `expect()` argument are good tools for this.
+Prefer descriptive test data and the diff from a direct comparison. Suggest a custom failure message only when the diff lacks useful context.
 
 ### Final Report Example
 
 ```
 All four requirement tests passed, along with six related topology tests. All four assertions match their requirements. I found one readability issue and one way to make failures easier to diagnose.
 
-| Requirement | Understandable in isolation? | Correct? | Right inputs? | Clear failure? |
-|---|---|---|---|---|
-| GC-0001 | Yes. Passes an empty player list and checks every planet. | Yes. Requires `ownerPlayerId` to be explicitly `null`. | Yes. The four galaxies contained 3,495–3,706 planets each. | Yes. The assertion includes the planet and its unexpected owner. |
-| GC-SYS-0002 | Yes. Groups stars by grid cell. | Yes. Floors both coordinates and rejects any cell with multiple stars. | Yes. Each seed produced 55–71 duplicate placements before filtering. | Yes. Reports the shared cell and the star IDs. |
-| GC-PLNT-0003 | Yes. Compares assigned owners with the supplied players. | Yes. Sorting preserves duplicates, so missing, repeated, and unknown owners all fail. | Yes. Two seeds each exercise every player count from 1 through 16. | **Partial.** The ID diff shows the ownership error, but the failure does not name the player count. |
-| GC-SYS-0004 | **Partial.** You must read `inSquare` to verify which endpoints it includes. | Yes. Both axes allow zero and exclude the diameter. | Yes. Every seed produced candidates beyond all four edges. A topology test also exercises the exact boundaries. | Yes. The assertion includes the star, its coordinates, and the expected interval. |
+| Requirement | Understandable in isolation? | Correct? | Right inputs? | Direct comparison? | Clear failure? |
+|---|---|---|---|---|---|
+| GC-0001 | Yes. Passes an empty player list and checks every planet. | Yes. Requires `ownerPlayerId` to be explicitly `null`. | Yes. The four galaxies contained 3,495–3,706 planets each. | Yes. Checks each planet's owner directly. | Yes. The assertion includes the planet and its unexpected owner. |
+| GC-SYS-0002 | Yes. Groups stars by grid cell. | Yes. Floors both coordinates and rejects any cell with multiple stars. | Yes. Each seed produced 55–71 duplicate placements before filtering. | Yes. Grouping is needed to detect collisions. | Yes. Reports the shared cell and the star IDs. |
+| GC-PLNT-0003 | Yes. Compares assigned owners with the supplied players. | Yes. Missing, repeated and unknown owners all fail. | Yes. Two seeds each exercise every player count from 1 through 16. | Yes. The ownership check needs all owner IDs, including duplicates. | **Partial.** The ID diff shows the ownership error, but the failure does not name the player count. |
+| GC-SYS-0004 | **Partial.** You must read `inSquare` to verify which endpoints it includes. | Yes. Both axes allow zero and exclude the diameter. | Yes. Every seed produced candidates beyond all four edges. A topology test also exercises the exact boundaries. | **Partial.** Direct coordinate comparisons would make both bounds visible. | Yes. The assertion includes the star, its coordinates, and the expected interval. |
 
-I recommend adding count to the ownership assertion’s message (line 81) and making 0 <= position < diameter visible in the bounds test.
+I recommend including the player count in the ownership failure message and checking 0 <= position < diameter directly in the bounds test.
 
 I assessed failure clarity from the assertions. No files changed.
 ```
