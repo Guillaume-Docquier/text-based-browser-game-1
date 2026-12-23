@@ -214,11 +214,8 @@ describe("resolveTurn", () => {
     expect(firstTurnDelta.newBuildings).toHaveLength(2)
     expect(secondTurnDelta.newBuildings).toHaveLength(4)
 
-    expectUniqueIds({
-      "Existing building": firstTurnState.buildings,
-      "Turn 1 building": firstTurnDelta.newBuildings,
-      "Turn 2 building": secondTurnDelta.newBuildings,
-    })
+    const ids = [...firstTurnState.buildings, ...firstTurnDelta.newBuildings, ...secondTurnDelta.newBuildings].map(({ id }) => id)
+    expect(ids).toStrictEqual([...new Set(ids)])
   })
 
   it("TR-BSTO-0006 A new building id is deterministic.", () => {
@@ -348,7 +345,7 @@ describe("resolveTurn", () => {
       type: ShipType.SCOUT,
       navigation: NavigationState.stationed({ at: BodyRef.planet({ planetId: planet.id }) }),
     })
-    const firstTurn = createGameStateStub({
+    const firstTurnState = createGameStateStub({
       players: [player],
       planets: [planet],
       buildings: yards,
@@ -357,13 +354,13 @@ describe("resolveTurn", () => {
     })
 
     // Act
-    const { gameStateDelta: first } = resolveTurn(firstTurn, createSeededRng())
-    const { gameStateDelta: second } = resolveTurn(
+    const { gameStateDelta: firstTurnDelta } = resolveTurn(firstTurnState, createSeededRng())
+    const { gameStateDelta: secondTurnDelta } = resolveTurn(
       createGameStateStub({
-        ...firstTurn,
+        ...firstTurnState,
         turn: 2,
         players: [createPlayerStub({ ...player, credits: 80 })],
-        ships: [scout, ...first.newShips],
+        ships: [scout, ...firstTurnDelta.newShips],
         orders: yards.map(({ id }) =>
           createBuildShipOrderStub({ turn: 2, playerId: player.id, shipyardId: id, shipType: ShipType.SCOUT, cost: 10 }),
         ),
@@ -372,13 +369,11 @@ describe("resolveTurn", () => {
     )
 
     // Assert
-    expect(first.newShips).toHaveLength(2)
-    expect(second.newShips).toHaveLength(2)
-    expectUniqueIds({
-      "Existing scout": [scout],
-      "Turn 1 ship": first.newShips,
-      "Turn 2 ship": second.newShips,
-    })
+    expect(firstTurnDelta.newShips).toHaveLength(2)
+    expect(secondTurnDelta.newShips).toHaveLength(2)
+
+    const ids = [...firstTurnState.ships, ...firstTurnDelta.newShips, ...secondTurnDelta.newShips].map(({ id }) => id)
+    expect(ids).toStrictEqual([...new Set(ids)])
   })
 
   it("TR-BSHO-0032 A new ship id is deterministic.", () => {
@@ -1738,17 +1733,6 @@ describe("resolveTurn", () => {
     ])
   })
 })
-
-function expectUniqueIds(groups: Record<string, ReadonlyArray<{ id: string }>>): void {
-  const firstUse = new Map<string, string>()
-  for (const [group, items] of Object.entries(groups)) {
-    for (const [index, { id }] of items.entries()) {
-      const label = `${group} #${index + 1}`
-      expect(firstUse.get(id), `${label} reused ID ${id}`).toBeUndefined()
-      firstUse.set(id, label)
-    }
-  }
-}
 
 function singleBuildState(order: OrderOfType<typeof OrderType.BUILD_STRUCTURE>): GameState {
   const player = createPlayerStub({ id: order.playerId, credits: 100 })
