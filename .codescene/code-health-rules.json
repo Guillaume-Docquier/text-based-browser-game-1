@@ -1,7 +1,7 @@
 {
   "rule_sets": [
     {
-      "matching_content_path": "packages/shared/src/{galaxy-creation/createGalaxy,turn-resolution/resolveTurn}.test.ts",
+      "matching_content_path": "packages/shared/src/{fog-of-war/computeFogOfWarUpdates,galaxy-creation/createGalaxy,turn-resolution/resolveTurn}.test.ts",
       "rules": [
         {
           "name": "Number of Functions in a Single Module",
@@ -19,7 +19,7 @@
         },
         {
           "name": "function_duplication_min_lines_of_code_for_check",
-          "value": 20
+          "value": 40
         },
         {
           "name": "function_duplication_min_similarity_percentage",
