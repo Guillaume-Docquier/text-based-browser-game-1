@@ -4,18 +4,26 @@ import type { StarId } from "#shared/domain/world/stars/StarId.ts"
 
 export type StarObservation = Readonly<{
   starId: StarId
-  observedTurn: TurnNumber
-  visibleAtObservation: boolean
   name: string
   preset: Star["preset"]
+  observedTurn: TurnNumber
+  visibleAtObservation: boolean
 }>
 
 export const StarObservation = {
-  create: (star: Star, observedTurn: TurnNumber, visibleAtObservation: boolean): StarObservation => ({
-    starId: star.id,
+  full: ({
+    star,
     observedTurn,
     visibleAtObservation,
+  }: {
+    star: Star
+    observedTurn: TurnNumber
+    visibleAtObservation: boolean
+  }): StarObservation => ({
+    starId: star.id,
     name: star.name,
     preset: star.preset,
+    observedTurn,
+    visibleAtObservation,
   }),
 }

@@ -10,5 +10,9 @@ export function createStarObservationStub({
   visibleAtObservation = true,
   ...star
 }: Partial<UnbrandedProperties<StarObservation>> = {}): StarObservation {
-  return StarObservation.create(createStarStub({ id: starId, ...star }), TurnNumber.create(observedTurn), visibleAtObservation)
+  return StarObservation.full({
+    star: createStarStub({ id: starId, ...star }),
+    observedTurn: TurnNumber.create(observedTurn),
+    visibleAtObservation,
+  })
 }

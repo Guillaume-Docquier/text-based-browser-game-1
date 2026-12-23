@@ -1,6 +1,12 @@
 # Fog of War
 
-[computeFogOfWarUpdates](computeFogOfWarUpdates.ts) takes the game state and this turn's ship movements. It returns one update per player, in player order. Each update contains current star and planet observations and visible ship IDs. The caller keeps previous observations.
+The fog of war module has a single entry point, [`computeFogOfWarUpdates`](computeFogOfWarUpdates.ts).
+
+The entry point is deterministic and pure. It takes the game state and this turn's ship movements and computes everything each player can see. The fog of war updates are designed so you can accumulate observations without having to invalidate older observations.
+
+## Behavioral requirements
+
+This module defines behavioral requirements for its entry point. Every change to the module should include a change in those requirements, with tests covering them.
 
 ## Input assumptions
 

@@ -5,7 +5,7 @@
     "configFile": ".stryker/vitest.stryker.config.ts"
   },
   "testFiles": ["computeFogOfWarUpdates.test.ts"],
-  "mutate": ["**/*.ts", "!**/*.{test,spec,stub,bench,d}.ts", "!**/{benchmarks,tests,stubs}/**"],
+  "mutate": ["**/*.ts", "!**/*.{test,stub}.ts", "!**/benchmarks/**"],
   "tempDirName": ".stryker/sandboxes",
   "concurrency": 4,
   "reporters": ["clear-text", "html", "json"],

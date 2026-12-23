@@ -14,10 +14,11 @@ import {
   createBuildStructureOrderStub,
   createClaimPlanetOrderStub,
 } from "#shared/domain/orders/Order.stub.ts"
+import type { OrderOfType } from "#shared/domain/orders/Order.ts"
+import type { OrderType } from "#shared/domain/orders/OrderType.ts"
 import { createPlayerStub } from "#shared/domain/players/Player.stub.ts"
 import type { PlayerId } from "#shared/domain/players/PlayerId.ts"
 import { BodyRef } from "#shared/domain/world/BodyRef.ts"
-import { BodyRefType } from "#shared/domain/world/BodyRefType.ts"
 import { createBuildingStub } from "#shared/domain/world/buildings/Building.stub.ts"
 import type { Building } from "#shared/domain/world/buildings/Building.ts"
 import { BuildingType } from "#shared/domain/world/buildings/BuildingType.ts"
@@ -27,8 +28,6 @@ import { NavigationState } from "#shared/domain/world/ships/NavigationState.ts"
 import { createShipStub } from "#shared/domain/world/ships/Ship.stub.ts"
 import { ShipType } from "#shared/domain/world/ships/ShipType.ts"
 import { createStarStub } from "#shared/domain/world/stars/Star.stub.ts"
-import type { Star } from "#shared/domain/world/stars/Star.ts"
-import type { PlayerFogOfWarUpdate } from "#shared/fog-of-war/computeFogOfWarUpdates.ts"
 import { calculateBuildShipOrderCost } from "#shared/game-rules/orders/cost-calculators/calculateBuildShipOrderCost.ts"
 import { calculateBuildStructureOrderCost } from "#shared/game-rules/orders/cost-calculators/calculateBuildStructureOrderCost.ts"
 import { finalizeClaimPlanetOrder } from "#shared/game-rules/orders/finalizers/finalizeClaimPlanetOrder.ts"
@@ -215,8 +214,11 @@ describe("resolveTurn", () => {
     expect(firstTurnDelta.newBuildings).toHaveLength(2)
     expect(secondTurnDelta.newBuildings).toHaveLength(4)
 
-    const ids = [...firstTurnState.buildings, ...firstTurnDelta.newBuildings, ...secondTurnDelta.newBuildings].map(({ id }) => id)
-    expect(ids).toStrictEqual([...new Set(ids)])
+    expectUniqueIds({
+      "Existing building": firstTurnState.buildings,
+      "Turn 1 building": firstTurnDelta.newBuildings,
+      "Turn 2 building": secondTurnDelta.newBuildings,
+    })
   })
 
   it("TR-BSTO-0006 A new building id is deterministic.", () => {
@@ -372,8 +374,11 @@ describe("resolveTurn", () => {
     // Assert
     expect(first.newShips).toHaveLength(2)
     expect(second.newShips).toHaveLength(2)
-    const ids = [scout, ...first.newShips, ...second.newShips].map(({ id }) => id)
-    expect(ids).toStrictEqual([...new Set(ids)])
+    expectUniqueIds({
+      "Existing scout": [scout],
+      "Turn 1 ship": first.newShips,
+      "Turn 2 ship": second.newShips,
+    })
   })
 
   it("TR-BSHO-0032 A new ship id is deterministic.", () => {
@@ -465,7 +470,10 @@ describe("resolveTurn", () => {
 
   it("TR-TC-0011 A Trade Center costs 5 credits to build.", () => {
     // Arrange
-    const { playerId, gameState } = singleBuildStateAtCurrentPrice(BuildingType.TRADE_CENTER)
+    const draft = createBuildStructureDraftOrderStub({ buildingType: BuildingType.TRADE_CENTER, area: 2 })
+    const order = createBuildStructureOrderStub({ ...draft, cost: calculateBuildStructureOrderCost(draft) })
+    const gameState = singleBuildState(order)
+    const { playerId } = order
 
     // Act
     const { gameStateDelta } = resolveTurn(gameState, createSeededRng())
@@ -478,7 +486,10 @@ describe("resolveTurn", () => {
 
   it("TR-SY-0010 A Shipyard costs 10 credits to build.", () => {
     // Arrange
-    const { playerId, gameState } = singleBuildStateAtCurrentPrice(BuildingType.SHIPYARD)
+    const draft = createBuildStructureDraftOrderStub({ buildingType: BuildingType.SHIPYARD, area: 2 })
+    const order = createBuildStructureOrderStub({ ...draft, cost: calculateBuildStructureOrderCost(draft) })
+    const gameState = singleBuildState(order)
+    const { playerId } = order
 
     // Act
     const { gameStateDelta } = resolveTurn(gameState, createSeededRng())
@@ -491,7 +502,10 @@ describe("resolveTurn", () => {
 
   it("TR-MINE-0008 A Mine costs 7 credits to build.", () => {
     // Arrange
-    const { playerId, gameState } = singleBuildStateAtCurrentPrice(BuildingType.MINE)
+    const draft = createBuildStructureDraftOrderStub({ buildingType: BuildingType.MINE, area: 2 })
+    const order = createBuildStructureOrderStub({ ...draft, cost: calculateBuildStructureOrderCost(draft) })
+    const gameState = singleBuildState(order)
+    const { playerId } = order
 
     // Act
     const { gameStateDelta } = resolveTurn(gameState, createSeededRng())
@@ -504,7 +518,10 @@ describe("resolveTurn", () => {
 
   it("TR-REF-0009 A Refinery costs 12 credits to build.", () => {
     // Arrange
-    const { playerId, gameState } = singleBuildStateAtCurrentPrice(BuildingType.REFINERY)
+    const draft = createBuildStructureDraftOrderStub({ buildingType: BuildingType.REFINERY, area: 2 })
+    const order = createBuildStructureOrderStub({ ...draft, cost: calculateBuildStructureOrderCost(draft) })
+    const gameState = singleBuildState(order)
+    const { playerId } = order
 
     // Act
     const { gameStateDelta } = resolveTurn(gameState, createSeededRng())
@@ -517,7 +534,10 @@ describe("resolveTurn", () => {
 
   it("TR-CC-0007 A Command Center costs 9 credits to build.", () => {
     // Arrange
-    const { playerId, gameState } = singleBuildStateAtCurrentPrice(BuildingType.COMMAND_CENTER)
+    const draft = createBuildStructureDraftOrderStub({ buildingType: BuildingType.COMMAND_CENTER, area: 2 })
+    const order = createBuildStructureOrderStub({ ...draft, cost: calculateBuildStructureOrderCost(draft) })
+    const gameState = singleBuildState(order)
+    const { playerId } = order
 
     // Act
     const { gameStateDelta } = resolveTurn(gameState, createSeededRng())
@@ -1071,45 +1091,44 @@ describe("resolveTurn", () => {
     const home = createPlanetStub({ ownerPlayerId: alice.id, x: 12 })
     const star = createStarStub()
     const ship = createShipStub({ ownerPlayerId: bob.id, navigation: NavigationState.stationed({ at: BodyRef.star({ starId: star.id }) }) })
-    const state = createGameStateStub({ turn: 13, players: [alice, bob, carol], planets: [home], stars: [star], ships: [ship] })
+    const state = createGameStateStub({ turn: 13, players: [alice, bob, carol], planets: [home], stars: [star], ships: [ship], orders: [] })
 
     // Act
     const { gameStateDelta, fogOfWarUpdates } = resolveTurn(state, createSeededRng())
 
     // Assert
     expect(gameStateDelta.nextTurn).toBe(14)
-    expect(fogOfWarUpdates).toHaveLength(3)
-    expect(fogOfWarUpdateFor(fogOfWarUpdates, alice.id)).toMatchObject({
-      planetObservations: [{ planetId: home.id, observedTurn: 14 }],
-      starObservations: [],
-      visibleShipIds: [],
-    })
-    expect(fogOfWarUpdateFor(fogOfWarUpdates, bob.id)).toMatchObject({
-      planetObservations: [],
-      starObservations: [{ starId: star.id, observedTurn: 14 }],
-      visibleShipIds: [ship.id],
-    })
-    expect(fogOfWarUpdateFor(fogOfWarUpdates, carol.id)).toStrictEqual({
-      playerId: carol.id,
-      planetObservations: [],
-      starObservations: [],
-      visibleShipIds: [],
-    })
+    expect(fogOfWarUpdates).toMatchObject([
+      {
+        playerId: alice.id,
+        planetObservations: [{ planetId: home.id, observedTurn: 14 }],
+        starObservations: [],
+        visibleShipIds: [],
+      },
+      {
+        playerId: bob.id,
+        planetObservations: [],
+        starObservations: [{ starId: star.id, observedTurn: 14 }],
+        visibleShipIds: [ship.id],
+      },
+      { playerId: carol.id, planetObservations: [], starObservations: [], visibleShipIds: [] },
+    ])
   })
 
   it("TR-FOW-0043 Each planet owned after resolving turn N gives its owner vision of all stars, planets and ships within scan range of its center for turn N+1.", () => {
     // Arrange
     const alice = createPlayerStub()
     const bob = createPlayerStub({ credits: 100 })
-    const home = createPlanetStub({ ownerPlayerId: alice.id, x: -10 })
-    const colony = createPlanetStub({ ownerPlayerId: alice.id, x: 10 })
+    const home = createPlanetStub({ name: "Home", ownerPlayerId: alice.id, x: -10 })
+    const colony = createPlanetStub({ name: "Colony", ownerPlayerId: alice.id, x: 10 })
     const range = PlanetRules.scanRange(alice.id, home)
-    const neighbor = createPlanetStub({ x: home.x, y: range })
-    const outside = createPlanetStub({ x: colony.x, y: range + 0.001 })
+    const neighbor = createPlanetStub({ name: "Neighbor", x: home.x, y: range })
+    const outside = createPlanetStub({ name: "Outside", x: colony.x, y: range + 0.001 })
     const nearStar = createStarStub({ x: colony.x, y: -range })
     const distantStar = createStarStub({ x: home.x, y: -range - 0.001 })
     const arrival = createShipStub({
       ownerPlayerId: bob.id,
+      type: ShipType.TRANSPORT,
       x: outside.x,
       y: outside.y,
       navigation: NavigationState.stationed({ at: BodyRef.planet({ planetId: outside.id }) }),
@@ -1135,22 +1154,27 @@ describe("resolveTurn", () => {
     const { fogOfWarUpdates } = resolveTurn(state, createSeededRng())
 
     // Assert
-    const view = fogOfWarUpdateFor(fogOfWarUpdates, alice.id)
-    expect(view.starObservations).toMatchObject([{ starId: nearStar.id, visibleAtObservation: true }])
-    expect(view.planetObservations).toHaveLength(3)
-    expect(
-      view.planetObservations.find((body) => body.planetId === home.id),
-      "Home",
-    ).toMatchObject({ visibleAtObservation: true })
-    expect(
-      view.planetObservations.find((body) => body.planetId === colony.id),
-      "Colony",
-    ).toMatchObject({ visibleAtObservation: true })
-    expect(
-      view.planetObservations.find((body) => body.planetId === neighbor.id),
-      `Neighbor at ${range} LY`,
-    ).toMatchObject({ visibleAtObservation: true })
-    expect(view.visibleShipIds).toStrictEqual([arrival.id])
+    expect(fogOfWarUpdates).toMatchObject([
+      {
+        playerId: alice.id,
+        starObservations: [{ starId: nearStar.id, visibleAtObservation: true }],
+        planetObservations: [
+          { planetId: home.id, name: "Home", visibleAtObservation: true },
+          { planetId: colony.id, name: "Colony", visibleAtObservation: true },
+          { planetId: neighbor.id, name: "Neighbor", visibleAtObservation: true },
+        ],
+        visibleShipIds: [arrival.id],
+      },
+      {
+        playerId: bob.id,
+        starObservations: [],
+        planetObservations: [
+          { planetId: colony.id, visibleAtObservation: true },
+          { planetId: outside.id, visibleAtObservation: true },
+        ],
+        visibleShipIds: [arrival.id, departure.id],
+      },
+    ])
   })
 
   it("TR-FOW-0044 Each ship owned after resolving turn N gives its owner vision of all stars, planets and ships within scan range of its resulting position for turn N+1.", () => {
@@ -1189,21 +1213,60 @@ describe("resolveTurn", () => {
     const { fogOfWarUpdates } = resolveTurn(state, createSeededRng())
 
     // Assert
-    const view = fogOfWarUpdateFor(fogOfWarUpdates, alice.id)
-    expect(view.starObservations.find((observation) => observation.starId === target.id)).toMatchObject({ visibleAtObservation: true })
-    expect(view.starObservations.find((observation) => observation.starId === origin.id)).toMatchObject({ visibleAtObservation: false })
-    expect(view.planetObservations).toMatchObject([{ planetId: near.id, visibleAtObservation: true }])
-    expect(view.visibleShipIds.toSorted()).toStrictEqual([scout.id, atTarget.id].toSorted())
+    expect(fogOfWarUpdates).toMatchObject([
+      {
+        playerId: alice.id,
+        starObservations: [
+          { starId: origin.id, visibleAtObservation: false },
+          { starId: target.id, visibleAtObservation: true },
+        ],
+        planetObservations: [{ planetId: near.id, visibleAtObservation: true }],
+        visibleShipIds: [scout.id, atTarget.id],
+      },
+      {
+        playerId: bob.id,
+        starObservations: [
+          { starId: origin.id, visibleAtObservation: true },
+          { starId: target.id, visibleAtObservation: true },
+        ],
+        planetObservations: [],
+        visibleShipIds: [atOrigin.id, atTarget.id],
+      },
+    ])
   })
 
   it.each([
-    { phase: "departure", startY: 0, endY: 4, destinationY: 11, start: "stationed" },
-    { phase: "continued transit", startY: 4, endY: 8, destinationY: 11, start: "afterOneTurn" },
-    { phase: "arrival", startY: 8, endY: 11, destinationY: 11, start: "afterTwoTurns" },
-    { phase: "one-turn trip", startY: 0, endY: 3, destinationY: 3, start: "stationed" },
+    {
+      phase: "departure",
+      startY: 0,
+      endY: 4,
+      destinationY: 11,
+      start: "stationed",
+      observedEndpoints: [{ name: "Origin", visibleAtObservation: false }],
+    },
+    { phase: "continued transit", startY: 4, endY: 8, destinationY: 11, start: "afterOneTurn", observedEndpoints: [] },
+    {
+      phase: "arrival",
+      startY: 8,
+      endY: 11,
+      destinationY: 11,
+      start: "afterTwoTurns",
+      observedEndpoints: [{ name: "Destination", visibleAtObservation: true }],
+    },
+    {
+      phase: "one-turn trip",
+      startY: 0,
+      endY: 3,
+      destinationY: 3,
+      start: "stationed",
+      observedEndpoints: [
+        { name: "Origin", visibleAtObservation: false },
+        { name: "Destination", visibleAtObservation: true },
+      ],
+    },
   ] as const)(
     "TR-FOW-0045 A ship contributes a survey to its owner's Fog of War Update for turn N+1 if and only if it exists at both the start and end of turn N and moved during that turn. [$phase]",
-    ({ startY, endY, destinationY, start }) => {
+    ({ startY, endY, destinationY, start, observedEndpoints }) => {
       // Arrange
       const alice = createPlayerStub({ credits: 100 })
       const bob = createPlayerStub({ credits: 100 })
@@ -1267,42 +1330,56 @@ describe("resolveTurn", () => {
 
       // Assert
       expect(state).toStrictEqual(before)
-      const view = fogOfWarUpdateFor(fogOfWarUpdates, alice.id)
-      expect(view.starObservations.find((observation) => observation.starId === tangent.id)).toMatchObject({
-        visibleAtObservation: false,
-        observedTurn: 2,
-      })
-      const observedStars = view.starObservations.map((observation) => observation.name)
-      expect(observedStars).not.toContain(outside.name)
-      expect(observedStars).not.toContain(behind.name)
-      expect(observedStars).not.toContain(ahead.name)
-      expect(observedStars).not.toContain(betweenShips.name)
-      const surveyedPort = view.planetObservations.find((observation) => observation.planetId === port.id)
-      expect(surveyedPort).toMatchObject({ visibleAtObservation: false, ownerPlayerId: bob.id, observedTurn: 2 })
-      expect(surveyedPort?.buildings.toSorted((a, b) => a.area - b.area)).toMatchObject([
-        center,
-        { planetId: port.id, area: 2, type: BuildingType.MINE },
+      expect(fogOfWarUpdates).toMatchObject([
+        {
+          playerId: alice.id,
+          starObservations: [
+            ...observedEndpoints,
+            { starId: tangent.id, name: "Tangent", visibleAtObservation: false, observedTurn: 2 },
+            { starId: station.id, visibleAtObservation: true },
+          ],
+          planetObservations: [
+            {
+              planetId: port.id,
+              ownerPlayerId: bob.id,
+              visibleAtObservation: false,
+              observedTurn: 2,
+              buildings: [center, { planetId: port.id, area: 2, type: BuildingType.MINE }],
+            },
+            {
+              planetId: colony.id,
+              ownerPlayerId: bob.id,
+              visibleAtObservation: false,
+              observedTurn: 2,
+              buildings: [{ planetId: colony.id, area: 1, type: BuildingType.COMMAND_CENTER }],
+            },
+          ],
+          visibleShipIds: [scout.id, idle.id, transport.id],
+        },
+        {
+          playerId: bob.id,
+          planetObservations: [
+            { planetId: port.id, ownerPlayerId: bob.id, visibleAtObservation: true },
+            { planetId: colony.id, ownerPlayerId: bob.id, visibleAtObservation: true },
+          ],
+        },
       ])
-      expect(view.planetObservations.find((observation) => observation.planetId === colony.id)).toMatchObject({
-        visibleAtObservation: false,
-        ownerPlayerId: bob.id,
-        observedTurn: 2,
-        buildings: [{ planetId: colony.id, area: 1, type: BuildingType.COMMAND_CENTER }],
-      })
     },
   )
 
   it("TR-FOW-0046 A planet claimed during turn N becomes a scan source for its owner in the Fog of War Update for turn N+1.", () => {
     // Arrange
     const player = createPlayerStub()
-    const planet = createPlanetStub()
+    const planet = createPlanetStub({ ownerPlayerId: null, x: 0, y: 0 })
     const ship = createShipStub({
       ownerPlayerId: player.id,
       type: ShipType.COLONY,
+      x: planet.x,
+      y: planet.y,
       navigation: NavigationState.stationed({ at: BodyRef.planet({ planetId: planet.id }) }),
     })
     const range = PlanetRules.scanRange(player.id, { ...planet, ownerPlayerId: player.id })
-    const target = createStarStub({ x: range })
+    const target = createStarStub({ x: planet.x + range, y: planet.y })
     const state = createGameStateStub({
       players: [player],
       planets: [planet],
@@ -1315,14 +1392,18 @@ describe("resolveTurn", () => {
     const { fogOfWarUpdates } = resolveTurn(state, createSeededRng())
 
     // Assert
-    const view = fogOfWarUpdateFor(fogOfWarUpdates, player.id)
-    expect(view.starObservations).toMatchObject([{ starId: target.id, visibleAtObservation: true }])
-    expect(view.planetObservations).toMatchObject([
+    expect(fogOfWarUpdates).toMatchObject([
       {
-        planetId: planet.id,
-        ownerPlayerId: player.id,
-        visibleAtObservation: true,
-        buildings: [{ planetId: planet.id, area: 1, type: BuildingType.COMMAND_CENTER }],
+        playerId: player.id,
+        starObservations: [{ starId: target.id, visibleAtObservation: true }],
+        planetObservations: [
+          {
+            planetId: planet.id,
+            ownerPlayerId: player.id,
+            visibleAtObservation: true,
+            buildings: [{ planetId: planet.id, area: 1, type: BuildingType.COMMAND_CENTER }],
+          },
+        ],
       },
     ])
   })
@@ -1336,9 +1417,9 @@ describe("resolveTurn", () => {
     const shipRange = ShipRules.scanRange(player.id, { ownerPlayerId: player.id, type: shipType })
     // INTENT: The shipyard planet's larger scan covers the new ship's entire range, so only their combined coverage is observable.
     const range = Math.max(shipRange, PlanetRules.scanRange(player.id, port))
-    const atShipRange = createStarStub({ y: shipRange })
-    const atLimit = createStarStub({ x: range })
-    const outside = createStarStub({ x: range + 0.001 })
+    const atShipRange = createStarStub({ name: "At ship range", y: shipRange })
+    const atLimit = createStarStub({ name: "At combined range", x: range })
+    const outside = createStarStub({ name: "Beyond combined range", x: range + 0.001 })
     const state = createGameStateStub({
       players: [player],
       planets: [port],
@@ -1351,21 +1432,19 @@ describe("resolveTurn", () => {
     const { gameStateDelta, fogOfWarUpdates } = resolveTurn(state, createSeededRng())
 
     // Assert
-    const view = fogOfWarUpdateFor(fogOfWarUpdates, player.id)
     expect(gameStateDelta.newShips).toMatchObject([{ type: shipType, ownerPlayerId: player.id, x: port.x, y: port.y }])
-    expect(view.visibleShipIds).toStrictEqual(gameStateDelta.newShips.map((ship) => ship.id))
-    expect(
-      view.starObservations.find((body) => body.starId === atShipRange.id),
-      `At ship range of ${shipRange} LY`,
-    ).toMatchObject({ visibleAtObservation: true })
-    expect(
-      view.starObservations.find((body) => body.starId === atLimit.id),
-      `At combined range of ${range} LY`,
-    ).toMatchObject({ visibleAtObservation: true })
-    expect(
-      view.starObservations.find((body) => body.starId === outside.id),
-      `Beyond combined range at ${outside.x} LY`,
-    ).toBeUndefined()
+    const [newShip] = gameStateDelta.newShips
+    Assert.isDefined(newShip)
+    expect(fogOfWarUpdates).toMatchObject([
+      {
+        playerId: player.id,
+        visibleShipIds: [newShip.id],
+        starObservations: [
+          { starId: atShipRange.id, name: atShipRange.name, visibleAtObservation: true },
+          { starId: atLimit.id, name: atLimit.name, visibleAtObservation: true },
+        ],
+      },
+    ])
   })
 
   it("TR-FOW-0048 A ship built during turn N is visible in the Fog of War Update for turn N+1 to each player whose scan coverage includes its position.", () => {
@@ -1389,9 +1468,11 @@ describe("resolveTurn", () => {
     // Assert
     const [ship] = gameStateDelta.newShips
     Assert.isDefined(ship)
-    expect(fogOfWarUpdateFor(fogOfWarUpdates, alice.id).visibleShipIds).toStrictEqual([ship.id])
-    expect(fogOfWarUpdateFor(fogOfWarUpdates, bob.id).visibleShipIds).toStrictEqual([ship.id])
-    expect(fogOfWarUpdateFor(fogOfWarUpdates, carol.id).visibleShipIds).toStrictEqual([])
+    expect(fogOfWarUpdates).toMatchObject([
+      { playerId: alice.id, visibleShipIds: [ship.id] },
+      { playerId: bob.id, visibleShipIds: [ship.id] },
+      { playerId: carol.id, visibleShipIds: [] },
+    ])
   })
 
   it("TR-FOW-0049 A ship consumed by a successful claim during turn N provides no scan coverage for turn N+1.", () => {
@@ -1407,8 +1488,8 @@ describe("resolveTurn", () => {
     })
     // INTENT: The claimed planet's larger scan covers the consumed ship's entire former range. Its removal is observable through the ship IDs.
     const range = PlanetRules.scanRange(player.id, { ...planet, ownerPlayerId: player.id })
-    const atLimit = createStarStub({ x: range })
-    const outside = createStarStub({ x: range + 0.001 })
+    const atLimit = createStarStub({ name: "At planet range", x: range })
+    const outside = createStarStub({ name: "Beyond planet range", x: range + 0.001 })
     const state = createGameStateStub({
       players: [player],
       planets: [planet],
@@ -1421,18 +1502,15 @@ describe("resolveTurn", () => {
     const { gameStateDelta, fogOfWarUpdates } = resolveTurn(state, createSeededRng())
 
     // Assert
-    const view = fogOfWarUpdateFor(fogOfWarUpdates, player.id)
     expect(gameStateDelta.removedShipIds).toStrictEqual([ship.id])
-    expect(view.visibleShipIds).toStrictEqual([])
-    expect(view.planetObservations).toMatchObject([{ planetId: planet.id, ownerPlayerId: player.id, visibleAtObservation: true }])
-    expect(
-      view.starObservations.find((body) => body.starId === atLimit.id),
-      `At planet range of ${range} LY`,
-    ).toMatchObject({ visibleAtObservation: true })
-    expect(
-      view.starObservations.find((body) => body.starId === outside.id),
-      `Beyond planet range at ${outside.x} LY`,
-    ).toBeUndefined()
+    expect(fogOfWarUpdates).toMatchObject([
+      {
+        playerId: player.id,
+        visibleShipIds: [],
+        planetObservations: [{ planetId: planet.id, ownerPlayerId: player.id, visibleAtObservation: true }],
+        starObservations: [{ starId: atLimit.id, name: atLimit.name, visibleAtObservation: true }],
+      },
+    ])
   })
 
   it("TR-FOW-0050 A ship consumed by a successful claim during turn N is absent from every player's visible ship IDs for turn N+1.", () => {
@@ -1454,124 +1532,169 @@ describe("resolveTurn", () => {
     const { fogOfWarUpdates } = resolveTurn(state, createSeededRng())
 
     // Assert
-    expect(fogOfWarUpdateFor(fogOfWarUpdates, alice.id).visibleShipIds).toStrictEqual([witness.id])
-    expect(fogOfWarUpdateFor(fogOfWarUpdates, bob.id).visibleShipIds).toStrictEqual([witness.id])
+    expect(fogOfWarUpdates).toMatchObject([
+      { playerId: alice.id, visibleShipIds: [witness.id] },
+      { playerId: bob.id, visibleShipIds: [witness.id] },
+    ])
   })
 
-  it.each(Object.values(BodyRefType))("TR-PLNT-0051 An owned planet has a scan range of 3 LY. [%s]", (targetType) => {
+  it("TR-PLNT-0051 An owned planet has a scan range of 3 LY.", () => {
     // Arrange
-    const { state, atRange, beyond } = scanRangeWorld(BodyRefType.PLANET, targetType, [3, 3.001])
+    const player = createPlayerStub()
+    const home = createPlanetStub({ ownerPlayerId: player.id, x: 0, y: 0 })
+    const star = createStarStub({ name: "At 3 LY", x: 3, y: 0 })
+    const planet = createPlanetStub({ name: "At 3 LY", x: 3, y: 0 })
+    const state = createGameStateStub({
+      players: [player],
+      stars: [star, createStarStub({ name: "Beyond range", x: 3.001, y: 0 })],
+      planets: [home, planet, createPlanetStub({ name: "Beyond range", x: 3.001, y: 0 })],
+    })
 
     // Act
     const { fogOfWarUpdates } = resolveTurn(state, createSeededRng())
 
     // Assert
-    const observations = bodyObservations(fogOfWarUpdates, targetType)
-    expect(observations.get(atRange.id), `${targetType} at ${atRange.x} LY`).toMatchObject({ visibleAtObservation: true })
-    expect(observations.get(beyond.id), `${targetType} at ${beyond.x} LY`).toBeUndefined()
+    expect(fogOfWarUpdates).toMatchObject([
+      {
+        playerId: player.id,
+        starObservations: [{ starId: star.id, name: star.name, visibleAtObservation: true }],
+        planetObservations: [
+          { planetId: home.id, visibleAtObservation: true },
+          { planetId: planet.id, name: planet.name, visibleAtObservation: true },
+        ],
+      },
+    ])
   })
 
-  it.each(Object.values(BodyRefType))("TR-CS-0052 A Colony Ship has a scan range of 1.5 LY. [%s]", (targetType) => {
+  it("TR-CS-0052 A Colony Ship has a scan range of 1.5 LY.", () => {
     // Arrange
-    const { state, atRange, beyond } = scanRangeWorld(ShipType.COLONY, targetType, [1.5, 1.501])
+    const player = createPlayerStub()
+    const station = createPlanetStub({ ownerPlayerId: null, x: 0, y: 0 })
+    const ship = createShipStub({
+      type: ShipType.COLONY,
+      ownerPlayerId: player.id,
+      x: station.x,
+      y: station.y,
+      navigation: NavigationState.stationed({ at: BodyRef.planet({ planetId: station.id }) }),
+    })
+    const star = createStarStub({ name: "At 1.5 LY", x: 1.5, y: 0 })
+    const planet = createPlanetStub({ name: "At 1.5 LY", x: 1.5, y: 0 })
+    const state = createGameStateStub({
+      players: [player],
+      ships: [ship],
+      stars: [star, createStarStub({ name: "Beyond range", x: 1.501, y: 0 })],
+      planets: [station, planet, createPlanetStub({ name: "Beyond range", x: 1.501, y: 0 })],
+    })
 
     // Act
     const { fogOfWarUpdates } = resolveTurn(state, createSeededRng())
 
     // Assert
-    const observations = bodyObservations(fogOfWarUpdates, targetType)
-    expect(observations.get(atRange.id), `${targetType} at ${atRange.x} LY`).toMatchObject({ visibleAtObservation: true })
-    expect(observations.get(beyond.id), `${targetType} at ${beyond.x} LY`).toBeUndefined()
+    expect(fogOfWarUpdates).toMatchObject([
+      {
+        playerId: player.id,
+        starObservations: [{ starId: star.id, name: star.name, visibleAtObservation: true }],
+        planetObservations: [
+          { planetId: station.id, visibleAtObservation: true },
+          { planetId: planet.id, name: planet.name, visibleAtObservation: true },
+        ],
+      },
+    ])
   })
 
-  it.each(Object.values(BodyRefType))("TR-SS-0053 A Scout Ship has a scan range of 2.5 LY. [%s]", (targetType) => {
+  it("TR-SS-0053 A Scout Ship has a scan range of 2.5 LY.", () => {
     // Arrange
-    const { state, atRange, beyond } = scanRangeWorld(ShipType.SCOUT, targetType, [2.5, 2.501])
+    const player = createPlayerStub()
+    const station = createPlanetStub({ ownerPlayerId: null, x: 0, y: 0 })
+    const ship = createShipStub({
+      type: ShipType.SCOUT,
+      ownerPlayerId: player.id,
+      x: station.x,
+      y: station.y,
+      navigation: NavigationState.stationed({ at: BodyRef.planet({ planetId: station.id }) }),
+    })
+    const star = createStarStub({ name: "At 2.5 LY", x: 2.5, y: 0 })
+    const planet = createPlanetStub({ name: "At 2.5 LY", x: 2.5, y: 0 })
+    const state = createGameStateStub({
+      players: [player],
+      ships: [ship],
+      stars: [star, createStarStub({ name: "Beyond range", x: 2.501, y: 0 })],
+      planets: [station, planet, createPlanetStub({ name: "Beyond range", x: 2.501, y: 0 })],
+    })
 
     // Act
     const { fogOfWarUpdates } = resolveTurn(state, createSeededRng())
 
     // Assert
-    const observations = bodyObservations(fogOfWarUpdates, targetType)
-    expect(observations.get(atRange.id), `${targetType} at ${atRange.x} LY`).toMatchObject({ visibleAtObservation: true })
-    expect(observations.get(beyond.id), `${targetType} at ${beyond.x} LY`).toBeUndefined()
+    expect(fogOfWarUpdates).toMatchObject([
+      {
+        playerId: player.id,
+        starObservations: [{ starId: star.id, name: star.name, visibleAtObservation: true }],
+        planetObservations: [
+          { planetId: station.id, visibleAtObservation: true },
+          { planetId: planet.id, name: planet.name, visibleAtObservation: true },
+        ],
+      },
+    ])
   })
 
-  it.each(Object.values(BodyRefType))("TR-TS-0054 A Transport Ship has a scan range of 1.5 LY. [%s]", (targetType) => {
+  it("TR-TS-0054 A Transport Ship has a scan range of 1.5 LY.", () => {
     // Arrange
-    const { state, atRange, beyond } = scanRangeWorld(ShipType.TRANSPORT, targetType, [1.5, 1.501])
+    const player = createPlayerStub()
+    const station = createPlanetStub({ ownerPlayerId: null, x: 0, y: 0 })
+    const ship = createShipStub({
+      type: ShipType.TRANSPORT,
+      ownerPlayerId: player.id,
+      x: station.x,
+      y: station.y,
+      navigation: NavigationState.stationed({ at: BodyRef.planet({ planetId: station.id }) }),
+    })
+    const star = createStarStub({ name: "At 1.5 LY", x: 1.5, y: 0 })
+    const planet = createPlanetStub({ name: "At 1.5 LY", x: 1.5, y: 0 })
+    const state = createGameStateStub({
+      players: [player],
+      ships: [ship],
+      stars: [star, createStarStub({ name: "Beyond range", x: 1.501, y: 0 })],
+      planets: [station, planet, createPlanetStub({ name: "Beyond range", x: 1.501, y: 0 })],
+    })
 
     // Act
     const { fogOfWarUpdates } = resolveTurn(state, createSeededRng())
 
     // Assert
-    const observations = bodyObservations(fogOfWarUpdates, targetType)
-    expect(observations.get(atRange.id), `${targetType} at ${atRange.x} LY`).toMatchObject({ visibleAtObservation: true })
-    expect(observations.get(beyond.id), `${targetType} at ${beyond.x} LY`).toBeUndefined()
+    expect(fogOfWarUpdates).toMatchObject([
+      {
+        playerId: player.id,
+        starObservations: [{ starId: star.id, name: star.name, visibleAtObservation: true }],
+        planetObservations: [
+          { planetId: station.id, visibleAtObservation: true },
+          { planetId: planet.id, name: planet.name, visibleAtObservation: true },
+        ],
+      },
+    ])
   })
 })
 
-function fogOfWarUpdateFor(fogOfWarUpdates: readonly PlayerFogOfWarUpdate[], playerId: PlayerId): PlayerFogOfWarUpdate {
-  const view = fogOfWarUpdates.find((player) => player.playerId === playerId)
-  Assert.isDefined(view)
-  return view
-}
-
-function scanRangeWorld(
-  source: ShipType | typeof BodyRefType.PLANET,
-  targetType: BodyRefType,
-  positions: readonly [number, number],
-): {
-  state: GameState
-  atRange: Planet | Star
-  beyond: Planet | Star
-} {
-  const player = createPlayerStub()
-  const station = createPlanetStub({ ownerPlayerId: source === BodyRefType.PLANET ? player.id : null })
-  const ships =
-    source === BodyRefType.PLANET
-      ? []
-      : [
-          createShipStub({
-            ownerPlayerId: player.id,
-            type: source,
-            navigation: NavigationState.stationed({ at: BodyRef.planet({ planetId: station.id }) }),
-          }),
-        ]
-  const stars = targetType === BodyRefType.STAR ? positions.map((x) => createStarStub({ x })) : []
-  const planets = targetType === BodyRefType.PLANET ? positions.map((x) => createPlanetStub({ x })) : []
-  const [atRange, beyond] = [...stars, ...planets]
-  Assert.isDefined(atRange)
-  Assert.isDefined(beyond)
-  return {
-    state: createGameStateStub({ players: [player], ships, stars, planets: [station, ...planets] }),
-    atRange,
-    beyond,
+function expectUniqueIds(groups: Record<string, ReadonlyArray<{ id: string }>>): void {
+  const firstUse = new Map<string, string>()
+  for (const [group, items] of Object.entries(groups)) {
+    for (const [index, { id }] of items.entries()) {
+      const label = `${group} #${index + 1}`
+      expect(firstUse.get(id), `${label} reused ID ${id}`).toBeUndefined()
+      firstUse.set(id, label)
+    }
   }
 }
 
-function bodyObservations(
-  fogOfWarUpdates: readonly PlayerFogOfWarUpdate[],
-  type: BodyRefType,
-): ReadonlyMap<Planet["id"] | Star["id"], { visibleAtObservation: boolean }> {
-  const [view] = fogOfWarUpdates
-  Assert.isDefined(view)
-  return type === BodyRefType.STAR
-    ? new Map(view.starObservations.map((observation) => [observation.starId, observation]))
-    : new Map(view.planetObservations.map((observation) => [observation.planetId, observation]))
-}
-
-function singleBuildStateAtCurrentPrice(buildingType: BuildingType): { playerId: PlayerId; gameState: GameState } {
-  const player = createPlayerStub({ credits: 100 })
-  const planet = createPlanetStub({ ownerPlayerId: player.id, area: 2 })
-  const draft = createBuildStructureDraftOrderStub({ playerId: player.id, planetId: planet.id, area: 2, buildingType })
-  const gameState = createGameStateStub({
+function singleBuildState(order: OrderOfType<typeof OrderType.BUILD_STRUCTURE>): GameState {
+  const player = createPlayerStub({ id: order.playerId, credits: 100 })
+  const planet = createPlanetStub({ id: order.planetId, ownerPlayerId: player.id, area: 2 })
+  return createGameStateStub({
     players: [player],
     planets: [planet],
     buildings: [createBuildingStub({ planetId: planet.id, area: 1, type: BuildingType.COMMAND_CENTER })],
-    orders: [createBuildStructureOrderStub({ ...draft, cost: calculateBuildStructureOrderCost(draft) })],
+    orders: [order],
   })
-  return { playerId: player.id, gameState }
 }
 
 function planetWithTradeCenters(ownerPlayerId: PlayerId | null, count: number): { planet: Planet; buildings: Building[] } {

@@ -131,14 +131,14 @@ function startingWorld(
 
   const sol = galaxy.systems.find(({ star }) => star.preset === StarPreset.SOL)
   Assert.isDefined(sol)
-  const sun = StarObservation.create(sol.star, turn, false)
+  const sun = StarObservation.full({ star: sol.star, observedTurn: turn, visibleAtObservation: false })
   const solarPlanets = sol.planets.map((planet) =>
-    PlanetObservation.create(
+    PlanetObservation.full({
       planet,
-      buildings.filter((building) => building.planetId === planet.id),
-      turn,
-      false,
-    ),
+      buildings: buildings.filter((building) => building.planetId === planet.id),
+      observedTurn: turn,
+      visibleAtObservation: false,
+    }),
   )
   const fogOfWarUpdates = scans.map(({ starObservations, planetObservations, ...player }) => ({
     ...player,

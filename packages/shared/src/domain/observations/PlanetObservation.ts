@@ -8,8 +8,6 @@ import type { PlanetName } from "#shared/domain/world/planets/PlanetName.ts"
 
 export type PlanetObservation = Readonly<{
   planetId: PlanetId
-  observedTurn: TurnNumber
-  visibleAtObservation: boolean
   name: PlanetName
   preset: Planet["preset"]
   ownerPlayerId: PlayerId | null
@@ -18,13 +16,23 @@ export type PlanetObservation = Readonly<{
   metalProduction: Planet["metalProduction"]
   metalDeposit: Planet["metalDeposit"]
   buildings: readonly Building[]
+  observedTurn: TurnNumber
+  visibleAtObservation: boolean
 }>
 
 export const PlanetObservation = {
-  create: (planet: Planet, buildings: readonly Building[], observedTurn: TurnNumber, visibleAtObservation: boolean): PlanetObservation => ({
-    planetId: planet.id,
+  full: ({
+    planet,
+    buildings,
     observedTurn,
     visibleAtObservation,
+  }: {
+    planet: Planet
+    buildings: readonly Building[]
+    observedTurn: TurnNumber
+    visibleAtObservation: boolean
+  }): PlanetObservation => ({
+    planetId: planet.id,
     name: planet.name,
     preset: planet.preset,
     ownerPlayerId: planet.ownerPlayerId,
@@ -33,5 +41,7 @@ export const PlanetObservation = {
     metalProduction: planet.metalProduction,
     metalDeposit: planet.metalDeposit,
     buildings,
+    observedTurn,
+    visibleAtObservation,
   }),
 }

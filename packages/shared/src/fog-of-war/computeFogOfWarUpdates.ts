@@ -273,29 +273,29 @@ function emitStars({ stars, turn }: GameState, { visible, surveyed }: Grid, list
     const seen = visible[i] ?? 0
     const passed = surveyed[i++] ?? 0
     if (seen !== 0) {
-      distribute(lists, seen, StarObservation.create(star, turn, true))
+      distribute(lists, seen, StarObservation.full({ star, observedTurn: turn, visibleAtObservation: true }))
     }
     if (passed !== 0) {
-      distribute(lists, passed, StarObservation.create(star, turn, false))
+      distribute(lists, passed, StarObservation.full({ star, observedTurn: turn, visibleAtObservation: false }))
     }
   }
 }
 
-function emitPlanets({ stars, planets, buildings, turn }: GameState, { visible, surveyed }: Grid, lists: PlanetObservation[][]): void {
-  const byPlanet = Map.groupBy(buildings, (b) => b.planetId)
-  let i = stars.length
-  for (const planet of planets) {
+function emitPlanets(gameState: GameState, { visible, surveyed }: Grid, lists: PlanetObservation[][]): void {
+  const byPlanet = Map.groupBy(gameState.buildings, (b) => b.planetId)
+  let i = gameState.stars.length
+  for (const planet of gameState.planets) {
     const seen = visible[i] ?? 0
     const passed = surveyed[i++] ?? 0
     if ((seen | passed) === 0) {
       continue
     }
-    const structures = byPlanet.get(planet.id) ?? []
+    const buildings = byPlanet.get(planet.id) ?? []
     if (seen !== 0) {
-      distribute(lists, seen, PlanetObservation.create(planet, structures, turn, true))
+      distribute(lists, seen, PlanetObservation.full({ planet, buildings, observedTurn: gameState.turn, visibleAtObservation: true }))
     }
     if (passed !== 0) {
-      distribute(lists, passed, PlanetObservation.create(planet, structures, turn, false))
+      distribute(lists, passed, PlanetObservation.full({ planet, buildings, observedTurn: gameState.turn, visibleAtObservation: false }))
     }
   }
 }

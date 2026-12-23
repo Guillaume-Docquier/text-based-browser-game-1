@@ -11,10 +11,10 @@ export function createPlanetObservationStub({
   buildings = [],
   ...planet
 }: Partial<UnbrandedProperties<PlanetObservation>> = {}): PlanetObservation {
-  return PlanetObservation.create(
-    createPlanetStub({ id: planetId, ...planet }),
+  return PlanetObservation.full({
+    planet: createPlanetStub({ id: planetId, ...planet }),
     buildings,
-    TurnNumber.create(observedTurn),
+    observedTurn: TurnNumber.create(observedTurn),
     visibleAtObservation,
-  )
+  })
 }
