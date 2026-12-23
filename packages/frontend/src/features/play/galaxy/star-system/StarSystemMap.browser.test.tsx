@@ -155,53 +155,6 @@ describe("Star System map interactions", () => {
     })
   })
 
-  it("should pan the repeated star field with the system and keep it still during off-center zoom", async () => {
-    await renderMap()
-    const map = page.getByRole("group", { name: "Sol Star System map" })
-    const star = starHitArea(map.getByRole("button", { name: "Return to Galaxy from Sol" }).element())
-    const tile = (): SVGImageElement | null => map.element().querySelector<SVGImageElement>("pattern image")
-    await expect.poll(() => tile()?.getAttribute("width")).toBe("300")
-    const bitmap = tile()
-    Assert.isDefined(bitmap)
-    const source = bitmap.href.baseVal
-    const image = new Image()
-    image.src = source
-    await image.decode()
-    expect([image.naturalWidth, image.naturalHeight]).toStrictEqual([300, 300])
-    const stars = map.element().querySelector<SVGRectElement>('g[mask] rect[fill^="url"]')
-    Assert.isDefined(stars)
-    function position(): { x: number; y: number; scaleX: number; scaleY: number } {
-      const matrix = stars?.getScreenCTM()
-      Assert.isDefined(matrix)
-      return { x: matrix.e, y: matrix.f, scaleX: matrix.a, scaleY: matrix.d }
-    }
-    const initial = position()
-    const sol = star.getBoundingClientRect()
-
-    await page.mark("Drag the sky and Sol together", async () => {
-      await userEvent.dragAndDrop(map, map, { sourcePosition: { x: 50, y: 50 }, targetPosition: { x: 130, y: 110 } })
-      await expect.poll(() => star.getBoundingClientRect().x).toBeGreaterThan(sol.x + 70)
-      const moved = star.getBoundingClientRect()
-      const current = position()
-      expect(current.x - initial.x).toBeCloseTo(moved.x - sol.x, 1)
-      expect(current.y - initial.y).toBeCloseTo(moved.y - sol.y, 1)
-      expect(tile()?.getAttribute("href")).toBe(source)
-    })
-
-    await page.mark("Zoom around Terra without moving or resizing the background stars", async () => {
-      const before = position()
-      await userEvent.wheel(map.getByRole("button", { name: "View Terra details" }), { delta: { y: -250 } })
-      await expect.poll(() => star.getBoundingClientRect().width).toBeGreaterThan(sol.width)
-      expect(position()).toStrictEqual(before)
-      expect(tile()?.getAttribute("href")).toBe(source)
-    })
-
-    await page.mark("Restore the original field", async () => {
-      await page.getByRole("button", { name: "Reset view" }).click()
-      await expect.poll(position).toStrictEqual(initial)
-    })
-  })
-
   it("should show a passing ship at its resolved position and clip a distant route across the system", async () => {
     await page.viewport(900, 800)
     await PassingThrough.run()

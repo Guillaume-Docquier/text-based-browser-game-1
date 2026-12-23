@@ -3,7 +3,7 @@ import { type PropsWithChildren, type ReactElement, useId } from "react"
 import { type MapCamera, MapLayer } from "./MapViewport.tsx"
 import type { ScanSource } from "./scanSources.ts"
 import { GALAXY_UNITS_PER_LY, galaxyPosition, SYSTEM_UNITS_PER_LY, systemPosition } from "./shipGeometry.ts"
-import { StarBitmap } from "./StarBitmap.tsx"
+import { StarField } from "./StarField.tsx"
 import type { ViewBounds } from "./useMapPanZoom.ts"
 
 type Disc = XY & { id: string; radius: number; fade: number }
@@ -52,26 +52,35 @@ export function Starlight({
   const { viewport, pixelsPerUnit } = camera
   const discs = coverage(scans, bounds, pixelsPerUnit * camera.scale, star)
   const inView = discs === "full" || discs.length > 0
+  const masked = discs !== "full" || clipPath !== undefined
 
   // CONSTRAINT: At system scale a scan can span millions of units. Paint the gradient only over the viewport.
   return (
     <>
-      <defs>
-        <mask id={id} maskUnits="userSpaceOnUse" {...viewport}>
-          <MapLayer camera={camera}>
-            <g clipPath={clipPath}>
-              {discs === "full" ? (
-                <rect x={bounds.left} y={bounds.top} width={bounds.right - bounds.left} height={bounds.bottom - bounds.top} fill="white" />
-              ) : (
-                discs.map((disc) => <Scan key={disc.id} id={`${id}-${disc.id}`} disc={disc} bounds={bounds} />)
-              )}
-            </g>
-          </MapLayer>
-        </mask>
-      </defs>
-      <g mask={inView ? `url(#${id})` : undefined}>
-        <StarBitmap camera={camera} visible={inView} />
-        {children !== undefined && <MapLayer camera={camera}>{inView && children}</MapLayer>}
+      {masked && (
+        <defs>
+          <mask id={id} maskUnits="userSpaceOnUse" {...viewport}>
+            <MapLayer camera={camera}>
+              <g clipPath={clipPath}>
+                {discs === "full" ? (
+                  <rect
+                    x={bounds.left}
+                    y={bounds.top}
+                    width={bounds.right - bounds.left}
+                    height={bounds.bottom - bounds.top}
+                    fill="white"
+                  />
+                ) : (
+                  discs.map((disc) => <Scan key={disc.id} id={`${id}-${disc.id}`} disc={disc} bounds={bounds} />)
+                )}
+              </g>
+            </MapLayer>
+          </mask>
+        </defs>
+      )}
+      <g mask={masked ? `url(#${id})` : undefined} display={inView ? undefined : "none"}>
+        <StarField camera={camera} galaxy={star === undefined} />
+        {children !== undefined && <MapLayer camera={camera}>{children}</MapLayer>}
       </g>
     </>
   )

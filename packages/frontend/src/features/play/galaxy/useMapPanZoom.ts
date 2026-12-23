@@ -5,9 +5,11 @@ type Point = {
   y: number
 }
 
+type Pan = { viewport: Point; world: Point }
+
 type ViewportTransform = Point & {
+  pan: Pan
   scale: number
-  pan: Point
 }
 
 type CenterOnOptions = {
@@ -32,7 +34,7 @@ type MapGesture =
       scaleFactor: number
     }
 
-const INITIAL_TRANSFORM: ViewportTransform = { x: 0, y: 0, scale: 1, pan: { x: 0, y: 0 } }
+const INITIAL_TRANSFORM: ViewportTransform = { x: 0, y: 0, scale: 1, pan: { viewport: { x: 0, y: 0 }, world: { x: 0, y: 0 } } }
 const MIN_SCALE = 0.75
 const MAX_SCALE = 36
 const DRAG_THRESHOLD = 3
@@ -61,16 +63,6 @@ function constrain(transform: ViewportTransform, center: Point, radius: number):
   return { ...transform, x: x + dx * excess, y: y + dy * excess }
 }
 
-function panTo(current: ViewportTransform, next: ViewportTransform): ViewportTransform {
-  return {
-    ...next,
-    pan: {
-      x: current.pan.x + (next.x - current.x),
-      y: current.pan.y + (next.y - current.y),
-    },
-  }
-}
-
 export function useMapPanZoom({
   resetSignal,
   initialFocus,
@@ -82,9 +74,9 @@ export function useMapPanZoom({
   viewportCenter: Point
   panRadius?: number
 }): {
+  pan: Pan
   bounds: ViewBounds
   viewport: { x: number; y: number; width: number; height: number }
-  pan: Point
   centeringDurationMs: number
   isCentering: boolean
   isPanning: boolean
@@ -142,8 +134,7 @@ export function useMapPanZoom({
         constrain(
           zoomAroundPoint({
             currentTransform,
-            previousPoint: point,
-            currentPoint: point,
+            point,
             requestedScale: currentTransform.scale * zoomFactor,
           }),
           viewportCenter,
@@ -202,10 +193,7 @@ export function useMapPanZoom({
     setIsPanning(true)
 
     const gesture = updatePointersAndCreateGesture({ pointers: pointers.current, movement })
-    setViewportTransform((current) => {
-      const next = constrain(applyGesture(current, gesture), viewportCenter, panRadius)
-      return gesture.type === "pan" ? panTo(current, next) : next
-    })
+    setViewportTransform((current) => constrain(applyGesture(current, gesture), viewportCenter, panRadius))
   }
 
   function onPointerEnd(event: PointerEvent<SVGSVGElement>): void {
@@ -235,9 +223,7 @@ export function useMapPanZoom({
     centeringCompletion.current = options.onCentered
     setCenteringDurationMs(durationMs)
     setIsCentering(true)
-    const visibleTarget =
-      Math.abs(centeredTransform.x - viewportTransform.x) <= halfSize.x && Math.abs(centeredTransform.y - viewportTransform.y) <= halfSize.y
-    setViewportTransform(scaleDistance === 0 && visibleTarget ? panTo(viewportTransform, centeredTransform) : centeredTransform)
+    setViewportTransform(centeredTransform)
     centeringTimer.current = setTimeout(finishCentering, durationMs + CENTERING_FALLBACK_BUFFER_MS)
   }
 
@@ -273,13 +259,13 @@ export function useMapPanZoom({
       width: 2 * halfSize.x,
       height: 2 * halfSize.y,
     },
+    pan: viewportTransform.pan,
     bounds: {
       left: (viewportCenter.x - x - halfSize.x) / scale,
       right: (viewportCenter.x - x + halfSize.x) / scale,
       top: (viewportCenter.y - y - halfSize.y) / scale,
       bottom: (viewportCenter.y - y + halfSize.y) / scale,
     },
-    pan: viewportTransform.pan,
     centeringDurationMs,
     isCentering,
     isPanning,
@@ -384,48 +370,53 @@ function firstTwoPoints(points: Point[]): [Point, Point] | undefined {
   return [firstPoint, secondPoint]
 }
 
+function panBy(transform: ViewportTransform, dx: number, dy: number): ViewportTransform {
+  const { pan, scale } = transform
+  return {
+    x: transform.x + dx,
+    y: transform.y + dy,
+    scale,
+    pan: {
+      viewport: { x: pan.viewport.x + dx, y: pan.viewport.y + dy },
+      world: { x: pan.world.x + dx / scale, y: pan.world.y + dy / scale },
+    },
+  }
+}
+
 function applyGesture(currentTransform: ViewportTransform, gesture: MapGesture): ViewportTransform {
   switch (gesture.type) {
     case "none":
       return currentTransform
     case "pan":
-      return {
-        ...currentTransform,
-        x: currentTransform.x + gesture.translation.x,
-        y: currentTransform.y + gesture.translation.y,
-      }
-    case "pinch":
-      return zoomAroundPoint({
-        currentTransform,
-        previousPoint: gesture.previousCenter,
-        currentPoint: gesture.currentCenter,
-        requestedScale: currentTransform.scale * gesture.scaleFactor,
-      })
+      return panBy(currentTransform, gesture.translation.x, gesture.translation.y)
+    case "pinch": {
+      const { previousCenter, currentCenter, scaleFactor } = gesture
+      const zoomed = zoomAroundPoint({ currentTransform, point: previousCenter, requestedScale: currentTransform.scale * scaleFactor })
+      return panBy(zoomed, currentCenter.x - previousCenter.x, currentCenter.y - previousCenter.y)
+    }
   }
 }
 
 function zoomAroundPoint({
   currentTransform,
-  previousPoint,
-  currentPoint,
+  point,
   requestedScale,
 }: {
   currentTransform: ViewportTransform
-  previousPoint: Point
-  currentPoint: Point
+  point: Point
   requestedScale: number
 }): ViewportTransform {
   const scale = clampScale(requestedScale)
   const worldPoint = {
-    x: (previousPoint.x - currentTransform.x) / currentTransform.scale,
-    y: (previousPoint.y - currentTransform.y) / currentTransform.scale,
+    x: (point.x - currentTransform.x) / currentTransform.scale,
+    y: (point.y - currentTransform.y) / currentTransform.scale,
   }
 
   return {
-    pan: currentTransform.pan,
-    x: currentPoint.x - worldPoint.x * scale,
-    y: currentPoint.y - worldPoint.y * scale,
+    x: point.x - worldPoint.x * scale,
+    y: point.y - worldPoint.y * scale,
     scale,
+    pan: currentTransform.pan,
   }
 }
 

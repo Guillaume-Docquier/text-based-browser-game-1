@@ -20,7 +20,6 @@ import type { OrderActions } from "../ships/ShipOrders.tsx"
 import { type Stations, useStations } from "../ships/stationedShips.ts"
 import { scanSources } from "./scanSources.ts"
 import { galaxyPosition, systemPosition, type MapFocus } from "./shipGeometry.ts"
-import { StarTextureProvider } from "./StarBitmap.tsx"
 
 type GalaxyView = { focus?: MapFocus } & ({ type: "galaxy" } | { type: "star-system"; starId: StarId; transition: "entering" | "exiting" })
 
@@ -139,48 +138,46 @@ export function GalaxyViews({
     <section className="flex min-h-[34rem] min-w-0 flex-1 flex-col">
       <div role="presentation" className="relative min-h-[34rem] flex-1 overflow-hidden bg-[#03050a]">
         <div className="absolute inset-0">
-          <StarTextureProvider>
-            <div className="size-full" inert={selectedSystem !== undefined}>
-              <GalaxyMap
-                galaxy={playerView.galaxy}
-                stations={stations}
-                actions={actions}
-                currentPlayerId={playerView.player.id}
-                focus={view.type === "galaxy" ? view.focus : undefined}
-                resetSignal={galaxyResetSignal}
-                scans={scans}
-                onSelectBody={selectBody}
-              />
-            </div>
-            {selectedSystem !== undefined && (
+          <div className="size-full" inert={selectedSystem !== undefined}>
+            <GalaxyMap
+              galaxy={playerView.galaxy}
+              stations={stations}
+              actions={actions}
+              currentPlayerId={playerView.player.id}
+              focus={view.type === "galaxy" ? view.focus : undefined}
+              resetSignal={galaxyResetSignal}
+              scans={scans}
+              onSelectBody={selectBody}
+            />
+          </div>
+          {selectedSystem !== undefined && (
+            <div
+              className={`absolute inset-0 bg-[#03050a] ${
+                isExitingStarSystem ? "animate-out fade-out-0 duration-300 fill-mode-forwards" : ""
+              }`}
+              onAnimationEnd={finishShowingGalaxy}
+            >
               <div
-                className={`absolute inset-0 bg-[#03050a] ${
-                  isExitingStarSystem ? "animate-out fade-out-0 duration-300 fill-mode-forwards" : ""
+                className={`size-full duration-300 ${
+                  isExitingStarSystem ? "animate-out zoom-out-95 fill-mode-forwards" : "animate-in fade-in-0 zoom-in-95"
                 }`}
-                onAnimationEnd={finishShowingGalaxy}
               >
-                <div
-                  className={`size-full duration-300 ${
-                    isExitingStarSystem ? "animate-out zoom-out-95 fill-mode-forwards" : "animate-in fade-in-0 zoom-in-95"
-                  }`}
-                >
-                  <StarSystemMap
-                    key={selectedSystem.star.id}
-                    system={selectedSystem}
-                    scans={scans}
-                    turn={playerView.turn}
-                    stations={stations}
-                    actions={actions}
-                    players={gameDetails.players}
-                    focus={view.focus}
-                    resetSignal={starSystemResetSignal}
-                    onSelectGalaxy={showGalaxy}
-                    onSelectBody={selectBody}
-                  />
-                </div>
+                <StarSystemMap
+                  key={selectedSystem.star.id}
+                  system={selectedSystem}
+                  scans={scans}
+                  turn={playerView.turn}
+                  stations={stations}
+                  actions={actions}
+                  players={gameDetails.players}
+                  focus={view.focus}
+                  resetSignal={starSystemResetSignal}
+                  onSelectGalaxy={showGalaxy}
+                  onSelectBody={selectBody}
+                />
               </div>
-            )}
-          </StarTextureProvider>
+            </div>
+          )}
         </div>
 
         <MapOverlay systems={playerView.galaxy.systems} selectedSystem={selectedSystem} showGalaxy={showGalaxy} resetView={resetView} />
