@@ -32,6 +32,12 @@ For persistence behavior, prefer PGLite/local DB-backed tests over hand-rolled i
 - When verifying a `Result` in Vitest, compare the whole value, for example `expect(result).toEqual(Result.Success(expectedValue))`. For setup expected to succeed, use the `extractSuccess` test helper. See [ADR-018](docs/architecture/decisions/018-result-handling-in-tests.md).
 - Declare Vitest tests with `it` or `test` imported from `vitest`. Do not use Vitest custom fixtures. See [ADR-035](docs/architecture/decisions/035-do-not-use-vitest-custom-fixtures.md).
 
+### Verify only the behavior described by the requirement
+
+Each assertion should help establish the required behavior. Avoid checking independent behaviors just because they appear in the same result. For example, a test for planet ownership transfer should check that the winner owns the planet. Leave ship consumption to its own test.
+
+For each assertion, ask whether it could fail while the requirement remains satisfied. If so, reconsider whether it belongs in the test.
+
 ### Compare results directly
 
 Compare the returned value with an explicit expected value in the test body. Use `toStrictEqual` for a complete result and `toMatchObject` when only some fields matter.
