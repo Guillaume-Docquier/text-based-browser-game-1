@@ -37,8 +37,8 @@
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.3",
-    "@inquirer/prompts": "^10.0.0",
-    "@testcontainers/postgresql": "^12.2.2",
+    "@inquirer/prompts": "^10.0.1",
+    "@testcontainers/postgresql": "^12.2.3",
     "@trpc/client": "^11.19.0",
     "@types/compression": "^1.8.1",
     "@types/express": "^5.0.6",
@@ -47,7 +47,7 @@
     "@vitest/coverage-v8": "catalog:",
     "drizzle-kit": "^0.31.11",
     "eventsource": "^5.1.7",
-    "testcontainers": "^12.2.2",
+    "testcontainers": "^12.2.3",
     "typescript": "catalog:",
     "vitest": "catalog:"
   }
