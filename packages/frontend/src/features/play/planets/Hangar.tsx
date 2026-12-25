@@ -1,11 +1,12 @@
 import { cn } from "cn"
 import { Flag } from "lucide-react"
 import type { ReactElement } from "react"
+import { ObservationState } from "shared/domain/observations/ObservationState.ts"
 import type { ShipId } from "shared/domain/world/ships/ShipId.ts"
 import { ScrollArea } from "@/components/scroll-area.tsx"
 import { orderStyle } from "../orders/orderStyle.ts"
 import { ShipMarker } from "../ships/ShipMarker.tsx"
-import type { StationedShip } from "../ships/stationedShips.ts"
+import type { Claim, Departure, StationEntry } from "../ships/stationedShips.ts"
 
 export function Hangar({
   ships,
@@ -13,7 +14,7 @@ export function Hangar({
   onPreview,
   onSelect,
 }: {
-  ships: readonly StationedShip[]
+  ships: readonly StationEntry[]
   selected: ShipId | undefined
   onPreview: (id: ShipId | undefined) => void
   onSelect: (id: ShipId) => void
@@ -80,23 +81,7 @@ export function Hangar({
                   >
                     {ownerName}
                   </span>
-                  {order !== undefined && (
-                    <span
-                      className={cn(
-                        "mt-1 block w-fit max-w-full truncate rounded-md px-2 text-xs font-semibold",
-                        orderStyle[order.state].pill,
-                      )}
-                    >
-                      {"destination" in order ? (
-                        `→ ${order.destination.body.name}`
-                      ) : (
-                        <>
-                          <Flag aria-hidden className="mr-1 inline size-3 align-text-bottom" fill="currentColor" />
-                          Claim
-                        </>
-                      )}
-                    </span>
-                  )}
+                  <OrderPill order={order} />
                 </span>
               </button>
             )
@@ -104,5 +89,31 @@ export function Hangar({
         </div>
       </ScrollArea>
     </section>
+  )
+}
+
+function OrderPill({ order }: { order: Departure | Claim | undefined }): ReactElement | null {
+  if (order === undefined) {
+    return null
+  }
+  const destination = "destination" in order ? order.destination : undefined
+  const showCoordinates = destination?.body.state === ObservationState.UNKNOWN
+  return (
+    <span
+      className={cn(
+        "mt-1 block w-fit max-w-full rounded-md px-2 text-xs font-semibold",
+        orderStyle[order.state].pill,
+        destination !== undefined && !showCoordinates && "truncate",
+      )}
+    >
+      {destination === undefined ? (
+        <>
+          <Flag aria-hidden className="mr-1 inline size-3 align-text-bottom" fill="currentColor" />
+          Claim
+        </>
+      ) : (
+        `→ ${showCoordinates ? destination.label : destination.name}`
+      )}
+    </span>
   )
 }

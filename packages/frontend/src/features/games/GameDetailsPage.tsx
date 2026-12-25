@@ -1,4 +1,4 @@
-import type { GameConfigurationDetails, GameDetails, Player } from "@api-types"
+import type { GameConfigurationDetails, GameDetails, GameDetailsPlayer } from "@api-types"
 import { Navigate, useNavigate } from "@tanstack/react-router"
 import type { ReactElement, ReactNode } from "react"
 import type { GameId } from "shared/domain/games/GameId.ts"
@@ -139,7 +139,7 @@ function DetailBlock({ label, value }: { label: string; value: ReactNode }): Rea
   )
 }
 
-function Player({ player }: { player: Player }): ReactElement {
+function Player({ player }: { player: GameDetailsPlayer }): ReactElement {
   const colorLabel = formatPlayerColor(player.color)
 
   return (

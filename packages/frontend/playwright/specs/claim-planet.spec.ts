@@ -72,7 +72,7 @@ test("a colony ship privately claims a planet and unlocks construction next turn
     await player.claimPlanet()
     await expect(player.cancelClaimButton).toBeEnabled()
     await expect(player.area(1)).toHaveAccessibleDescription("Command center, committed claim")
-    await expect(player.planetView).toContainText("Unclaimed")
+    await expect(player.planetDetails).toContainText("Unclaimed")
     await expect(observer.colonyShip).toHaveAccessibleName(`Colony ship ${alice.alias}`)
     await expect(observer.area(1)).toHaveAccessibleDescription("Empty area")
   })
@@ -82,7 +82,7 @@ test("a colony ship privately claims a planet and unlocks construction next turn
     await observer.toggleLockIn()
     for (const view of [player, observer]) {
       await expect(view.area(1)).toHaveAccessibleDescription("Command center", { timeout: 15000 })
-      await expect(view.planetView).toContainText(`Owned by ${alice.alias}`)
+      await expect(view.planetDetails).toContainText(`Owned by ${alice.alias}`)
       await expect(view.colonyShip).toHaveCount(0)
     }
     await player.selectArea(2)

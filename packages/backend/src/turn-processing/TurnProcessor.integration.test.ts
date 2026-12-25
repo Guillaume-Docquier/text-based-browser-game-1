@@ -1,6 +1,7 @@
 import { Assert, Datetime, Result, Time, UnitOfTime } from "@guillaume-docquier/tools-ts"
 import { createGameConfigurationStub } from "shared/domain/games/GameConfiguration.stub.ts"
 import { TurnNumber } from "shared/domain/games/TurnNumber.ts"
+import { ObservationState } from "shared/domain/observations/ObservationState.ts"
 import { OrderType } from "shared/domain/orders/OrderType.ts"
 import { Credits } from "shared/domain/players/Credits.ts"
 import { BodyRef } from "shared/domain/world/BodyRef.ts"
@@ -9,6 +10,7 @@ import { NavigationState } from "shared/domain/world/ships/NavigationState.ts"
 import { ShipType } from "shared/domain/world/ships/ShipType.ts"
 import { afterEach, describe, expect, vi, it } from "vitest"
 import { createApiStub } from "#api/createApi.stub.ts"
+import type { PlanetView, WorldView } from "#api/types.ts"
 import { ControlledClock } from "#lib/ControlledClock.ts"
 import { ApiServer } from "#testing/ApiServer.ts"
 import { createIntegrationTestDb } from "#testing/createIntegrationTestDb.ts"
@@ -53,11 +55,11 @@ describe("TurnProcessor", () => {
       vi.clearAllTimers()
       vi.useRealTimers()
 
-      expect(await player.client.gameplay.getPlayerView.query({ gameId: firstGameId })).toMatchObject({
+      expect(await player.client.gameplay.getWorldView.query({ gameId: firstGameId })).toMatchObject({
         turn: 2,
       })
 
-      expect(await player.client.gameplay.getPlayerView.query({ gameId: secondGameId })).toMatchObject({
+      expect(await player.client.gameplay.getWorldView.query({ gameId: secondGameId })).toMatchObject({
         turn: 2,
       })
     })
@@ -94,11 +96,11 @@ describe("TurnProcessor", () => {
       vi.clearAllTimers()
       vi.useRealTimers()
 
-      expect(await player.client.gameplay.getPlayerView.query({ gameId: failingGameId })).toMatchObject({
+      expect(await player.client.gameplay.getWorldView.query({ gameId: failingGameId })).toMatchObject({
         turn: 1,
       })
 
-      expect(await player.client.gameplay.getPlayerView.query({ gameId: successfulGameId })).toMatchObject({
+      expect(await player.client.gameplay.getWorldView.query({ gameId: successfulGameId })).toMatchObject({
         turn: 1,
       })
     })
@@ -114,7 +116,7 @@ describe("TurnProcessor", () => {
         configuration: createGameConfigurationStub({ mapGenerationSeed: 1234 }),
       })
       await client.games.startGame.mutate({ gameId })
-      const initial = await client.gameplay.getPlayerView.query({ gameId })
+      const initial = await client.gameplay.getWorldView.query({ gameId })
       const homeBuilding = initial.buildings[0]
       Assert.isDefined(homeBuilding)
       const { planetId } = homeBuilding
@@ -131,10 +133,10 @@ describe("TurnProcessor", () => {
       // Act
       await client.gameplay.updateReadiness.mutate({ gameId, turn: 1, isReady: true })
       await turnProcessor.processNextDueTurn()
-      const afterBuild = await client.gameplay.getPlayerView.query({ gameId })
+      const afterBuild = await client.gameplay.getWorldView.query({ gameId })
       await client.gameplay.updateReadiness.mutate({ gameId, turn: 2, isReady: true })
       await turnProcessor.processNextDueTurn()
-      const next = await client.gameplay.getPlayerView.query({ gameId })
+      const next = await client.gameplay.getWorldView.query({ gameId })
 
       // Assert
       expect(afterBuild.buildings).toStrictEqual([
@@ -168,16 +170,8 @@ describe("TurnProcessor", () => {
           expect(await turnProcessor.processNextDueTurn()).toBe("processed")
         }
 
-        const initial = await api.getPlayerView.query({ gameId })
-        const system = initial.galaxy.systems.find(({ planets }) => planets.some((planet) => planet.ownerPlayerId === initial.player.id))
-        Assert.isDefined(system)
-        const home = system.planets.find((planet) => planet.ownerPlayerId === initial.player.id)
-        const targets = system.planets.filter((planet) => planet.ownerPlayerId === null)
-        const target = targets[0]
-        const secondTarget = targets[secondTargetIndex]
-        Assert.isDefined(secondTarget)
-        Assert.isDefined(home)
-        Assert.isDefined(target)
+        const initial = await api.getWorldView.query({ gameId })
+        const { home, target, secondTarget } = selectClaimTargets(initial, secondTargetIndex)
         await api.submitOrder.mutate({
           gameId,
           turn: 1,
@@ -187,13 +181,13 @@ describe("TurnProcessor", () => {
           area: 3,
         })
         await finishTurn(1)
-        const yard = (await api.getPlayerView.query({ gameId })).buildings.find((building) => building.type === BuildingType.SHIPYARD)
+        const yard = (await api.getWorldView.query({ gameId })).buildings.find((building) => building.type === BuildingType.SHIPYARD)
         Assert.isDefined(yard)
         for (const turn of [2, 3]) {
           await api.submitOrder.mutate({ gameId, turn, type: OrderType.BUILD_SHIP, shipType: ShipType.COLONY, shipyardId: yard.id })
           await finishTurn(turn)
         }
-        const ships = (await api.getPlayerView.query({ gameId })).ships.filter((ship) => ship.type === ShipType.COLONY)
+        const ships = (await api.getWorldView.query({ gameId })).ships.filter((ship) => ship.type === ShipType.COLONY)
         expect(ships).toHaveLength(2)
         const destination = BodyRef.planet({ planetId: target.id })
         const destinations = [destination, BodyRef.planet({ planetId: secondTarget.id })]
@@ -209,14 +203,14 @@ describe("TurnProcessor", () => {
           })
         }
         await finishTurn(4)
-        const arrived = await api.getPlayerView.query({ gameId })
+        const arrived = await api.getWorldView.query({ gameId })
         for (const ship of ships) {
           await api.submitOrder.mutate({ gameId, turn: 5, type: OrderType.CLAIM_PLANET, shipId: ship.id })
         }
 
         // Act
         await finishTurn(5)
-        const claimed = await api.getPlayerView.query({ gameId })
+        const claimed = await api.getWorldView.query({ gameId })
         await api.submitOrder.mutate({
           gameId,
           turn: 6,
@@ -226,12 +220,17 @@ describe("TurnProcessor", () => {
           area: 2,
         })
         await finishTurn(6)
-        const built = await api.getPlayerView.query({ gameId })
+        const built = await api.getWorldView.query({ gameId })
 
         // Assert
-        const planets = claimed.galaxy.systems.flatMap(({ planets }) => planets)
-        expect(planets.find(({ id }) => id === target.id)).toStrictEqual({ ...target, ownerPlayerId: initial.player.id })
-        expect(planets.find(({ id }) => id === secondTarget.id)).toStrictEqual({ ...secondTarget, ownerPlayerId: initial.player.id })
+        const claimedPlanets = claimed.galaxy.systems.flatMap(({ planets }) => planets)
+        for (const planet of [target, secondTarget]) {
+          expect(claimedPlanets.find(({ id }) => id === planet.id)).toStrictEqual({
+            ...planet,
+            ownerPlayerId: initial.player.id,
+            observedTurn: TurnNumber.create(6),
+          })
+        }
         expect(claimed.player.credits).toBe(arrived.player.credits + 5)
         expect(claimed.ships.filter((ship) => ship.type !== ShipType.COLONY)).toStrictEqual(initial.ships)
         const remaining = claimed.ships.filter((ship) => ship.type === ShipType.COLONY)
@@ -263,7 +262,13 @@ describe("TurnProcessor", () => {
       })
 
       await player.client.games.startGame.mutate({ gameId: createdGameId })
-      const initialPlayerView = await player.client.gameplay.getPlayerView.query({ gameId: createdGameId })
+      const initialWorldView = await player.client.gameplay.getWorldView.query({ gameId: createdGameId })
+      const expectedGalaxy = structuredClone(initialWorldView.galaxy)
+      const bodies = expectedGalaxy.systems.flatMap(({ star, planets }) => [star, ...planets])
+      const knownBodies = bodies.filter((body) => body.state !== ObservationState.UNKNOWN)
+      for (const body of knownBodies.filter((body) => body.state === ObservationState.VISIBLE)) {
+        body.observedTurn = TurnNumber.create(2)
+      }
 
       const { turnProcessor, turnsRepository } = await createTurnProcessorStub({ db, clock })
 
@@ -273,10 +278,11 @@ describe("TurnProcessor", () => {
       await turnProcessor.processNextDueTurn()
 
       // Assert
-      const playerView = await player.client.gameplay.getPlayerView.query({ gameId: createdGameId })
-      expect(playerView).toStrictEqual<typeof playerView>({
-        ...initialPlayerView,
-        player: { ...initialPlayerView.player, credits: Credits.create(105) },
+      const worldView = await player.client.gameplay.getWorldView.query({ gameId: createdGameId })
+      expect(worldView).toStrictEqual<typeof worldView>({
+        ...initialWorldView,
+        galaxy: expectedGalaxy,
+        player: { ...initialWorldView.player, credits: Credits.create(105) },
         turn: TurnNumber.create(2),
       })
       expect(await readTurnState(player.client, createdGameId)).toMatchObject({
@@ -361,11 +367,11 @@ describe("TurnProcessor", () => {
       await turnProcessor.processNextDueTurn()
 
       // Assert
-      expect(await player.client.gameplay.getPlayerView.query({ gameId: laterGameId })).toMatchObject({
+      expect(await player.client.gameplay.getWorldView.query({ gameId: laterGameId })).toMatchObject({
         turn: 1,
       })
 
-      expect(await player.client.gameplay.getPlayerView.query({ gameId: earlierGameId })).toMatchObject({
+      expect(await player.client.gameplay.getWorldView.query({ gameId: earlierGameId })).toMatchObject({
         turn: 2,
       })
     })
@@ -395,7 +401,7 @@ describe("TurnProcessor", () => {
       await turnProcessor.processNextDueTurn()
 
       // Assert
-      expect(await player.client.gameplay.getPlayerView.query({ gameId })).toMatchObject({
+      expect(await player.client.gameplay.getWorldView.query({ gameId })).toMatchObject({
         turn: 3,
       })
     })
@@ -429,11 +435,11 @@ describe("TurnProcessor", () => {
       await turnProcessor.processNextDueTurn()
 
       // Assert
-      expect(await player.client.gameplay.getPlayerView.query({ gameId: failingGameId })).toMatchObject({
+      expect(await player.client.gameplay.getWorldView.query({ gameId: failingGameId })).toMatchObject({
         turn: 1,
       })
 
-      expect(await player.client.gameplay.getPlayerView.query({ gameId: successfulGameId })).toMatchObject({
+      expect(await player.client.gameplay.getWorldView.query({ gameId: successfulGameId })).toMatchObject({
         turn: 1,
       })
     })
@@ -459,25 +465,44 @@ describe("TurnProcessor", () => {
       clock.increment({ time: Time.create(10, UnitOfTime.SECONDS) })
       await turnsRepository.moveDueTurnsToAwaitingProcessing({ since: clock.now() })
       const failedProcessingResult = await turnProcessor.processNextDueTurn()
-      const playerViewAfterFailedSave = await player.client.gameplay.getPlayerView.query({ gameId: createdGameId })
+      const worldViewAfterFailedSave = await player.client.gameplay.getWorldView.query({ gameId: createdGameId })
 
       turnsRepository.shouldFail = false
       await turnsRepository.resetProcessingAttempt(turnToProcess)
       const retriedProcessingResult = await turnProcessor.processNextDueTurn()
-      const playerViewAfterRetry = await player.client.gameplay.getPlayerView.query({ gameId: createdGameId })
+      const worldViewAfterRetry = await player.client.gameplay.getWorldView.query({ gameId: createdGameId })
 
       // Assert
       expect(failedProcessingResult).toBe("failed")
-      expect(playerViewAfterFailedSave).toMatchObject({
+      expect(worldViewAfterFailedSave).toMatchObject({
         turn: 1,
       })
       expect(retriedProcessingResult).toBe("processed")
-      expect(playerViewAfterRetry).toMatchObject({
+      expect(worldViewAfterRetry).toMatchObject({
         turn: 2,
       })
     })
   })
 })
+
+function selectClaimTargets(
+  view: WorldView,
+  secondTargetIndex: number,
+): { home: PlanetView; target: PlanetView; secondTarget: PlanetView } {
+  const home = view.galaxy.systems
+    .flatMap(({ planets }) => planets)
+    .find((planet) => planet.state !== ObservationState.UNKNOWN && planet.ownerPlayerId === view.player.id)
+  Assert.isDefined(home)
+  const system = view.galaxy.systems.find(({ planets }) => planets.includes(home))
+  Assert.isDefined(system)
+
+  const targets = system.planets.filter((planet) => planet.id !== home.id)
+  const target = targets[0]
+  const secondTarget = targets[secondTargetIndex]
+  Assert.isDefined(target)
+  Assert.isDefined(secondTarget)
+  return { home, target, secondTarget }
+}
 
 class FailingTurnsRepository extends TurnsRepository {
   private readonly failingGameId: number

@@ -1,4 +1,4 @@
-import type { Player, Ship } from "@api-types"
+import type { GameDetailsPlayer, ShipView, StationedShipView } from "@api-types"
 import { Assert } from "@guillaume-docquier/tools-ts"
 import type { Order, OrderOfType } from "shared/domain/orders/Order.ts"
 import { OrderType } from "shared/domain/orders/OrderType.ts"
@@ -12,7 +12,7 @@ import { PLAYER_COLOR_HEX } from "@/lib/playerColorHex.ts"
 import { useOrderDraft } from "../orders/OrderDraftContext.tsx"
 import { usePlayGameContext } from "../PlayContext.tsx"
 import { destinations, type Destination } from "./destinations.ts"
-import { SHIP_PRESENTATION } from "./shipPresentation.ts"
+import { arrivalTime, SHIP_PRESENTATION } from "./shipPresentation.ts"
 
 export type Departure = { destination: Destination } & (
   | { state: "draft" }
@@ -20,26 +20,37 @@ export type Departure = { destination: Destination } & (
 )
 export type Claim = { state: "draft" } | { state: "committed"; order: OrderOfType<typeof OrderType.CLAIM_PLANET> }
 type ShipPreview = Departure | Claim
-export type ShipTrip = { entry: StationedShip; origin: Destination; destination: Destination }
-export type StationedShip = {
-  departure?: Departure
-  claim?: Claim
-  ship: Ship
+type ShipIdentity = {
   name: string
   ownerName: string
   color: string
   own: boolean
 }
+export type StationEntry = ShipIdentity & {
+  ship: StationedShipView
+  station: Destination
+  departure?: Departure
+  claim?: Claim
+}
+
+export type Flight = ShipIdentity & {
+  ship: ShipView
+  station?: never
+  departure?: never
+  claim?: never
+} & ({ orientationDegrees: number } | { origin: Destination; destination: Destination; arrival: string })
+
+export type ShipEntry = StationEntry | Flight
 
 export type Stations = {
   bodies: ReadonlyMap<string, Destination>
-  flights: ShipTrip[]
-  departures: ShipTrip[]
-  planets: Map<PlanetId, StationedShip[]>
-  stars: Map<StarId, StationedShip[]>
+  flights: Flight[]
+  departures: Array<{ entry: StationEntry; origin: Destination; destination: Destination }>
+  planets: Map<PlanetId, StationEntry[]>
+  stars: Map<StarId, StationEntry[]>
 }
 
-export function planetClaimState(ships: readonly StationedShip[]): Claim["state"] | undefined {
+export function planetClaimState(ships: readonly StationEntry[]): Claim["state"] | undefined {
   if (ships.some(({ claim }) => claim?.state === "committed")) {
     return "committed"
   }
@@ -47,13 +58,12 @@ export function planetClaimState(ships: readonly StationedShip[]): Claim["state"
 }
 
 export function useStations(): Stations {
-  const { playerView, gameDetails, committedOrders } = usePlayGameContext()
+  const { worldView, gameDetails, committedOrders } = usePlayGameContext()
   const draft = useOrderDraft()?.details
-  const bodies = destinations(playerView.galaxy)
+  const bodies = destinations(worldView.galaxy)
   const previews = new Map<string, ShipPreview>()
   if (draft?.type === OrderType.MOVE_SHIP) {
-    const destination = bodies.get(BodyRef.id(draft.destination))
-    Assert.isDefined(destination)
+    const destination = bodyAt(bodies, draft.destination)
     previews.set(draft.shipId, { state: "draft", destination })
   }
   if (draft?.type === OrderType.CLAIM_PLANET) {
@@ -65,7 +75,7 @@ export function useStations(): Stations {
       previews.set(preview.order.shipId, preview)
     }
   }
-  return stationedShips(playerView.ships, gameDetails.players, playerView.player.id, bodies, previews)
+  return stationedShips(worldView.ships, gameDetails.players, worldView.player.id, bodies, previews)
 }
 
 function committedPreview(
@@ -73,8 +83,7 @@ function committedPreview(
   bodies: ReadonlyMap<string, Destination>,
 ): Extract<ShipPreview, { state: "committed" }> | undefined {
   if (order.type === OrderType.MOVE_SHIP) {
-    const destination = bodies.get(BodyRef.id(order.destination))
-    Assert.isDefined(destination)
+    const destination = bodyAt(bodies, order.destination)
     return { state: "committed", destination, order }
   }
   if (order.type === OrderType.CLAIM_PLANET) {
@@ -83,50 +92,59 @@ function committedPreview(
   return undefined
 }
 
+function bodyAt(bodies: ReadonlyMap<string, Destination>, ref: BodyRef): Destination {
+  const body = bodies.get(BodyRef.id(ref))
+  Assert.isDefined(body)
+  return body
+}
+
+function addStationedShip(stations: Stations, entry: StationEntry, preview: ShipPreview | undefined): void {
+  const { at } = entry.ship.navigation
+  if (preview !== undefined && "destination" in preview) {
+    entry.departure = preview
+    stations.departures.push({ entry, origin: entry.station, destination: preview.destination })
+  } else if (preview !== undefined) {
+    entry.claim = preview
+  }
+  if (at.type === BodyRefType.PLANET) {
+    stations.planets.getOrInsert(at.planetId, []).push(entry)
+  } else {
+    stations.stars.getOrInsert(at.starId, []).push(entry)
+  }
+}
+
 export function stationedShips(
-  ships: readonly Ship[],
-  players: readonly Player[],
+  ships: readonly ShipView[],
+  players: readonly GameDetailsPlayer[],
   currentPlayerId: PlayerId,
-  bodies: ReadonlyMap<string, Destination> = new Map(),
+  bodies: ReadonlyMap<string, Destination>,
   previews: ReadonlyMap<string, ShipPreview> = new Map(),
 ): Stations {
-  const planets = new Map<PlanetId, StationedShip[]>()
-  const stars = new Map<StarId, StationedShip[]>()
-  const flights: ShipTrip[] = []
-  const departures: ShipTrip[] = []
+  const stations: Stations = { bodies, planets: new Map(), stars: new Map(), flights: [], departures: [] }
   for (const ship of ships) {
     const owner = players.find(({ id }) => id === ship.ownerPlayerId)
     Assert.isDefined(owner)
-    const entry: StationedShip = {
-      ship,
+    const identity = {
       name: SHIP_PRESENTATION[ship.type].name,
       ownerName: owner.alias,
       color: PLAYER_COLOR_HEX[owner.color],
       own: owner.id === currentPlayerId,
     }
-    if (ship.navigation.type === NavigationStateType.IN_TRANSIT) {
-      const origin = bodies.get(BodyRef.id(ship.navigation.origin))
-      const destination = bodies.get(BodyRef.id(ship.navigation.destination))
-      Assert.isDefined(origin)
-      Assert.isDefined(destination)
-      flights.push({ entry, origin, destination })
-      continue
-    }
-    const { at } = ship.navigation
-    const preview = entry.own ? previews.get(ship.id) : undefined
-    if (preview !== undefined && "destination" in preview) {
-      entry.departure = preview
-      const origin = bodies.get(BodyRef.id(at))
-      Assert.isDefined(origin)
-      departures.push({ entry, origin, destination: preview.destination })
-    } else if (preview !== undefined) {
-      entry.claim = preview
-    }
-    if (at.type === BodyRefType.PLANET) {
-      planets.getOrInsert(at.planetId, []).push(entry)
+    const { navigation } = ship
+    if (navigation.type === NavigationStateType.STATIONED) {
+      const entry = { ...identity, ship: { ...ship, navigation }, station: bodyAt(bodies, navigation.at) }
+      addStationedShip(stations, entry, identity.own ? previews.get(ship.id) : undefined)
+    } else if ("orientationDegrees" in navigation) {
+      stations.flights.push({ ...identity, ship, orientationDegrees: navigation.orientationDegrees })
     } else {
-      stars.getOrInsert(at.starId, []).push(entry)
+      stations.flights.push({
+        ...identity,
+        ship,
+        origin: bodyAt(bodies, navigation.origin),
+        destination: bodyAt(bodies, navigation.destination),
+        arrival: arrivalTime(navigation),
+      })
     }
   }
-  return { bodies, planets, stars, flights, departures }
+  return stations
 }

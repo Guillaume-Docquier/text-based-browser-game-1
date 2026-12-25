@@ -1,7 +1,8 @@
-import type { Planet, Ship, StarSystem } from "@api-types"
+import type { PlanetView, ShipView, StarSystemView } from "@api-types"
 import { ArrowLeft, LocateFixed } from "lucide-react"
 import { type AnimationEvent, type ReactElement, useState } from "react"
 import { BodyRef } from "shared/domain/world/BodyRef.ts"
+import { BodyRefType } from "shared/domain/world/BodyRefType.ts"
 import type { PlanetId } from "shared/domain/world/planets/PlanetId.ts"
 import { NavigationStateType } from "shared/domain/world/ships/NavigationStateType.ts"
 import type { ShipId } from "shared/domain/world/ships/ShipId.ts"
@@ -10,17 +11,22 @@ import { Button } from "@/components/button.tsx"
 import { GalaxyMap } from "@/features/play/galaxy/GalaxyMap.tsx"
 import { getPlanetOwnerName } from "@/features/play/galaxy/star-system/getPlanetOwnerName.ts"
 import { StarSystemMap } from "@/features/play/galaxy/star-system/StarSystemMap.tsx"
-import { PlanetView } from "@/features/play/planets/PlanetView.tsx"
+import { PlanetDetails } from "@/features/play/planets/PlanetDetails.tsx"
 import { usePlayGameContext } from "@/features/play/PlayContext.tsx"
 import { useCancelOrderAction } from "../actions/useCancelOrderAction.ts"
 import { useSubmitOrderAction } from "../actions/useSubmitOrderAction.ts"
+import { starName } from "../observationLabel.ts"
 import type { OrderActions } from "../ships/ShipOrders.tsx"
 import { type Stations, useStations } from "../ships/stationedShips.ts"
+import { scanSources } from "./scanSources.ts"
 import { galaxyPosition, systemPosition, type MapFocus } from "./shipGeometry.ts"
 
-type GalaxyView = { focus?: MapFocus } & ({ type: "galaxy" } | { type: "star-system"; starId: StarId; transition: "entering" | "exiting" })
+type GalaxyNavigationState = { focus?: MapFocus } & (
+  | { type: "galaxy" }
+  | { type: "star-system"; starId: StarId; transition: "entering" | "exiting" }
+)
 
-function initialView(stations: Stations, ship: Ship | undefined, starId: StarId | undefined): GalaxyView {
+function initialView(stations: Stations, ship: ShipView | undefined, starId: StarId | undefined): GalaxyNavigationState {
   if (ship === undefined) {
     return starId === undefined ? { type: "galaxy" } : { type: "star-system", transition: "entering", starId }
   }
@@ -40,7 +46,7 @@ function initialView(stations: Stations, ship: Ship | undefined, starId: StarId 
   }
 }
 
-type PlanetTarget = { readonly system: StarSystem; readonly planet: Planet }
+type PlanetTarget = { readonly system: StarSystemView; readonly planet: PlanetView }
 
 export function GalaxyPage(props: GalaxyPageProps): ReactElement {
   const submit = useSubmitOrderAction()
@@ -60,19 +66,20 @@ export function GalaxyViews({
   planetId,
   onChangePlanet,
 }: GalaxyPageProps & { actions?: OrderActions }): ReactElement {
-  const { gameDetails, playerView } = usePlayGameContext()
+  const { gameDetails, worldView } = usePlayGameContext()
   const stations = useStations()
-  const target = findPlanetTarget(playerView.galaxy.systems, planetId)
-  const [view, setView] = useState<GalaxyView>(() =>
+  const scans = scanSources(worldView)
+  const target = findPlanetTarget(worldView.galaxy.systems, planetId)
+  const [view, setView] = useState<GalaxyNavigationState>(() =>
     initialView(
       stations,
-      playerView.ships.find(({ id }) => id === shipId),
+      worldView.ships.find(({ id }) => id === shipId),
       starId,
     ),
   )
   const [galaxyResetSignal, setGalaxyResetSignal] = useState(0)
   const [starSystemResetSignal, setStarSystemResetSignal] = useState(0)
-  const selectedSystem = view.type === "star-system" ? playerView.galaxy.systems.find(({ star }) => star.id === view.starId) : undefined
+  const selectedSystem = view.type === "star-system" ? worldView.galaxy.systems.find(({ star }) => star.id === view.starId) : undefined
   const isExitingStarSystem = view.type === "star-system" && view.transition === "exiting"
 
   function resetView(): void {
@@ -102,20 +109,28 @@ export function GalaxyViews({
     setView({ type: "galaxy" })
   }
 
-  function showStarSystem(system: StarSystem): void {
-    setView({ type: "star-system", starId: system.star.id, transition: "entering" })
+  function showStarSystem(id: StarId): void {
+    setView({ type: "star-system", starId: id, transition: "entering" })
+  }
+
+  function selectBody(body: BodyRef): void {
+    if (body.type === BodyRefType.PLANET) {
+      onChangePlanet(body.planetId)
+    } else {
+      showStarSystem(body.starId)
+    }
   }
 
   if (target !== undefined) {
     return (
-      <PlanetView
+      <PlanetDetails
         actions={actions}
-        key={`${target.planet.id}/${playerView.turn}`}
+        key={`${target.planet.id}/${worldView.turn}`}
         planet={target.planet}
-        buildings={playerView.buildings.filter((building) => building.planetId === target.planet.id)}
+        buildings={worldView.buildings.filter((building) => building.planetId === target.planet.id)}
         ownerName={getPlanetOwnerName(target.planet, gameDetails.players)}
         onBack={() => {
-          showStarSystem(target.system)
+          showStarSystem(target.system.star.id)
           onChangePlanet(undefined)
         }}
       />
@@ -124,22 +139,23 @@ export function GalaxyViews({
 
   return (
     <section className="flex min-h-[34rem] min-w-0 flex-1 flex-col">
-      <div role="presentation" className="relative min-h-[34rem] flex-1 overflow-hidden bg-[#05080f]">
+      <div role="presentation" className="relative min-h-[34rem] flex-1 overflow-hidden bg-[#03050a]">
         <div className="absolute inset-0">
           <div className="size-full" inert={selectedSystem !== undefined}>
             <GalaxyMap
-              galaxy={playerView.galaxy}
+              galaxy={worldView.galaxy}
               stations={stations}
               actions={actions}
-              currentPlayerId={playerView.player.id}
+              currentPlayerId={worldView.player.id}
               focus={view.type === "galaxy" ? view.focus : undefined}
               resetSignal={galaxyResetSignal}
-              onSelectSystem={showStarSystem}
+              scans={scans}
+              onSelectBody={selectBody}
             />
           </div>
           {selectedSystem !== undefined && (
             <div
-              className={`absolute inset-0 bg-[#05080f] ${
+              className={`absolute inset-0 bg-[#03050a] ${
                 isExitingStarSystem ? "animate-out fade-out-0 duration-300 fill-mode-forwards" : ""
               }`}
               onAnimationEnd={finishShowingGalaxy}
@@ -150,23 +166,24 @@ export function GalaxyViews({
                 }`}
               >
                 <StarSystemMap
+                  key={selectedSystem.star.id}
                   system={selectedSystem}
+                  scans={scans}
+                  turn={worldView.turn}
                   stations={stations}
                   actions={actions}
                   players={gameDetails.players}
                   focus={view.focus}
                   resetSignal={starSystemResetSignal}
                   onSelectGalaxy={showGalaxy}
-                  onSelectPlanet={(planet) => {
-                    onChangePlanet(planet.id)
-                  }}
+                  onSelectBody={selectBody}
                 />
               </div>
             </div>
           )}
         </div>
 
-        <MapOverlay systems={playerView.galaxy.systems} selectedSystem={selectedSystem} showGalaxy={showGalaxy} resetView={resetView} />
+        <MapOverlay systems={worldView.galaxy.systems} selectedSystem={selectedSystem} showGalaxy={showGalaxy} resetView={resetView} />
       </div>
     </section>
   )
@@ -178,8 +195,8 @@ function MapOverlay({
   showGalaxy,
   resetView,
 }: {
-  systems: readonly StarSystem[]
-  selectedSystem: StarSystem | undefined
+  systems: readonly StarSystemView[]
+  selectedSystem: StarSystemView | undefined
   showGalaxy: () => void
   resetView: () => void
 }): ReactElement {
@@ -188,7 +205,7 @@ function MapOverlay({
     <>
       <div className="pointer-events-none absolute top-4 left-4 rounded-md border border-border/70 bg-background/85 px-3 py-2 shadow-lg backdrop-blur-sm">
         <h1 className="font-heading text-base font-semibold text-foreground">
-          {selectedSystem === undefined ? "Galaxy" : selectedSystem.star.name}
+          {selectedSystem === undefined ? "Galaxy" : starName(selectedSystem.star)}
         </h1>
         <p className="text-xs text-muted-foreground">
           {selectedSystem === undefined ? "" : `Coordinates: ${selectedSystem.star.coordinates}`}
@@ -216,7 +233,7 @@ function MapOverlay({
   )
 }
 
-function findPlanetTarget(systems: readonly StarSystem[], planetId: PlanetId | undefined): PlanetTarget | undefined {
+function findPlanetTarget(systems: readonly StarSystemView[], planetId: PlanetId | undefined): PlanetTarget | undefined {
   if (planetId === undefined) {
     return undefined
   }

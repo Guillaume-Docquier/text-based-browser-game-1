@@ -91,6 +91,10 @@ Use `Branded<TBrand, TType>` and `branded()` from `@guillaume-docquier/tools-ts`
 
 ## Modules and abstractions
 
+### Single Level of Abstraction Principle (SLAP)
+
+Keep all operations within a function at the same level of abstraction. When extracting related operations into separate functions, favor consistency even when some of those functions contain only one line.
+
 ### Deep modules
 
 A deep module hides substantial behavior/invariants behind a cohesive, low-burden interface. Low-burden does not necessarily mean few functions. A domain module may expose many cohesive combinators around one concept and still be deep.

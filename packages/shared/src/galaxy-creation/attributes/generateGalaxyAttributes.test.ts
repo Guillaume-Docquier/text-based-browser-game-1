@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest"
 import { PlanetBiome } from "#shared/domain/world/planets/PlanetBiome.ts"
 import { PlanetSize } from "#shared/domain/world/planets/PlanetSize.ts"
 import { generateGalaxyAttributes } from "#shared/galaxy-creation/attributes/generateGalaxyAttributes.ts"
-import { AREA_RANGES } from "#shared/galaxy-creation/attributes/generatePlanetAttributes.ts"
 import { createGalaxyTopologyStub } from "#shared/galaxy-creation/topology/galaxyTopologyGenerator.stub.ts"
 import { createSeededRng } from "#shared/testing/createSeededRng.ts"
 
@@ -33,9 +32,10 @@ describe("generateGalaxyAttributes", () => {
     expect(new Set(planets.map((planet) => planet.size))).toStrictEqual(new Set(Object.values(PlanetSize)))
     for (const size of Object.values(PlanetSize)) {
       const sizePlanets = planets.filter((planet) => planet.size === size)
-      const limits = AREA_RANGES[size]
-
-      expectToMatchLimits(getObservedRange(sizePlanets.map((planet) => planet.area)), limits)
+      const { min, max } = getObservedRange(sizePlanets.map((planet) => planet.area))
+      for (const planet of sizePlanets) {
+        expect(planet).toMatchObject({ areaMin: min, areaMax: max })
+      }
     }
   })
 })
@@ -50,9 +50,4 @@ function getObservedRange(values: readonly number[]): NumericRange {
     min: Math.min(...values),
     max: Math.max(...values),
   }
-}
-
-function expectToMatchLimits(observed: NumericRange, limits: NumericRange): void {
-  expect(observed.min).toStrictEqual(limits.min)
-  expect(observed.max).toStrictEqual(limits.max)
 }

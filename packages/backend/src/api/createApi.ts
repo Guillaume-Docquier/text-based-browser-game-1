@@ -10,15 +10,16 @@ import type { AccountsRepository } from "#api/accounts/accounts.repository.ts"
 import { createAccountsRouter } from "#api/accounts/accounts.router.ts"
 import { FinishOnboardingUseCase } from "#api/accounts/finishOnboarding.useCase.ts"
 import type { AuthService } from "#api/auth/auth.service.ts"
-import { CancelOrderUseCase } from "#api/gameplay/cancelOrder.useCase.ts"
+import { CancelOrderUseCase } from "#api/gameplay/cancelOrder/cancelOrder.useCase.ts"
 import type { GameplayRepository } from "#api/gameplay/gameplay.repository.ts"
 import { createGameplayRouter } from "#api/gameplay/gameplay.router.ts"
-import { GetOrdersUseCase } from "#api/gameplay/getOrders.useCase.ts"
-import { GetPlayerViewUseCase } from "#api/gameplay/getPlayerView.useCase.ts"
-import { GetTurnStateUseCase } from "#api/gameplay/getTurnState.useCase.ts"
+import type { GetWorldViewRepository } from "#api/gameplay/getWorldView/getWorldView.repository.ts"
+import { GetWorldViewUseCase } from "#api/gameplay/getWorldView/getWorldView.useCase.ts"
+import { GetOrdersUseCase } from "#api/gameplay/orders/getOrders.useCase.ts"
 import type { SubmitOrderRepository } from "#api/gameplay/submitOrder.repository.ts"
-import { SubmitOrderUseCase } from "#api/gameplay/submitOrder.useCase.ts"
-import { UpdateReadinessUseCase } from "#api/gameplay/updateReadiness.useCase.ts"
+import { SubmitOrderUseCase } from "#api/gameplay/submitOrder/submitOrder.useCase.ts"
+import { GetTurnStateUseCase } from "#api/gameplay/turnState/getTurnState.useCase.ts"
+import { UpdateReadinessUseCase } from "#api/gameplay/updateReadiness/updateReadiness.useCase.ts"
 import { CreateGameUseCase } from "#api/games/createGame.useCase.ts"
 import type { GamesRepository } from "#api/games/games.repository.ts"
 import { createGamesRouter } from "#api/games/games.router.ts"
@@ -53,6 +54,7 @@ export async function createApi({
   accountsRepository: AccountsRepository
   gamesRepository: GamesRepository
   gameplayRepository: GameplayRepository
+  getWorldViewRepository: GetWorldViewRepository
   submitOrderRepository: SubmitOrderRepository
 }): Promise<Express> {
   const applicationServices = { ...services, createTransaction }
@@ -66,7 +68,7 @@ export async function createApi({
     getGameDetailsUseCase: new GetGameDetailsUseCase(applicationServices),
     joinGameUseCase: new JoinGameUseCase(applicationServices),
     leaveGameUseCase: new LeaveGameUseCase(applicationServices),
-    getPlayerViewUseCase: new GetPlayerViewUseCase(applicationServices),
+    getWorldViewUseCase: new GetWorldViewUseCase(applicationServices),
     getTurnStateUseCase: new GetTurnStateUseCase(applicationServices),
     startGameUseCase: new StartGameUseCase(applicationServices),
     updateReadinessUseCase: new UpdateReadinessUseCase(applicationServices),
@@ -125,7 +127,7 @@ function createTrpcRouter({
   joinGameUseCase: JoinGameUseCase
   leaveGameUseCase: LeaveGameUseCase
   gamesRepository: GamesRepository
-  getPlayerViewUseCase: GetPlayerViewUseCase
+  getWorldViewUseCase: GetWorldViewUseCase
   getTurnStateUseCase: GetTurnStateUseCase
   startGameUseCase: StartGameUseCase
   updateReadinessUseCase: UpdateReadinessUseCase

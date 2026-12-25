@@ -1,5 +1,5 @@
+import type { InTransitNavigationView } from "@api-types"
 import { Eye, Flag, type LucideIcon, Truck } from "lucide-react"
-import type { InTransit } from "shared/domain/world/ships/NavigationState.ts"
 import { ShipType } from "shared/domain/world/ships/ShipType.ts"
 
 type ShipPresentation = {
@@ -13,7 +13,7 @@ export const SHIP_PRESENTATION: Record<ShipType, ShipPresentation> = {
   [ShipType.COLONY]: { name: "Colony ship", Icon: Flag },
 }
 
-export function arrivalTime({ turnsRequired, turnsTraveled }: InTransit): string {
+export function arrivalTime({ turnsRequired, turnsTraveled }: InTransitNavigationView): string {
   const remaining = turnsRequired - turnsTraveled
   return `${remaining} ${remaining === 1 ? "turn" : "turns"}`
 }

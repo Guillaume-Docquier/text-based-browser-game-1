@@ -1,28 +1,32 @@
-import { Distance, noop, UnitOfDistance } from "@guillaume-docquier/tools-ts"
+import { Assert, Distance, noop, UnitOfDistance } from "@guillaume-docquier/tools-ts"
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { useState } from "react"
+import { TurnNumber } from "shared/domain/games/TurnNumber.ts"
+import { ObservationState } from "shared/domain/observations/ObservationState.ts"
 import { createClaimPlanetOrderStub } from "shared/domain/orders/Order.stub.ts"
 import { createPlayerStub } from "shared/domain/players/Player.stub.ts"
 import { PlayerColor } from "shared/domain/players/PlayerColor.ts"
 import { BodyRef } from "shared/domain/world/BodyRef.ts"
 import { createPlanetStub } from "shared/domain/world/planets/Planet.stub.ts"
 import { PlanetBiome } from "shared/domain/world/planets/PlanetBiome.ts"
+import { PlanetSize } from "shared/domain/world/planets/PlanetSize.ts"
 import { NavigationState } from "shared/domain/world/ships/NavigationState.ts"
 import { createShipStub } from "shared/domain/world/ships/Ship.stub.ts"
 import { ShipType } from "shared/domain/world/ships/ShipType.ts"
 import { createStarStub } from "shared/domain/world/stars/Star.stub.ts"
 import { createStarSystemStub } from "shared/domain/world/StarSystem.stub.ts"
-import { StarSystemSchema } from "shared/domain/world/StarSystem.ts"
 import { createGalaxy } from "shared/galaxy-creation/createGalaxy.ts"
 import { GalaxyCreationSettings } from "shared/galaxy-creation/GalaxyCreationSettings.ts"
 import { createSeededRng } from "shared/testing/createSeededRng.ts"
 import { Button } from "@/components/button.tsx"
+import { starName } from "../../observationLabel.ts"
+import { passingShip, unknownPlanet, unknownStar, visiblePlanet, visibleStar, visibleSystem } from "../../PlayContext.stub.ts"
 import { destinations } from "../../ships/destinations.ts"
 import { stationedShips } from "../../ships/stationedShips.ts"
 import { StarSystemMap } from "./StarSystemMap.tsx"
 
 const player = createPlayerStub({ alias: "Mira" })
-const opponent = createPlayerStub({ alias: "Leo", color: PlayerColor.PURPLE })
+const opponent = createPlayerStub({ alias: "Leo", color: PlayerColor.LIGHT_PINK })
 const players = [player, opponent]
 const orbit = Distance.in(Distance.create(5, UnitOfDistance.ASTRONOMICAL_UNITS), UnitOfDistance.LIGHT_YEARS)
 const terra = createPlanetStub({ name: "Terra", ownerPlayerId: null, coordinates: "5:4:2", x: orbit, y: 0 })
@@ -34,7 +38,7 @@ const mars = createPlanetStub({
   x: -orbit * 2,
   y: 0,
 })
-const system = StarSystemSchema.parse(
+const system = visibleSystem(
   createStarSystemStub({
     star: createStarStub({ name: "Sol", x: 0, y: 0 }),
     planets: [terra, mars],
@@ -47,10 +51,12 @@ const meta = {
   args: {
     system,
     players,
-    stations: stationedShips([], players, player.id),
+    turn: TurnNumber.create(1),
+    scans: [{ id: terra.id, x: terra.x, y: terra.y, range: 1.5 }],
+    stations: stationedShips([], players, player.id, destinations({ systems: [system] })),
     resetSignal: 0,
     onSelectGalaxy: noop,
-    onSelectPlanet: noop,
+    onSelectBody: noop,
   },
 } satisfies Meta<typeof StarSystemMap>
 
@@ -60,7 +66,7 @@ type Story = StoryObj<typeof meta>
 export const Interactive: Story = {
   render: function Render(args) {
     const [resetSignal, setResetSignal] = useState(args.resetSignal)
-    const [selection, setSelection] = useState("Sol")
+    const [selection, setSelection] = useState(starName(args.system.star))
     return (
       <div>
         <Button
@@ -80,14 +86,25 @@ export const Interactive: Story = {
             onSelectGalaxy={() => {
               setSelection("Galaxy")
             }}
-            onSelectPlanet={(planet) => {
-              setSelection(planet.name)
+            onSelectBody={(body) => {
+              const choice = args.stations.bodies.get(BodyRef.id(body)) ?? destinations({ systems: [args.system] }).get(BodyRef.id(body))
+              Assert.isDefined(choice)
+              setSelection(choice.label)
             }}
           />
         </div>
       </div>
     )
   },
+}
+
+export const Starlight: Story = {
+  parameters: { layout: "fullscreen" },
+  render: (args) => (
+    <div className="h-dvh w-full">
+      <StarSystemMap {...args} />
+    </div>
+  ),
 }
 
 export const StationedShips: Story = {
@@ -102,6 +119,7 @@ export const StationedShips: Story = {
       ],
       players,
       player.id,
+      destinations({ systems: [system] }),
     ),
   },
 }
@@ -131,7 +149,7 @@ export const ClaimPreviews: Story = {
 export const SolarSystem: Story = {
   ...Interactive,
   args: {
-    system: StarSystemSchema.parse(
+    system: visibleSystem(
       createGalaxy({
         galaxyCreationSettings: { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: 0 },
         playerIds: [],
@@ -158,7 +176,9 @@ const skimming = NavigationState.inTransit({
   turnsTraveled: 2,
   turnsRequired: 4,
 })
-const bodies = destinations({ systems: [system, ...[west, east, southWest, southEast].map((star) => ({ star, planets: [] }))] })
+const bodies = destinations({
+  systems: [system, ...[west, east, southWest, southEast].map((star) => ({ star: visibleStar(star), planets: [] }))],
+})
 export const PassingThrough: Story = {
   ...Interactive,
   args: {
@@ -172,14 +192,7 @@ export const PassingThrough: Story = {
           y: boundary,
           navigation: { ...skimming, turnsTraveled: 1, turnsRequired: 2 },
         }),
-        createShipStub({ ownerPlayerId: opponent.id, type: ShipType.TRANSPORT, x: orbit, y: boundary, navigation: skimming }),
-        createShipStub({
-          ownerPlayerId: opponent.id,
-          type: ShipType.TRANSPORT,
-          x: 2,
-          y: orbit * 2,
-          navigation: { ...passing, turnsTraveled: 3 },
-        }),
+        passingShip(createShipStub({ ownerPlayerId: opponent.id, type: ShipType.TRANSPORT, x: orbit, y: boundary }), 90),
       ],
       players,
       player.id,
@@ -190,11 +203,76 @@ export const PassingThrough: Story = {
 export const CrossingRoute: Story = {
   ...Interactive,
   args: {
+    scans: [],
     stations: stationedShips(
-      [createShipStub({ ownerPlayerId: opponent.id, x: -2, y: orbit * 2, navigation: { ...passing, turnsTraveled: 1 } })],
+      [createShipStub({ ownerPlayerId: player.id, x: -2, y: orbit * 2, navigation: { ...passing, turnsTraveled: 1 } })],
       players,
       player.id,
       bodies,
     ),
+  },
+}
+
+const turn = TurnNumber.create(14)
+const mira = createStarStub({ name: "Mira", coordinates: "45:86:00" })
+const nova = createPlanetStub({
+  name: "Nova",
+  x: -1.45 * orbit,
+  y: -1.3 * orbit,
+  coordinates: "45:86:01",
+  size: PlanetSize.MEDIUM,
+  ownerPlayerId: opponent.id,
+})
+const orion = createPlanetStub({
+  name: "Neris",
+  x: 1.55 * orbit,
+  y: -0.45 * orbit,
+  coordinates: "45:86:02",
+  size: PlanetSize.LARGE,
+  biome: PlanetBiome.GAS,
+  ownerPlayerId: opponent.id,
+})
+const aster = createPlanetStub({ name: "Aster", x: -1.92 * orbit, y: 1.6 * orbit, coordinates: "45:86:03", biome: PlanetBiome.VOLCANIC })
+const unseen = [
+  unknownPlanet(createPlanetStub({ x: 1.8 * orbit, y: 2.4 * orbit, coordinates: "45:86:04", size: PlanetSize.MEDIUM })),
+  unknownPlanet(createPlanetStub({ x: 1.9 * orbit, y: -2.9 * orbit, coordinates: "45:86:05" })),
+]
+const exploredGasPlanet = { ...visiblePlanet(orion, TurnNumber.create(6)), state: ObservationState.EXPLORED }
+const surveyed = { ...visiblePlanet(aster, turn), state: ObservationState.EXPLORED }
+const exploredOcean = { ...visiblePlanet(nova, TurnNumber.create(13)), state: ObservationState.EXPLORED }
+
+export const PartialVision: Story = {
+  ...Interactive,
+  args: {
+    turn,
+    system: {
+      star: visibleStar(mira, turn),
+      planets: [visiblePlanet(nova, turn), exploredGasPlanet, visiblePlanet(aster, turn), ...unseen],
+    },
+    scans: [{ id: "scout", x: -2.5 + orbit * 1.3, y: 0, range: 2.5 }],
+  },
+}
+
+export const FullFog: Story = {
+  ...Interactive,
+  args: {
+    turn,
+    system: {
+      star: { ...visibleStar(mira), state: ObservationState.EXPLORED },
+      planets: [exploredOcean, exploredGasPlanet, surveyed, ...unseen],
+    },
+    scans: [],
+  },
+}
+
+export const UnknownStar: Story = {
+  ...Interactive,
+  args: {
+    turn,
+    system: {
+      star: unknownStar(mira),
+      planets: [exploredOcean, exploredGasPlanet, surveyed, ...unseen],
+    },
+    scans: [],
   },
 }

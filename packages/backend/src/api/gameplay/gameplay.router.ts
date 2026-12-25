@@ -1,26 +1,26 @@
-import { PlayerViewSchema } from "#api/gameplay/PlayerView.ts"
-import { TurnStateSchema } from "#api/gameplay/TurnState.ts"
-import { UpdateReadinessErrorResponses } from "#api/gameplay/updateReadiness.error.ts"
 import { streamedOutput } from "#api/subscriptions/streamedOutput.ts"
 import { NO_OUTPUT, type Trpc, toTrpcOutput } from "#api/trpc.ts"
-import { CancelOrderCommandSchema } from "./cancelOrder.command.ts"
-import { CancelOrderErrorResponses } from "./cancelOrder.error.ts"
-import type { CancelOrderUseCase } from "./cancelOrder.useCase.ts"
-import { GetOrdersErrorResponses } from "./getOrders.error.ts"
-import { GetOrdersQuerySchema } from "./getOrders.query.ts"
-import type { GetOrdersUseCase } from "./getOrders.useCase.ts"
-import { GetPlayerViewErrorResponses } from "./getPlayerView.error.ts"
-import { GetPlayerViewQuerySchema } from "./getPlayerView.query.ts"
-import type { GetPlayerViewUseCase } from "./getPlayerView.useCase.ts"
-import { GetTurnStateErrorResponses } from "./getTurnState.error.ts"
-import { GetTurnStateQuerySchema } from "./getTurnState.query.ts"
-import type { GetTurnStateUseCase } from "./getTurnState.useCase.ts"
-import { OrdersForTurnSchema } from "./OrdersForTurn.ts"
-import { SubmitOrderCommandSchema } from "./submitOrder.command.ts"
-import { SubmitOrderErrorResponses } from "./submitOrder.error.ts"
-import type { SubmitOrderUseCase } from "./submitOrder.useCase.ts"
-import { UpdateReadinessCommandSchema } from "./updateReadiness.command.ts"
-import type { UpdateReadinessUseCase } from "./updateReadiness.useCase.ts"
+import { CancelOrderCommandSchema } from "./cancelOrder/cancelOrder.command.ts"
+import { CancelOrderErrorResponses } from "./cancelOrder/cancelOrder.error.ts"
+import type { CancelOrderUseCase } from "./cancelOrder/cancelOrder.useCase.ts"
+import { GetWorldViewErrorResponses } from "./getWorldView/getWorldView.error.ts"
+import { GetWorldViewQuerySchema } from "./getWorldView/getWorldView.query.ts"
+import type { GetWorldViewUseCase } from "./getWorldView/getWorldView.useCase.ts"
+import { WorldViewSchema } from "./getWorldView/WorldView.ts"
+import { GetOrdersErrorResponses } from "./orders/getOrders.error.ts"
+import { GetOrdersQuerySchema } from "./orders/getOrders.query.ts"
+import type { GetOrdersUseCase } from "./orders/getOrders.useCase.ts"
+import { OrdersForTurnSchema } from "./orders/OrdersForTurn.ts"
+import { SubmitOrderCommandSchema } from "./submitOrder/submitOrder.command.ts"
+import { SubmitOrderErrorResponses } from "./submitOrder/submitOrder.error.ts"
+import type { SubmitOrderUseCase } from "./submitOrder/submitOrder.useCase.ts"
+import { GetTurnStateErrorResponses } from "./turnState/getTurnState.error.ts"
+import { GetTurnStateQuerySchema } from "./turnState/getTurnState.query.ts"
+import type { GetTurnStateUseCase } from "./turnState/getTurnState.useCase.ts"
+import { TurnStateSchema } from "./turnState/TurnState.ts"
+import { UpdateReadinessCommandSchema } from "./updateReadiness/updateReadiness.command.ts"
+import { UpdateReadinessErrorResponses } from "./updateReadiness/updateReadiness.error.ts"
+import type { UpdateReadinessUseCase } from "./updateReadiness/updateReadiness.useCase.ts"
 
 // oxlint-disable-next-line typescript/explicit-function-return-type -- Let trpc inference do the work
 export function createGameplayRouter({
@@ -28,7 +28,7 @@ export function createGameplayRouter({
   cancelOrderUseCase,
   getOrdersUseCase,
   submitOrderUseCase,
-  getPlayerViewUseCase,
+  getWorldViewUseCase,
   getTurnStateUseCase,
   updateReadinessUseCase,
 }: {
@@ -36,7 +36,7 @@ export function createGameplayRouter({
   cancelOrderUseCase: CancelOrderUseCase
   getOrdersUseCase: GetOrdersUseCase
   submitOrderUseCase: SubmitOrderUseCase
-  getPlayerViewUseCase: GetPlayerViewUseCase
+  getWorldViewUseCase: GetWorldViewUseCase
   getTurnStateUseCase: GetTurnStateUseCase
   updateReadinessUseCase: UpdateReadinessUseCase
 }) {
@@ -83,12 +83,12 @@ export function createGameplayRouter({
         }
       }),
 
-    getPlayerView: trpc.inGameProcedure
-      .input(GetPlayerViewQuerySchema)
-      .output(PlayerViewSchema)
+    getWorldView: trpc.inGameProcedure
+      .input(GetWorldViewQuerySchema)
+      .output(WorldViewSchema)
       .query(
         async ({ input, ctx: { playerId } }) =>
-          await toTrpcOutput(getPlayerViewUseCase.execute(input, { playerId }), GetPlayerViewErrorResponses),
+          await toTrpcOutput(getWorldViewUseCase.execute(input, { playerId }), GetWorldViewErrorResponses),
       ),
   })
 }

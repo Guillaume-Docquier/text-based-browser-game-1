@@ -19,7 +19,7 @@ import { getPlayerOrdersForTurn } from "#lib/db/orders/getOrders.ts"
 import { buildingsTable, ordersTable, starsTable, planetsTable, playersTable, turnsTable } from "#lib/db/schema.ts"
 import { getGameBuildings } from "#lib/db/world/buildings/getGameBuildings.ts"
 import { getShipById } from "#lib/db/world/ships/gameShips.ts"
-import { SubmitOrderError, SubmitOrderRollbackError } from "./submitOrder.error.ts"
+import { SubmitOrderError, SubmitOrderRollbackError } from "./submitOrder/submitOrder.error.ts"
 
 export type OrdersForUpdate = Branded<
   "OrdersForUpdate",

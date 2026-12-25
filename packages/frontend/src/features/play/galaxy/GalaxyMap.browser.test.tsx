@@ -36,7 +36,7 @@ describe("Galaxy map camera", () => {
     })
     await page.mark("Open the origin system beside the preview", async () => {
       await star.click()
-      await expect.element(page.getByRole("status", { name: "Selection" })).toHaveTextContent("Lyra")
+      await expect.element(page.getByRole("status", { name: "Selection" })).toHaveTextContent("Lyra (30:00:00)")
     })
   })
 
@@ -49,16 +49,17 @@ describe("Galaxy map camera", () => {
     await page.mark("Show each traveling ship and exclude them from the counts", async () => {
       await expect.element(ships.last()).toBeVisible()
       expect(ships.all()).toHaveLength(2)
-      expect(ships.first().element().getBoundingClientRect().toJSON()).toStrictEqual(
-        ships.last().element().getBoundingClientRect().toJSON(),
-      )
+      const first = ships.first().element().getBoundingClientRect()
+      const last = ships.last().element().getBoundingClientRect()
+      expect(first.x + first.width / 2).toBeCloseTo(last.x + last.width / 2)
+      expect(first.y + first.height / 2).toBeCloseTo(last.y + last.height / 2)
       await expect.element(map.getByRole("img")).not.toBeInTheDocument()
     })
     await page.mark("Pin a ship and clear it by clicking the map", async () => {
       await ships.last().click()
       const card = page.getByRole("region", { name: "Ship details" })
-      await expect.element(card.getByText("Lyra (30:00:00)")).toBeVisible()
-      await expect.element(card.getByText("Iris (31:00:00)")).toBeVisible()
+      await expect.element(card.getByRole("link", { name: "30:00:00" })).toBeVisible()
+      await expect.element(card.getByRole("link", { name: "31:00:00" })).toBeVisible()
       await expect.element(card.getByRole("combobox")).not.toBeInTheDocument()
       await map.click({ position: { x: 40, y: 40 } })
       await expect.element(card).not.toBeInTheDocument()
@@ -123,7 +124,7 @@ describe("Galaxy map camera", () => {
       await expect.poll(() => hitArea.getBoundingClientRect().width).toBeGreaterThan(initialWidth)
       const zoomedWidth = hitArea.getBoundingClientRect().width
       await star.click()
-      await expect.element(page.getByRole("status", { name: "Selection" })).toHaveTextContent("Sol")
+      await expect.element(page.getByRole("status", { name: "Selection" })).toHaveTextContent("Sol (00:00:00)")
       await expect.element(map).toHaveAttribute("aria-busy", "false")
       expect(distanceFromMapCenter(map.element(), hitArea)).toBeLessThan(1)
       expect(hitArea.getBoundingClientRect().width).toBeCloseTo(zoomedWidth)

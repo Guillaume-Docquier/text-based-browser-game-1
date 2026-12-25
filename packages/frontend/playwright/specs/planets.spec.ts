@@ -23,7 +23,7 @@ test("the planets view opens the selected planet in the galaxy view and supports
     await expect(alice.page).toHaveURL((url) => GalaxyPage.urlPattern.test(url) && url.searchParams.has("planetId"))
     await expect(galaxyPage.starSystemMap).not.toBeVisible()
     await expect(galaxyPage.planetProfileHeading(planet.name)).toBeVisible()
-    await expect(galaxyPage.planetView).toContainText(planet.coordinates)
+    await expect(galaxyPage.planetDetails).toContainText(planet.coordinates)
     return galaxyPage
   })
 

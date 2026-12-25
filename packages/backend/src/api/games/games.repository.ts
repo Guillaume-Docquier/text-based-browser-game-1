@@ -14,19 +14,21 @@ import type { AccountId } from "shared/domain/accounts/AccountId.ts"
 import type { GameConfiguration } from "shared/domain/games/GameConfiguration.ts"
 import type { GameId } from "shared/domain/games/GameId.ts"
 import type { GameStatus } from "shared/domain/games/GameStatus.ts"
-import { TurnNumber } from "shared/domain/games/TurnNumber.ts"
+import type { TurnNumber } from "shared/domain/games/TurnNumber.ts"
+import type { Credits } from "shared/domain/players/Credits.ts"
 import type { PlayerColor } from "shared/domain/players/PlayerColor.ts"
 import type { PlayerId } from "shared/domain/players/PlayerId.ts"
 import { TurnStatus } from "shared/domain/turns/TurnStatus.ts"
 import type { Building } from "shared/domain/world/buildings/Building.ts"
 import type { Galaxy } from "shared/domain/world/Galaxy.ts"
 import type { Ship } from "shared/domain/world/ships/Ship.ts"
-import { CreditRules } from "shared/game-rules/credits/CreditRules.ts"
+import type { PlayerFogOfWarUpdate } from "shared/fog-of-war/computeFogOfWarUpdates.ts"
 import type { GameCreationConfirmation } from "#api/games/GameCreationConfirmation.ts"
 import type { GameDetails, GameDetailsPlayer } from "#api/games/GameDetails.ts"
 import { GetGameByIdError } from "#api/games/getGameById.error.ts"
 import { GetGameListingsError } from "#api/games/getGameListings.error.ts"
 import type { Transaction } from "#lib/db/createDb.ts"
+import { persistFogOfWarUpdates } from "#lib/db/fog-of-war/persistFogOfWarUpdates.ts"
 import { PostgresRepository } from "#lib/db/PostgresRepository.ts"
 import { accountsTable, gamesTable, playersTable, turnsTable, turnsProcessingTable, starsTable, planetsTable } from "#lib/db/schema.ts"
 import { insertGameBuildings } from "#lib/db/world/buildings/insertGameBuildings.ts"
@@ -105,7 +107,7 @@ export type GameForStart = Branded<
     readonly mapGenerationSeed: number
     readonly status: GameStatus
     readonly turnInterval: Time
-    readonly playerIds: readonly PlayerId[]
+    readonly players: readonly GameDetailsPlayer[]
   }
 >
 
@@ -118,6 +120,9 @@ export type StartGameModel = {
   readonly ships: readonly Ship[]
   readonly buildings: readonly Building[]
   readonly galaxy: Galaxy
+  readonly turn: TurnNumber
+  readonly startingCredits: Credits
+  readonly fogOfWarUpdates: readonly PlayerFogOfWarUpdate[]
 }
 
 export type GameListingModel = {
@@ -165,6 +170,14 @@ export class GamesRepository extends PostgresRepository {
     return playerIdResult
   }
 
+  private async loadGamePlayers(gameId: GameId, db: PostgresRepository["db"]): Promise<readonly GameDetailsPlayer[]> {
+    return await db
+      .select({ id: playersTable.playerId, alias: accountsTable.alias, color: playersTable.color })
+      .from(playersTable)
+      .innerJoin(accountsTable, eq(accountsTable.id, playersTable.playerId))
+      .where(eq(playersTable.gameId, gameId))
+  }
+
   public async getGameForStart({ gameId }: { gameId: GameId }, tx: Transaction): Promise<GameForStart> {
     const gamesForStart = await tx
       .select({
@@ -184,13 +197,8 @@ export class GamesRepository extends PostgresRepository {
       throw new StartGameRollbackError(StartGameError.GAME_NOT_FOUND)
     }
 
-    const playerIdRows = await tx
-      .select({ playerId: playersTable.playerId })
-      .from(playersTable)
-      .where(eq(playersTable.gameId, gameForStart.id))
-    Assert.isTrue(playerIdRows.length > 0)
-
-    const playerIds: readonly PlayerId[] = playerIdRows.map(({ playerId }) => playerId)
+    const players = await this.loadGamePlayers(gameId, tx)
+    Assert.isTrue(players.length > 0)
 
     return branded({
       gameId: gameForStart.id,
@@ -198,14 +206,14 @@ export class GamesRepository extends PostgresRepository {
       mapGenerationSeed: gameForStart.mapGenerationSeed,
       status: gameForStart.status,
       turnInterval: Time.create(gameForStart.turnIntervalSeconds, UnitOfTime.SECONDS),
-      playerIds,
+      players,
     })
   }
 
   public async startGame(startGameModel: StartGameModel, tx: Transaction): Promise<void> {
     const gameTurn: NewTurnRow = {
       gameId: startGameModel.context.gameId,
-      turn: TurnNumber.create(1),
+      turn: startGameModel.turn,
       status: TurnStatus.COLLECTING_ACTIONS,
       startedAt: startGameModel.startedAt,
       endsAt: startGameModel.turnEndsAt,
@@ -240,7 +248,7 @@ export class GamesRepository extends PostgresRepository {
 
     await tx
       .update(playersTable)
-      .set({ credits: CreditRules.STARTING_BALANCE })
+      .set({ credits: startGameModel.startingCredits })
       .where(eq(playersTable.gameId, startGameModel.context.gameId))
     await tx.insert(turnsTable).values(gameTurn)
     await tx.insert(turnsProcessingTable).values(turnProcessing)
@@ -250,6 +258,7 @@ export class GamesRepository extends PostgresRepository {
     }
     await insertGameShips(startGameModel.context.gameId, startGameModel.ships, tx)
     await insertGameBuildings(startGameModel.context.gameId, startGameModel.buildings, tx)
+    await persistFogOfWarUpdates(tx, startGameModel.context.gameId, startGameModel.fogOfWarUpdates)
   }
 
   public async getGameListings(
@@ -299,6 +308,7 @@ export class GamesRepository extends PostgresRepository {
           gameId: game.id,
           playerId: branded(createGameModel.createdByAccountId),
           color: createGameModel.creatorPlayerColor,
+          visibleShipIds: [],
         })
 
         return { createdGameId: game.id }
@@ -330,17 +340,7 @@ export class GamesRepository extends PostgresRepository {
       return Result.Failure(GetGameByIdError.GAME_NOT_FOUND)
     }
 
-    const playersResult = await Result.tryCatch(
-      db
-        .select({
-          id: playersTable.playerId,
-          alias: accountsTable.alias,
-          color: playersTable.color,
-        })
-        .from(playersTable)
-        .innerJoin(accountsTable, eq(accountsTable.id, playersTable.playerId))
-        .where(eq(playersTable.gameId, gameId)),
-    )
+    const playersResult = await Result.tryCatch(this.loadGamePlayers(gameId, db))
     if (Result.isFailure(playersResult)) {
       this.logger.error("Failed to get players in the game", { gameId, error: playersResult.error })
       return Result.Failure(GetGameByIdError.FAILED_TO_GET_PLAYERS)
@@ -377,7 +377,7 @@ export class GamesRepository extends PostgresRepository {
   }
 
   public async joinGame({ context, playerId, color, status }: JoinGameModel, tx: Transaction): Promise<void> {
-    const gamePlayers = await tx.insert(playersTable).values({ gameId: context.gameId, playerId, color }).returning()
+    const gamePlayers = await tx.insert(playersTable).values({ gameId: context.gameId, playerId, color, visibleShipIds: [] }).returning()
     Assert.isTrue(gamePlayers.length === 1)
 
     if (status !== context.status) {
@@ -430,7 +430,7 @@ function toCreateGameRow(createGameModel: CreateGameModel): CreateGameRow {
   }
 }
 
-function toGameDetailsWithoutOps({ gameRow, players }: { gameRow: GameRow; players: GameDetailsPlayer[] }): GameDetailsWithoutOps {
+function toGameDetailsWithoutOps({ gameRow, players }: { gameRow: GameRow; players: readonly GameDetailsPlayer[] }): GameDetailsWithoutOps {
   const creator = players.find((player) => player.id === branded(gameRow.createdByAccountId))
   Assert.isDefined(creator)
 

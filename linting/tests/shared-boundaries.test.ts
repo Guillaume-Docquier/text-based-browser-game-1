@@ -51,13 +51,39 @@ describe("shared module boundaries", () => {
     `
   }
 
+  describe("fog-of-war", () => {
+    const directory = "packages/shared/src/fog-of-war"
+    const galaxyImport = typeImport("galaxy-creation/GalaxyCreationSettings.ts", "GalaxyCreationSettings")
+    const benchmarkImport = typeImport("fog-of-war/benchmarks/createBenchmarkScenarios.ts", "BenchmarkCase")
+
+    it.each([
+      ["benchmarks/createBenchmarkScenarios.ts", galaxyImport, []],
+      ["benchmarks/createBenchmarkScenarios.ts", testingImport, []],
+      ["computeFogOfWarUpdates.ts", galaxyImport, forbidden],
+      ["computeFogOfWarUpdates.ts", testingImport, forbidden],
+      ["computeFogOfWarUpdates.ts", benchmarkImport, forbidden],
+    ] as const)(
+      "should isolate galaxy generation and seeded fixture setup in the benchmarks folder (%s, %s)",
+      async (file, code, expected) => {
+        // Arrange
+        const fixture = { path: `${directory}/${file}`, code }
+
+        // Act
+        const diagnostics = await session.lint(fixture)
+
+        // Assert
+        expect(diagnostics).toStrictEqual(expected)
+      },
+    )
+  })
+
   describe("turn-resolution", () => {
     const directory = "packages/shared/src/turn-resolution"
 
     it.each([
       ["resolveTurn.ts", []],
       ["resolveTurn.test.ts", []],
-      ["GameState.ts", []],
+      ["GameState.ts", invalidRoot],
       ["TurnState.ts", invalidRoot],
       ["internal/resolveTurn.test.ts", []],
       ["resolveTurn.extra.test.ts", invalidRoot],
@@ -146,7 +172,8 @@ describe("shared module boundaries", () => {
     it.each([
       ["game-rules/orders/finalizers/finalizeMoveShipOrder.ts", "MoveShipOrderFinalizationContext", []],
       ["domain/games/GameId.ts", "GameId", []],
-      ["turn-resolution/GameState.ts", "GameState", forbidden],
+      ["domain/games/GameState.ts", "GameState", []],
+      ["fog-of-war/computeFogOfWarUpdates.ts", "PlayerFogOfWarUpdate", forbidden],
       ["turn-resolution/effects/Effect.ts", "Effect", forbidden],
       ["galaxy-creation/GalaxyCreationSettings.ts", "GalaxyCreationSettings", forbidden],
     ] as const)("should enforce the dependency rule for imports from %s", async (target, name, expected) => {

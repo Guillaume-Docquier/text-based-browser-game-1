@@ -4,6 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "bench:fow": "pnpm --filter shared exec vitest bench --run --config src/fog-of-war/benchmarks/vitest.config.ts",
+    "bench:fow:write": "pnpm bench:fow --mode write && oxfmt --write packages/shared/src/fog-of-war/PERFORMANCE.md",
     "bta": "pnpm --filter backend test",
     "btc": "pnpm --filter backend test --project concurrency",
     "bti": "pnpm --filter backend test --project integration",

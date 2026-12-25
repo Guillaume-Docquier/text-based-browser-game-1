@@ -1,4 +1,4 @@
-import type { Ship } from "@api-types"
+import type { StationedShipView } from "@api-types"
 import { cn } from "cn"
 import { ArrowRight, Flag, type LucideIcon } from "lucide-react"
 import { type ReactElement, type ReactNode, useId, useState } from "react"
@@ -17,7 +17,8 @@ import { orderStyle } from "../orders/orderStyle.ts"
 import { usePlayGameContext } from "../PlayContext.tsx"
 import { destinations, type Destination } from "./destinations.ts"
 import { MoveEditor, TripFacts } from "./MoveShip.tsx"
-import type { StationedShip } from "./stationedShips.ts"
+import { ShipRoute, type MapNavigation } from "./ShipRoute.tsx"
+import type { StationEntry } from "./stationedShips.ts"
 
 export type OrderActions = { submit: SubmitOrderAction; cancel: CancelOrderAction }
 const claimDescription = "Consume this colony ship to claim the planet."
@@ -26,19 +27,27 @@ export function ShipOrders({
   entry,
   actions,
   canStart,
+  map,
 }: {
-  entry: StationedShip
-  actions: OrderActions
+  entry: StationEntry
+  actions: OrderActions | undefined
   canStart: boolean
+  map: MapNavigation | undefined
 }): ReactElement | null {
-  const { playerView, committedOrders, canChangeOrders } = usePlayGameContext()
   const { ship, departure, claim } = entry
+  const cancel = actions?.cancel
   if (departure?.state === "committed") {
     return (
-      <OrderSummary title="Move order" Icon={ArrowRight} cancelLabel="Cancel move" orderId={departure.order.id} action={actions.cancel}>
+      <OrderSummary title="Move order" Icon={ArrowRight} cancelLabel="Cancel move" orderId={departure.order.id} action={cancel}>
         <div className="mb-2 border-b pb-2">
-          <p className="text-muted-foreground">Destination</p>
-          <p className="mt-1 font-medium wrap-anywhere">{departure.destination.label}</p>
+          {map === undefined ? (
+            <>
+              <p className="text-muted-foreground">Destination</p>
+              <p className="mt-1 font-medium wrap-anywhere">{departure.destination.label}</p>
+            </>
+          ) : (
+            <ShipRoute route={{ origin: entry.station, destination: departure.destination }} map={map} committed />
+          )}
         </div>
         <TripFacts ship={ship} destination={departure.destination} cost={departure.order.cost} />
       </OrderSummary>
@@ -46,18 +55,23 @@ export function ShipOrders({
   }
   if (claim?.state === "committed") {
     return (
-      <OrderSummary title="Claim order" Icon={Flag} cancelLabel="Cancel claim" orderId={claim.order.id} action={actions.cancel}>
+      <OrderSummary title="Claim order" Icon={Flag} cancelLabel="Cancel claim" orderId={claim.order.id} action={cancel}>
         {claimDescription}
       </OrderSummary>
     )
   }
-  if (!canStart || committedOrders === undefined || ShipRules.hasOrder(ship.id, committedOrders)) {
-    return null
-  }
-  return <ActionPicker key={`${ship.id}/${playerView.turn}/${canChangeOrders}`} ship={ship} action={actions.submit} />
+  return !canStart || actions === undefined ? null : <AvailableActions ship={ship} action={actions.submit} />
 }
 
-function canClaimStation(ship: Ship, bodies: ReadonlyMap<string, Destination>): boolean {
+function AvailableActions({ ship, action }: { ship: StationedShipView; action: SubmitOrderAction }): ReactElement | null {
+  const { worldView, committedOrders, canChangeOrders } = usePlayGameContext()
+  if (committedOrders === undefined || ShipRules.hasOrder(ship.id, committedOrders)) {
+    return null
+  }
+  return <ActionPicker key={`${ship.id}/${worldView.turn}/${canChangeOrders}`} ship={ship} action={action} />
+}
+
+function canClaimStation(ship: StationedShipView, bodies: ReadonlyMap<string, Destination>): boolean {
   if (!ShipRules.canClaimPlanet(ship)) {
     return false
   }
@@ -65,7 +79,7 @@ function canClaimStation(ship: Ship, bodies: ReadonlyMap<string, Destination>): 
   return station !== undefined && "ownerPlayerId" in station && station.ownerPlayerId === null
 }
 
-function moveOptions(ship: Ship, bodies: ReadonlyMap<string, Destination>): Destination[] | undefined {
+function moveOptions(ship: StationedShipView, bodies: ReadonlyMap<string, Destination>): Destination[] | undefined {
   if (!ShipRules.canDepart(ship)) {
     return undefined
   }
@@ -73,11 +87,11 @@ function moveOptions(ship: Ship, bodies: ReadonlyMap<string, Destination>): Dest
   return Array.from(bodies.values()).filter((body) => body.id !== stationId)
 }
 
-function ActionPicker({ ship, action }: { ship: Ship; action: SubmitOrderAction }): ReactElement | null {
-  const { playerView, canChangeOrders } = usePlayGameContext()
+function ActionPicker({ ship, action }: { ship: StationedShipView; action: SubmitOrderAction }): ReactElement | null {
+  const { worldView, canChangeOrders } = usePlayGameContext()
   const group = useId()
   const [selected, select] = useState<typeof OrderType.MOVE_SHIP | typeof OrderType.CLAIM_PLANET>()
-  const bodies = destinations(playerView.galaxy)
+  const bodies = destinations(worldView.galaxy)
   const canClaim = canClaimStation(ship, bodies)
   const options = moveOptions(ship, bodies)
   if (options === undefined && !canClaim) {
@@ -195,10 +209,9 @@ function OrderSummary({
   Icon: LucideIcon
   cancelLabel: string
   orderId: OrderId
-  action: CancelOrderAction
+  action: CancelOrderAction | undefined
   children: ReactNode
 }): ReactElement {
-  const { canChangeOrders } = usePlayGameContext()
   return (
     <div className="space-y-4">
       <h3 className="flex items-center gap-1.5 font-heading text-base font-semibold">
@@ -208,6 +221,15 @@ function OrderSummary({
       <div className="border-l-2 pl-3" style={{ borderColor: orderStyle.committed.color }}>
         {children}
       </div>
+      {action !== undefined && <CancelOrder action={action} orderId={orderId} cancelLabel={cancelLabel} />}
+    </div>
+  )
+}
+
+function CancelOrder({ action, orderId, cancelLabel }: { action: CancelOrderAction; orderId: OrderId; cancelLabel: string }): ReactElement {
+  const { canChangeOrders } = usePlayGameContext()
+  return (
+    <>
       <Button
         variant="outline"
         className="w-full"
@@ -219,6 +241,6 @@ function OrderSummary({
         {cancelLabel}
       </Button>
       <OrderError error={action.error} />
-    </div>
+    </>
   )
 }

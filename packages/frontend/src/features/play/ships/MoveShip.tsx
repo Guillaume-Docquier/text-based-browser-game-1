@@ -1,8 +1,9 @@
-import type { Ship } from "@api-types"
+import type { StationedShipView } from "@api-types"
 import { type ReactElement, useState } from "react"
 import type { MoveShipOrderDetails } from "shared/domain/orders/details/MoveShipOrderDetails.ts"
 import { OrderType } from "shared/domain/orders/OrderType.ts"
 import type { Credits } from "shared/domain/players/Credits.ts"
+import { BodyRef } from "shared/domain/world/BodyRef.ts"
 import { calculateMoveShipOrderCost } from "shared/game-rules/orders/cost-calculators/calculateMoveShipOrderCost.ts"
 import { ShipRules } from "shared/game-rules/ships/ShipRules.ts"
 import { Button } from "@/components/button.tsx"
@@ -13,7 +14,10 @@ import { useCreditBalance } from "../orders/useCreditBalance.ts"
 import { usePlayGameContext } from "../PlayContext.tsx"
 import type { Destination } from "./destinations.ts"
 
-function useMovePreview(ship: Ship): {
+function useMovePreview(
+  ship: StationedShipView,
+  options: Destination[],
+): {
   move: MoveShipOrderDetails | undefined
   destination: Destination | undefined
   cost: Credits | undefined
@@ -21,15 +25,10 @@ function useMovePreview(ship: Ship): {
   choose: (option: Destination | undefined) => void
 } {
   const balance = useCreditBalance()
-  const [selection, setSelection] = useState<{ destination: Destination; move: MoveShipOrderDetails }>()
-  const destination = selection?.destination
-  const move = selection?.move
+  const [move, setMove] = useState<MoveShipOrderDetails>()
+  const destination = move === undefined ? undefined : options.find((option) => option.id === BodyRef.id(move.destination))
   function choose(option: Destination | undefined): void {
-    setSelection(
-      option === undefined
-        ? undefined
-        : { destination: option, move: { type: OrderType.MOVE_SHIP, shipId: ship.id, destination: option.ref } },
-    )
+    setMove(option === undefined ? undefined : { type: OrderType.MOVE_SHIP, shipId: ship.id, destination: option.ref })
   }
   const cost = destination === undefined ? undefined : calculateMoveShipOrderCost(ship, destination.body)
   const affordable = cost === undefined ? undefined : balance?.canAfford(cost)
@@ -37,9 +36,17 @@ function useMovePreview(ship: Ship): {
   return { move, destination, cost, affordable, choose }
 }
 
-export function MoveEditor({ ship, options, action }: { ship: Ship; options: Destination[]; action: SubmitOrderAction }): ReactElement {
+export function MoveEditor({
+  ship,
+  options,
+  action,
+}: {
+  ship: StationedShipView
+  options: Destination[]
+  action: SubmitOrderAction
+}): ReactElement {
   const { canChangeOrders } = usePlayGameContext()
-  const { move, destination, cost, affordable, choose } = useMovePreview(ship)
+  const { move, destination, cost, affordable, choose } = useMovePreview(ship, options)
   const disabled = !canChangeOrders || action.isPending
   return (
     <div className="space-y-2 px-2.5 pb-2.5">
@@ -87,7 +94,7 @@ export function TripFacts({
   destination,
   cost,
 }: {
-  ship: Ship
+  ship: StationedShipView
   destination: Destination | undefined
   cost: Credits | undefined
 }): ReactElement {

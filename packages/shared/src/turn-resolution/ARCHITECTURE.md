@@ -1,6 +1,6 @@
 # Turn Resolution
 
-[`resolveTurn`](resolveTurn.ts) computes a `GameStateDelta` from the game state at the start of the turn and the orders submitted for that turn. Replay requires the same input order and initial random generator state.
+[`resolveTurn`](resolveTurn.ts) computes a `GameStateDelta` and each player's fog of war update for the next turn from the game state at the start of the turn and the orders submitted for that turn. Replay requires the same input order and initial random generator state.
 
 The backend [Turn Processing worker](../../../backend/src/turn-processing/ARCHITECTURE.md) owns scheduling and persistence.
 
@@ -21,3 +21,7 @@ Effects on the same entity accumulate. For example, construction costs and Trade
 A contest selects one entry from a group of mutually exclusive outcomes. In the [order execution plan](effects/orderToExecutionPlan.ts), give competing [entries](models/ContestEntry.ts) the same contest ID. Put effects that depend on winning in the entry's `winningEffects`. Keep unconditional effects in the plan's `effects`.
 
 [Contest resolution](effects/resolveContests.ts) groups entries by ID in encounter order. A sole entry wins without a random draw. Otherwise, the supplied generator selects one entry with equal probability. Only the winning entry contributes its effects to the turn.
+
+## Fog of War
+
+Fog of War is computed on the end of turn game state by applying the game state deltas to the start of turn game state and deriving the movement vectors. All observations are made from and on the end of turn game state.

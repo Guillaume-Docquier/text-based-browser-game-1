@@ -13,7 +13,7 @@ import { orderStyle } from "../orders/orderStyle.ts"
 import { usePlayGameContext } from "../PlayContext.tsx"
 import type { Destination } from "./destinations.ts"
 import { ShipMarker } from "./ShipMarker.tsx"
-import { arrivalTime } from "./shipPresentation.ts"
+import { RouteArrow } from "./ShipRoute.tsx"
 import { shipRows, type ShipRow } from "./shipRows.ts"
 import { useStations } from "./stationedShips.ts"
 
@@ -28,7 +28,7 @@ const STATUS = {
 }
 
 export function ShipsPage(): ReactElement {
-  const { gameDetails, playerView } = usePlayGameContext()
+  const { gameDetails, worldView } = usePlayGameContext()
   const [owner, setOwner] = useState<PlayerId | "all">("all")
   const [status, setStatus] = useState<NavigationStateType | "all">("all")
   const rows = shipRows(useStations())
@@ -38,8 +38,8 @@ export function ShipsPage(): ReactElement {
   )
   const owners = [
     { value: "all", label: "All players" },
-    { value: playerView.player.id, label: "My ships" },
-    ...gameDetails.players.filter(({ id }) => id !== playerView.player.id).map(({ id, alias }) => ({ value: id, label: alias })),
+    { value: worldView.player.id, label: "My ships" },
+    ...gameDetails.players.filter(({ id }) => id !== worldView.player.id).map(({ id, alias }) => ({ value: id, label: alias })),
   ] as const
 
   return (
@@ -116,9 +116,9 @@ function ShipsTable({ rows }: { rows: readonly ShipRow[] }): ReactElement {
         <colgroup>
           <col className="w-[17%]" />
           <col className="w-[11%]" />
-          <col className="w-[15%]" />
-          <col className="w-[12%]" />
-          <col className="w-[25%]" />
+          <col className="w-[14%]" />
+          <col className="w-[10%]" />
+          <col className="w-[28%]" />
           <col className="w-[20%]" />
         </colgroup>
         <thead className="sticky top-0 z-10 bg-card shadow-[0_1px_0_0_var(--border)]">
@@ -179,34 +179,28 @@ function ShipTableRow({ row }: { row: ShipRow }): ReactElement {
       </td>
       <td>
         <div className="flex items-center gap-3">
-          <BodyLink destination={origin} />
-          {destination !== undefined && (
+          {origin === undefined ? (
             <>
-              {order === OrderType.MOVE_SHIP ? (
-                <svg
-                  aria-label="Committed destination"
-                  role="img"
-                  className="shrink-0"
-                  width="24"
-                  height="16"
-                  fill="none"
-                  stroke={orderStyle.committed.color}
-                  strokeWidth="1.5"
-                >
-                  <path d="M1 8h21" strokeDasharray="3 2" />
-                  <path d="m16 2 6 6-6 6" />
-                </svg>
-              ) : (
-                <ArrowRight aria-hidden className="size-5 shrink-0 text-muted-foreground" />
+              <span>???</span>
+              <RouteArrow committed={false} />
+              <span>???</span>
+            </>
+          ) : (
+            <>
+              <BodyLink destination={origin} />
+              {destination !== undefined && (
+                <>
+                  <RouteArrow committed={order === OrderType.MOVE_SHIP} />
+                  <BodyLink destination={destination} />
+                </>
               )}
-              <BodyLink destination={destination} />
             </>
           )}
         </div>
       </td>
       <td>
         <div className="flex items-center gap-3 tabular-nums">
-          {inTransit ? <span>{arrivalTime(navigation)}</span> : <span className="text-muted-foreground">—</span>}
+          {row.arrival !== undefined ? <span>{row.arrival}</span> : <span className="text-muted-foreground">—</span>}
           <Link
             to="/games/$gameId/play/galaxy"
             params={{ gameId: gameDetails.id }}
@@ -238,7 +232,7 @@ function BodyLink({ destination }: { destination: Destination }): ReactElement {
   const { gameDetails } = usePlayGameContext()
   return (
     <span className="inline-flex flex-col">
-      <span className="wrap-anywhere whitespace-normal">{destination.body.name}</span>
+      <span className="wrap-anywhere whitespace-normal">{destination.name}</span>
       <Link
         to="/games/$gameId/play/galaxy"
         params={{ gameId: gameDetails.id }}

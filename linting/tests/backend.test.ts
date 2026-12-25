@@ -45,7 +45,7 @@ describe("backend lint rules", () => {
   it.each([
     {
       behavior: "reject returning an awaited void expression in a regular module",
-      path: "packages/backend/src/api/gameplay/updateReadiness.useCase.ts",
+      path: "packages/backend/src/api/gameplay/updateReadiness/updateReadiness.useCase.ts",
       expected: ["typescript(no-confusing-void-expression)"],
     },
     {
@@ -68,6 +68,56 @@ describe("backend lint rules", () => {
 
     // Assert
     expect(diagnostics).toStrictEqual(expected)
+  })
+
+  describe("Drizzle column factories", () => {
+    it.each([
+      {
+        behavior: "reject inline $type in the database schema",
+        path: "packages/backend/src/lib/db/schema.ts",
+        expected: ["eslint-js(no-restricted-syntax)"],
+      },
+      {
+        behavior: "allow $type in a factory so it can pair the domain type with its PostgreSQL type",
+        path: "packages/backend/src/lib/db/world/ships/shipIdColumn.ts",
+        expected: [],
+      },
+    ])("should $behavior", async ({ path, expected }) => {
+      // Arrange
+      const fixture = {
+        path,
+        code: `
+          import { uuid } from "drizzle-orm/pg-core"
+          import type { ShipId } from "shared/domain/world/ships/ShipId.ts"
+
+          export const shipId = uuid("ship_id").$type<ShipId>().notNull()
+        `,
+      }
+
+      // Act
+      const diagnostics = await session.lint(fixture)
+
+      // Assert
+      expect(diagnostics).toStrictEqual(expected)
+    })
+
+    it("should allow a reusable column factory in the database schema", async () => {
+      // Arrange
+      const fixture = {
+        path: "packages/backend/src/lib/db/schema.ts",
+        code: `
+          import { shipIdColumn } from "#lib/db/world/ships/shipIdColumn.ts"
+
+          export const shipId = shipIdColumn("ship_id").notNull()
+        `,
+      }
+
+      // Act
+      const diagnostics = await session.lint(fixture)
+
+      // Assert
+      expect(diagnostics).toStrictEqual([])
+    })
   })
 
   describe("entry.api.ts boundaries", () => {

@@ -1,4 +1,3 @@
-import type { OmitOverUnion } from "@guillaume-docquier/tools-ts"
 import { ne, sql } from "drizzle-orm"
 import {
   bigint,
@@ -8,7 +7,6 @@ import {
   foreignKey,
   index,
   integer,
-  jsonb,
   pgEnum,
   pgTable,
   primaryKey,
@@ -17,15 +15,11 @@ import {
   unique,
   uniqueIndex,
 } from "drizzle-orm/pg-core"
-import type { Alias } from "shared/domain/accounts/Alias.ts"
 import { GameStatus } from "shared/domain/games/GameStatus.ts"
-import type { OrderDetails } from "shared/domain/orders/OrderDetails.ts"
 import { OrderType } from "shared/domain/orders/OrderType.ts"
 import { PlayerColor } from "shared/domain/players/PlayerColor.ts"
 import { TurnStatus } from "shared/domain/turns/TurnStatus.ts"
-import type { BuildingDetails } from "shared/domain/world/buildings/BuildingDetails.ts"
 import { BuildingType } from "shared/domain/world/buildings/BuildingType.ts"
-import type { Planet } from "shared/domain/world/planets/Planet.ts"
 import { PlanetBiome } from "shared/domain/world/planets/PlanetBiome.ts"
 import { PlanetPreset } from "shared/domain/world/planets/PlanetPreset.ts"
 import { PlanetSize } from "shared/domain/world/planets/PlanetSize.ts"
@@ -33,17 +27,23 @@ import { NavigationStateType } from "shared/domain/world/ships/NavigationStateTy
 import { ShipType } from "shared/domain/world/ships/ShipType.ts"
 import { StarPreset } from "shared/domain/world/stars/StarPreset.ts"
 import { accountIdColumn } from "#lib/db/accounts/accountIdColumn.ts"
+import { aliasColumn } from "#lib/db/accounts/aliasColumn.ts"
 import { gameIdColumn } from "#lib/db/games/gameIdColumn.ts"
 import { turnNumberColumn } from "#lib/db/games/turnNumberColumn.ts"
+import { nonNegativeIntegerColumn } from "#lib/db/nonNegativeIntegerColumn.ts"
+import { orderDetailsColumn } from "#lib/db/orders/orderDetailsColumn.ts"
 import { orderIdColumn } from "#lib/db/orders/orderIdColumn.ts"
 import { areaNumberColumn } from "#lib/db/planets/areaNumberColumn.ts"
 import { planetIdColumn } from "#lib/db/planets/planetIdColumn.ts"
 import { planetNameColumn } from "#lib/db/planets/planetNameColumn.ts"
 import { creditsColumn } from "#lib/db/players/creditsColumn.ts"
 import { playerIdColumn } from "#lib/db/players/playerIdColumn.ts"
+import { positiveIntegerColumn } from "#lib/db/positiveIntegerColumn.ts"
 import { starIdColumn } from "#lib/db/stars/starIdColumn.ts"
+import { buildingDetailsColumn } from "#lib/db/world/buildings/buildingDetailsColumn.ts"
 import { buildingIdColumn } from "#lib/db/world/buildings/buildingIdColumn.ts"
-import { shipIdColumn } from "#lib/db/world/ships/shipIdColumn.ts"
+import { buildingsColumn } from "#lib/db/world/buildings/buildingsColumn.ts"
+import { shipIdColumn, shipIdsColumn } from "#lib/db/world/ships/shipIdColumn.ts"
 
 function pgEnumify<TEnumLike extends string>(enumLike: Record<string, TEnumLike>): [TEnumLike, ...TEnumLike[]] {
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- This is trusted code
@@ -68,7 +68,7 @@ export const accountsTable = pgTable(
     id: accountIdColumn("id").primaryKey().defaultRandom(),
     authId: text("auth_id").notNull(),
     email: text("email"),
-    alias: text("alias").$type<Alias>().notNull(),
+    alias: aliasColumn("alias").notNull(),
     onboarded: boolean("onboarded").notNull(),
   },
   (table) => [uniqueIndex("auth_id_idx").on(table.authId), uniqueIndex("accounts_alias_unique").on(sql`lower(${table.alias})`)],
@@ -102,6 +102,7 @@ export const playersTable = pgTable(
     color: playerColorEnum("color").notNull(),
     credits: creditsColumn("credits"),
     isReady: boolean("is_ready").notNull().default(false),
+    visibleShipIds: shipIdsColumn("visible_ship_ids").notNull(),
     joinedAt: timestamp("joined_at").defaultNow().notNull(),
   },
   (table) => [
@@ -191,9 +192,11 @@ export const planetsTable = pgTable(
     y: doublePrecision("y").notNull(),
     biome: planetBiomeEnum("biome").notNull(),
     size: planetSizeEnum("size").notNull(),
-    metalProduction: integer("metal_production").$type<Planet["metalProduction"]>().notNull(),
-    metalDeposit: integer("metal_deposit").$type<Planet["metalDeposit"]>().notNull(),
-    area: integer("area").notNull(),
+    metalProduction: nonNegativeIntegerColumn("metal_production").notNull(),
+    metalDeposit: nonNegativeIntegerColumn("metal_deposit").notNull(),
+    area: positiveIntegerColumn("area").notNull(),
+    areaMin: positiveIntegerColumn("area_min").notNull(),
+    areaMax: positiveIntegerColumn("area_max").notNull(),
   },
   (table) => [
     primaryKey({
@@ -212,6 +215,79 @@ export const planetsTable = pgTable(
   ],
 )
 
+export const playerStarObservationsTable = pgTable(
+  "player_star_observations",
+  {
+    gameId: gameIdColumn("game_id").notNull(),
+    playerId: playerIdColumn("player_id").notNull(),
+    starId: starIdColumn("star_id").notNull(),
+    observedTurn: turnNumberColumn("observed_turn").notNull(),
+    visibleAtObservation: boolean("visible_at_observation").notNull(),
+    name: text("name").notNull(),
+    preset: starPresetEnum("preset").notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.gameId, table.playerId, table.starId] }),
+    foreignKey({
+      columns: [table.gameId, table.playerId],
+      foreignColumns: [playersTable.gameId, playersTable.playerId],
+      name: "player_star_observations_player_fk",
+    }).onDelete("cascade"),
+    foreignKey({
+      columns: [table.gameId, table.starId],
+      foreignColumns: [starsTable.gameId, starsTable.id],
+      name: "player_star_observations_star_fk",
+    }).onDelete("cascade"),
+    foreignKey({
+      columns: [table.gameId, table.observedTurn],
+      foreignColumns: [turnsTable.gameId, turnsTable.turn],
+      name: "player_star_observations_turn_fk",
+    }),
+  ],
+)
+
+export const playerPlanetObservationsTable = pgTable(
+  "player_planet_observations",
+  {
+    gameId: gameIdColumn("game_id").notNull(),
+    playerId: playerIdColumn("player_id").notNull(),
+    planetId: planetIdColumn("planet_id").notNull(),
+    observedTurn: turnNumberColumn("observed_turn").notNull(),
+    visibleAtObservation: boolean("visible_at_observation").notNull(),
+    name: planetNameColumn("name").notNull(),
+    preset: planetPresetEnum("preset").notNull(),
+    ownerPlayerId: playerIdColumn("owner_player_id"),
+    biome: planetBiomeEnum("biome").notNull(),
+    area: positiveIntegerColumn("area").notNull(),
+    metalProduction: nonNegativeIntegerColumn("metal_production").notNull(),
+    metalDeposit: nonNegativeIntegerColumn("metal_deposit").notNull(),
+    buildings: buildingsColumn("buildings").notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.gameId, table.playerId, table.planetId] }),
+    foreignKey({
+      columns: [table.gameId, table.playerId],
+      foreignColumns: [playersTable.gameId, playersTable.playerId],
+      name: "player_planet_observations_player_fk",
+    }).onDelete("cascade"),
+    foreignKey({
+      columns: [table.gameId, table.planetId],
+      foreignColumns: [planetsTable.gameId, planetsTable.id],
+      name: "player_planet_observations_planet_fk",
+    }).onDelete("cascade"),
+    foreignKey({
+      columns: [table.gameId, table.observedTurn],
+      foreignColumns: [turnsTable.gameId, turnsTable.turn],
+      name: "player_planet_observations_turn_fk",
+    }),
+    foreignKey({
+      columns: [table.gameId, table.ownerPlayerId],
+      foreignColumns: [playersTable.gameId, playersTable.playerId],
+      name: "player_planet_observations_owner_fk",
+    }),
+  ],
+)
+
 export const buildingsTable = pgTable(
   "buildings",
   {
@@ -220,7 +296,7 @@ export const buildingsTable = pgTable(
     planetId: planetIdColumn("planet_id").notNull(),
     area: areaNumberColumn("area").notNull(),
     type: buildingTypeEnum("type").notNull(),
-    details: jsonb("details").$type<Omit<BuildingDetails, "type">>().notNull(),
+    details: buildingDetailsColumn("details").notNull(),
   },
   (table) => [
     primaryKey({ columns: [table.gameId, table.id] }),
@@ -287,7 +363,7 @@ export const ordersTable = pgTable(
     playerId: playerIdColumn("player_id").notNull(),
     type: orderTypeEnum("type").notNull(),
     cost: creditsColumn("cost").notNull(),
-    details: jsonb("details").$type<OmitOverUnion<OrderDetails, "type">>().notNull(),
+    details: orderDetailsColumn("details").notNull(),
   },
   (table) => [
     primaryKey({ columns: [table.gameId, table.id] }),

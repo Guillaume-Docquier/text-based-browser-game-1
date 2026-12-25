@@ -2,11 +2,13 @@
 
 `code-health-rules.json` overrides the CodeScene defaults in `template.json` for the following reasons.
 
-## `packages/shared/src/{galaxy-creation/createGalaxy,turn-resolution/resolveTurn}.test.ts`
+## `packages/shared/src/{fog-of-war/computeFogOfWarUpdates,galaxy-creation/createGalaxy,turn-resolution/resolveTurn}.test.ts`
 
-[ADR-038](../docs/architecture/decisions/038-link-behavioral-requirements-to-test-declarations.md) keeps one test declaration per behavioral requirement in the entry point's test file. These suites grow with the specification. Their rule set retains the test thresholds below and raises `file_lines_of_code_for_warning` from 1,000 to 3,000.
+[ADR-038](../docs/architecture/decisions/038-link-behavioral-requirements-to-test-declarations.md) keeps one test declaration per behavioral requirement in the entry point's test file. These suites grow with the specification. We raise `file_lines_of_code_for_warning` from 1,000 to 3,000.
 
-**CONSTRAINT:** [CodeScene](https://codescene.io/docs/guides/technical/code-health.html) does not support overriding the 75-function threshold for `Number of Functions in a Single Module`. We disable this rule only for these two files.
+Tests for different requirements often repeat the same setup so each test can be read in isolation. We raise `function_duplication_min_lines_of_code_for_check` from 20 to 40 for these suites and keep the similarity threshold at 85%.
+
+**CONSTRAINT:** [CodeScene](https://codescene.io/docs/guides/technical/code-health.html) does not support overriding the 75-function threshold for `Number of Functions in a Single Module`. We disable this rule only for these suites.
 
 ## `**/*.test.ts`
 

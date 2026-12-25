@@ -15,7 +15,7 @@ describe("PlayGameLayout", () => {
   const worker = setupBrowserApiWorker()
 
   it("should reuse the world across readiness updates and wait for a matching world after a turn change", async () => {
-    const { gameDetails, playerView, turnState } = createPlayGameContextStub()
+    const { gameDetails, worldView, turnState } = createPlayGameContextStub()
     const turnEndsAt = new Date(Date.now() + 86_400_000).toISOString()
     const nextWorld = Promise.withResolvers<number>()
     let worldRequests = 0
@@ -33,10 +33,10 @@ describe("PlayGameLayout", () => {
     ]
     const queries: Record<string, () => unknown> = {
       "games.getDetails": () => gameDetails,
-      "gameplay.getPlayerView": async () => {
+      "gameplay.getWorldView": async () => {
         const world = worlds[worldRequests++]
         Assert.isDefined(world)
-        return { ...playerView, turn: await world.turn, player: { ...playerView.player, credits: world.credits } }
+        return { ...worldView, turn: await world.turn, player: { ...worldView.player, credits: world.credits } }
       },
     }
     worker.use(
@@ -54,7 +54,7 @@ describe("PlayGameLayout", () => {
         }
         sendSnapshot = (): void => {
           client.send({
-            data: JSON.stringify({ ...turnState, turn: liveTurn, turnEndsAt, readinessByPlayerId: { [playerView.player.id]: isReady } }),
+            data: JSON.stringify({ ...turnState, turn: liveTurn, turnEndsAt, readinessByPlayerId: { [worldView.player.id]: isReady } }),
           })
         }
         client.send({ retry: 20 })
@@ -92,7 +92,7 @@ describe("PlayGameLayout", () => {
       await expect.element(lockIn).toBeDisabled()
       await expect.poll(() => worldRequests).toBe(2)
       liveTurn = 3
-      const order = { gameId: playerView.gameId, turn: liveTurn, playerId: playerView.player.id }
+      const order = { gameId: worldView.gameId, turn: liveTurn, playerId: worldView.player.id }
       sendOrders([createBuildStructureOrderStub({ ...order, cost: 4 }), createClaimPlanetOrderStub({ ...order, cost: 8 })])
       sendSnapshot()
       await expect.element(page.getByText("Turn 3", { exact: true })).toBeVisible()
@@ -107,7 +107,7 @@ describe("PlayGameLayout", () => {
     await page.mark("Lock in and receive the updated readiness without loading the world", async () => {
       await lockIn.click()
       await expect.element(cancel).toBeEnabled()
-      expect(readinessRequest).toStrictEqual({ 0: { gameId: playerView.gameId, turn: 3, isReady: true } })
+      expect(readinessRequest).toStrictEqual({ 0: { gameId: worldView.gameId, turn: 3, isReady: true } })
       expect(worldRequests).toBe(2)
     })
     await page.mark("Receive updated readiness on the same turn without loading the world again", async () => {

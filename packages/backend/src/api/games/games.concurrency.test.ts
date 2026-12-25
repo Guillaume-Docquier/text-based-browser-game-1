@@ -1,14 +1,47 @@
 import { type Failure, Result, type Success } from "@guillaume-docquier/tools-ts"
+import { sql } from "drizzle-orm"
 import type { PgTable } from "drizzle-orm/pg-core"
 import { createGameConfigurationStub } from "shared/domain/games/GameConfiguration.stub.ts"
 import { GameStatus } from "shared/domain/games/GameStatus.ts"
 import { describe, expect, it } from "vitest"
-import { gamesTable, playersTable, turnsTable } from "#lib/db/schema.ts"
+import { gamesTable, playerPlanetObservationsTable, playersTable, turnsTable } from "#lib/db/schema.ts"
 import { ConcurrencyTestApiServer } from "#testing/ConcurrencyTestApiServer.ts"
 import { createConcurrencyTestDb } from "#testing/createConcurrencyTestDb.ts"
 import type { PostgresConcurrency } from "#testing/PostgresConcurrency.ts"
 
 describe("lobby concurrency", () => {
+  it("should keep the lobby intact when saving starting observations fails and allow a fresh start", async () => {
+    // Arrange
+    await using postgres = await createConcurrencyTestDb()
+    const { db, concurrency } = postgres
+    await using server = await ConcurrencyTestApiServer.create(postgres)
+    const { client } = await server.createClient({ authenticated: true })
+    const { createdGameId: gameId } = await client.games.create.mutate({
+      configuration: createGameConfigurationStub({ mapGenerationSeed: 1234 }),
+    })
+    const lobby = await client.games.getDetails.query({ gameId })
+    await using block = await concurrency.blockWrites(playerPlanetObservationsTable)
+
+    // Act & Assert
+    const start = Result.tryCatch(client.games.startGame.mutate({ gameId }))
+    const writer = await concurrency.waitForBlockedQuery({
+      blockedBy: block.pid,
+      command: "insert",
+      table: playerPlanetObservationsTable,
+      lock: "table",
+    })
+    await db.execute(sql`select pg_cancel_backend(${writer})`)
+    expect(await concurrency.waitForCompletion(start)).toStrictEqual(
+      Result.Failure(expect.objectContaining({ data: expect.objectContaining({ code: "INTERNAL_SERVER_ERROR" }) })),
+    )
+    await block.release()
+    expect(await client.games.getDetails.query({ gameId })).toStrictEqual(lobby)
+    await expect(client.gameplay.getWorldView.query({ gameId })).rejects.toMatchObject({ data: { code: "NOT_FOUND" } })
+
+    await client.games.startGame.mutate({ gameId })
+    expect(await client.gameplay.getWorldView.query({ gameId })).toMatchObject({ turn: 1 })
+  })
+
   it.each([
     {
       name: "accept one join and report a full lobby for the other when both compete for the last seat",

@@ -13,7 +13,7 @@ export class PlanetsPage extends GamePage {
 
   public async firstPlanet(): Promise<{ name: string; coordinates: string }> {
     const row = this.page
-      .getByRole("table", { name: "Owned planets" })
+      .getByRole("table", { name: "Planets" })
       .getByRole("row")
       .filter({ has: this.page.getByRole("link") })
       .first()

@@ -35,10 +35,10 @@ export function BuildShipAbilityItem({
 }
 
 function BuildShipEditor({ shipyardId, action }: { shipyardId: BuildingId; action: SubmitOrderAction }): ReactElement {
-  const { canChangeOrders, playerView } = usePlayGameContext()
+  const { canChangeOrders, worldView } = usePlayGameContext()
   const [selection, select] = useState<BuildShipOrderDetails>()
   const details = canChangeOrders ? selection : undefined
-  const { gameId, turn, player } = playerView
+  const { gameId, turn, player } = worldView
   const cost = details === undefined ? undefined : calculateBuildShipOrderCost({ ...details, gameId, turn, playerId: player.id })
 
   return (

@@ -1,4 +1,5 @@
 import { type ReactElement, useState } from "react"
+import type { BodyRef } from "shared/domain/world/BodyRef.ts"
 import type { ShipId } from "shared/domain/world/ships/ShipId.ts"
 import { orderStyle } from "../orders/orderStyle.ts"
 import { ShipDetails } from "../ships/ShipDetails.tsx"
@@ -19,6 +20,9 @@ export function useShipSelection(markers: Marker[], initialShipId?: ShipId): Sel
   if (selected !== undefined && !markers.some((m) => m.entry.ship.id === selected)) {
     setSelected(undefined)
   }
+  if (preview !== undefined && !markers.some((m) => m.entry.ship.id === preview)) {
+    setPreview(undefined)
+  }
   function select(id: ShipId | undefined): void {
     setPreview(undefined)
     setSelected(id === selected ? undefined : id)
@@ -31,32 +35,20 @@ export function ShipCard({
   selection,
   actions,
   galaxy = false,
+  onSelectBody,
 }: {
   markers: Marker[]
   selection: Selection
   actions: OrderActions | undefined
   galaxy?: boolean
+  onSelectBody?: (body: BodyRef) => void
 }): ReactElement | null {
   const pinned = selection.selected !== undefined
   const marker = markers.find((m) => m.entry.ship.id === (selection.selected ?? selection.preview))
   if (marker === undefined) {
     return null
   }
-  return (
-    <section
-      aria-label="Ship details"
-      aria-live="polite"
-      className={`${pinned && actions !== undefined ? "" : "pointer-events-none"} absolute right-4 top-16 max-h-[calc(100%-5rem)] w-80 max-w-[calc(100%-2rem)] overflow-y-auto rounded-lg border bg-card px-5 py-4 text-card-foreground shadow-xl`}
-    >
-      <ShipDetails
-        entry={marker.entry}
-        location={marker.location}
-        transit={marker.transit}
-        actions={pinned ? actions : undefined}
-        canStart={!galaxy}
-      />
-    </section>
-  )
+  return <ShipDetails entry={marker.entry} map={{ onSelectBody, pinned }} actions={pinned ? actions : undefined} canStart={!galaxy} />
 }
 
 export function ShipRoutes({ routes, bounds }: { routes: Route[]; bounds: ViewBounds }): ReactElement {
@@ -109,9 +101,9 @@ export function ShipMarkers({
 }): ReactElement {
   return (
     <>
-      {markers.map(({ entry, position: { x, y }, angle, location, transit }) => {
+      {markers.map(({ entry, position: { x, y }, orientationDegrees }) => {
         const { ship, name, ownerName, own, departure } = entry
-        if (transit !== undefined && outsideViewport(x, y, bounds)) {
+        if (entry.station === undefined && outsideViewport(x, y, bounds)) {
           return null
         }
         const selected = selection.selected === ship.id
@@ -122,7 +114,7 @@ export function ShipMarkers({
             role="button"
             tabIndex={0}
             className="group/ship cursor-pointer outline-none"
-            aria-label={`${name}, ${ownerName}, ${location ?? "In transit"}`}
+            aria-label={`${name}, ${ownerName}, ${entry.station?.label ?? "In transit"}`}
             aria-pressed={selected}
             onPointerEnter={() => {
               selection.hover(ship.id)
@@ -146,7 +138,7 @@ export function ShipMarkers({
               color={departure !== undefined ? orderStyle[departure.state].color : entry.color}
               own={own}
               type={ship.type}
-              angle={angle === undefined ? undefined : 90 + (angle * 180) / Math.PI}
+              angle={orientationDegrees}
               selected={selected}
               highlighted={ship.id === selection.preview}
             />

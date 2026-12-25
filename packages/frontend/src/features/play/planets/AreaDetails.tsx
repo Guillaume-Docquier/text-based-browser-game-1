@@ -1,4 +1,4 @@
-import type { Building, Planet } from "@api-types"
+import type { BuildingView, PlanetView } from "@api-types"
 import type { ReactElement } from "react"
 import type { AreaNumber } from "shared/domain/world/planets/AreaNumber.ts"
 import { BuildingTraits } from "shared/game-rules/buildings/BuildingTraits.ts"
@@ -14,8 +14,8 @@ import type { Construction } from "./construction/usePlanetConstruction.ts"
 export type ConstructionActions = { submit: SubmitOrderAction; cancel: CancelOrderAction }
 
 type AreaDetailsProps = {
-  planet: Planet
-  buildings: readonly Building[]
+  planet: PlanetView
+  buildings: readonly BuildingView[]
   area: AreaNumber
   construction: Construction
   actions: ConstructionActions | undefined
@@ -48,7 +48,7 @@ export function AreaDetails({ planet, buildings, area, construction, actions }: 
   )
 }
 
-function BuildingDetails({ building, actions }: { building: Building; actions: ConstructionActions | undefined }): ReactElement {
+function BuildingDetails({ building, actions }: { building: BuildingView; actions: ConstructionActions | undefined }): ReactElement {
   const presentation = BUILDING_PRESENTATION[building.type]
   return (
     <>

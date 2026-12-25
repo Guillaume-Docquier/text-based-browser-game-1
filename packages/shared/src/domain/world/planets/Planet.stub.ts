@@ -10,6 +10,8 @@ export function createPlanetStub({
   id = v4(),
   ownerPlayerId = null,
   name = `planet-${id.slice(0, 8)}`,
+  areaMin = 1,
+  area = areaMin,
   ...overrides
 }: Partial<UnbrandedProperties<Planet>> = {}): Planet {
   return typedParse(PlanetSchema, {
@@ -24,7 +26,9 @@ export function createPlanetStub({
     size: PlanetSize.SMALL,
     metalProduction: 1,
     metalDeposit: 10,
-    area: 1,
+    area,
+    areaMin,
+    areaMax: 19,
     ...overrides,
   })
 }

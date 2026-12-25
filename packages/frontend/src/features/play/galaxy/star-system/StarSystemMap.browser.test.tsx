@@ -5,7 +5,8 @@ import { page, userEvent } from "vitest/browser"
 import { distanceFromMapCenter, starHitArea } from "@/testing/mapGeometry.ts"
 import * as stories from "./StarSystemMap.stories.tsx"
 
-const { Interactive, SolarSystem, ClaimPreviews, StationedShips, PassingThrough, CrossingRoute } = composeStories(stories)
+const { Interactive, SolarSystem, ClaimPreviews, StationedShips, PassingThrough, CrossingRoute, PartialVision, FullFog, UnknownStar } =
+  composeStories(stories)
 
 async function renderMap(): Promise<void> {
   await page.viewport(900, 800)
@@ -14,6 +15,60 @@ async function renderMap(): Promise<void> {
 }
 
 describe("Star System map interactions", () => {
+  it("should show the observation age only while hovering over a previously seen planet", async () => {
+    await page.viewport(900, 800)
+    await PartialVision.run()
+    const age = page.getByRole("tooltip")
+    const map = page.getByRole("group", { name: "Mira Star System map" })
+    await page.getByRole("button", { name: "Reset view" }).hover()
+
+    await page.mark("Read the last observation of the gas planet", async () => {
+      const gas = map.getByRole("button", { name: "View Neris details, owned by Leo" })
+      await gas.hover()
+      await expect.element(age).toHaveTextContent("Last seen 8 turns ago")
+      await expect.element(gas.getByText("Leo")).toBeVisible()
+    })
+    await page.mark("Leave the planet and hover other observation states", async () => {
+      await map.getByRole("button", { name: "View Nova details, owned by Leo" }).hover()
+      await expect.element(age).not.toBeInTheDocument()
+      await map.getByRole("button", { name: "Unknown planet", exact: true }).first().hover()
+      await expect.element(age).not.toBeInTheDocument()
+      await map.getByRole("button", { name: "Return to Galaxy from Mira" }).hover()
+      await expect.element(age).not.toBeInTheDocument()
+    })
+    await page.mark("Read a survey and a one-turn-old observation in full fog", async () => {
+      await FullFog.run()
+      const unclaimed = map.getByRole("button", { name: "View Aster details" })
+      await unclaimed.hover()
+      await expect.element(age).toHaveTextContent("Surveyed this turn")
+      await expect.element(unclaimed.getByText("Unclaimed")).toBeVisible()
+      await map.getByRole("button", { name: "View Nova details, owned by Leo" }).hover()
+      await expect.element(age).toHaveTextContent("Last seen 1 turn ago")
+      await map.getByRole("button", { name: "Return to Galaxy from Mira" }).hover()
+      await expect.element(age).not.toBeInTheDocument()
+    })
+  })
+
+  it("should reveal only known bodies and allow selecting unknown ones", async () => {
+    await page.viewport(900, 800)
+    await UnknownStar.run()
+    await page.getByRole("button", { name: "Reset view" }).hover()
+    const map = page.getByRole("group", { name: "Unknown star Star System map" })
+    const selection = page.getByRole("status", { name: "Selection" })
+    const planet = map.getByRole("button", { name: "Unknown planet", exact: true }).first()
+    await page.mark("Find the last known planet owner under an unknown star", async () => {
+      await expect.element(map.getByRole("button", { name: "View Neris details, owned by Leo" })).toBeVisible()
+      await expect.element(planet).toHaveTextContent("Unknown planet?")
+      expect(planet.element().querySelector("title")?.textContent).toBe("Unknown planet")
+    })
+    await page.mark("Open an unknown planet, then return to the galaxy", async () => {
+      await planet.click()
+      await expect.element(selection).toHaveTextContent("Unknown planet (45:86:04)")
+      await map.getByRole("button", { name: "Unknown star", exact: true }).click()
+      await expect.element(selection).toHaveTextContent("Galaxy")
+    })
+  })
+
   it("should keep each planet selectable and unclaimed under its claim preview", async () => {
     await page.viewport(900, 800)
     await ClaimPreviews.run()
@@ -23,14 +78,14 @@ describe("Star System map interactions", () => {
       await expect.element(mars).toHaveAccessibleDescription("draft claim")
       await expect.element(mars.getByText("Unclaimed")).toBeVisible()
       await mars.click()
-      await expect.element(selection).toHaveTextContent("Mars")
+      await expect.element(selection).toHaveTextContent("Mars (00:00:01)")
     })
     await page.mark("Open the planet with the committed claim", async () => {
       const terra = page.getByRole("button", { name: "View Terra details" })
       await expect.element(terra).toHaveAccessibleDescription("committed claim")
       await expect.element(terra.getByText("Unclaimed")).toBeVisible()
       await terra.click()
-      await expect.element(selection).toHaveTextContent("Terra")
+      await expect.element(selection).toHaveTextContent("Terra (05:04:02)")
     })
   })
 
@@ -48,17 +103,21 @@ describe("Star System map interactions", () => {
 
     await page.mark("Preview the scout and leave without selecting", async () => {
       await scout.hover()
-      await expect.element(details).toHaveTextContent("ScoutMira · Terra (05:04:02)Mass0.25Thrust16Cargo1 slot")
+      await expect.element(details.getByRole("heading", { name: "Scout" })).toBeVisible()
+      await expect.element(details.getByText("1 slot", { exact: true })).toBeVisible()
+      await expect.element(details.getByText("Stationed")).toBeVisible()
+      await expect.element(details.getByText("Terra", { exact: false })).toBeVisible()
+      await expect.element(details.getByRole("link", { name: "05:04:02" })).toBeVisible()
       await reset.hover()
       await expect.element(details).not.toBeInTheDocument()
     })
     await page.mark("Keep the first transport pinned when hovering over another owner's ship", async () => {
       await transports.first().click()
       await colony.hover()
-      await expect.element(details).toHaveTextContent("TransportMira · Terra (05:04:02)Mass4Thrust64Cargo4 slots")
+      await expect.element(details.getByRole("heading", { name: "Transport" })).toBeVisible()
       await expect.element(transports.first()).toHaveAttribute("aria-pressed", "true")
       await reset.hover()
-      await expect.element(details).toHaveTextContent("TransportMira · Terra (05:04:02)Mass4Thrust64Cargo4 slots")
+      await expect.element(details.getByRole("heading", { name: "Transport" })).toBeVisible()
       expect(planet.element().getBoundingClientRect().toJSON()).toStrictEqual(before.toJSON())
     })
     await page.mark("Transfer selection to the other transport and clear it", async () => {
@@ -105,11 +164,13 @@ describe("Star System map interactions", () => {
       await expect.element(ship).toBeVisible()
       await ship.click()
       const details = page.getByRole("region", { name: "Ship details" })
-      await expect
-        .element(details)
-        .toHaveTextContent(
-          "TransportMiraStatusIn transitOriginLyra (01:10:00)DestinationIris (01:18:00)Arrives in2 turnsMass4Thrust64Cargo4 slots",
-        )
+      await expect.element(details.getByRole("heading", { name: "Transport" })).toBeVisible()
+      await expect.element(details.getByText("In transit")).toBeVisible()
+      await expect.element(details.getByText("Lyra")).toBeVisible()
+      await expect.element(details.getByRole("link", { name: "01:10:00" })).toBeVisible()
+      await expect.element(details.getByText("Iris")).toBeVisible()
+      await expect.element(details.getByRole("link", { name: "01:18:00" })).toBeVisible()
+      await expect.element(details.getByText("2 turns")).toBeVisible()
       await expect.element(details.getByRole("button")).not.toBeInTheDocument()
       const bounds = map.element().getBoundingClientRect()
       const marker = ship.element().getBoundingClientRect()
@@ -141,7 +202,7 @@ describe("Star System map interactions", () => {
   it("should display nine distinct Sol bodies on separate orbits", async () => {
     await SolarSystem.run()
     const map = page.getByRole("group", { name: "Sol Star System map" }).element()
-    const images = Array.from(map.querySelectorAll("image"))
+    const images = Array.from(map.querySelectorAll<SVGImageElement>('[role="button"] image'))
     expect(images).toHaveLength(9)
     expect(new Set(images.map((image) => image.href.baseVal)).size).toBe(9)
     const [star, ...planets] = images.map((image) => image.getBoundingClientRect())
@@ -198,7 +259,7 @@ describe("Star System map interactions", () => {
     })
 
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] })
-    const transition = pauseTransformTransition(map.element())
+    const transition = pauseTransformTransition(map.element(), hitArea)
     onTestFinished(() => {
       transition.disconnect()
       transition.animation?.cancel()
@@ -223,12 +284,18 @@ describe("Star System map interactions", () => {
   })
 })
 
-function pauseTransformTransition(map: Element): { readonly animation: CSSTransition | undefined; disconnect: () => void } {
+function pauseTransformTransition(map: Element, star: Element): { readonly animation: CSSTransition | undefined; disconnect: () => void } {
   let transition: CSSTransition | undefined
   const observer = new MutationObserver(() => {
     const animation = map
       .getAnimations({ subtree: true })
-      .find((candidate): candidate is CSSTransition => candidate instanceof CSSTransition && candidate.transitionProperty === "transform")
+      .find(
+        (candidate): candidate is CSSTransition =>
+          candidate instanceof CSSTransition &&
+          candidate.transitionProperty === "transform" &&
+          candidate.effect instanceof KeyframeEffect &&
+          candidate.effect.target?.contains(star) === true,
+      )
     if (animation !== undefined) {
       animation.pause()
       transition = animation

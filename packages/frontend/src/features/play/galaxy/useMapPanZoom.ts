@@ -1,11 +1,23 @@
-import { useEffect, useRef, useState, type PointerEvent, type RefObject, type TransitionEvent } from "react"
+import {
+  useEffect,
+  useRef,
+  useState,
+  type Dispatch,
+  type SetStateAction,
+  type PointerEvent,
+  type RefObject,
+  type TransitionEvent,
+} from "react"
 
 type Point = {
   x: number
   y: number
 }
 
+type Pan = { viewport: Point; world: Point }
+
 type ViewportTransform = Point & {
+  pan: Pan
   scale: number
 }
 
@@ -31,7 +43,7 @@ type MapGesture =
       scaleFactor: number
     }
 
-const INITIAL_TRANSFORM: ViewportTransform = { x: 0, y: 0, scale: 1 }
+const INITIAL_TRANSFORM: ViewportTransform = { x: 0, y: 0, scale: 1, pan: { viewport: { x: 0, y: 0 }, world: { x: 0, y: 0 } } }
 const MIN_SCALE = 0.75
 const MAX_SCALE = 36
 const DRAG_THRESHOLD = 3
@@ -43,9 +55,9 @@ const CENTERING_FALLBACK_BUFFER_MS = 100
 
 export type ViewBounds = { left: number; right: number; top: number; bottom: number }
 
-function centerTransform(viewportCenter: Point, point: Point, requestedScale: number): ViewportTransform {
+function centerTransform(viewportCenter: Point, point: Point, requestedScale: number, pan = INITIAL_TRANSFORM.pan): ViewportTransform {
   const scale = clampScale(requestedScale)
-  return { x: viewportCenter.x - point.x * scale, y: viewportCenter.y - point.y * scale, scale }
+  return { x: viewportCenter.x - point.x * scale, y: viewportCenter.y - point.y * scale, scale, pan }
 }
 
 function constrain(transform: ViewportTransform, center: Point, radius: number): ViewportTransform {
@@ -57,7 +69,30 @@ function constrain(transform: ViewportTransform, center: Point, radius: number):
     return transform
   }
   const excess = 1 - (radius * scale) / length
-  return { scale, x: x + dx * excess, y: y + dy * excess }
+  return { ...transform, x: x + dx * excess, y: y + dy * excess }
+}
+
+type CameraView = {
+  pan: Pan
+  bounds: ViewBounds
+  viewport: { x: number; y: number; width: number; height: number }
+  scale: number
+  transform: string
+  zoomProgress: number
+}
+
+type MapPanZoom = CameraView & {
+  centeringDurationMs: number
+  isCentering: boolean
+  isPanning: boolean
+  pixelsPerUnit: number
+  centerOn: (point: Point, options?: CenterOnOptions) => void
+  onPointerCancel: (event: PointerEvent<SVGSVGElement>) => void
+  onPointerDown: (event: PointerEvent<SVGSVGElement>) => void
+  onPointerMove: (event: PointerEvent<SVGSVGElement>) => void
+  onPointerUp: (event: PointerEvent<SVGSVGElement>) => void
+  onTransformTransitionEnd: (event: TransitionEvent<SVGGElement>) => void
+  viewportRef: RefObject<SVGSVGElement | null>
 }
 
 export function useMapPanZoom({
@@ -70,29 +105,12 @@ export function useMapPanZoom({
   initialFocus?: { point: Point; scale: number } | undefined
   viewportCenter: Point
   panRadius?: number
-}): {
-  bounds: ViewBounds
-  centeringDurationMs: number
-  isCentering: boolean
-  isPanning: boolean
-  pixelsPerUnit: number
-  scale: number
-  transform: string
-  zoomProgress: number
-  centerOn: (point: Point, options?: CenterOnOptions) => void
-  onPointerCancel: (event: PointerEvent<SVGSVGElement>) => void
-  onPointerDown: (event: PointerEvent<SVGSVGElement>) => void
-  onPointerMove: (event: PointerEvent<SVGSVGElement>) => void
-  onPointerUp: (event: PointerEvent<SVGSVGElement>) => void
-  onTransformTransitionEnd: (event: TransitionEvent<SVGGElement>) => void
-  viewportRef: RefObject<SVGSVGElement | null>
-} {
+}): MapPanZoom {
   const [viewportTransform, setViewportTransform] = useState(() =>
     initialFocus === undefined ? INITIAL_TRANSFORM : centerTransform(viewportCenter, initialFocus.point, initialFocus.scale),
   )
   const [lastReset, setLastReset] = useState(resetSignal)
-  const [halfSize, setHalfSize] = useState({ x: 0, y: 0 })
-  const [pixelsPerUnit, setPixelsPerUnit] = useState(1)
+  const { viewportRef, halfSize, pixelsPerUnit } = useMapViewport(viewportCenter, panRadius, setViewportTransform)
   const [centeringDurationMs, setCenteringDurationMs] = useState(0)
   const [isCentering, setIsCentering] = useState(false)
   const [isPanning, setIsPanning] = useState(false)
@@ -101,50 +119,6 @@ export function useMapPanZoom({
   const isCenteringRef = useRef(false)
   const pointers = useRef(new Map<number, Point>())
   const pointerOrigins = useRef(new Map<number, Point>())
-  const viewportRef = useRef<SVGSVGElement>(null)
-
-  useEffect(() => {
-    const viewport = viewportRef.current
-    if (viewport === null) {
-      return
-    }
-
-    const observer = new ResizeObserver(([entry]) => {
-      const { width, height } = entry.contentRect
-      const bounds = viewport.viewBox.baseVal
-      const scale = Math.min(width / bounds.width, height / bounds.height)
-      if (scale > 0) {
-        setPixelsPerUnit(scale)
-        setHalfSize({ x: width / (2 * scale), y: height / (2 * scale) })
-      }
-    })
-    observer.observe(viewport)
-
-    const onWheel = (event: WheelEvent): void => {
-      event.preventDefault()
-      const point = toSvgPoint({ element: viewport, clientX: event.clientX, clientY: event.clientY })
-      const zoomFactor = Math.exp(-event.deltaY * 0.0015)
-
-      setViewportTransform((currentTransform) =>
-        constrain(
-          zoomAroundPoint({
-            currentTransform,
-            previousPoint: point,
-            currentPoint: point,
-            requestedScale: currentTransform.scale * zoomFactor,
-          }),
-          viewportCenter,
-          panRadius,
-        ),
-      )
-    }
-
-    viewport.addEventListener("wheel", onWheel, { passive: false })
-    return (): void => {
-      observer.disconnect()
-      viewport.removeEventListener("wheel", onWheel)
-    }
-  }, [panRadius, viewportCenter])
 
   if (lastReset !== resetSignal) {
     setLastReset(resetSignal)
@@ -189,7 +163,7 @@ export function useMapPanZoom({
     setIsPanning(true)
 
     const gesture = updatePointersAndCreateGesture({ pointers: pointers.current, movement })
-    setViewportTransform((currentTransform) => constrain(applyGesture(currentTransform, gesture), viewportCenter, panRadius))
+    setViewportTransform((current) => constrain(applyGesture(current, gesture), viewportCenter, panRadius))
   }
 
   function onPointerEnd(event: PointerEvent<SVGSVGElement>): void {
@@ -206,7 +180,7 @@ export function useMapPanZoom({
       return
     }
 
-    const centeredTransform = centerTransform(viewportCenter, point, options.scale ?? viewportTransform.scale)
+    const centeredTransform = centerTransform(viewportCenter, point, options.scale ?? viewportTransform.scale, viewportTransform.pan)
     const panDistance = distance(viewportTransform, centeredTransform)
     const scaleDistance = Math.abs(viewportTransform.scale - centeredTransform.scale)
     if (panDistance <= CENTERING_POSITION_EPSILON && scaleDistance <= CENTERING_POSITION_EPSILON) {
@@ -247,21 +221,12 @@ export function useMapPanZoom({
     onCentered?.()
   }
 
-  const { x, y, scale } = viewportTransform
   return {
-    bounds: {
-      left: (viewportCenter.x - x - halfSize.x) / scale,
-      right: (viewportCenter.x - x + halfSize.x) / scale,
-      top: (viewportCenter.y - y - halfSize.y) / scale,
-      bottom: (viewportCenter.y - y + halfSize.y) / scale,
-    },
+    ...cameraView(viewportTransform, viewportCenter, halfSize),
     centeringDurationMs,
     isCentering,
     isPanning,
     pixelsPerUnit,
-    scale,
-    transform: `translate(${x} ${y}) scale(${scale})`,
-    zoomProgress: Math.log(scale / MIN_SCALE) / Math.log(MAX_SCALE / MIN_SCALE),
     centerOn,
     onPointerCancel: onPointerEnd,
     onPointerDown,
@@ -269,6 +234,82 @@ export function useMapPanZoom({
     onPointerUp: onPointerEnd,
     onTransformTransitionEnd,
     viewportRef,
+  }
+}
+
+function useMapViewport(
+  viewportCenter: Point,
+  panRadius: number,
+  setViewportTransform: Dispatch<SetStateAction<ViewportTransform>>,
+): { viewportRef: RefObject<SVGSVGElement | null>; halfSize: Point; pixelsPerUnit: number } {
+  const [halfSize, setHalfSize] = useState({ x: 0, y: 0 })
+  const [pixelsPerUnit, setPixelsPerUnit] = useState(1)
+  const viewportRef = useRef<SVGSVGElement>(null)
+
+  useEffect(() => {
+    const viewport = viewportRef.current
+    if (viewport === null) {
+      return
+    }
+
+    const observer = new ResizeObserver(([entry]) => {
+      const { width, height } = entry.contentRect
+      const bounds = viewport.viewBox.baseVal
+      const scale = Math.min(width / bounds.width, height / bounds.height)
+      if (scale > 0) {
+        setPixelsPerUnit(scale)
+        setHalfSize({ x: width / (2 * scale), y: height / (2 * scale) })
+      }
+    })
+    observer.observe(viewport)
+
+    const onWheel = (event: WheelEvent): void => {
+      event.preventDefault()
+      const point = toSvgPoint({ element: viewport, clientX: event.clientX, clientY: event.clientY })
+      const zoomFactor = Math.exp(-event.deltaY * 0.0015)
+
+      setViewportTransform((currentTransform) =>
+        constrain(
+          zoomAroundPoint({
+            currentTransform,
+            point,
+            requestedScale: currentTransform.scale * zoomFactor,
+          }),
+          viewportCenter,
+          panRadius,
+        ),
+      )
+    }
+
+    viewport.addEventListener("wheel", onWheel, { passive: false })
+    return (): void => {
+      observer.disconnect()
+      viewport.removeEventListener("wheel", onWheel)
+    }
+  }, [panRadius, viewportCenter, setViewportTransform])
+
+  return { viewportRef, halfSize, pixelsPerUnit }
+}
+
+function cameraView(viewportTransform: ViewportTransform, viewportCenter: Point, halfSize: Point): CameraView {
+  const { x, y, scale } = viewportTransform
+  return {
+    viewport: {
+      x: viewportCenter.x - halfSize.x,
+      y: viewportCenter.y - halfSize.y,
+      width: 2 * halfSize.x,
+      height: 2 * halfSize.y,
+    },
+    pan: viewportTransform.pan,
+    bounds: {
+      left: (viewportCenter.x - x - halfSize.x) / scale,
+      right: (viewportCenter.x - x + halfSize.x) / scale,
+      top: (viewportCenter.y - y - halfSize.y) / scale,
+      bottom: (viewportCenter.y - y + halfSize.y) / scale,
+    },
+    scale,
+    transform: `translate(${x} ${y}) scale(${scale})`,
+    zoomProgress: Math.log(scale / MIN_SCALE) / Math.log(MAX_SCALE / MIN_SCALE),
   }
 }
 
@@ -359,47 +400,53 @@ function firstTwoPoints(points: Point[]): [Point, Point] | undefined {
   return [firstPoint, secondPoint]
 }
 
+function panBy(transform: ViewportTransform, dx: number, dy: number): ViewportTransform {
+  const { pan, scale } = transform
+  return {
+    x: transform.x + dx,
+    y: transform.y + dy,
+    scale,
+    pan: {
+      viewport: { x: pan.viewport.x + dx, y: pan.viewport.y + dy },
+      world: { x: pan.world.x + dx / scale, y: pan.world.y + dy / scale },
+    },
+  }
+}
+
 function applyGesture(currentTransform: ViewportTransform, gesture: MapGesture): ViewportTransform {
   switch (gesture.type) {
     case "none":
       return currentTransform
     case "pan":
-      return {
-        ...currentTransform,
-        x: currentTransform.x + gesture.translation.x,
-        y: currentTransform.y + gesture.translation.y,
-      }
-    case "pinch":
-      return zoomAroundPoint({
-        currentTransform,
-        previousPoint: gesture.previousCenter,
-        currentPoint: gesture.currentCenter,
-        requestedScale: currentTransform.scale * gesture.scaleFactor,
-      })
+      return panBy(currentTransform, gesture.translation.x, gesture.translation.y)
+    case "pinch": {
+      const { previousCenter, currentCenter, scaleFactor } = gesture
+      const zoomed = zoomAroundPoint({ currentTransform, point: previousCenter, requestedScale: currentTransform.scale * scaleFactor })
+      return panBy(zoomed, currentCenter.x - previousCenter.x, currentCenter.y - previousCenter.y)
+    }
   }
 }
 
 function zoomAroundPoint({
   currentTransform,
-  previousPoint,
-  currentPoint,
+  point,
   requestedScale,
 }: {
   currentTransform: ViewportTransform
-  previousPoint: Point
-  currentPoint: Point
+  point: Point
   requestedScale: number
 }): ViewportTransform {
   const scale = clampScale(requestedScale)
   const worldPoint = {
-    x: (previousPoint.x - currentTransform.x) / currentTransform.scale,
-    y: (previousPoint.y - currentTransform.y) / currentTransform.scale,
+    x: (point.x - currentTransform.x) / currentTransform.scale,
+    y: (point.y - currentTransform.y) / currentTransform.scale,
   }
 
   return {
-    x: currentPoint.x - worldPoint.x * scale,
-    y: currentPoint.y - worldPoint.y * scale,
+    x: point.x - worldPoint.x * scale,
+    y: point.y - worldPoint.y * scale,
     scale,
+    pan: currentTransform.pan,
   }
 }
 

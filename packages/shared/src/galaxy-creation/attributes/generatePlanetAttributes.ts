@@ -1,7 +1,9 @@
 import { Assert, Range, type Rng, type XY } from "@guillaume-docquier/tools-ts"
 import { typedParse } from "@guillaume-docquier/tools-ts/schemas"
 import { v5 } from "uuid"
-import { NO_METAL, NonNegativeIntegerSchema, type Planet } from "#shared/domain/world/planets/Planet.ts"
+import { NonNegativeInteger } from "#shared/domain/NonNegativeInteger.ts"
+import { PositiveInteger } from "#shared/domain/PositiveInteger.ts"
+import { NO_METAL, type Planet } from "#shared/domain/world/planets/Planet.ts"
 import { PlanetBiome } from "#shared/domain/world/planets/PlanetBiome.ts"
 import { PlanetIdSchema } from "#shared/domain/world/planets/PlanetId.ts"
 import { PlanetNameSchema } from "#shared/domain/world/planets/PlanetName.ts"
@@ -28,10 +30,15 @@ const OTHER_ROCKY = {
   production: Range.integer({ min: 1, max: 3 }),
 }
 
-export const AREA_RANGES = {
+const AREA_RANGES = {
   [PlanetSize.SMALL]: Range.integer({ min: 2, max: 6 }),
   [PlanetSize.MEDIUM]: Range.integer({ min: 7, max: 12 }),
   [PlanetSize.LARGE]: Range.integer({ min: 13, max: 19 }),
+}
+
+export function planetSizeAttributes(size: PlanetSize, area: PositiveInteger): Pick<Planet, "size" | "area" | "areaMin" | "areaMax"> {
+  const { min, max } = AREA_RANGES[size]
+  return { size, area, areaMin: PositiveInteger.create(min), areaMax: PositiveInteger.create(max) }
 }
 
 function generateMetal(biome: PlanetBiome, preset: PlanetPreset, rng: Rng): Pick<Planet, "metalProduction" | "metalDeposit"> {
@@ -40,8 +47,8 @@ function generateMetal(biome: PlanetBiome, preset: PlanetPreset, rng: Rng): Pick
     return NO_METAL
   }
   return {
-    metalProduction: typedParse(NonNegativeIntegerSchema, rng.int(distribution.production)),
-    metalDeposit: typedParse(NonNegativeIntegerSchema, rng.int(distribution.deposit)),
+    metalProduction: NonNegativeInteger.create(rng.int(distribution.production)),
+    metalDeposit: NonNegativeInteger.create(rng.int(distribution.deposit)),
   }
 }
 
@@ -68,9 +75,8 @@ export function generatePlanetAttributes({
     preset,
     name: typedParse(PlanetNameSchema, definition?.name ?? generateName("planet", rng)),
     biome,
-    size,
     ...generateMetal(biome, preset, rng),
-    area: rng.int(AREA_RANGES[size]),
+    ...planetSizeAttributes(size, PositiveInteger.create(rng.int(AREA_RANGES[size]))),
     x: planet.x,
     y: planet.y,
     id: typedParse(PlanetIdSchema, v5(`planet:${planetNumber}`, v5.URL)),

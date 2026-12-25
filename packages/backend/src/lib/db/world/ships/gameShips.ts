@@ -108,6 +108,15 @@ export async function getShipById(gameId: GameId, shipId: ShipId, tx: Transactio
   return row === undefined ? undefined : toShip(row)
 }
 
+export async function getManyShipsById(gameId: GameId, shipIds: readonly ShipId[], tx: Transaction): Promise<Ship[]> {
+  const rows = await tx
+    .select()
+    .from(shipsTable)
+    .where(and(eq(shipsTable.gameId, gameId), inArray(shipsTable.id, shipIds)))
+    .orderBy(shipsTable.id)
+  return rows.map(toShip)
+}
+
 function toShip(row: typeof shipsTable.$inferSelect): Ship {
   return {
     id: row.id,

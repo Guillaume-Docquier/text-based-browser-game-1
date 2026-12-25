@@ -1,49 +1,45 @@
-import type { Player, Planet } from "@api-types"
-import { Assert, Sort } from "@guillaume-docquier/tools-ts"
 import { Link } from "@tanstack/react-router"
+import { cn } from "cn"
 import { ArrowDown, ArrowUp, ArrowUpDown, Search } from "lucide-react"
 import { type ReactElement, useState } from "react"
 import type { GameId } from "shared/domain/games/GameId.ts"
-import type { PlayerId } from "shared/domain/players/PlayerId.ts"
+import { ObservationState } from "shared/domain/observations/ObservationState.ts"
 import { Input } from "@/components/input.tsx"
 import { ScrollArea, ScrollBar } from "@/components/scroll-area.tsx"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/select.tsx"
-import { metalProduction, remainingDeposit } from "@/features/play/planets/planetMetal.ts"
-import { usePlayGameContext } from "@/features/play/PlayContext.tsx"
-import { PLAYER_COLOR_HEX } from "@/lib/playerColorHex.ts"
+import { usePlayGameContext } from "../PlayContext.tsx"
+import { PlanetFilter, PlayerMarker } from "./PlanetFilter.tsx"
+import { metalProduction, remainingDeposit } from "./planetMetal.ts"
+import {
+  filterPlanetRows,
+  ownerOptions,
+  planetRows,
+  sortPlanetRows,
+  type OwnerValue,
+  type PlanetRow,
+  type PlanetSort,
+  type SortColumn,
+} from "./planetRows.ts"
 
-type OwnedPlanet = Planet & { readonly ownerPlayerId: PlayerId }
-type PlanetRow = { readonly planet: OwnedPlanet; readonly owner: Player; readonly ownerLabel: string }
-type SortColumn = "planet" | "owner" | "coordinates" | "metalProduction" | "metalDeposit" | "area"
-type SortDirection = "ascending" | "descending"
-type PlanetSort = { readonly column: SortColumn; readonly direction: SortDirection }
-type PlanetRowComparator = (first: PlanetRow, second: PlanetRow) => number
-
-const ALL_PLAYERS = "all"
-const TEXT_COLLATOR = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" })
-const SORT_COMPARATORS = {
-  planet: (first, second) => TEXT_COLLATOR.compare(first.planet.name, second.planet.name),
-  owner: (first, second) => TEXT_COLLATOR.compare(first.ownerLabel, second.ownerLabel),
-  coordinates: (first, second) => TEXT_COLLATOR.compare(first.planet.coordinates, second.planet.coordinates),
-  metalProduction: (first, second) => metalProduction(first.planet) - metalProduction(second.planet),
-  metalDeposit: (first, second) => first.planet.metalDeposit - second.planet.metalDeposit,
-  area: (first, second) => first.planet.area - second.planet.area,
-  id: (first, second) => TEXT_COLLATOR.compare(first.planet.id, second.planet.id),
-} as const satisfies Record<SortColumn | "id", PlanetRowComparator>
+const VISIBILITY_OPTIONS = [
+  { value: ObservationState.VISIBLE, label: "Visible" },
+  { value: ObservationState.EXPLORED, label: "Previously seen" },
+  { value: ObservationState.UNKNOWN, label: "Unknown" },
+]
 
 export function PlanetsPage(): ReactElement {
-  const { gameDetails, playerView } = usePlayGameContext()
+  const { gameDetails, worldView } = usePlayGameContext()
+  const owners = ownerOptions(gameDetails.players)
   const [search, setSearch] = useState("")
-  const [ownerFilter, setOwnerFilter] = useState<PlayerId | typeof ALL_PLAYERS>(ALL_PLAYERS)
+  const [selectedOwners, setSelectedOwners] = useState<OwnerValue[]>(() => owners.map(({ value }) => value))
+  const [visibility, setVisibility] = useState<ObservationState[]>([ObservationState.VISIBLE, ObservationState.EXPLORED])
   const [sort, setSort] = useState<PlanetSort>({ column: "owner", direction: "ascending" })
-  const rows = createPlanetRows(
-    playerView.galaxy.systems.flatMap(({ planets }) => planets),
-    gameDetails.players,
+  const rows = planetRows(
+    worldView.galaxy.systems.flatMap(({ planets }) => planets),
+    owners,
+    worldView.turn,
   )
-  const normalizedSearch = search.trim().toLocaleLowerCase()
-  const ownerFilteredRows = rows.filter(({ owner }) => ownerFilter === ALL_PLAYERS || owner.id === ownerFilter)
-  const searchFilteredRows = filterPlanetRows(ownerFilteredRows, normalizedSearch)
-  const sortedRows = sortPlanetRows(searchFilteredRows, sort)
+  const filtered = filterPlanetRows(rows, search, selectedOwners, visibility)
+  const sortedRows = sortPlanetRows(filtered, sort)
 
   function changeSort(column: SortColumn): void {
     setSort((currentSort) => ({
@@ -52,97 +48,27 @@ export function PlanetsPage(): ReactElement {
     }))
   }
 
-  function changeOwnerFilter(value: string): void {
-    if (value === ALL_PLAYERS) {
-      setOwnerFilter(ALL_PLAYERS)
-      return
-    }
-
-    const owner = gameDetails.players.find(({ id }) => id === value)
-    Assert.isDefined(owner)
-    setOwnerFilter(owner.id)
-  }
-
   return (
     <section className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden px-4 py-5 sm:px-6 lg:px-8">
-      <PlanetsHeader />
-      <PlanetsFilters
-        search={search}
-        ownerFilter={ownerFilter}
-        owners={gameDetails.players}
-        onSearchChange={setSearch}
-        onOwnerFilterChange={changeOwnerFilter}
-      />
-      <PlanetsTable gameId={gameDetails.id} rows={sortedRows} sort={sort} emptyMessage={"No matching planets"} onSort={changeSort} />
+      <h2 className="mb-5 font-heading text-2xl font-semibold text-foreground">Planets</h2>
+      <div className="mb-4 flex flex-col gap-3 md:flex-row md:items-center md:gap-4">
+        <div className="relative min-w-0 flex-1">
+          <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            aria-label="Search planets"
+            value={search}
+            placeholder="Search name or coordinates…"
+            className="rounded-lg border-input bg-input/30 pl-9"
+            onChange={(event) => {
+              setSearch(event.target.value)
+            }}
+          />
+        </div>
+        <PlanetFilter label="Owner" options={owners} selected={selectedOwners} onChange={setSelectedOwners} separatorBefore="unclaimed" />
+        <PlanetFilter label="Visibility" options={VISIBILITY_OPTIONS} selected={visibility} onChange={setVisibility} />
+      </div>
+      <PlanetsTable gameId={gameDetails.id} rows={sortedRows} sort={sort} onSort={changeSort} />
     </section>
-  )
-}
-
-function PlanetsHeader(): ReactElement {
-  return (
-    <header className="mb-5 flex flex-wrap items-baseline gap-3">
-      <h2 className="font-heading text-2xl font-semibold text-foreground">Planets</h2>
-    </header>
-  )
-}
-
-function PlanetsFilters({
-  search,
-  ownerFilter,
-  owners,
-  onSearchChange,
-  onOwnerFilterChange,
-}: {
-  search: string
-  ownerFilter: PlayerId | typeof ALL_PLAYERS
-  owners: readonly Player[]
-  onSearchChange: (value: string) => void
-  onOwnerFilterChange: (value: string) => void
-}): ReactElement {
-  const ownerItems = [
-    { value: ALL_PLAYERS, label: "All players" },
-    ...owners.map((owner) => ({ value: owner.id, label: owner.alias ?? `Player ${owner.id}` })),
-  ]
-
-  return (
-    <div className="mb-4 flex flex-col gap-3 xl:flex-row xl:items-center">
-      <div className="relative min-w-0 flex-1">
-        <Search aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-        <Input
-          aria-label="Search planets"
-          value={search}
-          placeholder="Search name or coordinates…"
-          className="pl-9"
-          onChange={(event) => {
-            onSearchChange(event.target.value)
-          }}
-        />
-      </div>
-
-      <div className="flex items-center gap-2">
-        <span className="text-sm font-medium text-muted-foreground">Owner</span>
-        <Select<PlayerId | typeof ALL_PLAYERS>
-          value={ownerFilter}
-          items={ownerItems}
-          onValueChange={(value) => {
-            if (value !== null) {
-              onOwnerFilterChange(value)
-            }
-          }}
-        >
-          <SelectTrigger aria-label="Owner" className="min-w-40">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {ownerItems.map((item) => (
-              <SelectItem key={item.value} value={item.value}>
-                {item.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
-    </div>
   )
 }
 
@@ -150,13 +76,11 @@ function PlanetsTable({
   gameId,
   rows,
   sort,
-  emptyMessage,
   onSort,
 }: {
   gameId: GameId
   rows: readonly PlanetRow[]
   sort: PlanetSort
-  emptyMessage: string
   onSort: (column: SortColumn) => void
 }): ReactElement {
   return (
@@ -164,9 +88,9 @@ function PlanetsTable({
       className="min-h-0 min-w-0 flex-1 rounded-xl border border-border/70 bg-card/30"
       scrollbarStyle={{ top: "2.75rem", height: "auto" }}
     >
-      <table aria-label="Owned planets" className="w-full min-w-[56rem] border-collapse text-sm">
+      <table aria-label="Planets" className="w-full min-w-[62rem] border-collapse text-sm whitespace-nowrap">
         <PlanetTableHeader sort={sort} onSort={onSort} />
-        <PlanetTableBody gameId={gameId} rows={rows} emptyMessage={emptyMessage} />
+        <PlanetTableBody gameId={gameId} rows={rows} />
       </table>
       <ScrollBar orientation="horizontal" />
     </ScrollArea>
@@ -180,6 +104,7 @@ function PlanetTableHeader({ sort, onSort }: { sort: PlanetSort; onSort: (column
         <SortHeader label="Planet" column="planet" sort={sort} onSort={onSort} />
         <SortHeader label="Owner" column="owner" sort={sort} onSort={onSort} />
         <SortHeader label="Coordinates" column="coordinates" sort={sort} onSort={onSort} />
+        <SortHeader label="Observation age" column="age" sort={sort} onSort={onSort} />
         <SortHeader label="Metal production" column="metalProduction" sort={sort} onSort={onSort} align="right" />
         <SortHeader label="Remaining deposit" column="metalDeposit" sort={sort} onSort={onSort} align="right" />
         <SortHeader label="Area" column="area" sort={sort} onSort={onSort} align="right" />
@@ -188,21 +113,13 @@ function PlanetTableHeader({ sort, onSort }: { sort: PlanetSort; onSort: (column
   )
 }
 
-function PlanetTableBody({
-  gameId,
-  rows,
-  emptyMessage,
-}: {
-  gameId: GameId
-  rows: readonly PlanetRow[]
-  emptyMessage: string
-}): ReactElement {
+function PlanetTableBody({ gameId, rows }: { gameId: GameId; rows: readonly PlanetRow[] }): ReactElement {
   if (rows.length === 0) {
     return (
       <tbody>
         <tr>
-          <td colSpan={6} className="px-4 py-12 text-center text-muted-foreground">
-            {emptyMessage}
+          <td colSpan={7} className="px-4 py-12 text-center text-muted-foreground">
+            No matching planets
           </td>
         </tr>
       </tbody>
@@ -218,35 +135,44 @@ function PlanetTableBody({
   )
 }
 
+function formatObservationAge({ planet, age }: PlanetRow): string {
+  if (planet.state === ObservationState.VISIBLE) {
+    return ""
+  }
+  if (age === undefined) {
+    return "—"
+  }
+  return `${age} ${age === 1 ? "turn" : "turns"}`
+}
+
 function PlanetTableRow({ gameId, row }: { gameId: GameId; row: PlanetRow }): ReactElement {
-  const { owner, ownerLabel, planet } = row
+  const { owner, planet, areaLabel } = row
+  const unknown = planet.state === ObservationState.UNKNOWN
+  const dimmed = planet.state !== ObservationState.VISIBLE
 
   return (
-    <tr className="border-t border-border/50">
-      <td className="whitespace-nowrap px-4 py-3 font-medium text-foreground">{planet.name}</td>
-      <td className="whitespace-nowrap px-4 py-3">
+    <tr className={cn("border-t border-border/50 [&>td]:px-3 [&>td]:py-4", dimmed && "text-foreground/70")}>
+      <td className="font-medium">{unknown ? "Unknown" : planet.name}</td>
+      <td>
         <span className="flex items-center gap-2">
-          <span
-            aria-hidden="true"
-            className="size-3 shrink-0 rounded-full border border-foreground/20"
-            style={{ backgroundColor: PLAYER_COLOR_HEX[owner.color] }}
-          />
-          {ownerLabel}
+          {owner.color !== undefined && <PlayerMarker color={owner.color} />}
+          {owner.label}
         </span>
       </td>
-      <td className="whitespace-nowrap px-4 py-3">
+      <td>
         <Link
           to="/games/$gameId/play/galaxy"
           params={{ gameId }}
           search={{ planetId: planet.id }}
-          className="font-medium text-sky-400 underline decoration-sky-400/60 underline-offset-4 hover:text-sky-300"
+          className={cn("font-medium text-sky-400 underline underline-offset-4 hover:text-sky-300", dimmed && "opacity-70")}
         >
           {planet.coordinates}
         </Link>
       </td>
-      <NumericCell value={metalProduction(planet)} />
-      <NumericCell value={remainingDeposit(planet)} />
-      <NumericCell value={planet.area.toLocaleString()} />
+      <td className="tabular-nums">{formatObservationAge(row)}</td>
+      <td className="text-right tabular-nums">{unknown ? "Unknown" : metalProduction(planet)}</td>
+      <td className="text-right tabular-nums">{unknown ? "Unknown" : remainingDeposit(planet)}</td>
+      <td className="text-right tabular-nums">{areaLabel}</td>
     </tr>
   )
 }
@@ -271,7 +197,7 @@ function SortHeader({
     <th
       scope="col"
       aria-sort={isActive ? sort.direction : "none"}
-      className="whitespace-nowrap px-4 py-3 font-medium text-muted-foreground"
+      className="whitespace-nowrap px-3 py-3 font-medium text-muted-foreground"
     >
       <button
         type="button"
@@ -285,44 +211,4 @@ function SortHeader({
       </button>
     </th>
   )
-}
-
-function NumericCell({ value }: { value: number | string }): ReactElement {
-  return <td className="whitespace-nowrap px-4 py-3 text-right tabular-nums">{value}</td>
-}
-
-function createPlanetRows(planets: readonly Planet[], players: readonly Player[]): PlanetRow[] {
-  const ownersById = new Map(players.map((player) => [player.id, player]))
-
-  return planets.filter(isOwnedPlanet).map((planet) => {
-    const owner = ownersById.get(planet.ownerPlayerId)
-    Assert.isDefined(owner)
-
-    return {
-      planet,
-      owner,
-      ownerLabel: owner.alias ?? `Player ${owner.id}`,
-    }
-  })
-}
-
-function filterPlanetRows(rows: readonly PlanetRow[], normalizedSearch: string): PlanetRow[] {
-  if (normalizedSearch === "") {
-    return [...rows]
-  }
-
-  return rows.filter(({ planet }) => {
-    return planet.name.toLocaleLowerCase().includes(normalizedSearch) || planet.coordinates.toLocaleLowerCase().includes(normalizedSearch)
-  })
-}
-
-function isOwnedPlanet(planet: Planet): planet is OwnedPlanet {
-  return planet.ownerPlayerId !== null
-}
-
-function sortPlanetRows(rows: readonly PlanetRow[], sort: PlanetSort): PlanetRow[] {
-  const direction = sort.direction === "ascending" ? 1 : -1
-
-  const compare = Sort.compose(SORT_COMPARATORS[sort.column], SORT_COMPARATORS.planet, SORT_COMPARATORS.id)
-  return rows.toSorted((first, second) => direction * compare(first, second))
 }

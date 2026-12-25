@@ -5,21 +5,16 @@ import type { TurnNumber } from "shared/domain/games/TurnNumber.ts"
 import type { OrderId } from "shared/domain/orders/OrderId.ts"
 import type { PlayerId } from "shared/domain/players/PlayerId.ts"
 import { TurnStatus } from "shared/domain/turns/TurnStatus.ts"
-import type { Star } from "shared/domain/world/stars/Star.ts"
-import { GetPlayerViewError, GetPlayerViewRollbackError } from "#api/gameplay/getPlayerView.error.ts"
-import type { PlayerView } from "#api/gameplay/PlayerView.ts"
-import { UpdateReadinessError, UpdateReadinessRollbackError } from "#api/gameplay/updateReadiness.error.ts"
 import type { Clock } from "#lib/Clock.ts"
 import type { Transaction } from "#lib/db/createDb.ts"
 import { PostgresRepository } from "#lib/db/PostgresRepository.ts"
-import { ordersTable, planetsTable, playersTable, starsTable, turnsTable, turnsProcessingTable } from "#lib/db/schema.ts"
-import { getGameBuildings } from "#lib/db/world/buildings/getGameBuildings.ts"
-import { getGameShips } from "#lib/db/world/ships/gameShips.ts"
-import { GetOrdersError } from "./getOrders.error.ts"
-import { GetTurnStateError } from "./getTurnState.error.ts"
-import { OrdersForTurnSchema, type OrdersForTurn } from "./OrdersForTurn.ts"
+import { ordersTable, playersTable, turnsTable, turnsProcessingTable } from "#lib/db/schema.ts"
+import { GetOrdersError } from "./orders/getOrders.error.ts"
+import { OrdersForTurnSchema, type OrdersForTurn } from "./orders/OrdersForTurn.ts"
 import type { OrdersForUpdate } from "./submitOrder.repository.ts"
-import type { TurnState } from "./TurnState.ts"
+import { GetTurnStateError } from "./turnState/getTurnState.error.ts"
+import type { TurnState } from "./turnState/TurnState.ts"
+import { UpdateReadinessError, UpdateReadinessRollbackError } from "./updateReadiness/updateReadiness.error.ts"
 
 export type ReadinessForUpdate = Branded<
   "ReadinessForUpdate",
@@ -39,72 +34,6 @@ export class GameplayRepository extends PostgresRepository {
     super({ db })
     this.logger = logger.child({ scope: "gameplay-repository" })
     this.clock = clock
-  }
-
-  public async getPlayerView(
-    { gameId, playerId }: { gameId: GameId; playerId: PlayerId },
-    db: PostgresRepository["db"] = this.db,
-  ): Promise<Result<PlayerView, GetPlayerViewError>> {
-    const playerViewResult = await Result.tryCatch(
-      db.transaction(
-        async (tx) => {
-          const turns = await tx
-            .select({
-              turn: turnsTable.turn,
-            })
-            .from(turnsTable)
-            .where(eq(turnsTable.gameId, gameId))
-            .orderBy(desc(turnsTable.turn))
-            .limit(1)
-          Assert.isTrue(turns.length <= 1)
-
-          const turn = turns[0]
-          if (turn === undefined) {
-            throw new GetPlayerViewRollbackError(GetPlayerViewError.TURN_NOT_FOUND)
-          }
-
-          const players = await tx
-            .select({
-              id: playersTable.playerId,
-              color: playersTable.color,
-              credits: playersTable.credits,
-            })
-            .from(playersTable)
-            .where(eq(playersTable.gameId, gameId))
-          const player = players.find(({ id }) => id === playerId)
-          Assert.isDefined(player)
-          Assert.isDefined(player.credits)
-          const opponents = Object.fromEntries(players.filter(({ id }) => id !== playerId).map(({ id, color }) => [id, { id, color }]))
-
-          const stars = await tx.select().from(starsTable).where(eq(starsTable.gameId, gameId)).orderBy(starsTable.id)
-          const planets = await tx.select().from(planetsTable).where(eq(planetsTable.gameId, gameId)).orderBy(planetsTable.id)
-
-          const buildings = await getGameBuildings(gameId, tx)
-
-          return {
-            ships: await getGameShips(gameId, tx),
-            buildings,
-            player: { id: player.id, color: player.color, credits: player.credits },
-            opponents,
-            galaxy: toGalaxyModel({ stars, planets }),
-            gameId,
-            turn: turn.turn,
-          }
-        },
-        { isolationLevel: "repeatable read" },
-      ),
-    )
-
-    if (Result.isFailure(playerViewResult)) {
-      this.logger.error("Could not get player game state by ids", { gameId, playerId, error: playerViewResult.error })
-      if (playerViewResult.error instanceof GetPlayerViewRollbackError) {
-        return Result.Failure(playerViewResult.error.code)
-      }
-
-      return Result.Failure(GetPlayerViewError.UNKNOWN)
-    }
-
-    return playerViewResult
   }
 
   public async getTurnState({ gameId }: { gameId: GameId }): Promise<Result<TurnState, GetTurnStateError>> {
@@ -257,24 +186,4 @@ export class GameplayRepository extends PostgresRepository {
       .set({ scheduledFor: closedAt })
       .where(and(eq(turnsProcessingTable.gameId, context.gameId), eq(turnsProcessingTable.turn, context.turn)))
   }
-}
-
-function toGalaxyModel({
-  stars,
-  planets,
-}: {
-  stars: ReadonlyArray<typeof starsTable.$inferSelect>
-  planets: ReadonlyArray<typeof planetsTable.$inferSelect>
-}): PlayerView["galaxy"] {
-  const planetsByStarId = Map.groupBy(planets, (planet) => planet.starId)
-  const systems = stars.map((star) => ({
-    star: toStarModel(star),
-    planets: planetsByStarId.get(star.id) ?? [],
-  }))
-
-  return { systems }
-}
-
-function toStarModel({ id, name, preset, coordinates, x, y }: typeof starsTable.$inferSelect): Star {
-  return { id, name, preset, coordinates, x, y }
 }

@@ -1,6 +1,6 @@
 # `resolveTurn` requirements
 
-Next ID number: 0042
+Next ID number: 0057
 
 ## Prefixes
 
@@ -11,8 +11,10 @@ Next ID number: 0042
 | CC   | Command Center.               |
 | CPO  | Claim Planet Order.           |
 | CS   | Colony Ship.                  |
+| FOW  | Fog of War.                   |
 | MINE | Mine.                         |
 | MSHO | Move Ship Order.              |
+| PLNT | Planet.                       |
 | REF  | Refinery.                     |
 | SHIP | Ship movement and stationing. |
 | SS   | Scout Ship.                   |
@@ -43,12 +45,25 @@ Next ID number: 0042
 | TR-CPO-0040  | When winning the contest, a Claim Planet order adds a Command Center on area 1 of the target planet.                                                                                                           |
 | TR-CPO-0041  | When winning the contest, a Claim Planet order consumes the ship that claimed the planet.                                                                                                                      |
 | TR-CS-0035   | A Colony Ship costs 50 credits to build.                                                                                                                                                                       |
+| TR-CS-0052   | A Colony Ship has a scan range of 1.5 LY.                                                                                                                                                                      |
+| TR-FOW-0042  | Resolving turn N returns a Fog of War Update for every player for turn N+1, even when no orders were submitted.                                                                                                |
+| TR-FOW-0043  | Each planet owned after resolving turn N gives its owner vision of all stars, planets and ships within scan range of its center for turn N+1.                                                                  |
+| TR-FOW-0044  | Each ship owned after resolving turn N gives its owner vision of all stars, planets and ships within scan range of its resulting position for turn N+1.                                                        |
+| TR-FOW-0045  | A ship contributes a survey to its owner's Fog of War Update for turn N+1 if and only if it exists at both the start and end of turn N and moved during that turn.                                             |
+| TR-FOW-0046  | A planet claimed during turn N becomes a scan source for its owner in the Fog of War Update for turn N+1.                                                                                                      |
+| TR-FOW-0047  | A ship built during turn N becomes a scan source for its owner in the Fog of War Update for turn N+1.                                                                                                          |
+| TR-FOW-0048  | A ship built during turn N is visible in the Fog of War Update for turn N+1 to each player whose scan coverage includes its position.                                                                          |
+| TR-FOW-0049  | A ship consumed by a successful claim during turn N provides no scan coverage for turn N+1.                                                                                                                    |
+| TR-FOW-0050  | A ship consumed by a successful claim during turn N is absent from every player's visible ship IDs for turn N+1.                                                                                               |
+| TR-FOW-0055  | A building built during turn N is visible in the Fog of War Update for turn N+1 to each player whose scan coverage includes its planet's position.                                                             |
+| TR-FOW-0056  | A planet claimed during turn N is visible in the Fog of War Update for turn N+1 to each player whose scan coverage includes its position.                                                                      |
 | TR-MINE-0008 | A Mine costs 7 credits to build.                                                                                                                                                                               |
 | TR-MSHO-0012 | A Move Ship order sets the ship's departure speed to 0.5 × √(thrust / mass) LY per turn.                                                                                                                       |
 | TR-MSHO-0014 | If the distance to the destination is less than or equal to the ship's speed, the ship ends the departure turn stationed at the destination with x and y equal to the destination's exact coordinates.         |
 | TR-MSHO-0015 | If the distance to the destination exceeds the ship's speed, the ship moves at full speed in a straight line toward it on departure and enters transit from its original station to the ordered destination.   |
 | TR-MSHO-0016 | A Move Ship order deducts the credits cost from the submitting player's credits.                                                                                                                               |
 | TR-MSHO-0017 | A Move Ship order credits deduction adds to all other credit changes for that player during the same turn.                                                                                                     |
+| TR-PLNT-0051 | An owned planet has a scan range of 3 LY.                                                                                                                                                                      |
 | TR-REF-0009  | A Refinery costs 12 credits to build.                                                                                                                                                                          |
 | TR-SHIP-0019 | A ship stationed at the start of the turn without a Move Ship or Claim Planet order remains stationed at the same body.                                                                                        |
 | TR-SHIP-0021 | A ship in transit retains its departure speed until it reaches its destination.                                                                                                                                |
@@ -56,7 +71,9 @@ Next ID number: 0042
 | TR-SHIP-0024 | If a ship starts the turn in transit and the remaining distance exceeds its speed, it moves at full speed in a straight line toward the destination and stays in transit with the same origin and destination. |
 | TR-SHIP-0025 | A ship in transit at the start of the turn incurs no additional travel cost.                                                                                                                                   |
 | TR-SS-0034   | A Scout Ship costs 10 credits to build.                                                                                                                                                                        |
+| TR-SS-0053   | A Scout Ship has a scan range of 2.5 LY.                                                                                                                                                                       |
 | TR-SY-0010   | A Shipyard costs 10 credits to build.                                                                                                                                                                          |
 | TR-TC-0001   | Every Trade Center gives its owner 5 credits.                                                                                                                                                                  |
 | TR-TC-0011   | A Trade Center costs 5 credits to build.                                                                                                                                                                       |
 | TR-TS-0033   | A Transport Ship costs 20 credits to build.                                                                                                                                                                    |
+| TR-TS-0054   | A Transport Ship has a scan range of 1.5 LY.                                                                                                                                                                   |

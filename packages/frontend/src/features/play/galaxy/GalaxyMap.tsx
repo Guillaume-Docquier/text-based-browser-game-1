@@ -1,18 +1,30 @@
-import type { Galaxy, StarSystem } from "@api-types"
+import type { GalaxyView, StarSystemView } from "@api-types"
 import type { KeyboardEvent, ReactElement } from "react"
+import { ObservationState } from "shared/domain/observations/ObservationState.ts"
 import type { PlayerId } from "shared/domain/players/PlayerId.ts"
+import { BodyRef } from "shared/domain/world/BodyRef.ts"
 import { starStyle } from "@/features/play/galaxy/starStyle.ts"
 import { useMapPanZoom } from "@/features/play/galaxy/useMapPanZoom.ts"
+import { starName } from "../observationLabel.ts"
 import { getShipMarkerSize } from "../ships/getShipMarkerSize.ts"
 import { ShipMarker } from "../ships/ShipMarker.tsx"
 import type { OrderActions } from "../ships/ShipOrders.tsx"
 import type { Stations } from "../ships/stationedShips.ts"
+import { MapViewport } from "./MapViewport.tsx"
+import type { ScanSource } from "./scanSources.ts"
 import { galaxyShips, GALAXY_UNITS_PER_LY, type MapFocus } from "./shipGeometry.ts"
 import { ShipCard, ShipMarkers, ShipRoutes, useShipSelection } from "./ShipLayer.tsx"
+import { Starlight } from "./Starlight.tsx"
 
 const GALAXY_SIZE = 1_000
 const GALAXY_PADDING = 25
 const GALAXY_MAP_SIZE = GALAXY_SIZE + GALAXY_PADDING * 2
+const GALAXY_BOUNDS = {
+  left: -GALAXY_PADDING,
+  top: -GALAXY_PADDING,
+  right: GALAXY_SIZE + GALAXY_PADDING,
+  bottom: GALAXY_SIZE + GALAXY_PADDING,
+}
 const GALAXY_VIEWPORT_CENTER = { x: GALAXY_SIZE / 2, y: GALAXY_SIZE / 2 }
 const LIGHT_YEAR_SIZE = GALAXY_UNITS_PER_LY
 const REGION_COUNT_PER_AXIS = 10
@@ -35,15 +47,17 @@ export function GalaxyMap({
   currentPlayerId,
   resetSignal,
   focus,
-  onSelectSystem,
+  scans,
+  onSelectBody,
 }: {
-  galaxy: Galaxy
+  galaxy: GalaxyView
   stations: Stations
   actions?: OrderActions | undefined
   currentPlayerId: PlayerId
   resetSignal: number
   focus?: MapFocus | undefined
-  onSelectSystem: (system: StarSystem) => void
+  scans: readonly ScanSource[]
+  onSelectBody: (body: BodyRef) => void
 }): ReactElement {
   const panZoom = useMapPanZoom({
     resetSignal,
@@ -54,13 +68,13 @@ export function GalaxyMap({
 
   const { markers, routes } = galaxyShips(stations, markerSize)
   const selection = useShipSelection(markers, focus?.shipId)
-  function selectSystem(system: StarSystem): void {
+  function selectSystem(system: StarSystemView): void {
     selection.select(undefined)
     panZoom.centerOn(
       { x: system.star.x * LIGHT_YEAR_SIZE, y: system.star.y * LIGHT_YEAR_SIZE },
       {
         onCentered: () => {
-          onSelectSystem(system)
+          onSelectBody(BodyRef.star({ starId: system.star.id }))
         },
       },
     )
@@ -76,23 +90,20 @@ export function GalaxyMap({
 
   return (
     <div className="relative size-full">
-      <svg
-        ref={panZoom.viewportRef}
-        aria-label="Galaxy map"
-        aria-busy={panZoom.isCentering}
-        role="group"
+      <MapViewport
+        label="Galaxy map"
         viewBox={`${-GALAXY_PADDING} ${-GALAXY_PADDING} ${GALAXY_MAP_SIZE} ${GALAXY_MAP_SIZE}`}
-        className={`size-full touch-none select-none ${panZoom.isPanning ? "cursor-grabbing" : "cursor-grab"} ${
-          panZoom.isCentering ? "pointer-events-none" : ""
-        }`}
-        onPointerCancel={panZoom.onPointerCancel}
-        onPointerDown={panZoom.onPointerDown}
-        onPointerMove={panZoom.onPointerMove}
-        onPointerUp={(event) => {
-          if (!panZoom.isPanning && event.target === event.currentTarget && event.button === 0) {
-            selection.select(undefined)
-          }
-          panZoom.onPointerUp(event)
+        panZoom={panZoom}
+        background={
+          <Starlight
+            scans={scans}
+            bounds={panZoom.isCentering ? GALAXY_BOUNDS : panZoom.bounds}
+            camera={panZoom}
+            clipPath="url(#galaxy-bounds)"
+          />
+        }
+        onDeselect={() => {
+          selection.select(undefined)
         }}
       >
         <defs>
@@ -101,41 +112,43 @@ export function GalaxyMap({
             <stop offset="100%" stopColor="#f97316" stopOpacity="0" />
           </radialGradient>
           <radialGradient id="galaxy-star-glow">
-            <stop offset="0%" stopColor="#fde047" stopOpacity="0.5" />
-            <stop offset="45%" stopColor="#facc15" stopOpacity="0.18" />
+            <stop offset="10%" stopColor="#fff18b" stopOpacity="0.9" />
+            <stop offset="30%" stopColor="#facc15" stopOpacity="0.35" />
+            <stop offset="55%" stopColor="#facc15" stopOpacity="0.12" />
             <stop offset="100%" stopColor="#facc15" stopOpacity="0" />
           </radialGradient>
           <clipPath id="galaxy-bounds">
             <rect x={-GALAXY_PADDING} y={-GALAXY_PADDING} width={GALAXY_MAP_SIZE} height={GALAXY_MAP_SIZE} />
           </clipPath>
         </defs>
-        <g
-          transform={panZoom.transform}
-          className={panZoom.isCentering ? "transition-transform ease-in-out" : undefined}
-          style={panZoom.isCentering ? { transitionDuration: `${panZoom.centeringDurationMs}ms` } : undefined}
-          onTransitionEnd={panZoom.onTransformTransitionEnd}
-        >
-          <g clipPath="url(#galaxy-bounds)">
-            <rect x={-GALAXY_PADDING} y={-GALAXY_PADDING} width={GALAXY_MAP_SIZE} height={GALAXY_MAP_SIZE} fill="#05080f" />
-            <GalaxyGrid />
-            <ShipRoutes routes={routes} bounds={panZoom.bounds} />
-            <GalaxyRegions onSelect={selectRegion} />
-            {galaxy.systems.map((system) => (
-              <GalaxyStar key={system.star.id} system={system} currentPlayerId={currentPlayerId} onSelect={selectSystem} />
-            ))}
-          </g>
+        <g clipPath="url(#galaxy-bounds)">
+          <GalaxyGrid />
+          <ShipRoutes routes={routes} bounds={panZoom.bounds} />
+          <GalaxyRegions onSelect={selectRegion} />
           {galaxy.systems.map((system) => (
-            <SystemShipCounts key={system.star.id} system={system} stations={stations} size={markerSize} />
+            <GalaxyStar key={system.star.id} system={system} currentPlayerId={currentPlayerId} onSelect={selectSystem} />
           ))}
-          <ShipMarkers markers={markers} size={markerSize} selection={selection} bounds={panZoom.bounds} />
         </g>
-      </svg>
-      <ShipCard galaxy markers={markers} selection={selection} actions={actions} />
+        {galaxy.systems.map((system) => (
+          <SystemShipCounts key={system.star.id} system={system} stations={stations} size={markerSize} />
+        ))}
+        <ShipMarkers markers={markers} size={markerSize} selection={selection} bounds={panZoom.bounds} />
+      </MapViewport>
+      <ShipCard
+        galaxy
+        markers={markers}
+        selection={selection}
+        actions={actions}
+        onSelectBody={(body) => {
+          selection.select(undefined)
+          onSelectBody(body)
+        }}
+      />
     </div>
   )
 }
 
-function SystemShipCounts({ system, stations, size }: { system: StarSystem; stations: Stations; size: number }): ReactElement | null {
+function SystemShipCounts({ system, stations, size }: { system: StarSystemView; stations: Stations; size: number }): ReactElement | null {
   const { star, planets } = system
   const ships = [...(stations.stars.get(star.id) ?? []), ...planets.flatMap(({ id }) => stations.planets.get(id) ?? [])].filter(
     (entry) => entry.departure?.state !== "committed",
@@ -150,7 +163,7 @@ function SystemShipCounts({ system, stations, size }: { system: StarSystem; stat
   const x = star.x * LIGHT_YEAR_SIZE - size / 2
   const y = star.y * LIGHT_YEAR_SIZE - 4 - size * 1.1
   return (
-    <g pointerEvents="none" role="img" aria-label={`${star.name} ships: ${mine.length} yours, ${others} others`}>
+    <g pointerEvents="none" role="img" aria-label={`${starName(star)} ships: ${mine.length} yours, ${others} others`}>
       {mine.length > 0 && (
         <g transform={`translate(${x - offset} ${y})`}>
           <ShipMarker size={size} own color={mine[0].color} count={mine.length} />
@@ -269,15 +282,16 @@ function GalaxyStar({
   currentPlayerId,
   onSelect,
 }: {
-  system: StarSystem
+  system: StarSystemView
   currentPlayerId: PlayerId
-  onSelect: (system: StarSystem) => void
+  onSelect: (system: StarSystemView) => void
 }): ReactElement {
-  const { radius, color, haloRadius, halo } = starStyle(system.star)
+  const { radius, color, haloRadius, halo, opacity } = starStyle(system.star)
   const x = system.star.x * LIGHT_YEAR_SIZE
   const y = system.star.y * LIGHT_YEAR_SIZE
-  const hasOwnPlanets = system.planets.some(({ ownerPlayerId }) => ownerPlayerId === currentPlayerId)
-  const hasOpponentPlanets = system.planets.some(({ ownerPlayerId }) => ownerPlayerId !== null && ownerPlayerId !== currentPlayerId)
+  const known = system.planets.filter((planet) => planet.state !== ObservationState.UNKNOWN)
+  const hasOwnPlanets = known.some(({ ownerPlayerId }) => ownerPlayerId === currentPlayerId)
+  const hasOpponentPlanets = known.some(({ ownerPlayerId }) => ownerPlayerId !== null && ownerPlayerId !== currentPlayerId)
   const ownershipLabel = hasOwnPlanets
     ? hasOpponentPlanets
       ? " with your and opponents' planets"
@@ -294,14 +308,16 @@ function GalaxyStar({
     <g
       role="button"
       tabIndex={0}
-      aria-label={`View ${system.star.name} Star System${ownershipLabel}`}
+      aria-label={
+        system.star.state === ObservationState.UNKNOWN ? starName(system.star) : `View ${system.star.name} Star System${ownershipLabel}`
+      }
       className="group/star cursor-pointer outline-none"
       onClick={selectSystem}
       onKeyDown={(event) => {
         activateWithKeyboard(event, selectSystem)
       }}
     >
-      <title>{system.star.name}</title>
+      <title>{starName(system.star)}</title>
       {hasOwnPlanets ? (
         <rect
           aria-hidden="true"
@@ -337,24 +353,18 @@ function GalaxyStar({
         cy={y}
         r={haloRadius}
         fill={halo}
+        opacity={opacity * opacity}
         className="pointer-events-none origin-center transition-transform duration-200 ease-out [transform-box:fill-box] group-hover/star:scale-150 group-focus/star:scale-150"
-      />
-      <circle
-        cx={x}
-        cy={y}
-        r="1.5"
-        fill={halo}
-        opacity="0"
-        className="pointer-events-none origin-center transition-[opacity,transform] duration-200 ease-out [transform-box:fill-box] group-hover/star:scale-[1.9] group-hover/star:opacity-80 group-focus/star:scale-[1.9] group-focus/star:opacity-80"
       />
       <circle
         cx={x}
         cy={y}
         r={radius}
         fill={color}
+        opacity={opacity}
         stroke={color}
         strokeWidth={radius}
-        className="pointer-events-none origin-center transition-[fill,transform] duration-200 ease-out [transform-box:fill-box] group-hover/star:scale-150 group-hover/star:fill-yellow-100 group-focus/star:scale-150 group-focus/star:fill-yellow-100"
+        className="pointer-events-none origin-center transition-transform duration-200 ease-out [transform-box:fill-box] group-hover/star:scale-150 group-focus/star:scale-150"
       />
       <circle
         cx={x}
