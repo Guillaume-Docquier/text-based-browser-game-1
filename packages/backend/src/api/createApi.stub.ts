@@ -5,6 +5,7 @@ import { AuthService } from "#api/auth/auth.service.ts"
 import { TestHeaderAuthProvider } from "#api/auth/TestHeaderAuthProvider.ts"
 import { createApi } from "#api/createApi.ts"
 import { GameplayRepository } from "#api/gameplay/gameplay.repository.ts"
+import { GetWorldViewRepository } from "#api/gameplay/getWorldView/getWorldView.repository.ts"
 import { SubmitOrderRepository } from "#api/gameplay/submitOrder.repository.ts"
 import { GamesRepository } from "#api/games/games.repository.ts"
 import { Clock } from "#lib/Clock.ts"
@@ -34,6 +35,7 @@ export async function createApiStub({
     accountsRepository,
     gamesRepository: new GamesRepository({ db, logger }),
     gameplayRepository: new GameplayRepository({ db, logger, clock }),
+    getWorldViewRepository: new GetWorldViewRepository(),
     submitOrderRepository: new SubmitOrderRepository({ clock }),
   } as const satisfies Parameters<typeof createApi>[0]
 

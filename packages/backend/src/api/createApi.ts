@@ -13,6 +13,7 @@ import type { AuthService } from "#api/auth/auth.service.ts"
 import { CancelOrderUseCase } from "#api/gameplay/cancelOrder/cancelOrder.useCase.ts"
 import type { GameplayRepository } from "#api/gameplay/gameplay.repository.ts"
 import { createGameplayRouter } from "#api/gameplay/gameplay.router.ts"
+import type { GetWorldViewRepository } from "#api/gameplay/getWorldView/getWorldView.repository.ts"
 import { GetWorldViewUseCase } from "#api/gameplay/getWorldView/getWorldView.useCase.ts"
 import { GetOrdersUseCase } from "#api/gameplay/orders/getOrders.useCase.ts"
 import type { SubmitOrderRepository } from "#api/gameplay/submitOrder.repository.ts"
@@ -53,6 +54,7 @@ export async function createApi({
   accountsRepository: AccountsRepository
   gamesRepository: GamesRepository
   gameplayRepository: GameplayRepository
+  getWorldViewRepository: GetWorldViewRepository
   submitOrderRepository: SubmitOrderRepository
 }): Promise<Express> {
   const applicationServices = { ...services, createTransaction }

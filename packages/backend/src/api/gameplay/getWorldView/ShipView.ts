@@ -29,6 +29,7 @@ const ShipNavigationViewSchema = z.union([
   OpponentInTransitNavigationViewSchema,
 ])
 
+export type ShipView = z.infer<typeof ShipViewSchema>
 export const ShipViewSchema = z.object({
   id: ShipIdSchema,
   ownerPlayerId: PlayerIdSchema,

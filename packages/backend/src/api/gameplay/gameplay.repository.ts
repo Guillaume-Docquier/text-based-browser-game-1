@@ -1,46 +1,20 @@
 import { type Branded, Assert, branded, type Logger, Result } from "@guillaume-docquier/tools-ts"
-import { and, desc, eq, gt, ne } from "drizzle-orm"
+import { and, desc, eq, gt } from "drizzle-orm"
 import type { GameId } from "shared/domain/games/GameId.ts"
 import type { TurnNumber } from "shared/domain/games/TurnNumber.ts"
-import type { PlanetObservation } from "shared/domain/observations/PlanetObservation.ts"
-import type { StarObservation } from "shared/domain/observations/StarObservation.ts"
 import type { OrderId } from "shared/domain/orders/OrderId.ts"
 import type { PlayerId } from "shared/domain/players/PlayerId.ts"
 import { TurnStatus } from "shared/domain/turns/TurnStatus.ts"
-import type { Planet } from "shared/domain/world/planets/Planet.ts"
-import type { Ship } from "shared/domain/world/ships/Ship.ts"
-import type { Star } from "shared/domain/world/stars/Star.ts"
 import type { Clock } from "#lib/Clock.ts"
 import type { Transaction } from "#lib/db/createDb.ts"
 import { PostgresRepository } from "#lib/db/PostgresRepository.ts"
-import {
-  ordersTable,
-  planetsTable,
-  playerPlanetObservationsTable,
-  playersTable,
-  playerStarObservationsTable,
-  starsTable,
-  turnsTable,
-  turnsProcessingTable,
-} from "#lib/db/schema.ts"
-import { getManyShipsById } from "#lib/db/world/ships/gameShips.ts"
-import { GetWorldViewError, GetWorldViewRollbackError } from "./getWorldView/getWorldView.error.ts"
-import type { WorldView } from "./getWorldView/WorldView.ts"
+import { ordersTable, playersTable, turnsTable, turnsProcessingTable } from "#lib/db/schema.ts"
 import { GetOrdersError } from "./orders/getOrders.error.ts"
 import { OrdersForTurnSchema, type OrdersForTurn } from "./orders/OrdersForTurn.ts"
 import type { OrdersForUpdate } from "./submitOrder.repository.ts"
 import { GetTurnStateError } from "./turnState/getTurnState.error.ts"
 import type { TurnState } from "./turnState/TurnState.ts"
 import { UpdateReadinessError, UpdateReadinessRollbackError } from "./updateReadiness/updateReadiness.error.ts"
-
-type PublicStar = Pick<Star, "id" | "coordinates" | "x" | "y">
-type PublicPlanet = Pick<Planet, "id" | "coordinates" | "x" | "y" | "size" | "areaMin" | "areaMax">
-
-export type WorldViewSnapshot = Pick<WorldView, "gameId" | "turn" | "player" | "opponents"> & {
-  stars: ReadonlyArray<{ star: PublicStar; observation: StarObservation | null }>
-  planets: ReadonlyArray<{ starId: Star["id"]; planet: PublicPlanet; observation: PlanetObservation | null }>
-  ships: readonly Ship[]
-}
 
 export type ReadinessForUpdate = Branded<
   "ReadinessForUpdate",
@@ -60,70 +34,6 @@ export class GameplayRepository extends PostgresRepository {
     super({ db })
     this.logger = logger.child({ scope: "gameplay-repository" })
     this.clock = clock
-  }
-
-  public async getWorldViewSnapshot(
-    { gameId, playerId }: { gameId: GameId; playerId: PlayerId },
-    db: PostgresRepository["db"] = this.db,
-  ): Promise<Result<WorldViewSnapshot, GetWorldViewError>> {
-    const worldViewResult = await Result.tryCatch(
-      db.transaction(
-        async (tx) => {
-          const turns = await tx
-            .select({
-              turn: turnsTable.turn,
-            })
-            .from(turnsTable)
-            .where(eq(turnsTable.gameId, gameId))
-            .orderBy(desc(turnsTable.turn))
-            .limit(1)
-          Assert.isTrue(turns.length <= 1)
-
-          const turn = turns[0]
-          if (turn === undefined) {
-            throw new GetWorldViewRollbackError(GetWorldViewError.TURN_NOT_FOUND)
-          }
-
-          const [player] = await tx
-            .select({
-              id: playersTable.playerId,
-              color: playersTable.color,
-              credits: playersTable.credits,
-              visibleShipIds: playersTable.visibleShipIds,
-            })
-            .from(playersTable)
-            .where(and(eq(playersTable.gameId, gameId), eq(playersTable.playerId, playerId)))
-          Assert.isDefined(player)
-          Assert.isDefined(player.credits)
-
-          const opponents = await tx
-            .select({ id: playersTable.playerId, color: playersTable.color })
-            .from(playersTable)
-            .where(and(eq(playersTable.gameId, gameId), ne(playersTable.playerId, playerId)))
-
-          return {
-            gameId,
-            turn: turn.turn,
-            player: { id: player.id, color: player.color, credits: player.credits },
-            opponents: Object.fromEntries(opponents.map((opponent) => [opponent.id, opponent])),
-            ...(await readGalaxy(gameId, playerId, tx)),
-            ships: await getManyShipsById(gameId, player.visibleShipIds, tx),
-          }
-        },
-        { isolationLevel: "repeatable read" },
-      ),
-    )
-
-    if (Result.isFailure(worldViewResult)) {
-      this.logger.error("Could not load world view", { gameId, playerId, error: worldViewResult.error })
-      if (worldViewResult.error instanceof GetWorldViewRollbackError) {
-        return Result.Failure(worldViewResult.error.code)
-      }
-
-      return Result.Failure(GetWorldViewError.UNKNOWN)
-    }
-
-    return worldViewResult
   }
 
   public async getTurnState({ gameId }: { gameId: GameId }): Promise<Result<TurnState, GetTurnStateError>> {
@@ -276,53 +186,4 @@ export class GameplayRepository extends PostgresRepository {
       .set({ scheduledFor: closedAt })
       .where(and(eq(turnsProcessingTable.gameId, context.gameId), eq(turnsProcessingTable.turn, context.turn)))
   }
-}
-
-async function readGalaxy(gameId: GameId, playerId: PlayerId, tx: Transaction): Promise<Pick<WorldViewSnapshot, "stars" | "planets">> {
-  const starObservations = playerStarObservationsTable
-  const stars = await tx
-    .select({
-      star: { id: starsTable.id, coordinates: starsTable.coordinates, x: starsTable.x, y: starsTable.y },
-      observation: starObservations,
-    })
-    .from(starsTable)
-    .leftJoin(
-      starObservations,
-      and(
-        eq(starObservations.gameId, starsTable.gameId),
-        eq(starObservations.playerId, playerId),
-        eq(starObservations.starId, starsTable.id),
-      ),
-    )
-    .where(eq(starsTable.gameId, gameId))
-    .orderBy(starsTable.id)
-
-  const planetObservations = playerPlanetObservationsTable
-  const planets = await tx
-    .select({
-      starId: planetsTable.starId,
-      planet: {
-        id: planetsTable.id,
-        coordinates: planetsTable.coordinates,
-        x: planetsTable.x,
-        y: planetsTable.y,
-        size: planetsTable.size,
-        areaMin: planetsTable.areaMin,
-        areaMax: planetsTable.areaMax,
-      },
-      observation: planetObservations,
-    })
-    .from(planetsTable)
-    .leftJoin(
-      planetObservations,
-      and(
-        eq(planetObservations.gameId, planetsTable.gameId),
-        eq(planetObservations.playerId, playerId),
-        eq(planetObservations.planetId, planetsTable.id),
-      ),
-    )
-    .where(eq(planetsTable.gameId, gameId))
-    .orderBy(planetsTable.id)
-
-  return { stars, planets }
 }

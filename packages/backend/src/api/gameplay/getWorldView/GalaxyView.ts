@@ -7,6 +7,7 @@ const StarSystemViewSchema = z.object({
   planets: z.array(PlanetViewSchema),
 })
 
+export type GalaxyView = z.infer<typeof GalaxyViewSchema>
 export const GalaxyViewSchema = z.object({
   systems: z.array(StarSystemViewSchema),
 })
