@@ -31,12 +31,12 @@ import { useCreditBalance } from "../orders/useCreditBalance.ts"
 import { createPlayGameContextStub, visibleStar, visiblePlanet, unknownPlanet } from "../PlayContext.stub.ts"
 import { PlayGameContextProvider } from "../PlayContext.tsx"
 import { destinations } from "../ships/destinations.ts"
-import { PlanetView } from "./PlanetView.tsx"
+import { PlanetDetails } from "./PlanetDetails.tsx"
 
 const turn = TurnNumber.create(14)
 const sol = visibleStar(createStarStub({ name: "Sol", coordinates: "01:02:00", x: 0.0001, y: 0 }), turn)
 const iris = visibleStar(createStarStub({ name: "Iris", coordinates: "56:95:00", x: 2.5001 }), turn)
-const juno = visiblePlanet(createPlanetStub({ name: "Juno", coordinates: "56:95:04", x: 2.5, y: 0 }), iris.id, turn)
+const juno = visiblePlanet(createPlanetStub({ name: "Juno", coordinates: "56:95:04", x: 2.5, y: 0 }), turn)
 const game = createPlayGameContextStub()
 const nova = createPlayerStub({ alias: "Nova" })
 const neris = createPlanetStub({
@@ -48,8 +48,8 @@ const neris = createPlanetStub({
   metalProduction: 2,
   metalDeposit: 11,
 })
-const owner = createPlayerStub({ id: game.playerView.player.id, alias: "Mira" })
-const ownerPlayerId = game.playerView.player.id
+const owner = createPlayerStub({ id: game.worldView.player.id, alias: "Mira" })
+const ownerPlayerId = game.worldView.player.id
 const terra = visiblePlanet(
   createPlanetStub({
     ownerPlayerId,
@@ -62,7 +62,6 @@ const terra = visiblePlanet(
     metalProduction: 8,
     metalDeposit: 1240,
   }),
-  sol.id,
   turn,
 )
 const atTerra = NavigationState.stationed({ at: BodyRef.planet({ planetId: terra.id }) })
@@ -71,7 +70,7 @@ const defaultShips = [
   createShipStub({ ownerPlayerId, type: ShipType.TRANSPORT, navigation: atTerra, x: terra.x, y: terra.y }),
   createShipStub({ ownerPlayerId, type: ShipType.SCOUT, navigation: atTerra }),
 ]
-type StoryProps = ComponentProps<typeof PlanetView> & {
+type StoryProps = ComponentProps<typeof PlanetDetails> & {
   credits?: number
   committed?: boolean
   locked?: boolean
@@ -109,12 +108,12 @@ function InteractivePlanet({ ships = defaultShips, credits = 100, committed = fa
       { star: iris, planets: [juno] },
     ],
   }
-  const player = { ...game.playerView.player, credits: Credits.create(credits) }
+  const player = { ...game.worldView.player, credits: Credits.create(credits) }
   return (
     <PlayGameContextProvider
       {...game}
       gameDetails={{ ...game.gameDetails, creator: owner, players: [owner, nova] }}
-      playerView={{ ...game.playerView, turn, player, galaxy, ships, buildings: [...props.buildings] }}
+      worldView={{ ...game.worldView, turn, player, galaxy, ships, buildings: [...props.buildings] }}
       ordersForTurn={{ turn, orders }}
       turnState={{
         ...game.turnState,
@@ -125,7 +124,7 @@ function InteractivePlanet({ ships = defaultShips, credits = 100, committed = fa
     >
       <div className="flex h-screen flex-col">
         <StoryCredits />
-        <PlanetView
+        <PlanetDetails
           {...props}
           actions={{
             submit: {
@@ -146,7 +145,7 @@ function InteractivePlanet({ ships = defaultShips, credits = 100, committed = fa
                     ])
                   }
                 }
-                const draft = { ...details, playerId: ownerPlayerId, gameId: game.playerView.gameId, turn }
+                const draft = { ...details, playerId: ownerPlayerId, gameId: game.worldView.gameId, turn }
                 if (draft.type === OrderType.CLAIM_PLANET) {
                   setOrders([...orders, createClaimPlanetOrderStub(draft)])
                 }
@@ -173,8 +172,8 @@ function InteractivePlanet({ ships = defaultShips, credits = 100, committed = fa
 }
 
 const meta = {
-  title: "Application/PlanetView",
-  component: PlanetView,
+  title: "Application/PlanetDetails",
+  component: PlanetDetails,
   parameters: { layout: "fullscreen" },
   render: InteractivePlanet,
   args: {
@@ -205,7 +204,7 @@ export const CrowdedHangar: Story = {
 export const Unclaimed: Story = {
   args: {
     buildings: [],
-    planet: visiblePlanet(createPlanetStub({ name: "Atlas", ownerPlayerId: null, area: 2, metalDeposit: 0 }), sol.id, turn),
+    planet: visiblePlanet(createPlanetStub({ name: "Atlas", ownerPlayerId: null, area: 2, metalDeposit: 0 }), turn),
     ships: [],
     ownerName: undefined,
   },
@@ -213,7 +212,7 @@ export const Unclaimed: Story = {
 
 export const Unknown: Story = {
   args: {
-    planet: unknownPlanet(createPlanetStub({ coordinates: "45:86:15", size: PlanetSize.MEDIUM, areaMin: 7, areaMax: 12 }), sol.id),
+    planet: unknownPlanet(createPlanetStub({ coordinates: "45:86:15", size: PlanetSize.MEDIUM, areaMin: 7, areaMax: 12 })),
     ownerName: undefined,
     buildings: [],
     ships: [],
@@ -222,7 +221,7 @@ export const Unknown: Story = {
 
 export const Explored: Story = {
   args: {
-    planet: { ...visiblePlanet(neris, sol.id, TurnNumber.create(6)), state: ObservationState.EXPLORED },
+    planet: { ...visiblePlanet(neris, TurnNumber.create(6)), state: ObservationState.EXPLORED },
     ownerName: nova.alias,
     buildings: [
       createBuildingStub({ planetId: neris.id, area: 1, type: BuildingType.COMMAND_CENTER }),
@@ -240,7 +239,7 @@ export const Explored: Story = {
 
 export const SurveyedThisTurn: Story = {
   args: {
-    planet: { ...visiblePlanet(createPlanetStub({ name: "Atlas", area: 2 }), sol.id, turn), state: ObservationState.EXPLORED },
+    planet: { ...visiblePlanet(createPlanetStub({ name: "Atlas", area: 2 }), turn), state: ObservationState.EXPLORED },
     ownerName: undefined,
     buildings: [],
     ships: [],

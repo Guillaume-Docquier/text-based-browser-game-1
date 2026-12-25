@@ -3,9 +3,9 @@ import type { TurnNumber } from "shared/domain/games/TurnNumber.ts"
 import { usePlayGameContext } from "@/features/play/PlayContext.tsx"
 
 export function useActionTarget(): { gameId: GameId; turn: TurnNumber } {
-  const { playerView } = usePlayGameContext()
+  const { worldView } = usePlayGameContext()
   return {
-    gameId: playerView.gameId,
-    turn: playerView.turn,
+    gameId: worldView.gameId,
+    turn: worldView.turn,
   }
 }

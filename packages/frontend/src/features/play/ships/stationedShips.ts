@@ -1,4 +1,4 @@
-import type { Player, Ship, StationedShip } from "@api-types"
+import type { GameDetailsPlayer, ShipView, StationedShipView } from "@api-types"
 import { Assert } from "@guillaume-docquier/tools-ts"
 import type { Order, OrderOfType } from "shared/domain/orders/Order.ts"
 import { OrderType } from "shared/domain/orders/OrderType.ts"
@@ -27,14 +27,14 @@ type ShipIdentity = {
   own: boolean
 }
 export type StationEntry = ShipIdentity & {
-  ship: StationedShip
+  ship: StationedShipView
   station: Destination
   departure?: Departure
   claim?: Claim
 }
 
 export type Flight = ShipIdentity & {
-  ship: Ship
+  ship: ShipView
   station?: never
   departure?: never
   claim?: never
@@ -58,9 +58,9 @@ export function planetClaimState(ships: readonly StationEntry[]): Claim["state"]
 }
 
 export function useStations(): Stations {
-  const { playerView, gameDetails, committedOrders } = usePlayGameContext()
+  const { worldView, gameDetails, committedOrders } = usePlayGameContext()
   const draft = useOrderDraft()?.details
-  const bodies = destinations(playerView.galaxy)
+  const bodies = destinations(worldView.galaxy)
   const previews = new Map<string, ShipPreview>()
   if (draft?.type === OrderType.MOVE_SHIP) {
     const destination = bodyAt(bodies, draft.destination)
@@ -75,7 +75,7 @@ export function useStations(): Stations {
       previews.set(preview.order.shipId, preview)
     }
   }
-  return stationedShips(playerView.ships, gameDetails.players, playerView.player.id, bodies, previews)
+  return stationedShips(worldView.ships, gameDetails.players, worldView.player.id, bodies, previews)
 }
 
 function committedPreview(
@@ -114,8 +114,8 @@ function addStationedShip(stations: Stations, entry: StationEntry, preview: Ship
 }
 
 export function stationedShips(
-  ships: readonly Ship[],
-  players: readonly Player[],
+  ships: readonly ShipView[],
+  players: readonly GameDetailsPlayer[],
   currentPlayerId: PlayerId,
   bodies: ReadonlyMap<string, Destination>,
   previews: ReadonlyMap<string, ShipPreview> = new Map(),

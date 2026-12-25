@@ -1,4 +1,4 @@
-import type { Planet, Ship, StarSystem } from "@api-types"
+import type { PlanetView, ShipView, StarSystemView } from "@api-types"
 import { ArrowLeft, LocateFixed } from "lucide-react"
 import { type AnimationEvent, type ReactElement, useState } from "react"
 import { BodyRef } from "shared/domain/world/BodyRef.ts"
@@ -11,7 +11,7 @@ import { Button } from "@/components/button.tsx"
 import { GalaxyMap } from "@/features/play/galaxy/GalaxyMap.tsx"
 import { getPlanetOwnerName } from "@/features/play/galaxy/star-system/getPlanetOwnerName.ts"
 import { StarSystemMap } from "@/features/play/galaxy/star-system/StarSystemMap.tsx"
-import { PlanetView } from "@/features/play/planets/PlanetView.tsx"
+import { PlanetDetails } from "@/features/play/planets/PlanetDetails.tsx"
 import { usePlayGameContext } from "@/features/play/PlayContext.tsx"
 import { useCancelOrderAction } from "../actions/useCancelOrderAction.ts"
 import { useSubmitOrderAction } from "../actions/useSubmitOrderAction.ts"
@@ -21,9 +21,12 @@ import { type Stations, useStations } from "../ships/stationedShips.ts"
 import { scanSources } from "./scanSources.ts"
 import { galaxyPosition, systemPosition, type MapFocus } from "./shipGeometry.ts"
 
-type GalaxyView = { focus?: MapFocus } & ({ type: "galaxy" } | { type: "star-system"; starId: StarId; transition: "entering" | "exiting" })
+type GalaxyNavigationState = { focus?: MapFocus } & (
+  | { type: "galaxy" }
+  | { type: "star-system"; starId: StarId; transition: "entering" | "exiting" }
+)
 
-function initialView(stations: Stations, ship: Ship | undefined, starId: StarId | undefined): GalaxyView {
+function initialView(stations: Stations, ship: ShipView | undefined, starId: StarId | undefined): GalaxyNavigationState {
   if (ship === undefined) {
     return starId === undefined ? { type: "galaxy" } : { type: "star-system", transition: "entering", starId }
   }
@@ -43,7 +46,7 @@ function initialView(stations: Stations, ship: Ship | undefined, starId: StarId 
   }
 }
 
-type PlanetTarget = { readonly system: StarSystem; readonly planet: Planet }
+type PlanetTarget = { readonly system: StarSystemView; readonly planet: PlanetView }
 
 export function GalaxyPage(props: GalaxyPageProps): ReactElement {
   const submit = useSubmitOrderAction()
@@ -63,20 +66,20 @@ export function GalaxyViews({
   planetId,
   onChangePlanet,
 }: GalaxyPageProps & { actions?: OrderActions }): ReactElement {
-  const { gameDetails, playerView } = usePlayGameContext()
+  const { gameDetails, worldView } = usePlayGameContext()
   const stations = useStations()
-  const scans = scanSources(playerView)
-  const target = findPlanetTarget(playerView.galaxy.systems, planetId)
-  const [view, setView] = useState<GalaxyView>(() =>
+  const scans = scanSources(worldView)
+  const target = findPlanetTarget(worldView.galaxy.systems, planetId)
+  const [view, setView] = useState<GalaxyNavigationState>(() =>
     initialView(
       stations,
-      playerView.ships.find(({ id }) => id === shipId),
+      worldView.ships.find(({ id }) => id === shipId),
       starId,
     ),
   )
   const [galaxyResetSignal, setGalaxyResetSignal] = useState(0)
   const [starSystemResetSignal, setStarSystemResetSignal] = useState(0)
-  const selectedSystem = view.type === "star-system" ? playerView.galaxy.systems.find(({ star }) => star.id === view.starId) : undefined
+  const selectedSystem = view.type === "star-system" ? worldView.galaxy.systems.find(({ star }) => star.id === view.starId) : undefined
   const isExitingStarSystem = view.type === "star-system" && view.transition === "exiting"
 
   function resetView(): void {
@@ -120,11 +123,11 @@ export function GalaxyViews({
 
   if (target !== undefined) {
     return (
-      <PlanetView
+      <PlanetDetails
         actions={actions}
-        key={`${target.planet.id}/${playerView.turn}`}
+        key={`${target.planet.id}/${worldView.turn}`}
         planet={target.planet}
-        buildings={playerView.buildings.filter((building) => building.planetId === target.planet.id)}
+        buildings={worldView.buildings.filter((building) => building.planetId === target.planet.id)}
         ownerName={getPlanetOwnerName(target.planet, gameDetails.players)}
         onBack={() => {
           showStarSystem(target.system.star.id)
@@ -140,10 +143,10 @@ export function GalaxyViews({
         <div className="absolute inset-0">
           <div className="size-full" inert={selectedSystem !== undefined}>
             <GalaxyMap
-              galaxy={playerView.galaxy}
+              galaxy={worldView.galaxy}
               stations={stations}
               actions={actions}
-              currentPlayerId={playerView.player.id}
+              currentPlayerId={worldView.player.id}
               focus={view.type === "galaxy" ? view.focus : undefined}
               resetSignal={galaxyResetSignal}
               scans={scans}
@@ -166,7 +169,7 @@ export function GalaxyViews({
                   key={selectedSystem.star.id}
                   system={selectedSystem}
                   scans={scans}
-                  turn={playerView.turn}
+                  turn={worldView.turn}
                   stations={stations}
                   actions={actions}
                   players={gameDetails.players}
@@ -180,7 +183,7 @@ export function GalaxyViews({
           )}
         </div>
 
-        <MapOverlay systems={playerView.galaxy.systems} selectedSystem={selectedSystem} showGalaxy={showGalaxy} resetView={resetView} />
+        <MapOverlay systems={worldView.galaxy.systems} selectedSystem={selectedSystem} showGalaxy={showGalaxy} resetView={resetView} />
       </div>
     </section>
   )
@@ -192,8 +195,8 @@ function MapOverlay({
   showGalaxy,
   resetView,
 }: {
-  systems: readonly StarSystem[]
-  selectedSystem: StarSystem | undefined
+  systems: readonly StarSystemView[]
+  selectedSystem: StarSystemView | undefined
   showGalaxy: () => void
   resetView: () => void
 }): ReactElement {
@@ -230,7 +233,7 @@ function MapOverlay({
   )
 }
 
-function findPlanetTarget(systems: readonly StarSystem[], planetId: PlanetId | undefined): PlanetTarget | undefined {
+function findPlanetTarget(systems: readonly StarSystemView[], planetId: PlanetId | undefined): PlanetTarget | undefined {
   if (planetId === undefined) {
     return undefined
   }

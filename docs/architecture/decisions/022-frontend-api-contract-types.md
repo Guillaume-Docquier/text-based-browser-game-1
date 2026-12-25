@@ -13,10 +13,10 @@ Accepted
 
 The frontend consumes backend contracts through the tRPC router types exported from `packages/backend/src/api/types.ts`. [ADR-007](./007-code-sharing.md) allows this type-only import from the backend API while requiring runtime code shared between apps to live in workspace packages.
 
-Frontend features sometimes need a nested part of an API response, such as a Star System Body. Deriving that type locally with indexed access duplicates knowledge of the backend response structure:
+Frontend features sometimes need a nested part of an API response, such as a planet in the World View. Deriving that type locally with indexed access duplicates knowledge of the backend response structure.
 
 ```ts
-type StarSystemBody = PlayerView["starSystem"]["orbits"][number]["sectors"][number]["bodies"][number]
+type PlanetView = WorldView["galaxy"]["systems"][number]["planets"][number]
 ```
 
 This creates boilerplate, makes the type harder to reuse, and couples frontend feature code to the internal shape of a larger response.

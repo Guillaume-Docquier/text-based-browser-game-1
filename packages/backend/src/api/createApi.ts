@@ -13,7 +13,7 @@ import type { AuthService } from "#api/auth/auth.service.ts"
 import { CancelOrderUseCase } from "#api/gameplay/cancelOrder/cancelOrder.useCase.ts"
 import type { GameplayRepository } from "#api/gameplay/gameplay.repository.ts"
 import { createGameplayRouter } from "#api/gameplay/gameplay.router.ts"
-import { GetPlayerViewUseCase } from "#api/gameplay/getPlayerView/getPlayerView.useCase.ts"
+import { GetWorldViewUseCase } from "#api/gameplay/getWorldView/getWorldView.useCase.ts"
 import { GetOrdersUseCase } from "#api/gameplay/orders/getOrders.useCase.ts"
 import type { SubmitOrderRepository } from "#api/gameplay/submitOrder.repository.ts"
 import { SubmitOrderUseCase } from "#api/gameplay/submitOrder/submitOrder.useCase.ts"
@@ -66,7 +66,7 @@ export async function createApi({
     getGameDetailsUseCase: new GetGameDetailsUseCase(applicationServices),
     joinGameUseCase: new JoinGameUseCase(applicationServices),
     leaveGameUseCase: new LeaveGameUseCase(applicationServices),
-    getPlayerViewUseCase: new GetPlayerViewUseCase(applicationServices),
+    getWorldViewUseCase: new GetWorldViewUseCase(applicationServices),
     getTurnStateUseCase: new GetTurnStateUseCase(applicationServices),
     startGameUseCase: new StartGameUseCase(applicationServices),
     updateReadinessUseCase: new UpdateReadinessUseCase(applicationServices),
@@ -125,7 +125,7 @@ function createTrpcRouter({
   joinGameUseCase: JoinGameUseCase
   leaveGameUseCase: LeaveGameUseCase
   gamesRepository: GamesRepository
-  getPlayerViewUseCase: GetPlayerViewUseCase
+  getWorldViewUseCase: GetWorldViewUseCase
   getTurnStateUseCase: GetTurnStateUseCase
   startGameUseCase: StartGameUseCase
   updateReadinessUseCase: UpdateReadinessUseCase

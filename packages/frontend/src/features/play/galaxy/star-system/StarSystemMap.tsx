@@ -1,4 +1,4 @@
-import type { KnownPlanet, Player, Planet, Star, StarSystem } from "@api-types"
+import type { KnownPlanetView, GameDetailsPlayer, PlanetView, StarView, StarSystemView } from "@api-types"
 import type { KeyboardEvent, MouseEvent, ReactElement } from "react"
 import { useId, useState } from "react"
 import { flushSync } from "react-dom"
@@ -35,7 +35,7 @@ const PLANET_RADII = {
   [PlanetSize.LARGE]: 35,
 } as const satisfies Record<PlanetSize, number>
 
-type PlanetViewModel = Planet & {
+type PlanetViewModel = PlanetView & {
   radius: number
   orbitRadius: number
   claim: Claim["state"] | undefined
@@ -53,10 +53,10 @@ export function StarSystemMap({
   scans,
   turn,
 }: {
-  system: StarSystem
+  system: StarSystemView
   stations: Stations
   actions?: OrderActions | undefined
-  players: readonly Player[]
+  players: readonly GameDetailsPlayer[]
   resetSignal: number
   focus?: MapFocus | undefined
   onSelectGalaxy: () => void
@@ -134,11 +134,11 @@ function SystemBodies({
   hoveredBody,
   setHoveredBody,
 }: {
-  system: StarSystem
-  players: readonly Player[]
+  system: StarSystemView
+  players: readonly GameDetailsPlayer[]
   planets: PlanetViewModel[]
   selectGalaxy: () => void
-  onSelectPlanet: (planet: Planet) => void
+  onSelectPlanet: (planet: PlanetView) => void
   hoveredBody: string | undefined
   setHoveredBody: React.Dispatch<React.SetStateAction<string | undefined>>
 }): ReactElement {
@@ -177,7 +177,7 @@ function SystemBackground({
   camera,
 }: {
   planets: PlanetViewModel[]
-  star: Star
+  star: StarView
   scans: readonly ScanSource[]
   camera: MapCamera
 }): ReactElement {
@@ -271,7 +271,7 @@ function UnknownBody({ x, y, radius }: { x: number; y: number; radius: number })
   )
 }
 
-function Star({ star, onSelect }: { star: Star; onSelect: () => void }): ReactElement {
+function Star({ star, onSelect }: { star: StarView; onSelect: () => void }): ReactElement {
   return (
     <g
       role="button"
@@ -318,8 +318,8 @@ function Planet({
   onSelect,
 }: {
   planet: PlanetViewModel
-  players: readonly Player[]
-  onSelect: (planet: Planet) => void
+  players: readonly GameDetailsPlayer[]
+  onSelect: (planet: PlanetView) => void
 }): ReactElement {
   const ownerName = getPlanetOwnerName(planet, players)
 
@@ -417,9 +417,9 @@ function PlanetLabel({
   ownerName,
   players,
 }: {
-  planet: PlanetViewModel & KnownPlanet
+  planet: PlanetViewModel & KnownPlanetView
   ownerName: string | undefined
-  players: readonly Player[]
+  players: readonly GameDetailsPlayer[]
 }): ReactElement {
   const owner = players.find(({ id }) => id === planet.ownerPlayerId)
   const color = owner === undefined ? "#a4adbd" : PLAYER_COLOR_HEX[owner.color]
@@ -471,7 +471,7 @@ function StarLabel({ x, y, text, explored }: { x: number; y: number; text: strin
   )
 }
 
-function toPlanetViewModels(system: StarSystem, stations: Stations): PlanetViewModel[] {
+function toPlanetViewModels(system: StarSystemView, stations: Stations): PlanetViewModel[] {
   return system.planets
     .map((planet) => {
       const position = systemPosition(system.star, planet)

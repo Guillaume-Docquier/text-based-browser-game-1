@@ -1,4 +1,4 @@
-import type { StationedShip } from "@api-types"
+import type { StationedShipView } from "@api-types"
 import { cn } from "cn"
 import { ArrowRight, Flag, type LucideIcon } from "lucide-react"
 import { type ReactElement, type ReactNode, useId, useState } from "react"
@@ -63,15 +63,15 @@ export function ShipOrders({
   return !canStart || actions === undefined ? null : <AvailableActions ship={ship} action={actions.submit} />
 }
 
-function AvailableActions({ ship, action }: { ship: StationedShip; action: SubmitOrderAction }): ReactElement | null {
-  const { playerView, committedOrders, canChangeOrders } = usePlayGameContext()
+function AvailableActions({ ship, action }: { ship: StationedShipView; action: SubmitOrderAction }): ReactElement | null {
+  const { worldView, committedOrders, canChangeOrders } = usePlayGameContext()
   if (committedOrders === undefined || ShipRules.hasOrder(ship.id, committedOrders)) {
     return null
   }
-  return <ActionPicker key={`${ship.id}/${playerView.turn}/${canChangeOrders}`} ship={ship} action={action} />
+  return <ActionPicker key={`${ship.id}/${worldView.turn}/${canChangeOrders}`} ship={ship} action={action} />
 }
 
-function canClaimStation(ship: StationedShip, bodies: ReadonlyMap<string, Destination>): boolean {
+function canClaimStation(ship: StationedShipView, bodies: ReadonlyMap<string, Destination>): boolean {
   if (!ShipRules.canClaimPlanet(ship)) {
     return false
   }
@@ -79,7 +79,7 @@ function canClaimStation(ship: StationedShip, bodies: ReadonlyMap<string, Destin
   return station !== undefined && "ownerPlayerId" in station && station.ownerPlayerId === null
 }
 
-function moveOptions(ship: StationedShip, bodies: ReadonlyMap<string, Destination>): Destination[] | undefined {
+function moveOptions(ship: StationedShipView, bodies: ReadonlyMap<string, Destination>): Destination[] | undefined {
   if (!ShipRules.canDepart(ship)) {
     return undefined
   }
@@ -87,11 +87,11 @@ function moveOptions(ship: StationedShip, bodies: ReadonlyMap<string, Destinatio
   return Array.from(bodies.values()).filter((body) => body.id !== stationId)
 }
 
-function ActionPicker({ ship, action }: { ship: StationedShip; action: SubmitOrderAction }): ReactElement | null {
-  const { playerView, canChangeOrders } = usePlayGameContext()
+function ActionPicker({ ship, action }: { ship: StationedShipView; action: SubmitOrderAction }): ReactElement | null {
+  const { worldView, canChangeOrders } = usePlayGameContext()
   const group = useId()
   const [selected, select] = useState<typeof OrderType.MOVE_SHIP | typeof OrderType.CLAIM_PLANET>()
-  const bodies = destinations(playerView.galaxy)
+  const bodies = destinations(worldView.galaxy)
   const canClaim = canClaimStation(ship, bodies)
   const options = moveOptions(ship, bodies)
   if (options === undefined && !canClaim) {

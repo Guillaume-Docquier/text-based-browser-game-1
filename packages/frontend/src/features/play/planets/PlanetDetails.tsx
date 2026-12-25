@@ -1,4 +1,4 @@
-import type { Building, Planet } from "@api-types"
+import type { BuildingView, PlanetView } from "@api-types"
 import { cn } from "cn"
 import { type ReactElement, useState } from "react"
 import { ObservationState } from "shared/domain/observations/ObservationState.ts"
@@ -15,15 +15,15 @@ import { PlanetSurface } from "./PlanetSurface.tsx"
 
 type PlanetSelection = number | ShipId
 
-type PlanetViewProps = { planet: Planet; buildings: readonly Building[]; ownerName: string | undefined; onBack: () => void }
+type PlanetDetailsProps = { planet: PlanetView; buildings: readonly BuildingView[]; ownerName: string | undefined; onBack: () => void }
 
-export function PlanetView({
+export function PlanetDetails({
   planet,
   buildings,
   ownerName,
   onBack,
   actions,
-}: PlanetViewProps & { actions?: ConstructionActions | undefined }): ReactElement {
+}: PlanetDetailsProps & { actions?: ConstructionActions | undefined }): ReactElement {
   const [pinned, setPinned] = useState<PlanetSelection>()
   const [preview, setPreview] = useState<PlanetSelection>()
   const visible = planet.state === ObservationState.VISIBLE
@@ -40,7 +40,7 @@ export function PlanetView({
 
   return (
     <section
-      aria-label="Planet view"
+      aria-label="Planet details"
       className={cn(
         "@container flex min-w-0 flex-1 flex-col overflow-auto bg-background",
         planet.state === ObservationState.EXPLORED && "brightness-85 grayscale",
@@ -95,8 +95,8 @@ function PlanetInspector({
   construction,
   actions,
 }: {
-  planet: Planet
-  buildings: readonly Building[]
+  planet: PlanetView
+  buildings: readonly BuildingView[]
   ships: readonly StationEntry[]
   displayed: PlanetSelection | undefined
   construction: Construction

@@ -1,4 +1,4 @@
-import type { Galaxy } from "@api-types"
+import type { GalaxyView } from "@api-types"
 import { Assert, noop } from "@guillaume-docquier/tools-ts"
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { useState } from "react"
@@ -168,10 +168,10 @@ const colonies = [western, eastern].map((star) =>
   ),
 )
 
-const starlightGalaxy: Galaxy = {
+const starlightGalaxy: GalaxyView = {
   systems: [
     ...colonies,
-    { star: unknownStar(unknown), planets: [{ ...visiblePlanet(knownOwner, unknown.id), state: ObservationState.EXPLORED }] },
+    { star: unknownStar(unknown), planets: [{ ...visiblePlanet(knownOwner), state: ObservationState.EXPLORED }] },
     { star: { ...visibleStar(oldSol), state: ObservationState.EXPLORED }, planets: [] },
     ...[
       [50, 51],

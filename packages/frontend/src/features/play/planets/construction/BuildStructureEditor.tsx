@@ -21,11 +21,11 @@ type EditorProps = {
 }
 
 export function BuildStructureEditor({ area, planetId, full, action }: EditorProps): ReactElement {
-  const { canChangeOrders, playerView } = usePlayGameContext()
+  const { canChangeOrders, worldView } = usePlayGameContext()
   const [selection, select] = useState<BuildStructureOrderDetails>()
   const canBuild = canChangeOrders && !full
   const details = canBuild ? selection : undefined
-  const { gameId, turn, player } = playerView
+  const { gameId, turn, player } = worldView
   const cost = details === undefined ? undefined : calculateBuildStructureOrderCost({ ...details, gameId, turn, playerId: player.id })
 
   return (

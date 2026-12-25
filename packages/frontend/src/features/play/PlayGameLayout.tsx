@@ -8,8 +8,8 @@ import { GameLayout, GameLayoutSkeleton } from "@/features/play/components/GameL
 import { PlayGameContextProvider } from "@/features/play/PlayContext.tsx"
 import { useGameDetailsQuery } from "@/lib/api/useGameDetailsQuery.ts"
 import { useOrdersSubscription } from "@/lib/api/useOrdersSubscription.ts"
-import { usePlayerViewQuery } from "@/lib/api/usePlayerViewQuery.ts"
 import { useTurnStateSubscription } from "@/lib/api/useTurnStateSubscription.ts"
+import { useWorldViewQuery } from "@/lib/api/useWorldViewQuery.ts"
 import { useLogger } from "@/lib/LoggerContext.tsx"
 
 export function PlayGameLayout({ gameId }: { gameId: GameId }): ReactElement {
@@ -17,9 +17,9 @@ export function PlayGameLayout({ gameId }: { gameId: GameId }): ReactElement {
   const gameDetailsQuery = useGameDetailsQuery(gameId)
   const turnStateSubscription = useTurnStateSubscription(gameId)
   const ordersSubscription = useOrdersSubscription(gameId)
-  const playerViewQuery = usePlayerViewQuery(gameId, turnStateSubscription.data?.turn)
+  const worldViewQuery = useWorldViewQuery(gameId, turnStateSubscription.data?.turn)
 
-  if (gameDetailsQuery.isPending || playerViewQuery.isPending) {
+  if (gameDetailsQuery.isPending || worldViewQuery.isPending) {
     return <GameLayoutSkeleton />
   }
 
@@ -35,13 +35,13 @@ export function PlayGameLayout({ gameId }: { gameId: GameId }): ReactElement {
     )
   }
 
-  if (playerViewQuery.isError) {
-    logger.error("Could not fetch game state", { gameId, error: playerViewQuery.error.message })
+  if (worldViewQuery.isError) {
+    logger.error("Could not fetch world view", { gameId, error: worldViewQuery.error.message })
     return (
       <GameLoadError
-        message={playerViewQuery.error.message}
+        message={worldViewQuery.error.message}
         onRetry={() => {
-          void playerViewQuery.refetch()
+          void worldViewQuery.refetch()
         }}
       />
     )
@@ -60,7 +60,7 @@ export function PlayGameLayout({ gameId }: { gameId: GameId }): ReactElement {
   return (
     <PlayGameContextProvider
       gameDetails={gameDetailsQuery.data}
-      playerView={playerViewQuery.data}
+      worldView={worldViewQuery.data}
       turnState={turnStateSubscription.data}
       ordersForTurn={ordersSubscription.data}
     >

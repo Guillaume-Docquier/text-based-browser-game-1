@@ -125,34 +125,35 @@ describe("games.router", () => {
 
       // Act
       await player.client.games.startGame.mutate({ gameId: createdGameId })
-      const playerView = await player.client.gameplay.getPlayerView.query({ gameId: createdGameId })
+      const worldView = await player.client.gameplay.getWorldView.query({ gameId: createdGameId })
 
       // Assert
-      expect(playerView.galaxy.systems.length).toBeGreaterThan(500)
-      expect(playerView.galaxy.systems.flatMap(({ planets }) => planets).length).toBeGreaterThan(1500)
+      expect(worldView.galaxy.systems.length).toBeGreaterThan(500)
+      expect(worldView.galaxy.systems.flatMap(({ planets }) => planets).length).toBeGreaterThan(1500)
       expect(
-        playerView.galaxy.systems.flatMap((system) => system.planets).find(({ id }) => id === "cd2c40c4-0233-5b79-9d85-2ad751dff9e9"),
+        worldView.galaxy.systems
+          .find(({ star }) => star.id === "cb06e903-c435-5823-b2ae-980c25b8367b")
+          ?.planets.find(({ id }) => id === "cd2c40c4-0233-5b79-9d85-2ad751dff9e9"),
       ).toStrictEqual({
         coordinates: "43:42:45",
         x: 32.11537918975997,
         y: 44.60929634145043,
         id: "cd2c40c4-0233-5b79-9d85-2ad751dff9e9",
-        starId: "cb06e903-c435-5823-b2ae-980c25b8367b",
         state: ObservationState.UNKNOWN,
         size: PlanetSize.LARGE,
         areaMin: 13,
         areaMax: 19,
       })
 
-      const allStars = playerView.galaxy.systems.map(({ star }) => star)
+      const allStars = worldView.galaxy.systems.map(({ star }) => star)
       expect(new Set(allStars.map((star) => star.coordinates)).size).toStrictEqual(allStars.length)
       expect(new Set(allStars.map((star) => star.id)).size).toStrictEqual(allStars.length)
 
-      const allPlanets = playerView.galaxy.systems.flatMap(({ planets }) => planets)
+      const allPlanets = worldView.galaxy.systems.flatMap(({ planets }) => planets)
       expect(new Set(allPlanets.map((planet) => planet.coordinates)).size).toStrictEqual(allPlanets.length)
       expect(new Set(allPlanets.map((planet) => planet.id)).size).toStrictEqual(allPlanets.length)
 
-      expect(playerView.galaxy).toMatchSnapshot()
+      expect(worldView.galaxy).toMatchSnapshot()
     })
 
     it("should start a game", async () => {
@@ -202,12 +203,12 @@ describe("games.router", () => {
       await creator.client.games.startGame.mutate({ gameId })
       const views = await Promise.all(
         players.map(async ({ client }) => {
-          const { galaxy, ...view } = await client.gameplay.getPlayerView.query({ gameId })
+          const { galaxy, ...view } = await client.gameplay.getWorldView.query({ gameId })
           const ownedPlanets = galaxy.systems
             .flatMap(({ planets }) => planets)
             .filter((planet) => planet.state !== ObservationState.UNKNOWN)
             .filter((planet) => planet.ownerPlayerId !== null)
-          const homeStar = galaxy.systems.find(({ star }) => star.id === ownedPlanets[0]?.starId)?.star
+          const homeStar = galaxy.systems.find(({ planets }) => planets.some(({ id }) => id === ownedPlanets[0]?.id))?.star
           const exploredSystems = galaxy.systems.filter(({ star }) => star.state === ObservationState.EXPLORED)
           return { ...view, ownedPlanets, homeStar, exploredSystems }
         }),

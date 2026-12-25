@@ -14,7 +14,7 @@ import { homePlanet } from "./homePlanet.ts"
 type BuildCommand = Extract<SubmitOrderCommand, { type: typeof OrderType.BUILD_STRUCTURE }>
 
 export async function buildMine(player: AuthenticatedApiClient, gameId: GameId): Promise<BuildCommand> {
-  const view = await player.client.gameplay.getPlayerView.query({ gameId })
+  const view = await player.client.gameplay.getWorldView.query({ gameId })
   const home = homePlanet(view)
   return {
     gameId,

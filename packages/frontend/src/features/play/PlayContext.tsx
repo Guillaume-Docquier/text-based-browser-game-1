@@ -1,4 +1,4 @@
-import type { GameDetails, OrdersForTurn, PlayerView, TurnState } from "@api-types"
+import type { GameDetails, OrdersForTurn, WorldView, TurnState } from "@api-types"
 import { Assert } from "@guillaume-docquier/tools-ts"
 import { createContext, type PropsWithChildren, type ReactElement, useContext, useEffect, useState } from "react"
 import { GameStatus } from "shared/domain/games/GameStatus.ts"
@@ -9,7 +9,7 @@ import { OrderDraftProvider } from "./orders/OrderDraftContext.tsx"
 export type PlayGameData = {
   gameDetails: GameDetails
   turnState: TurnState
-  playerView: PlayerView
+  worldView: WorldView
   ordersForTurn: OrdersForTurn
 }
 
@@ -35,7 +35,7 @@ export const usePlayGameContext = (): PlayGameContextValue => {
 export function PlayGameContextProvider({
   gameDetails,
   turnState,
-  playerView,
+  worldView,
   ordersForTurn,
   children,
 }: PropsWithChildren<PlayGameData>): ReactElement {
@@ -43,14 +43,14 @@ export function PlayGameContextProvider({
   const canTakeAction =
     gameDetails.status === GameStatus.IN_PROGRESS &&
     turnState.turnStatus === TurnStatus.COLLECTING_ACTIONS &&
-    playerView.turn === turnState.turn &&
+    worldView.turn === turnState.turn &&
     beforeDeadline
-  const isCurrentPlayerReady = turnState.readinessByPlayerId[playerView.player.id]
+  const isCurrentPlayerReady = turnState.readinessByPlayerId[worldView.player.id]
   Assert.isDefined(isCurrentPlayerReady)
 
-  const committedOrders = ordersForTurn.turn === playerView.turn ? ordersForTurn.orders : undefined
+  const committedOrders = ordersForTurn.turn === worldView.turn ? ordersForTurn.orders : undefined
   const canChangeOrders = canTakeAction && !isCurrentPlayerReady && committedOrders !== undefined
-  const value = { gameDetails, turnState, playerView, canTakeAction, isCurrentPlayerReady, committedOrders, canChangeOrders }
+  const value = { gameDetails, turnState, worldView, canTakeAction, isCurrentPlayerReady, committedOrders, canChangeOrders }
   return (
     <PlayContext.Provider value={value}>
       <OrderDraftProvider>{children}</OrderDraftProvider>

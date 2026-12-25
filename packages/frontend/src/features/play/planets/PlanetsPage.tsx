@@ -27,16 +27,16 @@ const VISIBILITY_OPTIONS = [
 ]
 
 export function PlanetsPage(): ReactElement {
-  const { gameDetails, playerView } = usePlayGameContext()
+  const { gameDetails, worldView } = usePlayGameContext()
   const owners = ownerOptions(gameDetails.players)
   const [search, setSearch] = useState("")
   const [selectedOwners, setSelectedOwners] = useState<OwnerValue[]>(() => owners.map(({ value }) => value))
   const [visibility, setVisibility] = useState<ObservationState[]>([ObservationState.VISIBLE, ObservationState.EXPLORED])
   const [sort, setSort] = useState<PlanetSort>({ column: "owner", direction: "ascending" })
   const rows = planetRows(
-    playerView.galaxy.systems.flatMap(({ planets }) => planets),
+    worldView.galaxy.systems.flatMap(({ planets }) => planets),
     owners,
-    playerView.turn,
+    worldView.turn,
   )
   const filtered = filterPlanetRows(rows, search, selectedOwners, visibility)
   const sortedRows = sortPlanetRows(filtered, sort)

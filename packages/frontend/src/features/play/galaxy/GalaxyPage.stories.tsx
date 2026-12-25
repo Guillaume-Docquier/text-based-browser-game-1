@@ -20,7 +20,7 @@ const terra = createPlanetStub({
 })
 const sol = createStarStub({ name: "Sol", coordinates: "01:02:00", x: 30, y: 40 })
 const distant = createStarStub({ coordinates: "65:24:00", x: 70, y: 60 })
-const target = unknownPlanet(createPlanetStub({ coordinates: "65:24:01", x: 70.0001, y: 60 }), distant.id)
+const target = unknownPlanet(createPlanetStub({ coordinates: "65:24:01", x: 70.0001, y: 60 }))
 
 const context = createPlayGameContextStub({
   galaxy: {
@@ -37,14 +37,14 @@ const context = createPlayGameContextStub({
 })
 
 const transport = createShipStub({
-  ownerPlayerId: context.playerView.player.id,
+  ownerPlayerId: context.worldView.player.id,
   x: terra.x,
   y: terra.y,
   navigation: NavigationState.stationed({ at: BodyRef.planet({ planetId: terra.id }) }),
 })
 
 const flight = createShipStub({
-  ownerPlayerId: context.playerView.player.id,
+  ownerPlayerId: context.worldView.player.id,
   x: 50,
   y: 50,
   navigation: NavigationState.inTransit({
@@ -65,7 +65,7 @@ const meta = {
   },
   decorators: [
     (Story): ReactElement => (
-      <PlayGameContextProvider {...context} playerView={{ ...context.playerView, ships: [transport, flight] }}>
+      <PlayGameContextProvider {...context} worldView={{ ...context.worldView, ships: [transport, flight] }}>
         <div className="flex" style={{ width: 600, height: 600 }}>
           <Story />
         </div>

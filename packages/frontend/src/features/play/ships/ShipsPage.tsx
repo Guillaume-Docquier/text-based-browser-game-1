@@ -28,7 +28,7 @@ const STATUS = {
 }
 
 export function ShipsPage(): ReactElement {
-  const { gameDetails, playerView } = usePlayGameContext()
+  const { gameDetails, worldView } = usePlayGameContext()
   const [owner, setOwner] = useState<PlayerId | "all">("all")
   const [status, setStatus] = useState<NavigationStateType | "all">("all")
   const rows = shipRows(useStations())
@@ -38,8 +38,8 @@ export function ShipsPage(): ReactElement {
   )
   const owners = [
     { value: "all", label: "All players" },
-    { value: playerView.player.id, label: "My ships" },
-    ...gameDetails.players.filter(({ id }) => id !== playerView.player.id).map(({ id, alias }) => ({ value: id, label: alias })),
+    { value: worldView.player.id, label: "My ships" },
+    ...gameDetails.players.filter(({ id }) => id !== worldView.player.id).map(({ id, alias }) => ({ value: id, label: alias })),
   ] as const
 
   return (

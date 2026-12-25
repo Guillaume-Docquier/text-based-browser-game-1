@@ -57,7 +57,7 @@ test("a player can cancel a Hangar departure from the galaxy and leave from the 
   await test.step("Open the home planet directly from the transport's coordinates", async () => {
     const ships = await galaxy.openShips()
     const origin = await ships.openTransportOrigin(alice.alias)
-    await expect(origin.planetView).toBeVisible()
+    await expect(origin.planetDetails).toBeVisible()
     await expect(origin.starSystemMap).not.toBeVisible()
   })
   await test.step("Follow the committed destination from Ships to Sol", async () => {

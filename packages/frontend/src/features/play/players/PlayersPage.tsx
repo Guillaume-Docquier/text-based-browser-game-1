@@ -1,4 +1,4 @@
-import type { Player } from "@api-types"
+import type { GameDetailsPlayer } from "@api-types"
 import { Assert } from "@guillaume-docquier/tools-ts"
 import { Check, CircleDashed } from "lucide-react"
 import type { ReactElement } from "react"
@@ -10,7 +10,7 @@ import { usePlayGameContext } from "@/features/play/PlayContext.tsx"
 import { formatPlayerColor, PLAYER_COLOR_HEX } from "@/lib/playerColorHex.ts"
 
 export function PlayersPage(): ReactElement {
-  const { gameDetails, playerView, turnState, canTakeAction } = usePlayGameContext()
+  const { gameDetails, worldView, turnState, canTakeAction } = usePlayGameContext()
   const updateReadiness = useUpdateReadinessAction()
 
   return (
@@ -24,7 +24,7 @@ export function PlayersPage(): ReactElement {
             <PlayerRow
               key={player.id}
               player={player}
-              isCurrentPlayer={player.id === playerView.player.id}
+              isCurrentPlayer={player.id === worldView.player.id}
               isReady={isReady}
               disabled={!canTakeAction || updateReadiness.isPending}
               onToggle={() => {
@@ -62,7 +62,7 @@ function PlayerRow({
   disabled,
   onToggle,
 }: {
-  player: Player
+  player: GameDetailsPlayer
   isCurrentPlayer: boolean
   isReady: boolean
   disabled: boolean

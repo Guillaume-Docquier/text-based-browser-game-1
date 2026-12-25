@@ -25,14 +25,14 @@ const hidden = createPlanetStub({ coordinates: "54:23:20", x: 6.8 })
 const context = createPlayGameContextStub({
   galaxy: {
     systems: [
-      { star: visibleStar(neri), planets: [visiblePlanet(origin, neri.id)] },
-      { star: visibleStar(iris), planets: [visiblePlanet(destination, iris.id)] },
-      { star: unknownStar(vega), planets: [unknownPlanet(hidden, vega.id)] },
+      { star: visibleStar(neri), planets: [visiblePlanet(origin)] },
+      { star: visibleStar(iris), planets: [visiblePlanet(destination)] },
+      { star: unknownStar(vega), planets: [unknownPlanet(hidden)] },
     ],
   },
 })
-const bodies = destinations(context.playerView.galaxy)
-const mira = createPlayerStub({ id: context.playerView.player.id, alias: "Mira" })
+const bodies = destinations(context.worldView.galaxy)
+const mira = createPlayerStub({ id: context.worldView.player.id, alias: "Mira" })
 const orion = createPlayerStub({ alias: "Orion", color: PlayerColor.LIGHT_PINK })
 const scout = { ownerPlayerId: mira.id, type: ShipType.SCOUT }
 const from = BodyRef.planet({ planetId: origin.id })

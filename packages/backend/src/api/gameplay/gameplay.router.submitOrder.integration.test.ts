@@ -61,7 +61,7 @@ describe("gameplay.router.submitOrder", () => {
     await api.updateReadiness.mutate({ gameId, turn: 1, isReady: true })
     await bob.client.gameplay.updateReadiness.mutate({ gameId, turn: 1, isReady: true })
     expect(await turnProcessor.processNextDueTurn()).toBe("processed")
-    const view = await api.getPlayerView.query({ gameId })
+    const view = await api.getWorldView.query({ gameId })
     const yard = view.buildings.find(({ type }) => type === BuildingType.SHIPYARD)
     const center = view.buildings
       .filter(({ planetId }) => planetId === construction.planetId)
@@ -97,7 +97,7 @@ describe("gameplay.router.submitOrder", () => {
       await api.updateReadiness.mutate({ gameId, turn, isReady: true })
       expect(await turnProcessor.processNextDueTurn()).toBe("processed")
     }
-    const view = await api.getPlayerView.query({ gameId })
+    const view = await api.getWorldView.query({ gameId })
     const [first, second] = view.buildings.filter(({ type }) => type === BuildingType.SHIPYARD)
     Assert.isDefined(first)
     Assert.isDefined(second)
@@ -126,7 +126,7 @@ describe("gameplay.router.submitOrder", () => {
     await api.updateReadiness.mutate({ gameId, turn: 3, isReady: true })
     expect(await turnProcessor.processNextDueTurn()).toBe("processed")
 
-    const next = await api.getPlayerView.query({ gameId })
+    const next = await api.getWorldView.query({ gameId })
     expect(next.player.credits).toBe(90 + 5 - 7 - 50 - 10)
     expect(next.buildings).toContainEqual(expect.objectContaining({ type: BuildingType.MINE, area: 5 }))
     expect(next.ships).toHaveLength(3)
@@ -158,7 +158,7 @@ describe("gameplay.router.submitOrder", () => {
     const bob = await server.createClient({ authenticated: true })
     const gameId = await startGame(alice, bob)
     const api = alice.client.gameplay
-    const view = await api.getPlayerView.query({ gameId })
+    const view = await api.getWorldView.query({ gameId })
     const ship = view.ships.find(({ ownerPlayerId }) => ownerPlayerId === view.player.id)
     const homeSystem = view.galaxy.systems.find(({ planets }) =>
       planets.filter((planet) => planet.state !== ObservationState.UNKNOWN).some((planet) => planet.ownerPlayerId === view.player.id),
@@ -201,7 +201,7 @@ describe("gameplay.router.submitOrder", () => {
     const construction = { ...(await buildMine(alice, gameId)), buildingType: BuildingType.SHIPYARD }
     await api.submitOrder.mutate(construction)
     await resolve(1)
-    const home = await api.getPlayerView.query({ gameId })
+    const home = await api.getWorldView.query({ gameId })
     const shipyard = home.buildings.find(({ type }) => type === BuildingType.SHIPYARD)
     const system = home.galaxy.systems.find(({ planets }) => planets.some(({ id }) => id === construction.planetId))
     const planet = system?.planets
@@ -212,7 +212,7 @@ describe("gameplay.router.submitOrder", () => {
     const buildColony = { gameId, turn: 2, type: OrderType.BUILD_SHIP, shipyardId: shipyard.id, shipType: ShipType.COLONY }
     await api.submitOrder.mutate(buildColony)
     await resolve(2)
-    const ship = (await api.getPlayerView.query({ gameId })).ships.find(({ type }) => type === ShipType.COLONY)
+    const ship = (await api.getWorldView.query({ gameId })).ships.find(({ type }) => type === ShipType.COLONY)
     Assert.isDefined(ship)
     const claim = { gameId, turn: 4, type: OrderType.CLAIM_PLANET, shipId: ship.id }
     const move = { ...claim, type: OrderType.MOVE_SHIP, destination: BodyRef.planet({ planetId: construction.planetId }) }
@@ -224,7 +224,7 @@ describe("gameplay.router.submitOrder", () => {
     await api.submitOrder.mutate({ ...move, turn: 3, destination: BodyRef.planet({ planetId: planet.id }) })
     await expect(api.submitOrder.mutate({ ...claim, turn: 3 })).rejects.toMatchErrorResponse(SubmitOrderErrorResponses.SHIP_ALREADY_ORDERED)
     await resolve(3)
-    const arrived = await api.getPlayerView.query({ gameId })
+    const arrived = await api.getWorldView.query({ gameId })
     const submission = { ...claim, cost: 99, planetId: construction.planetId }
     await api.submitOrder.mutate(submission)
     const committed = await readOrders(alice.client, gameId)
@@ -233,7 +233,7 @@ describe("gameplay.router.submitOrder", () => {
     await expect(api.submitOrder.mutate(claim)).rejects.toMatchErrorResponse(SubmitOrderErrorResponses.SHIP_ALREADY_ORDERED)
     await expect(api.submitOrder.mutate(move)).rejects.toMatchErrorResponse(SubmitOrderErrorResponses.SHIP_ALREADY_ORDERED)
     expect(await readOrders(alice.client, gameId)).toStrictEqual(committed)
-    expect(await api.getPlayerView.query({ gameId })).toStrictEqual(arrived)
+    expect(await api.getWorldView.query({ gameId })).toStrictEqual(arrived)
 
     await api.cancelOrder.mutate({ gameId, turn: 4, orderId: OrderIdSchema.parse(committed.orders[0]?.id) })
     await api.submitOrder.mutate(move)
@@ -241,7 +241,7 @@ describe("gameplay.router.submitOrder", () => {
     expect(replacement.orders).toStrictEqual([{ ...move, id: expect.any(String), playerId: home.player.id, cost: 1 }])
     await api.cancelOrder.mutate({ gameId, turn: 4, orderId: OrderIdSchema.parse(replacement.orders[0]?.id) })
     await resolve(4)
-    const next = await api.getPlayerView.query({ gameId })
+    const next = await api.getWorldView.query({ gameId })
     expect(next.ships).toStrictEqual(arrived.ships)
     expect(next.galaxy.systems.flatMap(({ planets }) => planets).find(({ id }) => id === planet.id)).toStrictEqual({
       ...planet,
@@ -268,7 +268,7 @@ describe("gameplay.router.submitOrder", () => {
     const bob = await server.createClient({ authenticated: true })
     const gameId = await startGame(alice, bob)
     const api = alice.client.gameplay
-    const view = await api.getPlayerView.query({ gameId })
+    const view = await api.getWorldView.query({ gameId })
     const ship = view.ships.find((s) => s.ownerPlayerId === view.player.id)
     Assert.isDefined(ship)
     const system = view.galaxy.systems.find((s) =>
@@ -294,7 +294,7 @@ describe("gameplay.router.submitOrder", () => {
     const committed = await readOrders(alice.client, gameId)
     expect(committed.orders).toStrictEqual([{ ...order, id: expect.any(String), playerId: view.player.id, cost: 1 }])
     expect((await readOrders(bob.client, gameId)).orders).toStrictEqual([])
-    expect((await api.getPlayerView.query({ gameId })).ships).toStrictEqual(view.ships)
+    expect((await api.getWorldView.query({ gameId })).ships).toStrictEqual(view.ships)
     await expect(api.submitOrder.mutate(order)).rejects.toMatchObject(badRequest)
     expect(await readOrders(alice.client, gameId)).toStrictEqual(committed)
     await api.cancelOrder.mutate({ gameId, turn: 1, orderId: OrderIdSchema.parse(committed.orders[0]?.id) })
@@ -309,7 +309,7 @@ describe("gameplay.router.submitOrder", () => {
     const alice = await server.createClient({ authenticated: true })
     const gameId = await startGame(alice)
     const api = alice.client.gameplay
-    const view = await api.getPlayerView.query({ gameId })
+    const view = await api.getWorldView.query({ gameId })
     const [ship] = view.ships
     Assert.isDefined(ship)
     const sol = view.galaxy.systems.find((s) => s.star.state === ObservationState.EXPLORED)
@@ -328,7 +328,7 @@ describe("gameplay.router.submitOrder", () => {
     for (let turn = 1; turn < turns; turn++) {
       await api.updateReadiness.mutate({ gameId, turn, isReady: true })
       expect(await turnProcessor.processNextDueTurn()).toBe("processed")
-      const current = await api.getPlayerView.query({ gameId })
+      const current = await api.getWorldView.query({ gameId })
       expect(current.player.credits).toBe(100 + 5 * turn - cost)
       expect(current.ships).toMatchObject([
         {
@@ -344,7 +344,7 @@ describe("gameplay.router.submitOrder", () => {
     }
     await api.updateReadiness.mutate({ gameId, turn: turns, isReady: true })
     expect(await turnProcessor.processNextDueTurn()).toBe("processed")
-    const arrival = await api.getPlayerView.query({ gameId })
+    const arrival = await api.getWorldView.query({ gameId })
     expect(arrival.ships).toStrictEqual([
       { ...ship, x: sol.star.x, y: sol.star.y, navigation: NavigationState.stationed({ at: destination }) },
     ])
@@ -352,7 +352,7 @@ describe("gameplay.router.submitOrder", () => {
     await api.submitOrder.mutate({ ...order, turn: turns + 1, destination: nextDestination })
     await api.updateReadiness.mutate({ gameId, turn: turns + 1, isReady: true })
     expect(await turnProcessor.processNextDueTurn()).toBe("processed")
-    const atPlanet = await api.getPlayerView.query({ gameId })
+    const atPlanet = await api.getWorldView.query({ gameId })
     expect(atPlanet.ships).toStrictEqual([
       { ...ship, x: planet.x, y: planet.y, navigation: NavigationState.stationed({ at: nextDestination }) },
     ])

@@ -47,7 +47,7 @@ test("the galaxy view distinguishes systems with claimed planets and system view
     await expect(aliceGalaxyPage.shipDetails).toContainText(/planet \d+/)
     const coordinates = await aliceGalaxyPage.stationCoordinates.innerText()
     await aliceGalaxyPage.openShipStation()
-    await expect(aliceGalaxyPage.planetView).toContainText(coordinates)
+    await expect(aliceGalaxyPage.planetDetails).toContainText(coordinates)
     await aliceGalaxyPage.selectTransportInHangar()
     await expect(aliceGalaxyPage.shipDetails).toContainText(alice.alias)
     await expect(aliceGalaxyPage.shipDetails).toContainText("4 slots")
@@ -72,16 +72,16 @@ test("the galaxy view can be navigated and the star system view can inspect plan
     await galaxyPage.reload()
     await expect(galaxyPage.planetProfileHeading("Earth")).toBeVisible()
     await expect(galaxyPage.starSystemMap).not.toBeVisible()
-    await expect(galaxyPage.planetView).toContainText("Metal production")
-    await expect(galaxyPage.planetView).toContainText("Remaining deposit")
-    await expect(galaxyPage.planetView).toContainText("Coordinates")
+    await expect(galaxyPage.planetDetails).toContainText("Metal production")
+    await expect(galaxyPage.planetDetails).toContainText("Remaining deposit")
+    await expect(galaxyPage.planetDetails).toContainText("Coordinates")
 
     await galaxyPage.backToStarSystem()
     await galaxyPage.openPlanetProfile(galaxyPage.planet("Saturn"))
     await expect(galaxyPage.planetProfileHeading("Saturn")).toBeVisible()
 
     await galaxyPage.backToStarSystem()
-    await expect(galaxyPage.planetView).not.toBeVisible()
+    await expect(galaxyPage.planetDetails).not.toBeVisible()
   })
 
   await test.step("Return to the Galaxy and reopen the Star System", async () => {

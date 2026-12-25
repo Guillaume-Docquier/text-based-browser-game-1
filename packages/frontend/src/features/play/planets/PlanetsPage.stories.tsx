@@ -14,7 +14,7 @@ import { PlayGameContextProvider } from "../PlayContext.tsx"
 import { PlanetsPage } from "./PlanetsPage.tsx"
 
 const context = createPlayGameContextStub()
-const mira = createPlayerStub({ id: context.playerView.player.id, alias: "Mira" })
+const mira = createPlayerStub({ id: context.worldView.player.id, alias: "Mira" })
 const orion = createPlayerStub({ alias: "Orion", color: PlayerColor.LIGHT_PINK })
 const turn = TurnNumber.create(14)
 const star = createStarStub()
@@ -64,14 +64,14 @@ const terra = createPlanetStub({
   area: 14,
 })
 const planets = [
-  { ...visiblePlanet(aster, star.id, turn), state: ObservationState.EXPLORED },
-  visiblePlanet(eos, star.id, turn),
-  { ...visiblePlanet(iona, star.id, TurnNumber.create(13)), state: ObservationState.EXPLORED },
-  visiblePlanet(juno, star.id, turn),
-  { ...visiblePlanet(neris, star.id, TurnNumber.create(6)), state: ObservationState.EXPLORED },
-  visiblePlanet(terra, star.id, turn),
-  unknownPlanet(createPlanetStub({ coordinates: "72:08:05", size: PlanetSize.LARGE, areaMin: 13, areaMax: 19 }), star.id),
-  unknownPlanet(createPlanetStub({ coordinates: "54:23:20", size: PlanetSize.SMALL, areaMin: 2, areaMax: 6 }), star.id),
+  { ...visiblePlanet(aster, turn), state: ObservationState.EXPLORED },
+  visiblePlanet(eos, turn),
+  { ...visiblePlanet(iona, TurnNumber.create(13)), state: ObservationState.EXPLORED },
+  visiblePlanet(juno, turn),
+  { ...visiblePlanet(neris, TurnNumber.create(6)), state: ObservationState.EXPLORED },
+  visiblePlanet(terra, turn),
+  unknownPlanet(createPlanetStub({ coordinates: "72:08:05", size: PlanetSize.LARGE, areaMin: 13, areaMax: 19 })),
+  unknownPlanet(createPlanetStub({ coordinates: "54:23:20", size: PlanetSize.SMALL, areaMin: 2, areaMax: 6 })),
   unknownPlanet(
     createPlanetStub({
       id: "00000000-0000-4000-8000-000000000063",
@@ -80,7 +80,6 @@ const planets = [
       areaMin: 9,
       areaMax: 12,
     }),
-    star.id,
   ),
 ]
 const galaxy = { systems: [{ star: visibleStar(star, turn), planets }] }
@@ -99,7 +98,7 @@ const meta = {
           <PlayGameContextProvider
             {...context}
             gameDetails={{ ...context.gameDetails, players: [mira, orion] }}
-            playerView={{ ...context.playerView, galaxy, turn }}
+            worldView={{ ...context.worldView, galaxy, turn }}
           >
             <div className="flex h-dvh">
               <Story />

@@ -100,7 +100,7 @@ describe("gameplay.router.orders", () => {
     using apiServer = new ApiServer(await createApiStub({ db }))
     const player = await apiServer.createClient({ authenticated: true })
     const gameId = await startGame(player)
-    const view = await player.client.gameplay.getPlayerView.query({ gameId })
+    const view = await player.client.gameplay.getWorldView.query({ gameId })
     const homeBuilding = view.buildings[0]
     Assert.isDefined(homeBuilding)
     await player.client.gameplay.submitOrder.mutate({

@@ -1,4 +1,4 @@
-import type { StationedShip } from "@api-types"
+import type { StationedShipView } from "@api-types"
 import { type ReactElement, useState } from "react"
 import type { MoveShipOrderDetails } from "shared/domain/orders/details/MoveShipOrderDetails.ts"
 import { OrderType } from "shared/domain/orders/OrderType.ts"
@@ -15,7 +15,7 @@ import { usePlayGameContext } from "../PlayContext.tsx"
 import type { Destination } from "./destinations.ts"
 
 function useMovePreview(
-  ship: StationedShip,
+  ship: StationedShipView,
   options: Destination[],
 ): {
   move: MoveShipOrderDetails | undefined
@@ -41,7 +41,7 @@ export function MoveEditor({
   options,
   action,
 }: {
-  ship: StationedShip
+  ship: StationedShipView
   options: Destination[]
   action: SubmitOrderAction
 }): ReactElement {
@@ -94,7 +94,7 @@ export function TripFacts({
   destination,
   cost,
 }: {
-  ship: StationedShip
+  ship: StationedShipView
   destination: Destination | undefined
   cost: Credits | undefined
 }): ReactElement {

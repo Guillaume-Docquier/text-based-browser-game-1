@@ -141,7 +141,7 @@ function markerDirection(ship: Element): number[] {
 const context = createPlayGameContextStub()
 const opponent = createPlayerStub({ alias: "Leo" })
 const star = createStarStub({ name: "Sol", x: 50, y: 50 })
-const planet = createPlanetStub({ name: "Terra", ownerPlayerId: context.playerView.player.id, x: 50.00005, y: 50 })
+const planet = createPlanetStub({ name: "Terra", ownerPlayerId: context.worldView.player.id, x: 50.00005, y: 50 })
 const galaxy = { systems: [visibleSystem({ star, planets: [planet] })] }
 function PassingShips({ system }: { system: boolean }): ReactElement {
   const [visible, setVisible] = useState(true)
@@ -158,7 +158,7 @@ function PassingShips({ system }: { system: boolean }): ReactElement {
     <PlayGameContextProvider
       {...context}
       gameDetails={{ ...context.gameDetails, players: [...context.gameDetails.players, opponent] }}
-      playerView={{ ...context.playerView, galaxy, ships: visible ? ships : [] }}
+      worldView={{ ...context.worldView, galaxy, ships: visible ? ships : [] }}
     >
       <Button
         onClick={() => {

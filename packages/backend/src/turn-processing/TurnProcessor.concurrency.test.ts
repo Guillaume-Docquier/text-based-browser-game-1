@@ -28,7 +28,7 @@ describe("TurnProcessor concurrency", () => {
     const player = await server.createClient({ authenticated: true })
     const gameId = await startGame(player, 50)
     const api = player.client.gameplay
-    const before = await api.getPlayerView.query({ gameId })
+    const before = await api.getWorldView.query({ gameId })
     const [transport] = before.ships
     const sol = before.galaxy.systems.find(({ star }) => star.state === ObservationState.EXPLORED)
     Assert.isDefined(transport)
@@ -52,17 +52,17 @@ describe("TurnProcessor concurrency", () => {
       table: playerPlanetObservationsTable,
       lock: "table",
     })
-    expect(await concurrency.waitForCompletion(api.getPlayerView.query({ gameId }))).toStrictEqual(before)
+    expect(await concurrency.waitForCompletion(api.getWorldView.query({ gameId }))).toStrictEqual(before)
     await db.execute(sql`select pg_cancel_backend(${writer})`)
     expect(await concurrency.waitForCompletion(save)).toBe("failed")
     await block.release()
-    expect(await api.getPlayerView.query({ gameId })).toStrictEqual(before)
+    expect(await api.getWorldView.query({ gameId })).toStrictEqual(before)
 
     expect(await turnsRepository.resetProcessingAttempt({ gameId, turn: TurnNumber.create(1) })).toStrictEqual(
       Result.Success({ reset: true }),
     )
     expect(await turnProcessor.processNextDueTurn()).toBe("processed")
-    const after = await api.getPlayerView.query({ gameId })
+    const after = await api.getWorldView.query({ gameId })
     expect(after.turn).toBe(2)
     expect(after.ships).toMatchObject([{ id: transport.id, navigation: { type: NavigationStateType.IN_TRANSIT } }])
     expect(after.galaxy.systems.find(({ star }) => star.id === sol.star.id)).toStrictEqual(sol)

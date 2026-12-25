@@ -23,7 +23,7 @@ export class GalaxyPage extends GamePage {
 
   public readonly starSystemMap: Locator
   public readonly shipDetails: Locator
-  public readonly planetView: Locator
+  public readonly planetDetails: Locator
   public readonly cancelConstructionButton: Locator
 
   public readonly ownedPlanets: Locator
@@ -47,8 +47,8 @@ export class GalaxyPage extends GamePage {
     this.unclaimedPlanets = page.getByRole("button", { name: /^View .+ details$/ })
 
     this.shipDetails = page.getByRole("region", { name: "Ship details" })
-    this.planetView = page.getByRole("region", { name: "Planet view" })
-    this.cancelConstructionButton = this.planetView.getByRole("button", { name: "Cancel construction" })
+    this.planetDetails = page.getByRole("region", { name: "Planet details" })
+    this.cancelConstructionButton = this.planetDetails.getByRole("button", { name: "Cancel construction" })
   }
 
   public get sol(): StarLocator {
@@ -123,21 +123,21 @@ export class GalaxyPage extends GamePage {
   }
 
   public async selectTransportInHangar(): Promise<void> {
-    await this.planetView.getByRole("button", { name: /^Transport / }).click()
+    await this.planetDetails.getByRole("button", { name: /^Transport / }).click()
   }
 
   public get planetName(): Locator {
-    return this.planetView.getByRole("heading", { level: 1 })
+    return this.planetDetails.getByRole("heading", { level: 1 })
   }
 
   public get colonyShip(): Locator {
-    return this.planetView.getByRole("button", { name: /^Colony ship / })
+    return this.planetDetails.getByRole("button", { name: /^Colony ship / })
   }
 
   public async buildColonyShip(): Promise<void> {
-    await this.planetView.getByRole("combobox", { name: "Ship type" }).click()
+    await this.planetDetails.getByRole("combobox", { name: "Ship type" }).click()
     await this.page.getByRole("option", { name: "Colony ship" }).click()
-    await this.planetView.getByRole("button", { name: "Submit build order" }).click()
+    await this.planetDetails.getByRole("button", { name: "Submit build order" }).click()
   }
 
   public async selectColonyShip(): Promise<void> {
@@ -162,7 +162,7 @@ export class GalaxyPage extends GamePage {
   }
 
   public area(number: number): Locator {
-    return this.planetView.getByRole("button", { name: `Area ${number}`, exact: true })
+    return this.planetDetails.getByRole("button", { name: `Area ${number}`, exact: true })
   }
 
   public async selectArea(number: number): Promise<void> {
@@ -170,12 +170,12 @@ export class GalaxyPage extends GamePage {
   }
 
   public async chooseBuilding(name: string): Promise<void> {
-    await this.planetView.getByRole("combobox", { name: "Building" }).click()
+    await this.planetDetails.getByRole("combobox", { name: "Building" }).click()
     await this.page.getByRole("option", { name, exact: true }).click()
   }
 
   public async submitConstruction(): Promise<void> {
-    await this.planetView.getByRole("button", { name: "Submit construction" }).click()
+    await this.planetDetails.getByRole("button", { name: "Submit construction" }).click()
   }
 
   public async cancelConstruction(): Promise<void> {
@@ -199,7 +199,7 @@ export class GalaxyPage extends GamePage {
   }
 
   public planetProfileHeading(name: string): Locator {
-    return this.planetView.getByRole("heading", { name, exact: true })
+    return this.planetDetails.getByRole("heading", { name, exact: true })
   }
 
   public planetOwnershipLabel(planet: PlanetLocator): Locator {

@@ -3,10 +3,10 @@ import { NO_OUTPUT, type Trpc, toTrpcOutput } from "#api/trpc.ts"
 import { CancelOrderCommandSchema } from "./cancelOrder/cancelOrder.command.ts"
 import { CancelOrderErrorResponses } from "./cancelOrder/cancelOrder.error.ts"
 import type { CancelOrderUseCase } from "./cancelOrder/cancelOrder.useCase.ts"
-import { GetPlayerViewErrorResponses } from "./getPlayerView/getPlayerView.error.ts"
-import { GetPlayerViewQuerySchema } from "./getPlayerView/getPlayerView.query.ts"
-import type { GetPlayerViewUseCase } from "./getPlayerView/getPlayerView.useCase.ts"
-import { PlayerViewSchema } from "./getPlayerView/PlayerView.ts"
+import { GetWorldViewErrorResponses } from "./getWorldView/getWorldView.error.ts"
+import { GetWorldViewQuerySchema } from "./getWorldView/getWorldView.query.ts"
+import type { GetWorldViewUseCase } from "./getWorldView/getWorldView.useCase.ts"
+import { WorldViewSchema } from "./getWorldView/WorldView.ts"
 import { GetOrdersErrorResponses } from "./orders/getOrders.error.ts"
 import { GetOrdersQuerySchema } from "./orders/getOrders.query.ts"
 import type { GetOrdersUseCase } from "./orders/getOrders.useCase.ts"
@@ -28,7 +28,7 @@ export function createGameplayRouter({
   cancelOrderUseCase,
   getOrdersUseCase,
   submitOrderUseCase,
-  getPlayerViewUseCase,
+  getWorldViewUseCase,
   getTurnStateUseCase,
   updateReadinessUseCase,
 }: {
@@ -36,7 +36,7 @@ export function createGameplayRouter({
   cancelOrderUseCase: CancelOrderUseCase
   getOrdersUseCase: GetOrdersUseCase
   submitOrderUseCase: SubmitOrderUseCase
-  getPlayerViewUseCase: GetPlayerViewUseCase
+  getWorldViewUseCase: GetWorldViewUseCase
   getTurnStateUseCase: GetTurnStateUseCase
   updateReadinessUseCase: UpdateReadinessUseCase
 }) {
@@ -83,12 +83,12 @@ export function createGameplayRouter({
         }
       }),
 
-    getPlayerView: trpc.inGameProcedure
-      .input(GetPlayerViewQuerySchema)
-      .output(PlayerViewSchema)
+    getWorldView: trpc.inGameProcedure
+      .input(GetWorldViewQuerySchema)
+      .output(WorldViewSchema)
       .query(
         async ({ input, ctx: { playerId } }) =>
-          await toTrpcOutput(getPlayerViewUseCase.execute(input, { playerId }), GetPlayerViewErrorResponses),
+          await toTrpcOutput(getWorldViewUseCase.execute(input, { playerId }), GetWorldViewErrorResponses),
       ),
   })
 }

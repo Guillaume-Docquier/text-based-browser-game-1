@@ -1,4 +1,4 @@
-import type { Planet } from "@api-types"
+import type { PlanetView } from "@api-types"
 import { cn } from "cn"
 import { Clock } from "lucide-react"
 import type { ReactElement } from "react"
@@ -13,12 +13,12 @@ export function PlanetAttributes({
   capacity,
   used,
 }: {
-  planet: Planet
+  planet: PlanetView
   ownerName: string | undefined
   capacity: number
   used: number | undefined
 }): ReactElement {
-  const { playerView } = usePlayGameContext()
+  const { worldView } = usePlayGameContext()
   const unknown = planet.state === ObservationState.UNKNOWN
   return (
     <section aria-label="Planet attributes" className="min-w-0 bg-background p-5 wrap-anywhere">
@@ -26,7 +26,7 @@ export function PlanetAttributes({
       {planet.state === ObservationState.EXPLORED && (
         <p className="mt-2 flex items-center gap-2 text-sm font-medium">
           <Clock aria-hidden className="size-4 shrink-0" />
-          {observationLabel(planet.observedTurn, playerView.turn)}
+          {observationLabel(planet.observedTurn, worldView.turn)}
         </p>
       )}
       {planet.state === ObservationState.VISIBLE ? (
@@ -41,7 +41,7 @@ export function PlanetAttributes({
   )
 }
 
-function PlanetFacts({ planet, capacity, used }: { planet: Planet; capacity: number; used: number | undefined }): ReactElement {
+function PlanetFacts({ planet, capacity, used }: { planet: PlanetView; capacity: number; used: number | undefined }): ReactElement {
   const unknown = planet.state === ObservationState.UNKNOWN
   const facts = [
     ["Coordinates", planet.coordinates],

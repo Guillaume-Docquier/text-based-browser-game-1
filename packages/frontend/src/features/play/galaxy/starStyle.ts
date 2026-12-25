@@ -1,4 +1,4 @@
-import type { Star } from "@api-types"
+import type { StarView } from "@api-types"
 import { ObservationState } from "shared/domain/observations/ObservationState.ts"
 import { StarPreset } from "shared/domain/world/stars/StarPreset.ts"
 
@@ -14,7 +14,7 @@ const STAR_STYLE: StarStyle = { radius: 0.5, color: "#ffe865", haloRadius: 4, ha
 const SOL_STYLE: StarStyle = { radius: STAR_STYLE.radius * 3, color: "#fb923c", haloRadius: 8, halo: "url(#galaxy-sol-glow)", opacity: 1 }
 const UNKNOWN_STYLE: StarStyle = { radius: STAR_STYLE.radius, color: "#5d5d5d", haloRadius: 0, halo: "none", opacity: 1 }
 
-export function starStyle(star: Star): StarStyle {
+export function starStyle(star: StarView): StarStyle {
   if (star.state === ObservationState.UNKNOWN) {
     return UNKNOWN_STYLE
   }

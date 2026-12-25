@@ -8,14 +8,14 @@ import { PlanetSize } from "shared/domain/world/planets/PlanetSize.ts"
 import { createShipStub } from "shared/domain/world/ships/Ship.stub.ts"
 import { describe, expect, it } from "vitest"
 import { type Locator, page, userEvent } from "vitest/browser"
-import * as stories from "./PlanetView.stories.tsx"
+import * as stories from "./PlanetDetails.stories.tsx"
 
 const { Interactive, CrowdedHangar, Claimable, Unclaimed, Unknown, Explored, SurveyedThisTurn, TradeCenter, Shipyard, Mine, LockedIn } =
   composeStories(stories)
 const terraId = stories.default.args.planet.id
 const area = (number: number): Locator => page.getByRole("button", { name: `Area ${number}`, exact: true })
 
-describe("Planet view", () => {
+describe("Planet details", () => {
   it.each([
     { size: PlanetSize.SMALL, areaMin: 2, areaMax: 6, range: "2–6", possible: 4 },
     { size: PlanetSize.MEDIUM, areaMin: 8, areaMax: 11, range: "8–11", possible: 3 },

@@ -21,7 +21,7 @@ describe("Order changes at turn closure", () => {
       configuration: createGameConfigurationStub({ mapGenerationSeed: 1234 }),
     })
     await client.games.startGame.mutate({ gameId })
-    const view = await client.gameplay.getPlayerView.query({ gameId })
+    const view = await client.gameplay.getWorldView.query({ gameId })
     const homeBuilding = view.buildings[0]
     Assert.isDefined(homeBuilding)
     const order = {

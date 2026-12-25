@@ -1,4 +1,4 @@
-import type { Galaxy, StarSystem } from "@api-types"
+import type { GalaxyView, StarSystemView } from "@api-types"
 import type { KeyboardEvent, ReactElement } from "react"
 import { ObservationState } from "shared/domain/observations/ObservationState.ts"
 import type { PlayerId } from "shared/domain/players/PlayerId.ts"
@@ -50,7 +50,7 @@ export function GalaxyMap({
   scans,
   onSelectBody,
 }: {
-  galaxy: Galaxy
+  galaxy: GalaxyView
   stations: Stations
   actions?: OrderActions | undefined
   currentPlayerId: PlayerId
@@ -68,7 +68,7 @@ export function GalaxyMap({
 
   const { markers, routes } = galaxyShips(stations, markerSize)
   const selection = useShipSelection(markers, focus?.shipId)
-  function selectSystem(system: StarSystem): void {
+  function selectSystem(system: StarSystemView): void {
     selection.select(undefined)
     panZoom.centerOn(
       { x: system.star.x * LIGHT_YEAR_SIZE, y: system.star.y * LIGHT_YEAR_SIZE },
@@ -148,7 +148,7 @@ export function GalaxyMap({
   )
 }
 
-function SystemShipCounts({ system, stations, size }: { system: StarSystem; stations: Stations; size: number }): ReactElement | null {
+function SystemShipCounts({ system, stations, size }: { system: StarSystemView; stations: Stations; size: number }): ReactElement | null {
   const { star, planets } = system
   const ships = [...(stations.stars.get(star.id) ?? []), ...planets.flatMap(({ id }) => stations.planets.get(id) ?? [])].filter(
     (entry) => entry.departure?.state !== "committed",
@@ -282,9 +282,9 @@ function GalaxyStar({
   currentPlayerId,
   onSelect,
 }: {
-  system: StarSystem
+  system: StarSystemView
   currentPlayerId: PlayerId
-  onSelect: (system: StarSystem) => void
+  onSelect: (system: StarSystemView) => void
 }): ReactElement {
   const { radius, color, haloRadius, halo, opacity } = starStyle(system.star)
   const x = system.star.x * LIGHT_YEAR_SIZE

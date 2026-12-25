@@ -5,35 +5,29 @@ import type { PlayerId } from "shared/domain/players/PlayerId.ts"
 import { BodyRefType } from "shared/domain/world/BodyRefType.ts"
 import { NavigationStateType } from "shared/domain/world/ships/NavigationStateType.ts"
 import { ObservationRules } from "shared/game-rules/observations/ObservationRules.ts"
-import type { GameplayRepository, PlayerViewSnapshot } from "../gameplay.repository.ts"
-import type { GetPlayerViewError } from "./getPlayerView.error.ts"
-import type { GetPlayerViewQuery } from "./getPlayerView.query.ts"
-import type { PlayerView } from "./PlayerView.ts"
+import type { GameplayRepository, WorldViewSnapshot } from "../gameplay.repository.ts"
+import type { GetWorldViewError } from "./getWorldView.error.ts"
+import type { GetWorldViewQuery } from "./getWorldView.query.ts"
+import type { PlanetView, StarView, WorldView } from "./WorldView.ts"
 
-export class GetPlayerViewUseCase {
+export class GetWorldViewUseCase {
   private readonly gameplayRepository: GameplayRepository
 
   public constructor({ gameplayRepository }: { gameplayRepository: GameplayRepository }) {
     this.gameplayRepository = gameplayRepository
   }
 
-  public async execute(
-    { gameId }: GetPlayerViewQuery,
-    { playerId }: { playerId: PlayerId },
-  ): Promise<Result<PlayerView, GetPlayerViewError>> {
-    const snapshot = await this.gameplayRepository.getPlayerViewSnapshot({ gameId, playerId })
+  public async execute({ gameId }: GetWorldViewQuery, { playerId }: { playerId: PlayerId }): Promise<Result<WorldView, GetWorldViewError>> {
+    const snapshot = await this.gameplayRepository.getWorldViewSnapshot({ gameId, playerId })
     if (Result.isFailure(snapshot)) {
       return snapshot
     }
 
     const { turn, player, opponents, stars, planets } = snapshot.value
-    const planetsByStarId = Map.groupBy(
-      planets.map((row) => projectPlanet(row, turn)),
-      (planet) => planet.starId,
-    )
+    const planetsByStarId = Map.groupBy(planets, (row) => row.starId)
     const systems = stars.map((row) => ({
       star: projectStar(row, turn),
-      planets: planetsByStarId.get(row.star.id) ?? [],
+      planets: (planetsByStarId.get(row.star.id) ?? []).map((planet) => projectPlanet(planet, turn)),
     }))
 
     return Result.Success({
@@ -48,9 +42,7 @@ export class GetPlayerViewUseCase {
   }
 }
 
-type SystemView = PlayerView["galaxy"]["systems"][number]
-
-function projectStar({ star, observation }: PlayerViewSnapshot["stars"][number], turn: TurnNumber): SystemView["star"] {
+function projectStar({ star, observation }: WorldViewSnapshot["stars"][number], turn: TurnNumber): StarView {
   const state = ObservationRules.state(observation, turn)
   if (state === ObservationState.UNKNOWN) {
     return { ...star, state }
@@ -59,7 +51,7 @@ function projectStar({ star, observation }: PlayerViewSnapshot["stars"][number],
   return { ...star, state, observedTurn: observation.observedTurn, name: observation.name, preset: observation.preset }
 }
 
-function projectPlanet({ planet, observation }: PlayerViewSnapshot["planets"][number], turn: TurnNumber): SystemView["planets"][number] {
+function projectPlanet({ planet, observation }: WorldViewSnapshot["planets"][number], turn: TurnNumber): PlanetView {
   const state = ObservationRules.state(observation, turn)
   if (state === ObservationState.UNKNOWN) {
     return { ...planet, state }
@@ -69,7 +61,7 @@ function projectPlanet({ planet, observation }: PlayerViewSnapshot["planets"][nu
   return { ...planet, state, observedTurn, name, preset, ownerPlayerId, biome, area, metalProduction, metalDeposit }
 }
 
-function projectShips({ player, stars, planets, ships }: PlayerViewSnapshot): PlayerView["ships"] {
+function projectShips({ player, stars, planets, ships }: WorldViewSnapshot): WorldView["ships"] {
   const starsById = new Map(stars.map(({ star }) => [star.id, star]))
   const planetsById = new Map(planets.map(({ planet }) => [planet.id, planet]))
 

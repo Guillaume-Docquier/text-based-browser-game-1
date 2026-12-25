@@ -1,4 +1,4 @@
-import type { Planet, Player, UnknownPlanet } from "@api-types"
+import type { PlanetView, GameDetailsPlayer, UnknownPlanetView } from "@api-types"
 import { Assert, Sort } from "@guillaume-docquier/tools-ts"
 import type { TurnNumber } from "shared/domain/games/TurnNumber.ts"
 import { ObservationState } from "shared/domain/observations/ObservationState.ts"
@@ -10,7 +10,7 @@ import { metalProduction } from "./planetMetal.ts"
 export type OwnerValue = PlayerId | "unclaimed" | "unknown"
 type Owner = Readonly<{ value: OwnerValue; label: string; color?: string }>
 export type PlanetRow = Readonly<{
-  planet: Planet
+  planet: PlanetView
   owner: Owner
   age: number | undefined
   area: number
@@ -21,7 +21,7 @@ export type PlanetSort = Readonly<{ column: SortColumn; direction: "ascending" |
 
 const TEXT_COLLATOR = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" })
 
-export function ownerOptions(players: readonly Player[]): Owner[] {
+export function ownerOptions(players: readonly GameDetailsPlayer[]): Owner[] {
   return [
     ...players.map(({ id, alias, color }) => ({ value: id, label: alias ?? `Player ${id}`, color: PLAYER_COLOR_HEX[color] })),
     { value: "unclaimed", label: "Unclaimed" },
@@ -29,7 +29,7 @@ export function ownerOptions(players: readonly Player[]): Owner[] {
   ]
 }
 
-export function planetRows(planets: readonly Planet[], owners: readonly Owner[], turn: TurnNumber): PlanetRow[] {
+export function planetRows(planets: readonly PlanetView[], owners: readonly Owner[], turn: TurnNumber): PlanetRow[] {
   const ownersByValue = new Map(owners.map((owner) => [owner.value, owner]))
   return planets.map((planet) => {
     const unknown = planet.state === ObservationState.UNKNOWN
@@ -48,7 +48,7 @@ export function planetRows(planets: readonly Planet[], owners: readonly Owner[],
   })
 }
 
-function estimatedArea({ areaMin, areaMax }: UnknownPlanet): Pick<PlanetRow, "area" | "areaLabel"> {
+function estimatedArea({ areaMin, areaMax }: UnknownPlanetView): Pick<PlanetRow, "area" | "areaLabel"> {
   return { area: (areaMin + areaMax) / 2, areaLabel: `${areaMin}–${areaMax}` }
 }
 

@@ -36,10 +36,10 @@ describe("lobby concurrency", () => {
     )
     await block.release()
     expect(await client.games.getDetails.query({ gameId })).toStrictEqual(lobby)
-    await expect(client.gameplay.getPlayerView.query({ gameId })).rejects.toMatchObject({ data: { code: "NOT_FOUND" } })
+    await expect(client.gameplay.getWorldView.query({ gameId })).rejects.toMatchObject({ data: { code: "NOT_FOUND" } })
 
     await client.games.startGame.mutate({ gameId })
-    expect(await client.gameplay.getPlayerView.query({ gameId })).toMatchObject({ turn: 1 })
+    expect(await client.gameplay.getWorldView.query({ gameId })).toMatchObject({ turn: 1 })
   })
 
   it.each([

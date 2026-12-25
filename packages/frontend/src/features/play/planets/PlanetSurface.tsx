@@ -1,4 +1,4 @@
-import type { Planet } from "@api-types"
+import type { PlanetView } from "@api-types"
 import { ArrowLeft } from "lucide-react"
 import type { ReactElement } from "react"
 import { ObservationState } from "shared/domain/observations/ObservationState.ts"
@@ -42,7 +42,7 @@ export function PlanetSurface({
   onPreview,
   onSelect,
 }: {
-  planet: Planet
+  planet: PlanetView
   onBack: () => void
   showBuildPrompt: boolean
   contents: ReadonlyMap<number, PlanetHexContent>

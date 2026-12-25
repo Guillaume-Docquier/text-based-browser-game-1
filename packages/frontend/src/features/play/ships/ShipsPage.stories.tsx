@@ -25,14 +25,14 @@ const orion = createPlayerStub({ alias: "Orion", color: PlayerColor.LIGHT_PINK }
 const context = createPlayGameContextStub({
   galaxy: {
     systems: [
-      { star: visibleStar(sol), planets: [visiblePlanet(terra, sol.id)] },
-      { star: visibleStar(iris), planets: [visiblePlanet(juno, iris.id)] },
-      { star: unknownStar(aster), planets: [unknownPlanet(rhea, aster.id)] },
+      { star: visibleStar(sol), planets: [visiblePlanet(terra)] },
+      { star: visibleStar(iris), planets: [visiblePlanet(juno)] },
+      { star: unknownStar(aster), planets: [unknownPlanet(rhea)] },
       { star: visibleStar(lyra), planets: [] },
     ],
   },
 })
-const ownerPlayerId = context.playerView.player.id
+const ownerPlayerId = context.worldView.player.id
 const atTerra = NavigationState.stationed({ at: BodyRef.planet({ planetId: terra.id }) })
 const destination = BodyRef.planet({ planetId: juno.id })
 const scout = createShipStub({ ownerPlayerId, type: ShipType.SCOUT, navigation: atTerra })
@@ -82,7 +82,7 @@ const meta = {
           <PlayGameContextProvider
             {...context}
             gameDetails={{ ...context.gameDetails, players: [...context.gameDetails.players, orion] }}
-            playerView={{ ...context.playerView, ships }}
+            worldView={{ ...context.worldView, ships }}
             ordersForTurn={{ ...context.ordersForTurn, orders }}
           >
             <Story />

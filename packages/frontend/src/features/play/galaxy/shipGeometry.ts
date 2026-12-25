@@ -1,4 +1,4 @@
-import type { StarSystem } from "@api-types"
+import type { StarSystemView } from "@api-types"
 import { Distance, UnitOfDistance, type XY } from "@guillaume-docquier/tools-ts"
 import type { ShipId } from "shared/domain/world/ships/ShipId.ts"
 import type { Destination } from "../ships/destinations.ts"
@@ -54,7 +54,7 @@ function beside(point: XY, angle: number, distance: number): XY {
 }
 
 export function systemShips(
-  system: StarSystem,
+  system: StarSystemView,
   stations: Stations,
   size: number,
   bodies: ReadonlyArray<XY & { radius: number; ships: StationEntry[] | undefined }>,

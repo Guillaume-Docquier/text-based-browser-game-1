@@ -1,4 +1,4 @@
-import type { PlayerView } from "@api-types"
+import type { WorldView } from "@api-types"
 import type { XY } from "@guillaume-docquier/tools-ts"
 import { ObservationState } from "shared/domain/observations/ObservationState.ts"
 import { PlanetRules } from "shared/game-rules/planets/PlanetRules.ts"
@@ -6,7 +6,7 @@ import { ShipRules } from "shared/game-rules/ships/ShipRules.ts"
 
 export type ScanSource = XY & { id: string; range: number }
 
-export function scanSources({ player, galaxy, ships }: PlayerView): ScanSource[] {
+export function scanSources({ player, galaxy, ships }: WorldView): ScanSource[] {
   const sources: ScanSource[] = []
   function addSource({ id, x, y }: XY & { id: string }, range: number): void {
     if (range > 0) {

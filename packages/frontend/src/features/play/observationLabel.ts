@@ -1,13 +1,13 @@
-import type { Planet, Star } from "@api-types"
+import type { PlanetView, StarView } from "@api-types"
 import type { TurnNumber } from "shared/domain/games/TurnNumber.ts"
 import { ObservationState } from "shared/domain/observations/ObservationState.ts"
 import { ObservationRules } from "shared/game-rules/observations/ObservationRules.ts"
 
-export function starName(star: Star): string {
+export function starName(star: StarView): string {
   return star.state === ObservationState.UNKNOWN ? "Unknown star" : star.name
 }
 
-export function planetName(planet: Planet): string {
+export function planetName(planet: PlanetView): string {
   return planet.state === ObservationState.UNKNOWN ? "Unknown planet" : planet.name
 }
 

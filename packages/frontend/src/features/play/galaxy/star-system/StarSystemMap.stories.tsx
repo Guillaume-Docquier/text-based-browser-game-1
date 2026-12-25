@@ -234,12 +234,12 @@ const orion = createPlanetStub({
 })
 const aster = createPlanetStub({ name: "Aster", x: -1.92 * orbit, y: 1.6 * orbit, coordinates: "45:86:03", biome: PlanetBiome.VOLCANIC })
 const unseen = [
-  unknownPlanet(createPlanetStub({ x: 1.8 * orbit, y: 2.4 * orbit, coordinates: "45:86:04", size: PlanetSize.MEDIUM }), mira.id),
-  unknownPlanet(createPlanetStub({ x: 1.9 * orbit, y: -2.9 * orbit, coordinates: "45:86:05" }), mira.id),
+  unknownPlanet(createPlanetStub({ x: 1.8 * orbit, y: 2.4 * orbit, coordinates: "45:86:04", size: PlanetSize.MEDIUM })),
+  unknownPlanet(createPlanetStub({ x: 1.9 * orbit, y: -2.9 * orbit, coordinates: "45:86:05" })),
 ]
-const exploredGasPlanet = { ...visiblePlanet(orion, mira.id, TurnNumber.create(6)), state: ObservationState.EXPLORED }
-const surveyed = { ...visiblePlanet(aster, mira.id, turn), state: ObservationState.EXPLORED }
-const exploredOcean = { ...visiblePlanet(nova, mira.id, TurnNumber.create(13)), state: ObservationState.EXPLORED }
+const exploredGasPlanet = { ...visiblePlanet(orion, TurnNumber.create(6)), state: ObservationState.EXPLORED }
+const surveyed = { ...visiblePlanet(aster, turn), state: ObservationState.EXPLORED }
+const exploredOcean = { ...visiblePlanet(nova, TurnNumber.create(13)), state: ObservationState.EXPLORED }
 
 export const PartialVision: Story = {
   ...Interactive,
@@ -247,7 +247,7 @@ export const PartialVision: Story = {
     turn,
     system: {
       star: visibleStar(mira, turn),
-      planets: [visiblePlanet(nova, mira.id, turn), exploredGasPlanet, visiblePlanet(aster, mira.id, turn), ...unseen],
+      planets: [visiblePlanet(nova, turn), exploredGasPlanet, visiblePlanet(aster, turn), ...unseen],
     },
     scans: [{ id: "scout", x: -2.5 + orbit * 1.3, y: 0, range: 2.5 }],
   },

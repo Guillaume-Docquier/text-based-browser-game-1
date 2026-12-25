@@ -24,12 +24,12 @@ const iris = createStarStub({ name: "Iris", coordinates: "3:4:0", x: 80, y: 20 }
 const context = createPlayGameContextStub({
   galaxy: {
     systems: [
-      { star: visibleStar(sol), planets: [visiblePlanet(terra, sol.id)] },
+      { star: visibleStar(sol), planets: [visiblePlanet(terra)] },
       { star: visibleStar(iris), planets: [] },
     ],
   },
 })
-const alice = context.playerView.player
+const alice = context.worldView.player
 const bob = createPlayerStub({ alias: "Bob" })
 const atTerra = NavigationState.stationed({ at: BodyRef.planet({ planetId: terra.id }) })
 const atSol = NavigationState.stationed({ at: BodyRef.star({ starId: sol.id }) })
@@ -61,7 +61,7 @@ function Fleet(): ReactElement {
     <PlayGameContextProvider
       {...context}
       gameDetails={gameDetails}
-      playerView={{ ...context.playerView, ships }}
+      worldView={{ ...context.worldView, ships }}
       ordersForTurn={{ ...context.ordersForTurn, orders: [move] }}
     >
       <button
@@ -80,13 +80,13 @@ function Fleet(): ReactElement {
 function ArrivingShip(): ReactElement {
   const [arrived, setArrived] = useState(false)
   const navigation = arrived ? NavigationState.stationed({ at: trip.destination }) : { ...trip, turnsTraveled: 2 }
-  const playerView = {
-    ...context.playerView,
+  const worldView = {
+    ...context.worldView,
     turn: TurnNumber.create(arrived ? 3 : 2),
     ships: [{ ...flight, ownerPlayerId: alice.id, navigation }],
   }
   return (
-    <PlayGameContextProvider {...context} gameDetails={gameDetails} playerView={playerView}>
+    <PlayGameContextProvider {...context} gameDetails={gameDetails} worldView={worldView}>
       <button
         type="button"
         onClick={() => {
@@ -177,7 +177,7 @@ describe("Ships", () => {
       <PlayGameContextProvider
         {...context}
         gameDetails={gameDetails}
-        playerView={{ ...context.playerView, ships: [colonyShip, otherShip] }}
+        worldView={{ ...context.worldView, ships: [colonyShip, otherShip] }}
         ordersForTurn={{ ...context.ordersForTurn, orders: [claim] }}
       >
         <ShipsPage />
@@ -212,7 +212,7 @@ describe("Ships", () => {
       expect(row.getByRole("link").all()).toHaveLength(1)
       await expect.element(row.getByRole("link", { name: "Locate" })).toHaveAttribute("href", `/games/1/play/galaxy?shipId=${flight.id}`)
     })
-    await page.mark("Remove the flight from the player view", async () => {
+    await page.mark("Remove the flight from the world view", async () => {
       await page.getByRole("button", { name: "Lose sight of flight" }).click()
       await expect.element(heading.getByText("0 of 3", { exact: true })).toBeVisible()
       await expect.element(page.getByText("No matching ships")).toBeVisible()
@@ -222,14 +222,14 @@ describe("Ships", () => {
   it("should link an unobserved planet in a move and its unobserved star in a trip by their own IDs", async () => {
     const planet = createPlanetStub({ name: "Aster", coordinates: "03:04:07" })
     const galaxy = {
-      systems: [context.playerView.galaxy.systems[0], { star: unknownStar(iris), planets: [unknownPlanet(planet, iris.id)] }],
+      systems: [context.worldView.galaxy.systems[0], { star: unknownStar(iris), planets: [unknownPlanet(planet)] }],
     }
     const ownFlight = createShipStub({ ownerPlayerId: alice.id, navigation: trip })
     const order = createMoveShipOrderStub({ playerId: alice.id, shipId: first.id, destination: BodyRef.planet({ planetId: planet.id }) })
     await renderApplicationPage(
       <PlayGameContextProvider
         {...context}
-        playerView={{ ...context.playerView, galaxy, ships: [first, ownFlight] }}
+        worldView={{ ...context.worldView, galaxy, ships: [first, ownFlight] }}
         ordersForTurn={{ ...context.ordersForTurn, orders: [order] }}
       >
         <ShipsPage />
@@ -266,7 +266,7 @@ describe("Ships", () => {
   it("should locate a stationed ship at twice the default zoom and reset to the star", async () => {
     await page.viewport(1000, 720)
     await renderApplicationPage(
-      <PlayGameContextProvider {...context} playerView={{ ...context.playerView, ships: [first] }}>
+      <PlayGameContextProvider {...context} worldView={{ ...context.worldView, ships: [first] }}>
         <div className="flex h-[600px]">
           <GalaxyViews planetId={undefined} shipId={first.id} onChangePlanet={noop} />
         </div>
@@ -290,7 +290,7 @@ describe("Ships", () => {
   it("should locate a ship in transit on the galaxy map even inside a star system", async () => {
     const nearSol = { ...flight, x: 20.0002 }
     await renderApplicationPage(
-      <PlayGameContextProvider {...context} gameDetails={gameDetails} playerView={{ ...context.playerView, ships: [nearSol] }}>
+      <PlayGameContextProvider {...context} gameDetails={gameDetails} worldView={{ ...context.worldView, ships: [nearSol] }}>
         <div className="flex h-[600px]">
           <GalaxyViews planetId={undefined} shipId={nearSol.id} onChangePlanet={noop} />
         </div>
@@ -306,7 +306,7 @@ describe("Ships", () => {
   it("should center the selected flight at the same zoom as a region click", async () => {
     await page.viewport(1000, 720)
     await renderApplicationPage(
-      <PlayGameContextProvider {...context} gameDetails={gameDetails} playerView={{ ...context.playerView, ships: [flight] }}>
+      <PlayGameContextProvider {...context} gameDetails={gameDetails} worldView={{ ...context.worldView, ships: [flight] }}>
         <div className="flex h-[600px]">
           <GalaxyViews planetId={undefined} shipId={flight.id} onChangePlanet={noop} />
         </div>

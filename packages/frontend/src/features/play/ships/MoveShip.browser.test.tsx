@@ -24,13 +24,13 @@ const rhea = createPlanetStub({ name: "Rhea", coordinates: "04:05:04", x: 27.000
 const context = createPlayGameContextStub({
   galaxy: {
     systems: [
-      { star: visibleStar(sol), planets: [visiblePlanet(terra, sol.id)] },
-      { star: unknownStar(iris), planets: [unknownPlanet(juno, iris.id), unknownPlanet(rhea, iris.id)] },
+      { star: visibleStar(sol), planets: [visiblePlanet(terra)] },
+      { star: unknownStar(iris), planets: [unknownPlanet(juno), unknownPlanet(rhea)] },
     ],
   },
 })
 const ship = createShipStub({
-  ownerPlayerId: context.playerView.player.id,
+  ownerPlayerId: context.worldView.player.id,
   x: terra.x,
   y: terra.y,
   navigation: NavigationState.stationed({ at: BodyRef.planet({ planetId: terra.id }) }),
@@ -46,7 +46,7 @@ function MoveView({ hangar, onSubmit }: { hangar: boolean; onSubmit: (details: O
   return (
     <PlayGameContextProvider
       {...context}
-      playerView={{ ...context.playerView, ships: [ship] }}
+      worldView={{ ...context.worldView, ships: [ship] }}
       turnState={{ ...context.turnState, turnEndsAt }}
       ordersForTurn={{ ...context.ordersForTurn, orders }}
     >

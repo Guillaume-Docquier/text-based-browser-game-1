@@ -24,8 +24,8 @@ import {
   turnsProcessingTable,
 } from "#lib/db/schema.ts"
 import { getVisibleGameShips } from "#lib/db/world/ships/gameShips.ts"
-import { GetPlayerViewError, GetPlayerViewRollbackError } from "./getPlayerView/getPlayerView.error.ts"
-import type { PlayerView } from "./getPlayerView/PlayerView.ts"
+import { GetWorldViewError, GetWorldViewRollbackError } from "./getWorldView/getWorldView.error.ts"
+import type { WorldView } from "./getWorldView/WorldView.ts"
 import { GetOrdersError } from "./orders/getOrders.error.ts"
 import { OrdersForTurnSchema, type OrdersForTurn } from "./orders/OrdersForTurn.ts"
 import type { OrdersForUpdate } from "./submitOrder.repository.ts"
@@ -34,11 +34,11 @@ import type { TurnState } from "./turnState/TurnState.ts"
 import { UpdateReadinessError, UpdateReadinessRollbackError } from "./updateReadiness/updateReadiness.error.ts"
 
 type PublicStar = Pick<Star, "id" | "coordinates" | "x" | "y">
-type PublicPlanet = Pick<Planet, "id" | "coordinates" | "x" | "y" | "size" | "areaMin" | "areaMax"> & { starId: Star["id"] }
+type PublicPlanet = Pick<Planet, "id" | "coordinates" | "x" | "y" | "size" | "areaMin" | "areaMax">
 
-export type PlayerViewSnapshot = Pick<PlayerView, "gameId" | "turn" | "player" | "opponents"> & {
+export type WorldViewSnapshot = Pick<WorldView, "gameId" | "turn" | "player" | "opponents"> & {
   stars: ReadonlyArray<{ star: PublicStar; observation: StarObservation | null }>
-  planets: ReadonlyArray<{ planet: PublicPlanet; observation: PlanetObservation | null }>
+  planets: ReadonlyArray<{ starId: Star["id"]; planet: PublicPlanet; observation: PlanetObservation | null }>
   ships: readonly Ship[]
 }
 
@@ -62,11 +62,11 @@ export class GameplayRepository extends PostgresRepository {
     this.clock = clock
   }
 
-  public async getPlayerViewSnapshot(
+  public async getWorldViewSnapshot(
     { gameId, playerId }: { gameId: GameId; playerId: PlayerId },
     db: PostgresRepository["db"] = this.db,
-  ): Promise<Result<PlayerViewSnapshot, GetPlayerViewError>> {
-    const playerViewResult = await Result.tryCatch(
+  ): Promise<Result<WorldViewSnapshot, GetWorldViewError>> {
+    const worldViewResult = await Result.tryCatch(
       db.transaction(
         async (tx) => {
           const turns = await tx
@@ -81,7 +81,7 @@ export class GameplayRepository extends PostgresRepository {
 
           const turn = turns[0]
           if (turn === undefined) {
-            throw new GetPlayerViewRollbackError(GetPlayerViewError.TURN_NOT_FOUND)
+            throw new GetWorldViewRollbackError(GetWorldViewError.TURN_NOT_FOUND)
           }
 
           const [player] = await tx
@@ -114,16 +114,16 @@ export class GameplayRepository extends PostgresRepository {
       ),
     )
 
-    if (Result.isFailure(playerViewResult)) {
-      this.logger.error("Could not get player game state by ids", { gameId, playerId, error: playerViewResult.error })
-      if (playerViewResult.error instanceof GetPlayerViewRollbackError) {
-        return Result.Failure(playerViewResult.error.code)
+    if (Result.isFailure(worldViewResult)) {
+      this.logger.error("Could not load world view", { gameId, playerId, error: worldViewResult.error })
+      if (worldViewResult.error instanceof GetWorldViewRollbackError) {
+        return Result.Failure(worldViewResult.error.code)
       }
 
-      return Result.Failure(GetPlayerViewError.UNKNOWN)
+      return Result.Failure(GetWorldViewError.UNKNOWN)
     }
 
-    return playerViewResult
+    return worldViewResult
   }
 
   public async getTurnState({ gameId }: { gameId: GameId }): Promise<Result<TurnState, GetTurnStateError>> {
@@ -278,7 +278,7 @@ export class GameplayRepository extends PostgresRepository {
   }
 }
 
-async function readGalaxy(gameId: GameId, playerId: PlayerId, tx: Transaction): Promise<Pick<PlayerViewSnapshot, "stars" | "planets">> {
+async function readGalaxy(gameId: GameId, playerId: PlayerId, tx: Transaction): Promise<Pick<WorldViewSnapshot, "stars" | "planets">> {
   const starObservations = playerStarObservationsTable
   const stars = await tx
     .select({
@@ -300,9 +300,9 @@ async function readGalaxy(gameId: GameId, playerId: PlayerId, tx: Transaction): 
   const planetObservations = playerPlanetObservationsTable
   const planets = await tx
     .select({
+      starId: planetsTable.starId,
       planet: {
         id: planetsTable.id,
-        starId: planetsTable.starId,
         coordinates: planetsTable.coordinates,
         x: planetsTable.x,
         y: planetsTable.y,
