@@ -8,7 +8,9 @@ import { ObservationRules } from "shared/game-rules/observations/ObservationRule
 import type { GameplayRepository, WorldViewSnapshot } from "../gameplay.repository.ts"
 import type { GetWorldViewError } from "./getWorldView.error.ts"
 import type { GetWorldViewQuery } from "./getWorldView.query.ts"
-import type { PlanetView, StarView, WorldView } from "./WorldView.ts"
+import type { PlanetView } from "./PlanetView.ts"
+import type { StarView } from "./StarView.ts"
+import type { WorldView } from "./WorldView.ts"
 
 export class GetWorldViewUseCase {
   private readonly gameplayRepository: GameplayRepository
