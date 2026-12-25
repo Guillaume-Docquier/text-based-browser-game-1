@@ -36,8 +36,8 @@
     "zod": "catalog:"
   },
   "devDependencies": {
-    "@electric-sql/pglite": "^0.6.3",
-    "@inquirer/prompts": "^10.0.1",
+    "@electric-sql/pglite": "^0.6.4",
+    "@inquirer/prompts": "^10.0.2",
     "@testcontainers/postgresql": "^12.2.3",
     "@trpc/client": "catalog:",
     "@types/compression": "^1.8.1",
