@@ -31,10 +31,10 @@ const solCases = [
 describe("createGalaxy", () => {
   it.each(solCases)(
     "GC-SOL-0073 There is 1 special Sol system in the galaxy. [$systems systems, $players players, seed $seed]",
-    ({ systems, players, seed }) => {
+    async ({ systems, players, seed }) => {
       // Arrange
       const galaxyCreationSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: systems }
-      const playerIds = sample(playerId, { seed, numRuns: players })
+      const playerIds = await sample(playerId, { seed, numRuns: players })
       const rng = createSeededRng(seed)
 
       // Act
@@ -47,10 +47,10 @@ describe("createGalaxy", () => {
 
   it.each(solCases)(
     "GC-SOL-0074 The Sol system's star is called Sol. [$systems systems, $players players, seed $seed]",
-    ({ systems, players, seed }) => {
+    async ({ systems, players, seed }) => {
       // Arrange
       const galaxyCreationSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: systems }
-      const playerIds = sample(playerId, { seed, numRuns: players })
+      const playerIds = await sample(playerId, { seed, numRuns: players })
       const rng = createSeededRng(seed)
 
       // Act
@@ -63,10 +63,10 @@ describe("createGalaxy", () => {
 
   it.each(solCases)(
     "GC-SOL-0075 Sol is within 5-7 LY of the galaxy center, inclusive. [$systems systems, $players players, seed $seed]",
-    ({ systems, players, seed }) => {
+    async ({ systems, players, seed }) => {
       // Arrange
       const galaxyCreationSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: systems }
-      const playerIds = sample(playerId, { seed, numRuns: players })
+      const playerIds = await sample(playerId, { seed, numRuns: players })
       const rng = createSeededRng(seed)
 
       // Act
@@ -82,10 +82,10 @@ describe("createGalaxy", () => {
 
   it.each(solCases)(
     "GC-SOL-0076 The star Sol has the `SOL` star preset. [$systems systems, $players players, seed $seed]",
-    ({ systems, players, seed }) => {
+    async ({ systems, players, seed }) => {
       // Arrange
       const galaxyCreationSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: systems }
-      const playerIds = sample(playerId, { seed, numRuns: players })
+      const playerIds = await sample(playerId, { seed, numRuns: players })
       const rng = createSeededRng(seed)
 
       // Act
@@ -98,10 +98,10 @@ describe("createGalaxy", () => {
 
   it.each(solCases)(
     "GC-SOL-0077 The Sol system contains 8 planets: Mercury, Venus, Earth, Mars, Jupiter, Saturn, Uranus and Neptune. [$systems systems, $players players, seed $seed]",
-    ({ systems, players, seed }) => {
+    async ({ systems, players, seed }) => {
       // Arrange
       const galaxyCreationSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: systems }
-      const playerIds = sample(playerId, { seed, numRuns: players })
+      const playerIds = await sample(playerId, { seed, numRuns: players })
       const rng = createSeededRng(seed)
 
       // Act
@@ -118,10 +118,10 @@ describe("createGalaxy", () => {
 
   it.each(solPlanetCases)(
     "GC-SOL-0078 Mercury is of Small size. [$systems systems, $players players, seed $seed]",
-    ({ systems, players, seed }) => {
+    async ({ systems, players, seed }) => {
       // Arrange
       const galaxyCreationSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: systems }
-      const playerIds = sample(playerId, { seed, numRuns: players })
+      const playerIds = await sample(playerId, { seed, numRuns: players })
       const rng = createSeededRng(seed)
 
       // Act
@@ -134,10 +134,10 @@ describe("createGalaxy", () => {
 
   it.each(solPlanetCases)(
     "GC-SOL-0079 Mercury has a Metallic biome. [$systems systems, $players players, seed $seed]",
-    ({ systems, players, seed }) => {
+    async ({ systems, players, seed }) => {
       // Arrange
       const galaxyCreationSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: systems }
-      const playerIds = sample(playerId, { seed, numRuns: players })
+      const playerIds = await sample(playerId, { seed, numRuns: players })
       const rng = createSeededRng(seed)
 
       // Act
@@ -150,10 +150,10 @@ describe("createGalaxy", () => {
 
   it.each(solPlanetCases)(
     "GC-SOL-0080 Mercury is 5 AU from Sol. [$systems systems, $players players, seed $seed]",
-    ({ systems, players, seed }) => {
+    async ({ systems, players, seed }) => {
       // Arrange
       const galaxyCreationSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: systems }
-      const playerIds = sample(playerId, { seed, numRuns: players })
+      const playerIds = await sample(playerId, { seed, numRuns: players })
       const rng = createSeededRng(seed)
 
       // Act
@@ -166,10 +166,10 @@ describe("createGalaxy", () => {
 
   it.each(solPlanetCases)(
     "GC-SOL-0081 Mercury has the `MERCURY` planet preset. [$systems systems, $players players, seed $seed]",
-    ({ systems, players, seed }) => {
+    async ({ systems, players, seed }) => {
       // Arrange
       const galaxyCreationSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: systems }
-      const playerIds = sample(playerId, { seed, numRuns: players })
+      const playerIds = await sample(playerId, { seed, numRuns: players })
       const rng = createSeededRng(seed)
 
       // Act
@@ -182,10 +182,10 @@ describe("createGalaxy", () => {
 
   it.each(solPlanetCases)(
     "GC-SOL-0082 Venus is of Small size. [$systems systems, $players players, seed $seed]",
-    ({ systems, players, seed }) => {
+    async ({ systems, players, seed }) => {
       // Arrange
       const galaxyCreationSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: systems }
-      const playerIds = sample(playerId, { seed, numRuns: players })
+      const playerIds = await sample(playerId, { seed, numRuns: players })
       const rng = createSeededRng(seed)
 
       // Act
@@ -198,10 +198,10 @@ describe("createGalaxy", () => {
 
   it.each(solPlanetCases)(
     "GC-SOL-0083 Venus has a Volcanic biome. [$systems systems, $players players, seed $seed]",
-    ({ systems, players, seed }) => {
+    async ({ systems, players, seed }) => {
       // Arrange
       const galaxyCreationSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: systems }
-      const playerIds = sample(playerId, { seed, numRuns: players })
+      const playerIds = await sample(playerId, { seed, numRuns: players })
       const rng = createSeededRng(seed)
 
       // Act
@@ -214,10 +214,10 @@ describe("createGalaxy", () => {
 
   it.each(solPlanetCases)(
     "GC-SOL-0084 Venus is 10 AU from Sol. [$systems systems, $players players, seed $seed]",
-    ({ systems, players, seed }) => {
+    async ({ systems, players, seed }) => {
       // Arrange
       const galaxyCreationSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: systems }
-      const playerIds = sample(playerId, { seed, numRuns: players })
+      const playerIds = await sample(playerId, { seed, numRuns: players })
       const rng = createSeededRng(seed)
 
       // Act
@@ -230,10 +230,10 @@ describe("createGalaxy", () => {
 
   it.each(solPlanetCases)(
     "GC-SOL-0085 Venus has the `VENUS` planet preset. [$systems systems, $players players, seed $seed]",
-    ({ systems, players, seed }) => {
+    async ({ systems, players, seed }) => {
       // Arrange
       const galaxyCreationSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: systems }
-      const playerIds = sample(playerId, { seed, numRuns: players })
+      const playerIds = await sample(playerId, { seed, numRuns: players })
       const rng = createSeededRng(seed)
 
       // Act
@@ -246,10 +246,10 @@ describe("createGalaxy", () => {
 
   it.each(solPlanetCases)(
     "GC-SOL-0086 Earth is of Small size. [$systems systems, $players players, seed $seed]",
-    ({ systems, players, seed }) => {
+    async ({ systems, players, seed }) => {
       // Arrange
       const galaxyCreationSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: systems }
-      const playerIds = sample(playerId, { seed, numRuns: players })
+      const playerIds = await sample(playerId, { seed, numRuns: players })
       const rng = createSeededRng(seed)
 
       // Act
@@ -262,10 +262,10 @@ describe("createGalaxy", () => {
 
   it.each(solPlanetCases)(
     "GC-SOL-0087 Earth has an Oceanic biome. [$systems systems, $players players, seed $seed]",
-    ({ systems, players, seed }) => {
+    async ({ systems, players, seed }) => {
       // Arrange
       const galaxyCreationSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: systems }
-      const playerIds = sample(playerId, { seed, numRuns: players })
+      const playerIds = await sample(playerId, { seed, numRuns: players })
       const rng = createSeededRng(seed)
 
       // Act
@@ -278,10 +278,10 @@ describe("createGalaxy", () => {
 
   it.each(solPlanetCases)(
     "GC-SOL-0088 Earth is 15 AU from Sol. [$systems systems, $players players, seed $seed]",
-    ({ systems, players, seed }) => {
+    async ({ systems, players, seed }) => {
       // Arrange
       const galaxyCreationSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: systems }
-      const playerIds = sample(playerId, { seed, numRuns: players })
+      const playerIds = await sample(playerId, { seed, numRuns: players })
       const rng = createSeededRng(seed)
 
       // Act
@@ -294,10 +294,10 @@ describe("createGalaxy", () => {
 
   it.each(solPlanetCases)(
     "GC-SOL-0089 Earth has the `EARTH` planet preset. [$systems systems, $players players, seed $seed]",
-    ({ systems, players, seed }) => {
+    async ({ systems, players, seed }) => {
       // Arrange
       const galaxyCreationSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: systems }
-      const playerIds = sample(playerId, { seed, numRuns: players })
+      const playerIds = await sample(playerId, { seed, numRuns: players })
       const rng = createSeededRng(seed)
 
       // Act
@@ -310,10 +310,10 @@ describe("createGalaxy", () => {
 
   it.each(solPlanetCases)(
     "GC-SOL-0090 Mars is of Small size. [$systems systems, $players players, seed $seed]",
-    ({ systems, players, seed }) => {
+    async ({ systems, players, seed }) => {
       // Arrange
       const galaxyCreationSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: systems }
-      const playerIds = sample(playerId, { seed, numRuns: players })
+      const playerIds = await sample(playerId, { seed, numRuns: players })
       const rng = createSeededRng(seed)
 
       // Act
@@ -326,10 +326,10 @@ describe("createGalaxy", () => {
 
   it.each(solPlanetCases)(
     "GC-SOL-0091 Mars has a Volcanic biome. [$systems systems, $players players, seed $seed]",
-    ({ systems, players, seed }) => {
+    async ({ systems, players, seed }) => {
       // Arrange
       const galaxyCreationSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: systems }
-      const playerIds = sample(playerId, { seed, numRuns: players })
+      const playerIds = await sample(playerId, { seed, numRuns: players })
       const rng = createSeededRng(seed)
 
       // Act
@@ -342,10 +342,10 @@ describe("createGalaxy", () => {
 
   it.each(solPlanetCases)(
     "GC-SOL-0092 Mars is 20 AU from Sol. [$systems systems, $players players, seed $seed]",
-    ({ systems, players, seed }) => {
+    async ({ systems, players, seed }) => {
       // Arrange
       const galaxyCreationSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: systems }
-      const playerIds = sample(playerId, { seed, numRuns: players })
+      const playerIds = await sample(playerId, { seed, numRuns: players })
       const rng = createSeededRng(seed)
 
       // Act
@@ -358,10 +358,10 @@ describe("createGalaxy", () => {
 
   it.each(solPlanetCases)(
     "GC-SOL-0093 Mars has the `MARS` planet preset. [$systems systems, $players players, seed $seed]",
-    ({ systems, players, seed }) => {
+    async ({ systems, players, seed }) => {
       // Arrange
       const galaxyCreationSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: systems }
-      const playerIds = sample(playerId, { seed, numRuns: players })
+      const playerIds = await sample(playerId, { seed, numRuns: players })
       const rng = createSeededRng(seed)
 
       // Act
@@ -374,10 +374,10 @@ describe("createGalaxy", () => {
 
   it.each(solPlanetCases)(
     "GC-SOL-0094 Jupiter is of Large size. [$systems systems, $players players, seed $seed]",
-    ({ systems, players, seed }) => {
+    async ({ systems, players, seed }) => {
       // Arrange
       const galaxyCreationSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: systems }
-      const playerIds = sample(playerId, { seed, numRuns: players })
+      const playerIds = await sample(playerId, { seed, numRuns: players })
       const rng = createSeededRng(seed)
 
       // Act
@@ -390,10 +390,10 @@ describe("createGalaxy", () => {
 
   it.each(solPlanetCases)(
     "GC-SOL-0095 Jupiter has a Gas biome. [$systems systems, $players players, seed $seed]",
-    ({ systems, players, seed }) => {
+    async ({ systems, players, seed }) => {
       // Arrange
       const galaxyCreationSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: systems }
-      const playerIds = sample(playerId, { seed, numRuns: players })
+      const playerIds = await sample(playerId, { seed, numRuns: players })
       const rng = createSeededRng(seed)
 
       // Act
@@ -406,10 +406,10 @@ describe("createGalaxy", () => {
 
   it.each(solPlanetCases)(
     "GC-SOL-0096 Jupiter is 25 AU from Sol. [$systems systems, $players players, seed $seed]",
-    ({ systems, players, seed }) => {
+    async ({ systems, players, seed }) => {
       // Arrange
       const galaxyCreationSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: systems }
-      const playerIds = sample(playerId, { seed, numRuns: players })
+      const playerIds = await sample(playerId, { seed, numRuns: players })
       const rng = createSeededRng(seed)
 
       // Act
@@ -422,10 +422,10 @@ describe("createGalaxy", () => {
 
   it.each(solPlanetCases)(
     "GC-SOL-0097 Jupiter has the `JUPITER` planet preset. [$systems systems, $players players, seed $seed]",
-    ({ systems, players, seed }) => {
+    async ({ systems, players, seed }) => {
       // Arrange
       const galaxyCreationSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: systems }
-      const playerIds = sample(playerId, { seed, numRuns: players })
+      const playerIds = await sample(playerId, { seed, numRuns: players })
       const rng = createSeededRng(seed)
 
       // Act
@@ -438,10 +438,10 @@ describe("createGalaxy", () => {
 
   it.each(solPlanetCases)(
     "GC-SOL-0098 Saturn is of Large size. [$systems systems, $players players, seed $seed]",
-    ({ systems, players, seed }) => {
+    async ({ systems, players, seed }) => {
       // Arrange
       const galaxyCreationSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: systems }
-      const playerIds = sample(playerId, { seed, numRuns: players })
+      const playerIds = await sample(playerId, { seed, numRuns: players })
       const rng = createSeededRng(seed)
 
       // Act
@@ -454,10 +454,10 @@ describe("createGalaxy", () => {
 
   it.each(solPlanetCases)(
     "GC-SOL-0099 Saturn has a Gas biome. [$systems systems, $players players, seed $seed]",
-    ({ systems, players, seed }) => {
+    async ({ systems, players, seed }) => {
       // Arrange
       const galaxyCreationSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: systems }
-      const playerIds = sample(playerId, { seed, numRuns: players })
+      const playerIds = await sample(playerId, { seed, numRuns: players })
       const rng = createSeededRng(seed)
 
       // Act
@@ -470,10 +470,10 @@ describe("createGalaxy", () => {
 
   it.each(solPlanetCases)(
     "GC-SOL-0100 Saturn is 30 AU from Sol. [$systems systems, $players players, seed $seed]",
-    ({ systems, players, seed }) => {
+    async ({ systems, players, seed }) => {
       // Arrange
       const galaxyCreationSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: systems }
-      const playerIds = sample(playerId, { seed, numRuns: players })
+      const playerIds = await sample(playerId, { seed, numRuns: players })
       const rng = createSeededRng(seed)
 
       // Act
@@ -486,10 +486,10 @@ describe("createGalaxy", () => {
 
   it.each(solPlanetCases)(
     "GC-SOL-0101 Saturn has the `SATURN` planet preset. [$systems systems, $players players, seed $seed]",
-    ({ systems, players, seed }) => {
+    async ({ systems, players, seed }) => {
       // Arrange
       const galaxyCreationSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: systems }
-      const playerIds = sample(playerId, { seed, numRuns: players })
+      const playerIds = await sample(playerId, { seed, numRuns: players })
       const rng = createSeededRng(seed)
 
       // Act
@@ -502,10 +502,10 @@ describe("createGalaxy", () => {
 
   it.each(solPlanetCases)(
     "GC-SOL-0102 Uranus is of Medium size. [$systems systems, $players players, seed $seed]",
-    ({ systems, players, seed }) => {
+    async ({ systems, players, seed }) => {
       // Arrange
       const galaxyCreationSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: systems }
-      const playerIds = sample(playerId, { seed, numRuns: players })
+      const playerIds = await sample(playerId, { seed, numRuns: players })
       const rng = createSeededRng(seed)
 
       // Act
@@ -518,10 +518,10 @@ describe("createGalaxy", () => {
 
   it.each(solPlanetCases)(
     "GC-SOL-0103 Uranus has an Frozen biome. [$systems systems, $players players, seed $seed]",
-    ({ systems, players, seed }) => {
+    async ({ systems, players, seed }) => {
       // Arrange
       const galaxyCreationSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: systems }
-      const playerIds = sample(playerId, { seed, numRuns: players })
+      const playerIds = await sample(playerId, { seed, numRuns: players })
       const rng = createSeededRng(seed)
 
       // Act
@@ -534,10 +534,10 @@ describe("createGalaxy", () => {
 
   it.each(solPlanetCases)(
     "GC-SOL-0104 Uranus is 35 AU from Sol. [$systems systems, $players players, seed $seed]",
-    ({ systems, players, seed }) => {
+    async ({ systems, players, seed }) => {
       // Arrange
       const galaxyCreationSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: systems }
-      const playerIds = sample(playerId, { seed, numRuns: players })
+      const playerIds = await sample(playerId, { seed, numRuns: players })
       const rng = createSeededRng(seed)
 
       // Act
@@ -550,10 +550,10 @@ describe("createGalaxy", () => {
 
   it.each(solPlanetCases)(
     "GC-SOL-0105 Uranus has the `URANUS` planet preset. [$systems systems, $players players, seed $seed]",
-    ({ systems, players, seed }) => {
+    async ({ systems, players, seed }) => {
       // Arrange
       const galaxyCreationSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: systems }
-      const playerIds = sample(playerId, { seed, numRuns: players })
+      const playerIds = await sample(playerId, { seed, numRuns: players })
       const rng = createSeededRng(seed)
 
       // Act
@@ -566,10 +566,10 @@ describe("createGalaxy", () => {
 
   it.each(solPlanetCases)(
     "GC-SOL-0106 Neptune is of Medium size. [$systems systems, $players players, seed $seed]",
-    ({ systems, players, seed }) => {
+    async ({ systems, players, seed }) => {
       // Arrange
       const galaxyCreationSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: systems }
-      const playerIds = sample(playerId, { seed, numRuns: players })
+      const playerIds = await sample(playerId, { seed, numRuns: players })
       const rng = createSeededRng(seed)
 
       // Act
@@ -582,10 +582,10 @@ describe("createGalaxy", () => {
 
   it.each(solPlanetCases)(
     "GC-SOL-0107 Neptune has an Frozen biome. [$systems systems, $players players, seed $seed]",
-    ({ systems, players, seed }) => {
+    async ({ systems, players, seed }) => {
       // Arrange
       const galaxyCreationSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: systems }
-      const playerIds = sample(playerId, { seed, numRuns: players })
+      const playerIds = await sample(playerId, { seed, numRuns: players })
       const rng = createSeededRng(seed)
 
       // Act
@@ -598,10 +598,10 @@ describe("createGalaxy", () => {
 
   it.each(solPlanetCases)(
     "GC-SOL-0108 Neptune is 50 AU from Sol. [$systems systems, $players players, seed $seed]",
-    ({ systems, players, seed }) => {
+    async ({ systems, players, seed }) => {
       // Arrange
       const galaxyCreationSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: systems }
-      const playerIds = sample(playerId, { seed, numRuns: players })
+      const playerIds = await sample(playerId, { seed, numRuns: players })
       const rng = createSeededRng(seed)
 
       // Act
@@ -614,10 +614,10 @@ describe("createGalaxy", () => {
 
   it.each(solPlanetCases)(
     "GC-SOL-0109 Neptune has the `NEPTUNE` planet preset. [$systems systems, $players players, seed $seed]",
-    ({ systems, players, seed }) => {
+    async ({ systems, players, seed }) => {
       // Arrange
       const galaxyCreationSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: systems }
-      const playerIds = sample(playerId, { seed, numRuns: players })
+      const playerIds = await sample(playerId, { seed, numRuns: players })
       const rng = createSeededRng(seed)
 
       // Act
@@ -630,10 +630,10 @@ describe("createGalaxy", () => {
 
   it.each(solCases)(
     "GC-STAR-0110 Every star other than Sol has the `NONE` star preset. [$systems systems, $players players, seed $seed]",
-    ({ systems, players, seed }) => {
+    async ({ systems, players, seed }) => {
       // Arrange
       const galaxyCreationSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: systems }
-      const playerIds = sample(playerId, { seed, numRuns: players })
+      const playerIds = await sample(playerId, { seed, numRuns: players })
       const rng = createSeededRng(seed)
 
       // Act
@@ -650,10 +650,10 @@ describe("createGalaxy", () => {
 
   it.each(solCases)(
     "GC-HOME-0111 Every Home Planet has the `HOME` planet preset. [$systems systems, $players players, seed $seed]",
-    ({ systems, players, seed }) => {
+    async ({ systems, players, seed }) => {
       // Arrange
       const galaxyCreationSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: systems }
-      const playerIds = sample(playerId, { seed, numRuns: players })
+      const playerIds = await sample(playerId, { seed, numRuns: players })
       const rng = createSeededRng(seed)
 
       // Act
@@ -670,10 +670,10 @@ describe("createGalaxy", () => {
 
   it.each(solCases)(
     "GC-PLNT-0112 Every planet outside the Sol system other than a Home Planet has the `NONE` planet preset. [$systems systems, $players players, seed $seed]",
-    ({ systems, players, seed }) => {
+    async ({ systems, players, seed }) => {
       // Arrange
       const galaxyCreationSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: systems }
-      const playerIds = sample(playerId, { seed, numRuns: players })
+      const playerIds = await sample(playerId, { seed, numRuns: players })
       const rng = createSeededRng(seed)
 
       // Act
@@ -691,8 +691,8 @@ describe("createGalaxy", () => {
     },
   )
 
-  it("GC-0001 When the player list is empty, every planet in the returned galaxy is unowned.", () => {
-    assert(
+  it("GC-0001 When the player list is empty, every planet in the returned galaxy is unowned.", async () => {
+    await assert(
       property(integer(), (seed) => {
         // Arrange
         const rng = createSeededRng(seed)
@@ -709,8 +709,8 @@ describe("createGalaxy", () => {
     )
   })
 
-  it("GC-SYS-0002 Each system in the returned galaxy occupies a distinct one-light-year grid cell.", () => {
-    assert(
+  it("GC-SYS-0002 Each system in the returned galaxy occupies a distinct one-light-year grid cell.", async () => {
+    await assert(
       property(integer(), (seed) => {
         // Arrange
         const rng = createSeededRng(seed)
@@ -730,10 +730,10 @@ describe("createGalaxy", () => {
     )
   })
 
-  it("GC-PLNT-0003 With the standard galaxy settings and 1 through 16 distinct players, each supplied player owns exactly one planet.", () => {
+  it("GC-PLNT-0003 With the standard galaxy settings and 1 through 16 distinct players, each supplied player owns exactly one planet.", async () => {
     // Arrange
     const fullLobby = uniqueArray(playerId, { minLength: 16, maxLength: 16 })
-    assert(
+    await assert(
       property(integer(), fullLobby, (seed, lobby) => {
         for (let count = 1; count <= 16; count++) {
           // Arrange
@@ -754,8 +754,8 @@ describe("createGalaxy", () => {
     )
   })
 
-  it("GC-SYS-0004 Each system has x and y coordinates greater than or equal to zero and less than the configured galaxy diameter.", () => {
-    assert(
+  it("GC-SYS-0004 Each system has x and y coordinates greater than or equal to zero and less than the configured galaxy diameter.", async () => {
+    await assert(
       property(integer(), (seed) => {
         // Arrange
         const rng = createSeededRng(seed)
@@ -772,10 +772,10 @@ describe("createGalaxy", () => {
     )
   })
 
-  it("GC-PLNT-0005 Every planet other than the supplied players’ Home Planets is unowned.", () => {
+  it("GC-PLNT-0005 Every planet other than the supplied players’ Home Planets is unowned.", async () => {
     // Arrange
     const lobbies = uniqueArray(playerId, { minLength: 2, maxLength: 16 })
-    assert(
+    await assert(
       property(integer(), lobbies, (seed, playerIds) => {
         // Arrange
         const rng = createSeededRng(seed)
@@ -813,8 +813,8 @@ describe("createGalaxy", () => {
     },
   )
 
-  it("GC-0006 With the standard settings, the galaxy contains 500 through 1,000 systems, inclusive.", () => {
-    assert(
+  it("GC-0006 With the standard settings, the galaxy contains 500 through 1,000 systems, inclusive.", async () => {
+    await assert(
       property(integer(), (seed) => {
         // Arrange
         const rng = createSeededRng(seed)
@@ -830,8 +830,8 @@ describe("createGalaxy", () => {
     )
   })
 
-  it("GC-0007 Within a single game, every star and every planet has a distinct ID. This includes star-to-planet comparisons. IDs may repeat across games.", () => {
-    assert(
+  it("GC-0007 Within a single game, every star and every planet has a distinct ID. This includes star-to-planet comparisons. IDs may repeat across games.", async () => {
+    await assert(
       property(integer(), (seed) => {
         // Arrange
         const rng = createSeededRng(seed)
@@ -862,8 +862,8 @@ describe("createGalaxy", () => {
     )
   })
 
-  it("GC-SYS-0008 Each system contains exactly one star.", () => {
-    assert(
+  it("GC-SYS-0008 Each system contains exactly one star.", async () => {
+    await assert(
       property(integer(), (seed) => {
         // Arrange
         const rng = createSeededRng(seed)
@@ -883,10 +883,10 @@ describe("createGalaxy", () => {
 
   it.each(solCases)(
     "GC-SYS-0009 Each system other than Sol contains between 3 and 7 planets, inclusive. [$systems systems, $players players, seed $seed]",
-    ({ systems, players, seed }) => {
+    async ({ systems, players, seed }) => {
       // Arrange
       const galaxyCreationSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: systems }
-      const playerIds = sample(playerId, { seed, numRuns: players })
+      const playerIds = await sample(playerId, { seed, numRuns: players })
       const rng = createSeededRng(seed)
 
       // Act
@@ -901,8 +901,8 @@ describe("createGalaxy", () => {
     },
   )
 
-  it("GC-SYS-0010 No two planets in the same system occupy the same orbit.", () => {
-    assert(
+  it("GC-SYS-0010 No two planets in the same system occupy the same orbit.", async () => {
+    await assert(
       property(integer(), (seed) => {
         // Arrange
         const rng = createSeededRng(seed)
@@ -923,11 +923,11 @@ describe("createGalaxy", () => {
     )
   })
 
-  it("GC-CORD-0011 A star's coordinates have the form `SECTOR:SYSTEM:00`. The final component identifies the star at orbit zero.", () => {
-    assert(
-      property(integer(), (seed) => {
+  it("GC-CORD-0011 A star's coordinates have the form `SECTOR:SYSTEM:00`. The final component identifies the star at orbit zero.", async () => {
+    await assert(
+      property(integer(), async (seed) => {
         // Arrange
-        const playerIds = sample(playerId, { seed, numRuns: 2 })
+        const playerIds = await sample(playerId, { seed, numRuns: 2 })
         const rng = createSeededRng(seed)
 
         // Act
@@ -942,8 +942,8 @@ describe("createGalaxy", () => {
     )
   })
 
-  it("GC-CORD-0012 The `SECTOR` component is a two-digit decimal number from `00` through `99`, with a leading zero for values below 10.", () => {
-    assert(
+  it("GC-CORD-0012 The `SECTOR` component is a two-digit decimal number from `00` through `99`, with a leading zero for values below 10.", async () => {
+    await assert(
       property(integer(), (seed) => {
         // Arrange
         const rng = createSeededRng(seed)
@@ -963,8 +963,8 @@ describe("createGalaxy", () => {
     )
   })
 
-  it("GC-CORD-0013 The `SYSTEM` component is a two-digit decimal number from `00` through `99`, with a leading zero for values below 10.", () => {
-    assert(
+  it("GC-CORD-0013 The `SYSTEM` component is a two-digit decimal number from `00` through `99`, with a leading zero for values below 10.", async () => {
+    await assert(
       property(integer(), (seed) => {
         // Arrange
         const rng = createSeededRng(seed)
@@ -984,8 +984,8 @@ describe("createGalaxy", () => {
     )
   })
 
-  it("GC-CORD-0014 The galaxy map is divided into 10 equal rows and 10 equal columns of sectors.", () => {
-    assert(
+  it("GC-CORD-0014 The galaxy map is divided into 10 equal rows and 10 equal columns of sectors.", async () => {
+    await assert(
       property(integer(), (seed) => {
         // Arrange
         const rng = createSeededRng(seed)
@@ -1005,8 +1005,8 @@ describe("createGalaxy", () => {
     )
   })
 
-  it("GC-CORD-0015 The first `SECTOR` digit is the row containing the star’s `y` position. Rows are numbered from 0 in order of increasing `y`.", () => {
-    assert(
+  it("GC-CORD-0015 The first `SECTOR` digit is the row containing the star’s `y` position. Rows are numbered from 0 in order of increasing `y`.", async () => {
+    await assert(
       property(integer(), (seed) => {
         // Arrange
         const rng = createSeededRng(seed)
@@ -1028,8 +1028,8 @@ describe("createGalaxy", () => {
     )
   })
 
-  it("GC-CORD-0016 The second `SECTOR` digit is the column containing the star’s `x` position. Columns are numbered from 0 in order of increasing `x`.", () => {
-    assert(
+  it("GC-CORD-0016 The second `SECTOR` digit is the column containing the star’s `x` position. Columns are numbered from 0 in order of increasing `x`.", async () => {
+    await assert(
       property(integer(), (seed) => {
         // Arrange
         const rng = createSeededRng(seed)
@@ -1051,8 +1051,8 @@ describe("createGalaxy", () => {
     )
   })
 
-  it("GC-CORD-0017 Each sector is divided into 10 rows and 10 columns of one-light-year cells.", () => {
-    assert(
+  it("GC-CORD-0017 Each sector is divided into 10 rows and 10 columns of one-light-year cells.", async () => {
+    await assert(
       property(integer(), (seed) => {
         // Arrange
         const rng = createSeededRng(seed)
@@ -1071,8 +1071,8 @@ describe("createGalaxy", () => {
     )
   })
 
-  it("GC-CORD-0018 The first `SYSTEM` digit is the row containing the star’s `y` position within its sector. Rows are numbered from 0 in order of increasing `y` within each sector.", () => {
-    assert(
+  it("GC-CORD-0018 The first `SYSTEM` digit is the row containing the star’s `y` position within its sector. Rows are numbered from 0 in order of increasing `y` within each sector.", async () => {
+    await assert(
       property(integer(), (seed) => {
         // Arrange
         const rng = createSeededRng(seed)
@@ -1094,8 +1094,8 @@ describe("createGalaxy", () => {
     )
   })
 
-  it("GC-CORD-0019 The second `SYSTEM` digit is the column containing the star’s `x` position within its sector. Columns are numbered from 0 in order of increasing `x` within each sector.", () => {
-    assert(
+  it("GC-CORD-0019 The second `SYSTEM` digit is the column containing the star’s `x` position within its sector. Columns are numbered from 0 in order of increasing `x` within each sector.", async () => {
+    await assert(
       property(integer(), (seed) => {
         // Arrange
         const rng = createSeededRng(seed)
@@ -1149,8 +1149,8 @@ describe("createGalaxy", () => {
     },
   )
 
-  it("GC-CORD-0021 A planet’s coordinates have the form `SECTOR:SYSTEM:ORBIT`.", () => {
-    assert(
+  it("GC-CORD-0021 A planet’s coordinates have the form `SECTOR:SYSTEM:ORBIT`.", async () => {
+    await assert(
       property(integer(), (seed) => {
         // Arrange
         const rng = createSeededRng(seed)
@@ -1167,8 +1167,8 @@ describe("createGalaxy", () => {
     )
   })
 
-  it("GC-CORD-0022 Each planet’s `SECTOR` component equals its star’s `SECTOR` component.", () => {
-    assert(
+  it("GC-CORD-0022 Each planet’s `SECTOR` component equals its star’s `SECTOR` component.", async () => {
+    await assert(
       property(integer(), (seed) => {
         // Arrange
         const rng = createSeededRng(seed)
@@ -1188,8 +1188,8 @@ describe("createGalaxy", () => {
     )
   })
 
-  it("GC-CORD-0023 Each planet’s `SYSTEM` component equals its star’s `SYSTEM` component.", () => {
-    assert(
+  it("GC-CORD-0023 Each planet’s `SYSTEM` component equals its star’s `SYSTEM` component.", async () => {
+    await assert(
       property(integer(), (seed) => {
         // Arrange
         const rng = createSeededRng(seed)
@@ -1209,8 +1209,8 @@ describe("createGalaxy", () => {
     )
   })
 
-  it("GC-CORD-0024 Each planet’s position `(x, y)` lies within the sector identified by its `SECTOR` component.", () => {
-    assert(
+  it("GC-CORD-0024 Each planet’s position `(x, y)` lies within the sector identified by its `SECTOR` component.", async () => {
+    await assert(
       property(integer(), (seed) => {
         // Arrange
         const rng = createSeededRng(seed)
@@ -1230,8 +1230,8 @@ describe("createGalaxy", () => {
     )
   })
 
-  it("GC-CORD-0025 Each planet’s position `(x, y)` lies within the one-light-year cell identified by its `SECTOR` and `SYSTEM` components.", () => {
-    assert(
+  it("GC-CORD-0025 Each planet’s position `(x, y)` lies within the one-light-year cell identified by its `SECTOR` and `SYSTEM` components.", async () => {
+    await assert(
       property(integer(), (seed) => {
         // Arrange
         const rng = createSeededRng(seed)
@@ -1250,8 +1250,8 @@ describe("createGalaxy", () => {
     )
   })
 
-  it("GC-PLNT-0026 Each planet’s `x` and `y` positions are greater than or equal to zero and less than the configured galaxy diameter.", () => {
-    assert(
+  it("GC-PLNT-0026 Each planet’s `x` and `y` positions are greater than or equal to zero and less than the configured galaxy diameter.", async () => {
+    await assert(
       property(integer(), (seed) => {
         // Arrange
         const rng = createSeededRng(seed)
@@ -1268,11 +1268,11 @@ describe("createGalaxy", () => {
     )
   })
 
-  it("GC-CORD-0027 A planet's `ORBIT` component is a two-digit decimal number from `01` through `50`, inclusive, with a leading zero for values below 10.", () => {
-    assert(
-      property(integer(), (seed) => {
+  it("GC-CORD-0027 A planet's `ORBIT` component is a two-digit decimal number from `01` through `50`, inclusive, with a leading zero for values below 10.", async () => {
+    await assert(
+      property(integer(), async (seed) => {
         // Arrange
-        const playerIds = sample(playerId, { seed, numRuns: 2 })
+        const playerIds = await sample(playerId, { seed, numRuns: 2 })
         const rng = createSeededRng(seed)
 
         // Act
@@ -1290,8 +1290,8 @@ describe("createGalaxy", () => {
     )
   })
 
-  it("GC-CORD-0028 The numeric value of `ORBIT` equals the distance between the planet’s position and its star’s position, measured in astronomical units and rounded to the nearest whole AU.", () => {
-    assert(
+  it("GC-CORD-0028 The numeric value of `ORBIT` equals the distance between the planet’s position and its star’s position, measured in astronomical units and rounded to the nearest whole AU.", async () => {
+    await assert(
       property(integer(), (seed) => {
         // Arrange
         const rng = createSeededRng(seed)
@@ -1313,8 +1313,8 @@ describe("createGalaxy", () => {
     )
   })
 
-  it("GC-PLNT-0029 A generated planet name contains 1 through 36 characters, inclusive.", () => {
-    assert(
+  it("GC-PLNT-0029 A generated planet name contains 1 through 36 characters, inclusive.", async () => {
+    await assert(
       property(integer(), (seed) => {
         // Arrange
         const rng = createSeededRng(seed)
@@ -1334,8 +1334,8 @@ describe("createGalaxy", () => {
     )
   })
 
-  it("GC-PLNT-0030 A generated planet name has no leading or trailing whitespace.", () => {
-    assert(
+  it("GC-PLNT-0030 A generated planet name has no leading or trailing whitespace.", async () => {
+    await assert(
       property(integer(), (seed) => {
         // Arrange
         const rng = createSeededRng(seed)
@@ -1352,8 +1352,8 @@ describe("createGalaxy", () => {
     )
   })
 
-  it("GC-PLNT-0031 A generated planet name contains no null character.", () => {
-    assert(
+  it("GC-PLNT-0031 A generated planet name contains no null character.", async () => {
+    await assert(
       property(integer(), (seed) => {
         // Arrange
         const rng = createSeededRng(seed)
@@ -1372,8 +1372,8 @@ describe("createGalaxy", () => {
     )
   })
 
-  it("GC-STAR-0032 A generated star name contains 1 through 36 characters, inclusive.", () => {
-    assert(
+  it("GC-STAR-0032 A generated star name contains 1 through 36 characters, inclusive.", async () => {
+    await assert(
       property(integer(), (seed) => {
         // Arrange
         const rng = createSeededRng(seed)
@@ -1393,8 +1393,8 @@ describe("createGalaxy", () => {
     )
   })
 
-  it("GC-STAR-0033 A generated star name has no leading or trailing whitespace.", () => {
-    assert(
+  it("GC-STAR-0033 A generated star name has no leading or trailing whitespace.", async () => {
+    await assert(
       property(integer(), (seed) => {
         // Arrange
         const rng = createSeededRng(seed)
@@ -1411,8 +1411,8 @@ describe("createGalaxy", () => {
     )
   })
 
-  it("GC-STAR-0034 A generated star name contains no null character.", () => {
-    assert(
+  it("GC-STAR-0034 A generated star name contains no null character.", async () => {
+    await assert(
       property(integer(), (seed) => {
         // Arrange
         const rng = createSeededRng(seed)
@@ -1431,8 +1431,8 @@ describe("createGalaxy", () => {
     )
   })
 
-  it("GC-PLNT-0035 Each planet has one of the following biomes: Gas, Oceanic, Metallic, Frozen, and Volcanic.", () => {
-    assert(
+  it("GC-PLNT-0035 Each planet has one of the following biomes: Gas, Oceanic, Metallic, Frozen, and Volcanic.", async () => {
+    await assert(
       property(integer(), (seed) => {
         // Arrange
         const rng = createSeededRng(seed)
@@ -1459,8 +1459,8 @@ describe("createGalaxy", () => {
     )
   })
 
-  it("GC-PLNT-0052 Each planet has one of three sizes. The possible sizes are Small, Medium, and Large.", () => {
-    assert(
+  it("GC-PLNT-0052 Each planet has one of three sizes. The possible sizes are Small, Medium, and Large.", async () => {
+    await assert(
       property(integer(), (seed) => {
         // Arrange
         const rng = createSeededRng(seed)
@@ -1479,11 +1479,11 @@ describe("createGalaxy", () => {
     )
   })
 
-  it("GC-PLNT-0053 A Small planet's area is an integer from 2 through 6, inclusive. The generator can produce every integer in this range.", () => {
+  it("GC-PLNT-0053 A Small planet's area is an integer from 2 through 6, inclusive. The generator can produce every integer in this range.", async () => {
     // Arrange
     const allowed = [2, 3, 4, 5, 6]
     const observed = new Set<number>()
-    assert(
+    await assert(
       property(integer(), (seed) => {
         const rng = createSeededRng(seed)
 
@@ -1501,11 +1501,11 @@ describe("createGalaxy", () => {
     expect(observed).toStrictEqual(new Set(allowed))
   })
 
-  it("GC-PLNT-0055 A Medium planet's area is an integer from 7 through 12, inclusive. The generator can produce every integer in this range.", () => {
+  it("GC-PLNT-0055 A Medium planet's area is an integer from 7 through 12, inclusive. The generator can produce every integer in this range.", async () => {
     // Arrange
     const allowed = [7, 8, 9, 10, 11, 12]
     const observed = new Set<number>()
-    assert(
+    await assert(
       property(integer(), (seed) => {
         const rng = createSeededRng(seed)
 
@@ -1523,11 +1523,11 @@ describe("createGalaxy", () => {
     expect(observed).toStrictEqual(new Set(allowed))
   })
 
-  it("GC-PLNT-0057 A Large planet's area is an integer from 13 through 19, inclusive. The generator can produce every integer in this range.", () => {
+  it("GC-PLNT-0057 A Large planet's area is an integer from 13 through 19, inclusive. The generator can produce every integer in this range.", async () => {
     // Arrange
     const allowed = [13, 14, 15, 16, 17, 18, 19]
     const observed = new Set<number>()
-    assert(
+    await assert(
       property(integer(), (seed) => {
         const rng = createSeededRng(seed)
 
@@ -1550,8 +1550,8 @@ describe("createGalaxy", () => {
     { systems: 10, minPlayers: 16 },
   ])(
     "GC-0059 The same galaxy settings, player IDs, and initial random-generator state produce the same complete galaxy. [$systems requested systems, $minPlayers–16 players]",
-    ({ systems, minPlayers }) => {
-      assert(
+    async ({ systems, minPlayers }) => {
+      await assert(
         property(integer(), uniqueArray(playerId, { minLength: minPlayers, maxLength: 16 }), (seed, playerIds) => {
           // Arrange
           const galaxyCreationSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: systems }
@@ -1572,8 +1572,8 @@ describe("createGalaxy", () => {
     },
   )
 
-  it.each(homeSystemCounts)("GC-HOME-0063 No two Home Planets share a star system. [%i requested systems]", (systems) => {
-    assert(
+  it.each(homeSystemCounts)("GC-HOME-0063 No two Home Planets share a star system. [%i requested systems]", async (systems) => {
+    await assert(
       property(integer(), uniqueArray(playerId, { minLength: 16, maxLength: 16 }), (seed, playerIds) => {
         // Arrange
         const galaxyCreationSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: systems }
@@ -1597,8 +1597,8 @@ describe("createGalaxy", () => {
 
   it.each(homeSystemCounts)(
     "GC-HOME-0064 The straight-line distance from each Home Planet System to Sol is 10–15 light-years, inclusive. [%i requested systems]",
-    (systems) => {
-      assert(
+    async (systems) => {
+      await assert(
         property(integer(), uniqueArray(playerId, { minLength: 16, maxLength: 16 }), (seed, playerIds) => {
           // Arrange
           const galaxyCreationSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: systems }
@@ -1625,8 +1625,8 @@ describe("createGalaxy", () => {
     },
   )
 
-  it.each(homeSystemCounts)("GC-HOME-0065 Every Home Planet is of Medium size. [%i requested systems]", (systems) => {
-    assert(
+  it.each(homeSystemCounts)("GC-HOME-0065 Every Home Planet is of Medium size. [%i requested systems]", async (systems) => {
+    await assert(
       property(integer(), uniqueArray(playerId, { minLength: 16, maxLength: 16 }), (seed, playerIds) => {
         // Arrange
         const galaxyCreationSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: systems }
@@ -1647,8 +1647,8 @@ describe("createGalaxy", () => {
     )
   })
 
-  it.each(homeSystemCounts)("GC-HOME-0066 Every Home Planet has an Oceanic biome. [%i requested systems]", (systems) => {
-    assert(
+  it.each(homeSystemCounts)("GC-HOME-0066 Every Home Planet has an Oceanic biome. [%i requested systems]", async (systems) => {
+    await assert(
       property(integer(), uniqueArray(playerId, { minLength: 16, maxLength: 16 }), (seed, playerIds) => {
         // Arrange
         const galaxyCreationSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: systems }
@@ -1669,8 +1669,8 @@ describe("createGalaxy", () => {
     )
   })
 
-  it.each(homeSystemCounts)("GC-HOME-0067 Every Home Planet has 9 areas. [%i requested systems]", (systems) => {
-    assert(
+  it.each(homeSystemCounts)("GC-HOME-0067 Every Home Planet has 9 areas. [%i requested systems]", async (systems) => {
+    await assert(
       property(integer(), uniqueArray(playerId, { minLength: 16, maxLength: 16 }), (seed, playerIds) => {
         // Arrange
         const galaxyCreationSettings = { ...GalaxyCreationSettings, GALAXY_SYSTEMS_COUNT: systems }
@@ -1691,9 +1691,9 @@ describe("createGalaxy", () => {
     )
   })
 
-  it("GC-HOME-0070 Every planet in a home system has 0 metal production.", () => {
+  it("GC-HOME-0070 Every planet in a home system has 0 metal production.", async () => {
     // Arrange
-    const playerIds = sample(playerId, { seed: 100, numRuns: 16 })
+    const playerIds = await sample(playerId, { seed: 100, numRuns: 16 })
     const rng = createSeededRng(100)
 
     // Act
@@ -1707,9 +1707,9 @@ describe("createGalaxy", () => {
     expect(new Set(planets.map((planet) => planet.metalProduction))).toStrictEqual(new Set([0]))
   })
 
-  it("GC-HOME-0117 Every planet in a home system has 0 metal deposit.", () => {
+  it("GC-HOME-0117 Every planet in a home system has 0 metal deposit.", async () => {
     // Arrange
-    const playerIds = sample(playerId, { seed: 100, numRuns: 16 })
+    const playerIds = await sample(playerId, { seed: 100, numRuns: 16 })
     const rng = createSeededRng(100)
 
     // Act
@@ -1723,9 +1723,9 @@ describe("createGalaxy", () => {
     expect(new Set(planets.map((planet) => planet.metalDeposit))).toStrictEqual(new Set([0]))
   })
 
-  it("GC-SOL-0118 Every planet in Sol has 0 metal production.", () => {
+  it("GC-SOL-0118 Every planet in Sol has 0 metal production.", async () => {
     // Arrange
-    const playerIds = sample(playerId, { seed: 100, numRuns: 16 })
+    const playerIds = await sample(playerId, { seed: 100, numRuns: 16 })
     const rng = createSeededRng(100)
 
     // Act
@@ -1737,9 +1737,9 @@ describe("createGalaxy", () => {
     expect(new Set(planets.map((planet) => planet.metalProduction))).toStrictEqual(new Set([0]))
   })
 
-  it("GC-SOL-0119 Every planet in Sol has 0 metal deposit.", () => {
+  it("GC-SOL-0119 Every planet in Sol has 0 metal deposit.", async () => {
     // Arrange
-    const playerIds = sample(playerId, { seed: 100, numRuns: 16 })
+    const playerIds = await sample(playerId, { seed: 100, numRuns: 16 })
     const rng = createSeededRng(100)
 
     // Act
@@ -1751,9 +1751,9 @@ describe("createGalaxy", () => {
     expect(new Set(planets.map((planet) => planet.metalDeposit))).toStrictEqual(new Set([0]))
   })
 
-  it("GC-PLNT-0037 Outside all home systems and Sol, an Oceanic planet's metal production is an integer from 1 through 3, inclusive, when there is a metal deposit, or 0 when there is none. The generator can produce every integer in this range.", () => {
+  it("GC-PLNT-0037 Outside all home systems and Sol, an Oceanic planet's metal production is an integer from 1 through 3, inclusive, when there is a metal deposit, or 0 when there is none. The generator can produce every integer in this range.", async () => {
     // Arrange
-    const playerIds = sample(playerId, { seed: 100, numRuns: 16 })
+    const playerIds = await sample(playerId, { seed: 100, numRuns: 16 })
     const rng = createSeededRng(100)
 
     // Act
@@ -1765,9 +1765,9 @@ describe("createGalaxy", () => {
     expect(new Set(planets.filter((p) => p.metalDeposit > 0).map((p) => p.metalProduction))).toStrictEqual(new Set([1, 2, 3]))
   })
 
-  it("GC-PLNT-0041 Outside all home systems and Sol, a Metallic planet's metal production is an integer from 2 through 4, inclusive, when there is a metal deposit, or 0 when there is none. The generator can produce every integer in this range.", () => {
+  it("GC-PLNT-0041 Outside all home systems and Sol, a Metallic planet's metal production is an integer from 2 through 4, inclusive, when there is a metal deposit, or 0 when there is none. The generator can produce every integer in this range.", async () => {
     // Arrange
-    const playerIds = sample(playerId, { seed: 100, numRuns: 16 })
+    const playerIds = await sample(playerId, { seed: 100, numRuns: 16 })
     const rng = createSeededRng(100)
 
     // Act
@@ -1779,9 +1779,9 @@ describe("createGalaxy", () => {
     expect(new Set(planets.filter((p) => p.metalDeposit > 0).map((p) => p.metalProduction))).toStrictEqual(new Set([2, 3, 4]))
   })
 
-  it("GC-PLNT-0045 Outside all home systems and Sol, a Frozen planet's metal production is an integer from 1 through 3, inclusive, when there is a metal deposit, or 0 when there is none. The generator can produce every integer in this range.", () => {
+  it("GC-PLNT-0045 Outside all home systems and Sol, a Frozen planet's metal production is an integer from 1 through 3, inclusive, when there is a metal deposit, or 0 when there is none. The generator can produce every integer in this range.", async () => {
     // Arrange
-    const playerIds = sample(playerId, { seed: 100, numRuns: 16 })
+    const playerIds = await sample(playerId, { seed: 100, numRuns: 16 })
     const rng = createSeededRng(100)
 
     // Act
@@ -1793,9 +1793,9 @@ describe("createGalaxy", () => {
     expect(new Set(planets.filter((p) => p.metalDeposit > 0).map((p) => p.metalProduction))).toStrictEqual(new Set([1, 2, 3]))
   })
 
-  it("GC-PLNT-0049 Outside all home systems and Sol, a Volcanic planet's metal production is an integer from 1 through 3, inclusive, when there is a metal deposit, or 0 when there is none. The generator can produce every integer in this range.", () => {
+  it("GC-PLNT-0049 Outside all home systems and Sol, a Volcanic planet's metal production is an integer from 1 through 3, inclusive, when there is a metal deposit, or 0 when there is none. The generator can produce every integer in this range.", async () => {
     // Arrange
-    const playerIds = sample(playerId, { seed: 100, numRuns: 16 })
+    const playerIds = await sample(playerId, { seed: 100, numRuns: 16 })
     const rng = createSeededRng(100)
 
     // Act
@@ -1807,9 +1807,9 @@ describe("createGalaxy", () => {
     expect(new Set(planets.filter((p) => p.metalDeposit > 0).map((p) => p.metalProduction))).toStrictEqual(new Set([1, 2, 3]))
   })
 
-  it("GC-PLNT-0114 Outside all home systems and Sol, a Gas planet's metal production is 0.", () => {
+  it("GC-PLNT-0114 Outside all home systems and Sol, a Gas planet's metal production is 0.", async () => {
     // Arrange
-    const playerIds = sample(playerId, { seed: 100, numRuns: 16 })
+    const playerIds = await sample(playerId, { seed: 100, numRuns: 16 })
     const rng = createSeededRng(100)
 
     // Act
@@ -1820,9 +1820,9 @@ describe("createGalaxy", () => {
     expect(new Set(planets.map((planet) => planet.metalProduction))).toStrictEqual(new Set([0]))
   })
 
-  it("GC-PLNT-0120 Outside all home systems and Sol, a Gas planet's metal deposit is 0.", () => {
+  it("GC-PLNT-0120 Outside all home systems and Sol, a Gas planet's metal deposit is 0.", async () => {
     // Arrange
-    const playerIds = sample(playerId, { seed: 100, numRuns: 16 })
+    const playerIds = await sample(playerId, { seed: 100, numRuns: 16 })
     const rng = createSeededRng(100)
 
     // Act
@@ -1833,9 +1833,9 @@ describe("createGalaxy", () => {
     expect(new Set(planets.map((planet) => planet.metalDeposit))).toStrictEqual(new Set([0]))
   })
 
-  it("GC-PLNT-0121 Outside all home systems and Sol, an Oceanic planet's metal deposit has a 25% chance to be an integer from 5 through 15, inclusive and a 75% chance to be 0.", () => {
+  it("GC-PLNT-0121 Outside all home systems and Sol, an Oceanic planet's metal deposit has a 25% chance to be an integer from 5 through 15, inclusive and a 75% chance to be 0.", async () => {
     // Arrange
-    const playerIds = sample(playerId, { seed: 100, numRuns: 16 })
+    const playerIds = await sample(playerId, { seed: 100, numRuns: 16 })
     const seeds = [7, 42, 100, 1234]
 
     // Act
@@ -1850,9 +1850,9 @@ describe("createGalaxy", () => {
     expect(deposits.filter((amount) => amount > 0).length / deposits.length).toBeCloseTo(0.25, 1)
   })
 
-  it("GC-PLNT-0122 Outside all home systems and Sol, a Volcanic planet's metal deposit has a 25% chance to be an integer from 5 through 15, inclusive and a 75% chance to be 0.", () => {
+  it("GC-PLNT-0122 Outside all home systems and Sol, a Volcanic planet's metal deposit has a 25% chance to be an integer from 5 through 15, inclusive and a 75% chance to be 0.", async () => {
     // Arrange
-    const playerIds = sample(playerId, { seed: 100, numRuns: 16 })
+    const playerIds = await sample(playerId, { seed: 100, numRuns: 16 })
     const seeds = [7, 42, 100, 1234]
 
     // Act
@@ -1867,9 +1867,9 @@ describe("createGalaxy", () => {
     expect(deposits.filter((amount) => amount > 0).length / deposits.length).toBeCloseTo(0.25, 1)
   })
 
-  it("GC-PLNT-0123 Outside all home systems and Sol, a Metallic planet's metal deposit has a 75% chance to be an integer from 10 through 20, inclusive and a 25% chance to be 0.", () => {
+  it("GC-PLNT-0123 Outside all home systems and Sol, a Metallic planet's metal deposit has a 75% chance to be an integer from 10 through 20, inclusive and a 25% chance to be 0.", async () => {
     // Arrange
-    const playerIds = sample(playerId, { seed: 100, numRuns: 16 })
+    const playerIds = await sample(playerId, { seed: 100, numRuns: 16 })
     const seeds = [7, 42, 100, 1234]
 
     // Act
@@ -1884,9 +1884,9 @@ describe("createGalaxy", () => {
     expect(deposits.filter((amount) => amount > 0).length / deposits.length).toBeCloseTo(0.75, 1)
   })
 
-  it("GC-PLNT-0124 Outside all home systems and Sol, a Frozen planet's metal deposit has a 25% chance to be an integer from 5 through 15, inclusive and a 75% chance to be 0.", () => {
+  it("GC-PLNT-0124 Outside all home systems and Sol, a Frozen planet's metal deposit has a 25% chance to be an integer from 5 through 15, inclusive and a 75% chance to be 0.", async () => {
     // Arrange
-    const playerIds = sample(playerId, { seed: 100, numRuns: 16 })
+    const playerIds = await sample(playerId, { seed: 100, numRuns: 16 })
     const seeds = [7, 42, 100, 1234]
 
     // Act
