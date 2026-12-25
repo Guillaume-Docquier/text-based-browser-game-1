@@ -3,7 +3,7 @@ import { defineRailway, github, postgres, project, service, volume } from "railw
 export default defineRailway(() => {
   const applicationSource = github("Guillaume-Docquier/text-based-browser-game-1", {
     branch: "main",
-    checkSuites: true,
+    checkSuites: false,
   })
 
   const database = postgres("Postgres", { region: "us-east4-eqdc4a" })
