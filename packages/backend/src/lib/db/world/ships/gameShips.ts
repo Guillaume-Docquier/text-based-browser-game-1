@@ -100,21 +100,21 @@ export async function getGameShips(gameId: GameId, tx: Transaction): Promise<Shi
   return rows.map(toShip)
 }
 
-export async function getVisibleGameShips(gameId: GameId, visibleShipIds: readonly ShipId[], tx: Transaction): Promise<Ship[]> {
-  const rows = await tx
-    .select()
-    .from(shipsTable)
-    .where(and(eq(shipsTable.gameId, gameId), inArray(shipsTable.id, visibleShipIds)))
-    .orderBy(shipsTable.id)
-  return rows.map(toShip)
-}
-
 export async function getShipById(gameId: GameId, shipId: ShipId, tx: Transaction): Promise<Ship | undefined> {
   const [row] = await tx
     .select()
     .from(shipsTable)
     .where(and(eq(shipsTable.gameId, gameId), eq(shipsTable.id, shipId)))
   return row === undefined ? undefined : toShip(row)
+}
+
+export async function getManyShipsById(gameId: GameId, shipIds: readonly ShipId[], tx: Transaction): Promise<Ship[]> {
+  const rows = await tx
+    .select()
+    .from(shipsTable)
+    .where(and(eq(shipsTable.gameId, gameId), inArray(shipsTable.id, shipIds)))
+    .orderBy(shipsTable.id)
+  return rows.map(toShip)
 }
 
 function toShip(row: typeof shipsTable.$inferSelect): Ship {

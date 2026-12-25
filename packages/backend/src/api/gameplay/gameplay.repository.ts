@@ -23,7 +23,7 @@ import {
   turnsTable,
   turnsProcessingTable,
 } from "#lib/db/schema.ts"
-import { getVisibleGameShips } from "#lib/db/world/ships/gameShips.ts"
+import { getManyShipsById } from "#lib/db/world/ships/gameShips.ts"
 import { GetWorldViewError, GetWorldViewRollbackError } from "./getWorldView/getWorldView.error.ts"
 import type { WorldView } from "./getWorldView/WorldView.ts"
 import { GetOrdersError } from "./orders/getOrders.error.ts"
@@ -107,7 +107,7 @@ export class GameplayRepository extends PostgresRepository {
             player: { id: player.id, color: player.color, credits: player.credits },
             opponents: Object.fromEntries(opponents.map((opponent) => [opponent.id, opponent])),
             ...(await readGalaxy(gameId, playerId, tx)),
-            ships: await getVisibleGameShips(gameId, player.visibleShipIds, tx),
+            ships: await getManyShipsById(gameId, player.visibleShipIds, tx),
           }
         },
         { isolationLevel: "repeatable read" },
