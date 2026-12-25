@@ -34,6 +34,9 @@ updates:
     versioning-strategy: increase
 
     groups:
+      trpc:
+        patterns:
+          - "@trpc/*"
       production:
         dependency-type: production
         update-types:

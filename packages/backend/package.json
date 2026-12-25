@@ -23,9 +23,9 @@
     "typecheck": "tsc"
   },
   "dependencies": {
-    "@clerk/express": "^2.1.109",
+    "@clerk/express": "^2.1.112",
     "@guillaume-docquier/tools-ts": "catalog:",
-    "@trpc/server": "^11.19.0",
+    "@trpc/server": "catalog:",
     "compression": "^1.8.2",
     "drizzle-orm": "^0.45.4",
     "express": "^5.3.0",
@@ -39,7 +39,7 @@
     "@electric-sql/pglite": "^0.6.3",
     "@inquirer/prompts": "^10.0.1",
     "@testcontainers/postgresql": "^12.2.3",
-    "@trpc/client": "^11.19.0",
+    "@trpc/client": "catalog:",
     "@types/compression": "^1.8.1",
     "@types/express": "^5.0.6",
     "@types/node": "^26.6.12",
