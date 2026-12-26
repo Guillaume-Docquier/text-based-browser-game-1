@@ -22,12 +22,12 @@ const DEPOSIT_ROLL = Range.integer({ min: 1, max: 4 })
 const METALLIC = {
   chances: 3,
   deposit: Range.integer({ min: 10, max: 20 }),
-  production: Range.integer({ min: 2, max: 4 }),
+  density: Range.integer({ min: 2, max: 4 }),
 }
 const OTHER_ROCKY = {
   chances: 1,
   deposit: Range.integer({ min: 5, max: 15 }),
-  production: Range.integer({ min: 1, max: 3 }),
+  density: Range.integer({ min: 1, max: 3 }),
 }
 
 const AREA_RANGES = {
@@ -41,13 +41,13 @@ export function planetSizeAttributes(size: PlanetSize, area: PositiveInteger): P
   return { size, area, areaMin: PositiveInteger.create(min), areaMax: PositiveInteger.create(max) }
 }
 
-function generateMetal(biome: PlanetBiome, preset: PlanetPreset, rng: Rng): Pick<Planet, "metalProduction" | "metalDeposit"> {
+function generateMetal(biome: PlanetBiome, preset: PlanetPreset, rng: Rng): Pick<Planet, "metalDensity" | "metalDeposit"> {
   const distribution = biome === PlanetBiome.METALLIC ? METALLIC : OTHER_ROCKY
   if (preset !== PlanetPreset.NONE || biome === PlanetBiome.GAS || rng.int(DEPOSIT_ROLL) > distribution.chances) {
     return NO_METAL
   }
   return {
-    metalProduction: NonNegativeInteger.create(rng.int(distribution.production)),
+    metalDensity: NonNegativeInteger.create(rng.int(distribution.density)),
     metalDeposit: NonNegativeInteger.create(rng.int(distribution.deposit)),
   }
 }

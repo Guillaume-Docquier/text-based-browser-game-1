@@ -5,6 +5,8 @@ import { TurnNumber } from "shared/domain/games/TurnNumber.ts"
 import { ObservationState } from "shared/domain/observations/ObservationState.ts"
 import { createPlayerStub } from "shared/domain/players/Player.stub.ts"
 import { PlayerColor } from "shared/domain/players/PlayerColor.ts"
+import { createBuildingStub } from "shared/domain/world/buildings/Building.stub.ts"
+import { BuildingType } from "shared/domain/world/buildings/BuildingType.ts"
 import { createPlanetStub } from "shared/domain/world/planets/Planet.stub.ts"
 import { PlanetSize } from "shared/domain/world/planets/PlanetSize.ts"
 import { createStarStub } from "shared/domain/world/stars/Star.stub.ts"
@@ -18,12 +20,12 @@ const mira = createPlayerStub({ id: context.worldView.player.id, alias: "Mira" }
 const orion = createPlayerStub({ alias: "Orion", color: PlayerColor.LIGHT_PINK })
 const turn = TurnNumber.create(14)
 const star = createStarStub()
-const aster = createPlanetStub({ name: "Aster", coordinates: "55:16:05", metalProduction: 3, metalDeposit: 49, area: 3 })
+const aster = createPlanetStub({ name: "Aster", coordinates: "55:16:05", metalDensity: 3, metalDeposit: 49, area: 3 })
 const eos = createPlanetStub({
   name: "Eos",
   coordinates: "51:34:10",
   ownerPlayerId: orion.id,
-  metalProduction: 3,
+  metalDensity: 3,
   metalDeposit: 55,
   size: PlanetSize.MEDIUM,
   area: 12,
@@ -32,7 +34,7 @@ const iona = createPlanetStub({
   name: "Iona",
   coordinates: "42:19:15",
   ownerPlayerId: orion.id,
-  metalProduction: 4,
+  metalDensity: 4,
   metalDeposit: 0,
   area: 6,
 })
@@ -40,7 +42,7 @@ const juno = createPlanetStub({
   name: "Juno",
   coordinates: "46:11:05",
   ownerPlayerId: mira.id,
-  metalProduction: 2,
+  metalDensity: 2,
   metalDeposit: 38,
   size: PlanetSize.MEDIUM,
   area: 9,
@@ -49,7 +51,7 @@ const neris = createPlanetStub({
   name: "Neris",
   coordinates: "45:86:15",
   ownerPlayerId: orion.id,
-  metalProduction: 2,
+  metalDensity: 2,
   metalDeposit: 11,
   size: PlanetSize.MEDIUM,
   area: 10,
@@ -58,8 +60,8 @@ const terra = createPlanetStub({
   name: "Terra",
   coordinates: "45:68:10",
   ownerPlayerId: mira.id,
-  metalProduction: 4,
-  metalDeposit: 72,
+  metalDensity: 4,
+  metalDeposit: 2,
   size: PlanetSize.LARGE,
   area: 14,
 })
@@ -82,6 +84,16 @@ const planets = [
     }),
   ),
 ]
+const buildings = [
+  createBuildingStub({ planetId: terra.id, area: 2, type: BuildingType.MINE }),
+  createBuildingStub({ planetId: terra.id, area: 3, type: BuildingType.MINE }),
+  createBuildingStub({ planetId: terra.id, area: 4, type: BuildingType.TRADE_CENTER }),
+  createBuildingStub({ planetId: terra.id, area: 5, type: BuildingType.TRADE_CENTER }),
+  createBuildingStub({ planetId: iona.id, area: 2, type: BuildingType.MINE }),
+  createBuildingStub({ planetId: neris.id, area: 2, type: BuildingType.MINE }),
+  createBuildingStub({ planetId: neris.id, area: 3, type: BuildingType.MINE }),
+  createBuildingStub({ planetId: neris.id, area: 4, type: BuildingType.TRADE_CENTER }),
+]
 const galaxy = { systems: [{ star: visibleStar(star, turn), planets }] }
 
 const meta = {
@@ -98,7 +110,7 @@ const meta = {
           <PlayGameContextProvider
             {...context}
             gameDetails={{ ...context.gameDetails, players: [mira, orion] }}
-            worldView={{ ...context.worldView, galaxy, turn }}
+            worldView={{ ...context.worldView, galaxy, buildings, turn }}
           >
             <div className="flex h-dvh">
               <Story />

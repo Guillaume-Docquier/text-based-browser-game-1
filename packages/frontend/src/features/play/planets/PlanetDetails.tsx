@@ -4,14 +4,15 @@ import { type ReactElement, useState } from "react"
 import { ObservationState } from "shared/domain/observations/ObservationState.ts"
 import { AreaNumber } from "shared/domain/world/planets/AreaNumber.ts"
 import type { ShipId } from "shared/domain/world/ships/ShipId.ts"
-import { ScrollArea } from "@/components/scroll-area.tsx"
 import { ShipDetails } from "../ships/ShipDetails.tsx"
 import { planetClaimState, useStations, type StationEntry } from "../ships/stationedShips.ts"
 import { AreaDetails, type ConstructionActions } from "./AreaDetails.tsx"
 import { usePlanetConstruction, type Construction } from "./construction/usePlanetConstruction.ts"
 import { Hangar } from "./Hangar.tsx"
 import { PlanetAttributes } from "./PlanetAttributes.tsx"
+import { planetOutput } from "./planetOutput.ts"
 import { PlanetSurface } from "./PlanetSurface.tsx"
+import { Warehouse } from "./Warehouse.tsx"
 
 type PlanetSelection = number | ShipId
 
@@ -47,7 +48,13 @@ export function PlanetDetails({
       )}
     >
       <div className="grid grow gap-px bg-border @3xl:grid-cols-[2fr_5fr_2fr]">
-        <PlanetAttributes planet={planet} ownerName={ownerName} capacity={construction.capacity} used={construction.used} />
+        <PlanetAttributes
+          output={planetOutput(planet, buildings)}
+          planet={planet}
+          ownerName={ownerName}
+          capacity={construction.capacity}
+          used={construction.used}
+        />
         <PlanetSurface
           onBack={onBack}
           planet={planet}
@@ -71,10 +78,7 @@ export function PlanetDetails({
         {visible ? (
           <>
             <Hangar ships={ships} selected={typeof pinned === "string" ? pinned : undefined} onPreview={setPreview} onSelect={select} />
-            <section aria-label="Warehouse" className="flex min-h-0 min-w-0 flex-col gap-2 p-5">
-              <h2 className="font-heading text-lg font-semibold">Warehouse</h2>
-              <ScrollArea className="min-h-0 flex-1" />
-            </section>
+            <Warehouse planetId={planet.id} />
           </>
         ) : (
           <>
@@ -132,9 +136,13 @@ function PlanetInspector({
 
 function UnknownPanel({ title }: { title: string }): ReactElement {
   return (
-    <section aria-label={title} className="min-w-0 bg-background p-5">
+    <section aria-label={title} className="flex min-w-0 flex-col bg-background p-5">
       <h2 className="font-heading text-lg font-semibold">{title}</h2>
-      <p className="mt-2 text-sm text-muted-foreground">Unknown</p>
+      {title === "Buildings" ? (
+        <p className="mt-2 text-sm text-muted-foreground">Unknown</p>
+      ) : (
+        <p className="grid flex-1 place-items-center text-3xl text-muted-foreground">?</p>
+      )}
     </section>
   )
 }

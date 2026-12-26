@@ -23,6 +23,7 @@ import { BuildingType } from "shared/domain/world/buildings/BuildingType.ts"
 import { PlanetBiome } from "shared/domain/world/planets/PlanetBiome.ts"
 import { PlanetPreset } from "shared/domain/world/planets/PlanetPreset.ts"
 import { PlanetSize } from "shared/domain/world/planets/PlanetSize.ts"
+import { ResourceType } from "shared/domain/world/resources/ResourceType.ts"
 import { NavigationStateType } from "shared/domain/world/ships/NavigationStateType.ts"
 import { ShipType } from "shared/domain/world/ships/ShipType.ts"
 import { StarPreset } from "shared/domain/world/stars/StarPreset.ts"
@@ -43,6 +44,7 @@ import { starIdColumn } from "#lib/db/stars/starIdColumn.ts"
 import { buildingDetailsColumn } from "#lib/db/world/buildings/buildingDetailsColumn.ts"
 import { buildingIdColumn } from "#lib/db/world/buildings/buildingIdColumn.ts"
 import { buildingsColumn } from "#lib/db/world/buildings/buildingsColumn.ts"
+import { resourceIdColumn } from "#lib/db/world/resources/resourceIdColumn.ts"
 import { shipIdColumn, shipIdsColumn } from "#lib/db/world/ships/shipIdColumn.ts"
 
 function pgEnumify<TEnumLike extends string>(enumLike: Record<string, TEnumLike>): [TEnumLike, ...TEnumLike[]] {
@@ -53,6 +55,7 @@ function pgEnumify<TEnumLike extends string>(enumLike: Record<string, TEnumLike>
 export const gameStatusEnum = pgEnum("game_status", pgEnumify(GameStatus))
 export const shipTypeEnum = pgEnum("ship_type", pgEnumify(ShipType))
 export const navigationStateEnum = pgEnum("navigation_state", pgEnumify(NavigationStateType))
+export const resourceTypeEnum = pgEnum("resource_type", pgEnumify(ResourceType))
 export const buildingTypeEnum = pgEnum("building_type", pgEnumify(BuildingType))
 export const orderTypeEnum = pgEnum("order_type", pgEnumify(OrderType))
 export const turnStatusEnum = pgEnum("turn_status", pgEnumify(TurnStatus))
@@ -192,7 +195,7 @@ export const planetsTable = pgTable(
     y: doublePrecision("y").notNull(),
     biome: planetBiomeEnum("biome").notNull(),
     size: planetSizeEnum("size").notNull(),
-    metalProduction: nonNegativeIntegerColumn("metal_production").notNull(),
+    metalDensity: nonNegativeIntegerColumn("metal_density").notNull(),
     metalDeposit: nonNegativeIntegerColumn("metal_deposit").notNull(),
     area: positiveIntegerColumn("area").notNull(),
     areaMin: positiveIntegerColumn("area_min").notNull(),
@@ -259,7 +262,7 @@ export const playerPlanetObservationsTable = pgTable(
     ownerPlayerId: playerIdColumn("owner_player_id"),
     biome: planetBiomeEnum("biome").notNull(),
     area: positiveIntegerColumn("area").notNull(),
-    metalProduction: nonNegativeIntegerColumn("metal_production").notNull(),
+    metalDensity: nonNegativeIntegerColumn("metal_density").notNull(),
     metalDeposit: nonNegativeIntegerColumn("metal_deposit").notNull(),
     buildings: buildingsColumn("buildings").notNull(),
   },
@@ -305,6 +308,24 @@ export const buildingsTable = pgTable(
       foreignColumns: [planetsTable.gameId, planetsTable.id],
     }).onDelete("cascade"),
     unique("buildings_planet_area_unique").on(table.gameId, table.planetId, table.area),
+  ],
+)
+
+export const resourcesTable = pgTable(
+  "resources",
+  {
+    gameId: gameIdColumn("game_id").notNull(),
+    id: resourceIdColumn("id").notNull(),
+    planetId: planetIdColumn("planet_id").notNull(),
+    type: resourceTypeEnum("type").notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.gameId, table.id] }),
+    foreignKey({
+      columns: [table.gameId, table.planetId],
+      foreignColumns: [planetsTable.gameId, planetsTable.id],
+    }).onDelete("cascade"),
+    index("resources_game_planet_idx").on(table.gameId, table.planetId),
   ],
 )
 

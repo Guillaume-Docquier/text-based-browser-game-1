@@ -10,6 +10,7 @@ export function createGameStateStub(overrides?: Partial<UnbrandedProperties<Game
     players: [],
     planets: [],
     buildings: [],
+    inventory: [],
     orders: [],
     ...overrides,
     gameId: GameId.create(overrides?.gameId ?? 1),

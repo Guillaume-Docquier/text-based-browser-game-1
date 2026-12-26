@@ -2,36 +2,37 @@ import { Assert } from "@guillaume-docquier/tools-ts"
 import type { Effect } from "#shared/turn-resolution/effects/Effect.ts"
 import { EffectType } from "#shared/turn-resolution/effects/EffectType.ts"
 import type { GameStateDelta } from "#shared/turn-resolution/game-state-deltas/GameStateDelta.ts"
-import { PlanetDelta } from "#shared/turn-resolution/game-state-deltas/PlanetDelta.ts"
-import type { IndexedGameState } from "#shared/turn-resolution/models/IndexedGameState.ts"
+import type { WorkingGameState } from "#shared/turn-resolution/models/WorkingGameState.ts"
 import { applyBuildShipEffect } from "./applyBuildShipEffect.ts"
 import { applyBuildStructureEffect } from "./applyBuildStructureEffect.ts"
-import { applyGrantCreditsEffect } from "./applyGrantCreditsEffect.ts"
+import { applyCreditTransactionEffect } from "./applyCreditTransactionEffect.ts"
+import { applyExtractMetalEffect } from "./applyExtractMetalEffect.ts"
 import { applyMoveShipEffect } from "./applyMoveShipEffect.ts"
-import { applySpendCreditsEffect } from "./applySpendCreditsEffect.ts"
+import { applyRemoveShipEffect } from "./applyRemoveShipEffect.ts"
+import { applySetPlanetOwnerEffect } from "./applySetPlanetOwnerEffect.ts"
 
-export function applyEffect(state: IndexedGameState, delta: GameStateDelta, effect: Effect): void {
+export function applyEffect(state: WorkingGameState, delta: GameStateDelta, effect: Effect): void {
   switch (effect.type) {
     case EffectType.MOVE_SHIP:
       applyMoveShipEffect(state, delta, effect)
       break
     case EffectType.REMOVE_SHIP:
-      delta.removedShipIds.push(effect.shipId)
+      applyRemoveShipEffect(state, delta, effect)
       break
     case EffectType.SET_PLANET_OWNER:
-      delta.planets.getOrInsertComputed(effect.planetId, PlanetDelta.create).ownerPlayerId = effect.playerId
+      applySetPlanetOwnerEffect(state, delta, effect)
       break
-    case EffectType.SPEND_CREDITS:
-      applySpendCreditsEffect(delta, effect)
+    case EffectType.CREDIT_TRANSACTION:
+      applyCreditTransactionEffect(state, delta, effect)
       break
-    case EffectType.GRANT_CREDITS:
-      applyGrantCreditsEffect(delta, effect)
+    case EffectType.EXTRACT_METAL:
+      applyExtractMetalEffect(state, delta, effect)
       break
     case EffectType.BUILD_SHIP:
       applyBuildShipEffect(state, delta, effect)
       break
     case EffectType.BUILD_STRUCTURE:
-      applyBuildStructureEffect(delta, effect)
+      applyBuildStructureEffect(state, delta, effect)
       break
     default:
       Assert.isExhausted(effect)

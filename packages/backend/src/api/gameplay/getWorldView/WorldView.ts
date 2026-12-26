@@ -1,6 +1,7 @@
 import { GameIdSchema } from "shared/domain/games/GameId.ts"
 import { TurnNumberSchema } from "shared/domain/games/TurnNumber.ts"
 import { PlayerIdSchema } from "shared/domain/players/PlayerId.ts"
+import { ResourceSchema } from "shared/domain/world/resources/Resource.ts"
 import { z } from "zod"
 import { BuildingViewSchema } from "./BuildingView.ts"
 import { GalaxyViewSchema } from "./GalaxyView.ts"
@@ -14,6 +15,7 @@ export const WorldViewSchema = z.object({
   player: PlayerViewSchema,
   opponents: z.record(PlayerIdSchema, OpponentViewSchema),
   galaxy: GalaxyViewSchema,
+  inventory: z.array(ResourceSchema),
   ships: z.array(ShipViewSchema),
   buildings: z.array(BuildingViewSchema),
 })

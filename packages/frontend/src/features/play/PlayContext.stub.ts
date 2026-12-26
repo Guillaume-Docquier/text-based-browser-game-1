@@ -38,6 +38,7 @@ export function createPlayGameContextStub({ galaxy = { systems: [] } }: { galaxy
       player: { id: player.id, color: player.color, credits: CreditRules.STARTING_BALANCE },
       opponents: {},
       buildings: [],
+      inventory: [],
       ships: [],
       galaxy,
       turn,

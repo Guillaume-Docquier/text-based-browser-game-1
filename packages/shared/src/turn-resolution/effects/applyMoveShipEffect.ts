@@ -7,16 +7,17 @@ import { ShipRules } from "#shared/game-rules/ships/ShipRules.ts"
 import type { MoveShipEffect } from "#shared/turn-resolution/effects/variants/MoveShipEffect.ts"
 import type { GameStateDelta } from "#shared/turn-resolution/game-state-deltas/GameStateDelta.ts"
 import { ShipDelta } from "#shared/turn-resolution/game-state-deltas/ShipDelta.ts"
-import type { IndexedGameState } from "#shared/turn-resolution/models/IndexedGameState.ts"
+import type { WorkingGameState } from "#shared/turn-resolution/models/WorkingGameState.ts"
 
-export function applyMoveShipEffect(state: IndexedGameState, delta: GameStateDelta, effect: MoveShipEffect): void {
+export function applyMoveShipEffect(state: WorkingGameState, delta: GameStateDelta, effect: MoveShipEffect): void {
   const ship = state.ships.get(effect.shipId)
   Assert.isDefined(ship)
   const { navigation } = ship
   const departing = navigation.type === NavigationStateType.STATIONED
   const origin = departing ? navigation.at : navigation.origin
   const from = getPosition(state, origin)
-  const to = getPosition(state, effect.destination)
+  const destination = { ...effect.destination }
+  const to = getPosition(state, destination)
   const dx = to.x - from.x
   const dy = to.y - from.y
   const distance = Math.hypot(dx, dy)
@@ -27,18 +28,18 @@ export function applyMoveShipEffect(state: IndexedGameState, delta: GameStateDel
   if (turnsTraveled >= turnsRequired) {
     shipDelta.x = to.x
     shipDelta.y = to.y
-    shipDelta.navigation = NavigationState.stationed({ at: effect.destination })
-    return
+    shipDelta.navigation = NavigationState.stationed({ at: destination })
+  } else {
+    // INTENT: Measure progress from the origin to avoid accumulating coordinate rounding errors across turns.
+    const fraction = (turnsTraveled * effect.speed) / distance
+    shipDelta.x = from.x + dx * fraction
+    shipDelta.y = from.y + dy * fraction
+    shipDelta.navigation = NavigationState.inTransit({ origin, destination, turnsTraveled, turnsRequired })
   }
-
-  // INTENT: Measure progress from the origin to avoid accumulating coordinate rounding errors across turns.
-  const fraction = (turnsTraveled * effect.speed) / distance
-  shipDelta.x = from.x + dx * fraction
-  shipDelta.y = from.y + dy * fraction
-  shipDelta.navigation = NavigationState.inTransit({ origin, destination: effect.destination, turnsTraveled, turnsRequired })
+  Object.assign(ship, shipDelta)
 }
 
-function getPosition(state: IndexedGameState, ref: BodyRef): XY {
+function getPosition(state: WorkingGameState, ref: BodyRef): XY {
   const body = ref.type === BodyRefType.STAR ? state.stars.get(ref.starId) : state.planets.get(ref.planetId)
   Assert.isDefined(body)
   return body

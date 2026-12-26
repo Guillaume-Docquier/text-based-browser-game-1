@@ -132,6 +132,7 @@ function makeStartingWorld(
       ships,
       buildings,
       orders: [],
+      inventory: [],
     },
     galaxy,
     buildings,

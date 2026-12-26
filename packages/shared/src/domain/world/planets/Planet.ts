@@ -10,7 +10,7 @@ import { type PlanetPreset, PlanetPresetSchema } from "#shared/domain/world/plan
 import { PlanetSizeSchema, type PlanetSize } from "#shared/domain/world/planets/PlanetSize.ts"
 
 const zero = NonNegativeInteger.create(0)
-export const NO_METAL = { metalProduction: zero, metalDeposit: zero } as const
+export const NO_METAL = { metalDensity: zero, metalDeposit: zero } as const
 
 export type Planet = {
   readonly preset: PlanetPreset
@@ -22,7 +22,7 @@ export type Planet = {
   readonly y: number
   readonly biome: PlanetBiome
   readonly size: PlanetSize
-  readonly metalProduction: NonNegativeInteger
+  readonly metalDensity: NonNegativeInteger
   readonly metalDeposit: NonNegativeInteger
   readonly area: PositiveInteger
   readonly areaMin: PositiveInteger
@@ -39,7 +39,7 @@ export const PlanetSchema = z.object({
   y: z.number(),
   biome: PlanetBiomeSchema,
   size: PlanetSizeSchema,
-  metalProduction: NonNegativeIntegerSchema,
+  metalDensity: NonNegativeIntegerSchema,
   metalDeposit: NonNegativeIntegerSchema,
   area: PositiveIntegerSchema,
   areaMin: PositiveIntegerSchema,

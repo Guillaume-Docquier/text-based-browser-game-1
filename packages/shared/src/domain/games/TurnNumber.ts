@@ -9,4 +9,5 @@ export const TurnNumberSchema = z
 export type TurnNumber = Branded<"Turn", number>
 export const TurnNumber = {
   create: (turnNumber: number): TurnNumber => typedParse(TurnNumberSchema, turnNumber),
+  next: (turn: TurnNumber): TurnNumber => TurnNumber.create(turn + 1),
 }

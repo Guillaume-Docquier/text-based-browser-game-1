@@ -10,8 +10,20 @@ import { describe, expect, it } from "vitest"
 import { type Locator, page, userEvent } from "vitest/browser"
 import * as stories from "./PlanetDetails.stories.tsx"
 
-const { Interactive, CrowdedHangar, Claimable, Unclaimed, Unknown, Explored, SurveyedThisTurn, TradeCenter, Shipyard, Mine, LockedIn } =
-  composeStories(stories)
+const {
+  Interactive,
+  Depleted,
+  CrowdedHangar,
+  Claimable,
+  Unclaimed,
+  Unknown,
+  Explored,
+  SurveyedThisTurn,
+  TradeCenter,
+  Shipyard,
+  Mine,
+  LockedIn,
+} = composeStories(stories)
 const terraId = stories.default.args.planet.id
 const area = (number: number): Locator => page.getByRole("button", { name: `Area ${number}`, exact: true })
 
@@ -37,8 +49,9 @@ describe("Planet details", () => {
       await expect.element(attributes.getByText("45:86:15")).toBeVisible()
       await expect.element(attributes.getByText(range)).toBeVisible()
       expect(attributes.getByText("Unknown", { exact: true }).all()).toHaveLength(5)
-      for (const name of ["Buildings", "Hangar", "Warehouse"]) {
-        await expect.element(page.getByRole("region", { name }).getByText("Unknown")).toBeVisible()
+      await expect.element(page.getByRole("region", { name: "Buildings" }).getByText("Unknown")).toBeVisible()
+      for (const name of ["Hangar", "Warehouse"]) {
+        await expect.element(page.getByRole("region", { name }).getByText("?")).toBeVisible()
       }
     })
     await page.mark("Check the possible and guaranteed areas without inspection controls", async () => {
@@ -60,10 +73,11 @@ describe("Planet details", () => {
       await expect.element(attributes.getByText("Nova")).toBeVisible()
       await expect.element(attributes.getByText("10", { exact: true })).toBeVisible()
       await expect.element(attributes.getByText("11 metal")).toBeVisible()
+      await expect.element(attributes.getByText("+2 metal")).toBeVisible()
       expect(page.getByRole("button", { name: /^Area / }).all()).toHaveLength(10)
       await expect.element(details.getByRole("heading", { name: "Command center" })).toBeVisible()
       for (const name of ["Hangar", "Warehouse"]) {
-        await expect.element(page.getByRole("region", { name }).getByText("Unknown")).toBeVisible()
+        await expect.element(page.getByRole("region", { name }).getByText("?")).toBeVisible()
       }
     })
     await page.mark("Inspect a shipyard and an empty area", async () => {
@@ -80,7 +94,8 @@ describe("Planet details", () => {
     await SurveyedThisTurn.run()
     await expect.element(page.getByText("Surveyed this turn")).toBeVisible()
     await expect.element(page.getByText("Unclaimed")).toBeVisible()
-    await expect.element(page.getByRole("region", { name: "Hangar" }).getByText("Unknown")).toBeVisible()
+    await expect.element(page.getByRole("region", { name: "Hangar" }).getByText("?")).toBeVisible()
+    await expect.element(page.getByRole("region", { name: "Warehouse" }).getByText("?")).toBeVisible()
   })
 
   it("should scroll the ships independently of the Hangar and Warehouse headings", async () => {
@@ -272,19 +287,47 @@ describe("Planet details", () => {
     await expect.element(page.getByRole("button", { name: "Submit build order" })).toBeDisabled()
   })
 
-  it("should show a building without traits using only its presentation", async () => {
+  it("should cap production while showing the full rate of each Mine", async () => {
     await Mine.run()
     const details = page.getByRole("region", { name: "Area details" })
     await expect.element(details.getByRole("heading", { name: "Mine" })).toBeVisible()
     await expect.element(details.getByText("A drill site above an ore deposit.")).toBeVisible()
-    await expect.element(details.getByRole("list")).not.toBeInTheDocument()
+    await expect.element(details.getByRole("list")).toHaveTextContent("Extraction per turn4")
+    await expect.element(page.getByText("+2 metal")).toBeVisible()
+    await expect.element(page.getByText("+10 credits")).toBeVisible()
+    await area(5).click()
+    await expect.element(details.getByRole("list")).toHaveTextContent("Extraction per turn4")
+    expect(page.getByRole("img", { name: "Metal", exact: true }).all()).toHaveLength(18)
+  })
+
+  it("should retain density when depleted and scroll the Warehouse independently", async () => {
+    await page.viewport(1280, 900)
+    await Depleted.run()
+    const warehouse = page.getByRole("region", { name: "Warehouse" })
+    const tiles = warehouse.getByRole("img", { name: "Metal" })
+    const heading = warehouse.getByRole("heading")
+    const top = heading.element().getBoundingClientRect().top
+    await page.mark("Inspect the exhausted deposit and the next extraction", async () => {
+      const attributes = page.getByRole("region", { name: "Planet attributes" })
+      await expect.element(attributes.getByText("4", { exact: true })).toBeVisible()
+      expect(attributes.getByText("0 metal", { exact: true }).all()).toHaveLength(2)
+    })
+    await page.mark("Read the final row of metal without moving the Warehouse heading", async () => {
+      expect(tiles.all()).toHaveLength(80)
+      expect(tiles.last().element().getBoundingClientRect().bottom).toBeGreaterThan(warehouse.element().getBoundingClientRect().bottom)
+      await userEvent.wheel(tiles.first(), { delta: { y: 900 } })
+      await expect
+        .poll(() => tiles.last().element().getBoundingClientRect().bottom)
+        .toBeLessThanOrEqual(warehouse.element().getBoundingClientRect().bottom)
+      expect(heading.element().getBoundingClientRect().top).toBe(top)
+    })
   })
 
   it("should number the surface clockwise", async () => {
     await Interactive.run()
     await page.mark("Inspect the planet and its surface sites", async () => {
       await expect.element(page.getByText("Owned by Mira")).toBeVisible()
-      await expect.element(page.getByText("8 / turn")).toBeVisible()
+      await expect.element(page.getByRole("region", { name: "Planet attributes" }).getByText("8", { exact: true })).toBeVisible()
       await expect.element(page.getByText("1240 metal")).toBeVisible()
       const columns = [
         [18, 17, 16],
@@ -446,11 +489,12 @@ describe("Planet details", () => {
     await expect.element(area(2)).not.toHaveTextContent("+")
   })
 
-  it("should show only available sites and zero production for a depleted planet", async () => {
+  it("should omit production and income on a planet without buildings", async () => {
     await Unclaimed.run()
     await expect.element(page.getByRole("region", { name: "Planet attributes" }).getByText("2", { exact: true })).toBeVisible()
     await expect.element(page.getByText("Unclaimed")).toBeVisible()
-    await expect.element(page.getByText("0 / turn")).toBeVisible()
+    await expect.element(page.getByText("Metal production")).not.toBeInTheDocument()
+    await expect.element(page.getByText("Income")).not.toBeInTheDocument()
     await expect.element(page.getByText("0 metal")).toBeVisible()
     await expect.element(area(1)).toHaveAccessibleDescription("Empty area")
     await expect.element(area(1)).not.toHaveTextContent("+")

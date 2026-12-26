@@ -7,10 +7,10 @@ import { ShipRules } from "#shared/game-rules/ships/ShipRules.ts"
 import type { Effect } from "#shared/turn-resolution/effects/Effect.ts"
 import { BuildShipEffect } from "#shared/turn-resolution/effects/variants/BuildShipEffect.ts"
 import { BuildStructureEffect } from "#shared/turn-resolution/effects/variants/BuildStructureEffect.ts"
+import { CreditTransactionEffect } from "#shared/turn-resolution/effects/variants/CreditTransactionEffect.ts"
 import { MoveShipEffect } from "#shared/turn-resolution/effects/variants/MoveShipEffect.ts"
 import { RemoveShipEffect } from "#shared/turn-resolution/effects/variants/RemoveShipEffect.ts"
 import { SetPlanetOwnerEffect } from "#shared/turn-resolution/effects/variants/SetPlanetOwnerEffect.ts"
-import { SpendCreditsEffect } from "#shared/turn-resolution/effects/variants/SpendCreditsEffect.ts"
 import { ContestId } from "#shared/turn-resolution/ids/ContestId.ts"
 import type { ContestEntry } from "#shared/turn-resolution/models/ContestEntry.ts"
 import type { IndexedGameState } from "#shared/turn-resolution/models/IndexedGameState.ts"
@@ -42,7 +42,7 @@ export function orderToExecutionPlan(order: Order, state: IndexedGameState): Ord
 function buildShipPlan(order: OrderOfType<typeof OrderType.BUILD_SHIP>): OrderExecutionPlan {
   return {
     effects: [
-      SpendCreditsEffect.create({ sourceRef: order.id, playerId: order.playerId, credits: order.cost }),
+      CreditTransactionEffect.debit({ sourceRef: order.id, playerId: order.playerId, credits: order.cost }),
       BuildShipEffect.create({ ...order, sourceRef: order.id }),
     ],
     contestEntries: [],
@@ -52,7 +52,7 @@ function buildShipPlan(order: OrderOfType<typeof OrderType.BUILD_SHIP>): OrderEx
 function buildStructurePlan(order: OrderOfType<typeof OrderType.BUILD_STRUCTURE>): OrderExecutionPlan {
   return {
     effects: [
-      SpendCreditsEffect.create({ sourceRef: order.id, playerId: order.playerId, credits: order.cost }),
+      CreditTransactionEffect.debit({ sourceRef: order.id, playerId: order.playerId, credits: order.cost }),
       BuildStructureEffect.create({ ...order, sourceRef: order.id }),
     ],
     contestEntries: [],
@@ -65,7 +65,7 @@ function moveShipPlan(order: OrderOfType<typeof OrderType.MOVE_SHIP>, state: Ind
 
   return {
     effects: [
-      SpendCreditsEffect.create({ sourceRef: order.id, playerId: order.playerId, credits: order.cost }),
+      CreditTransactionEffect.debit({ sourceRef: order.id, playerId: order.playerId, credits: order.cost }),
       MoveShipEffect.create({ ...order, sourceRef: order.id, speed: ShipRules.shipSpeed(ship) }),
     ],
     contestEntries: [],
