@@ -1,6 +1,7 @@
 import { Assert } from "@guillaume-docquier/tools-ts"
 import { describe, expect, it } from "vitest"
 import { createGameStateStub } from "#shared/domain/games/GameState.stub.ts"
+import { TurnNumber } from "#shared/domain/games/TurnNumber.ts"
 import { createMoveShipOrderStub } from "#shared/domain/orders/Order.stub.ts"
 import { createPlayerStub } from "#shared/domain/players/Player.stub.ts"
 import { BodyRef } from "#shared/domain/world/BodyRef.ts"
@@ -38,7 +39,7 @@ describe("WorkingGameState", () => {
 
     // Assert
     expect(gameState).toStrictEqual(original)
-    expect(workingGameState.toNextGameState()).toMatchObject({
+    expect(WorkingGameState.toGameState(workingGameState, TurnNumber.next(gameState.turn))).toMatchObject({
       ships: [{ navigation: { at: { planetId: destination.id } } }],
       inventory: [{ planetId: destination.id }],
     })
@@ -60,14 +61,15 @@ describe("WorkingGameState", () => {
     })
     const gameState = createGameStateStub({ players: [player], planets: [origin, destination], ships: [ship], orders: [order] })
     const workingGameState = WorkingGameState.fromGameState(gameState)
-    const delta = GameStateDelta.create(workingGameState)
+    const nextTurn = TurnNumber.next(gameState.turn)
+    const delta = GameStateDelta.create({ gameId: gameState.gameId, nextTurn })
     const plan = orderToExecutionPlan(order, IndexedGameState.create(gameState))
 
     // Act
     for (const effect of plan.effects) {
       applyEffect(workingGameState, delta, effect)
     }
-    const nextGameState = workingGameState.toNextGameState()
+    const nextGameState = WorkingGameState.toGameState(workingGameState, nextTurn)
 
     // Assert
     expect(nextGameState).toMatchObject({ turn: 2, orders: [] })
