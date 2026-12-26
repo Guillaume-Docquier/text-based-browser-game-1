@@ -406,7 +406,7 @@ describe("computeFogOfWarUpdates", () => {
     ])
   })
 
-  it("FOW-PLNT-0012 Each planet observation contains the planet's name, preset, owner, biome, exact area, metal production, remaining metal deposit and complete building list from the supplied game state.", () => {
+  it("FOW-PLNT-0012 Each planet observation contains the planet's name, preset, owner, biome, exact area, metal density, remaining metal deposit and complete building list from the supplied game state.", () => {
     // Arrange
     const ship = createShipStub({ x: 10 })
     const owner = createPlayerStub()
