@@ -5,7 +5,7 @@ import { ShipId } from "#shared/domain/world/ships/ShipId.ts"
 import type { BuildShipEffect } from "#shared/turn-resolution/effects/variants/BuildShipEffect.ts"
 import type { GameStateDelta } from "#shared/turn-resolution/game-state-deltas/GameStateDelta.ts"
 import { makeDeterministicId } from "#shared/turn-resolution/ids/makeDeterministicId.ts"
-import type { WorkingGameState } from "#shared/turn-resolution/models/IndexedGameState.ts"
+import type { WorkingGameState } from "#shared/turn-resolution/models/WorkingGameState.ts"
 
 export function applyBuildShipEffect(state: WorkingGameState, delta: GameStateDelta, effect: BuildShipEffect): void {
   const shipyard = state.buildings.get(effect.shipyardId)

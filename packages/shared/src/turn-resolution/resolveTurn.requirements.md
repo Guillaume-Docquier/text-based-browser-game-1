@@ -1,6 +1,6 @@
 # `resolveTurn` requirements
 
-Next ID number: 0064
+Next ID number: 0065
 
 ## Prefixes
 
@@ -60,10 +60,11 @@ Next ID number: 0064
 | TR-FOW-0056  | A planet claimed during turn N is visible in the Fog of War Update for turn N+1 to each player whose scan coverage includes its position.                                                                      |
 | TR-FOW-0063  | A planet observed in the Fog of War Update for turn N+1 shows the metal deposit remaining after extraction during turn N.                                                                                      |
 | TR-MINE-0008 | A Mine costs 7 credits to build.                                                                                                                                                                               |
-| TR-MINE-0057 | Each Mine present at the start of the turn extracts an amount of metal equal to the planet's metal density, up to the remaining deposit. The planet's metal deposit decreases by the amount extracted.         |
-| TR-MINE-0058 | A Mine built during turn N starts extracting metal during turn N+1.                                                                                                                                            |
+| TR-MINE-0057 | Each Mine on an owned planet at the start of the turn extracts metal equal to the planet's metal density, up to the remaining deposit. The planet's metal deposit decreases by the amount extracted.           |
+| TR-MINE-0058 | A Mine built during turn N does not extract metal during turn N.                                                                                                                                               |
 | TR-MINE-0059 | When multiple Mines on a planet can extract more metal than the remaining deposit, their combined extraction equals the deposit at the start of the turn and the planet's metal deposit ends the turn at 0.    |
 | TR-MINE-0060 | Each unit of metal extracted adds one new metal resource to the inventory of the planet where it was extracted.                                                                                                |
+| TR-MINE-0064 | Mines on unowned planets do not extract metal.                                                                                                                                                                 |
 | TR-MSHO-0012 | A Move Ship order sets the ship's departure speed to 0.5 × √(thrust / mass) LY per turn.                                                                                                                       |
 | TR-MSHO-0014 | If the distance to the destination is less than or equal to the ship's speed, the ship ends the departure turn stationed at the destination with x and y equal to the destination's exact coordinates.         |
 | TR-MSHO-0015 | If the distance to the destination exceeds the ship's speed, the ship moves at full speed in a straight line toward it on departure and enters transit from its original station to the ordered destination.   |

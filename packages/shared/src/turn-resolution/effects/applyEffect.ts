@@ -3,10 +3,10 @@ import type { Effect } from "#shared/turn-resolution/effects/Effect.ts"
 import { EffectType } from "#shared/turn-resolution/effects/EffectType.ts"
 import type { GameStateDelta } from "#shared/turn-resolution/game-state-deltas/GameStateDelta.ts"
 import { PlanetDelta } from "#shared/turn-resolution/game-state-deltas/PlanetDelta.ts"
-import type { WorkingGameState } from "#shared/turn-resolution/models/IndexedGameState.ts"
+import type { WorkingGameState } from "#shared/turn-resolution/models/WorkingGameState.ts"
 import { applyBuildShipEffect } from "./applyBuildShipEffect.ts"
 import { applyBuildStructureEffect } from "./applyBuildStructureEffect.ts"
-import { applyCreditsEffect } from "./applyCreditsEffect.ts"
+import { applyCreditTransactionEffect } from "./applyCreditTransactionEffect.ts"
 import { applyExtractMetalEffect } from "./applyExtractMetalEffect.ts"
 import { applyMoveShipEffect } from "./applyMoveShipEffect.ts"
 
@@ -26,8 +26,8 @@ export function applyEffect(state: WorkingGameState, delta: GameStateDelta, effe
       delta.planets.getOrInsertComputed(effect.planetId, PlanetDelta.create).ownerPlayerId = effect.playerId
       break
     }
-    case EffectType.CHANGE_CREDITS:
-      applyCreditsEffect(state, delta, effect)
+    case EffectType.CREDIT_TRANSACTION:
+      applyCreditTransactionEffect(state, delta, effect)
       break
     case EffectType.EXTRACT_METAL:
       applyExtractMetalEffect(state, delta, effect)

@@ -6,7 +6,7 @@ import { ResourceType } from "#shared/domain/world/resources/ResourceType.ts"
 import type { GameStateDelta } from "#shared/turn-resolution/game-state-deltas/GameStateDelta.ts"
 import { PlanetDelta } from "#shared/turn-resolution/game-state-deltas/PlanetDelta.ts"
 import { makeDeterministicId } from "#shared/turn-resolution/ids/makeDeterministicId.ts"
-import type { WorkingGameState } from "#shared/turn-resolution/models/IndexedGameState.ts"
+import type { WorkingGameState } from "#shared/turn-resolution/models/WorkingGameState.ts"
 import type { ExtractMetalEffect } from "./variants/ExtractMetalEffect.ts"
 
 export function applyExtractMetalEffect(state: WorkingGameState, delta: GameStateDelta, effect: ExtractMetalEffect): void {

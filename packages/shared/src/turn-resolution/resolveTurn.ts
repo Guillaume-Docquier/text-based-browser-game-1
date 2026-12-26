@@ -7,7 +7,8 @@ import { orderToExecutionPlan } from "#shared/turn-resolution/effects/orderToExe
 import { resolveContests } from "#shared/turn-resolution/effects/resolveContests.ts"
 import { shipToEffects } from "#shared/turn-resolution/effects/shipToEffects.ts"
 import { GameStateDelta } from "#shared/turn-resolution/game-state-deltas/GameStateDelta.ts"
-import { createWorkingState, IndexedGameState } from "#shared/turn-resolution/models/IndexedGameState.ts"
+import { IndexedGameState } from "#shared/turn-resolution/models/IndexedGameState.ts"
+import { WorkingGameState } from "#shared/turn-resolution/models/WorkingGameState.ts"
 
 export type TurnResolution = Readonly<{
   gameStateDelta: GameStateDelta
@@ -34,21 +35,15 @@ export function resolveTurn(gameState: GameState, rng: Rng): TurnResolution {
   ]
 
   const gameStateDelta = GameStateDelta.create(gameState)
-  const working = createWorkingState(gameState, indexedGameState)
+  const workingGameState = WorkingGameState.fromGameState(gameState)
   for (const effect of effects) {
-    applyEffect(working, gameStateDelta, effect)
+    applyEffect(workingGameState, gameStateDelta, effect)
   }
 
   const nextGameState: GameState = {
-    gameId: gameState.gameId,
+    ...WorkingGameState.toGameState(workingGameState),
     turn: gameStateDelta.nextTurn,
     orders: [],
-    stars: gameState.stars,
-    planets: [...working.planets.values()],
-    ships: [...working.ships.values()],
-    buildings: [...working.buildings.values()],
-    players: [...working.players.values()],
-    inventory: working.inventory,
   }
   const movements = computeShipMovements(indexedGameState, nextGameState)
   const fogOfWarUpdates = computeFogOfWarUpdates(nextGameState, movements)

@@ -14,7 +14,7 @@ export function planetOutput(planet: PlanetView, buildings: readonly BuildingVie
   for (const building of buildings) {
     for (const passive of BuildingTraits[building.type].passives) {
       switch (passive.type) {
-        case PassiveType.EXTRACTION:
+        case PassiveType.METAL_EXTRACTION:
           mines++
           break
         case PassiveType.INCOME:

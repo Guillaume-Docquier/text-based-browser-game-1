@@ -1,6 +1,6 @@
 import type { ReactElement } from "react"
 
-export function ExtractionPassiveItem({ metalDensity }: { metalDensity: number }): ReactElement {
+export function MetalExtractionPassiveItem({ metalDensity }: { metalDensity: number }): ReactElement {
   return (
     <dl className="flex justify-between gap-3">
       <dt>Extraction per turn</dt>

@@ -7,7 +7,7 @@ import { ShipRules } from "#shared/game-rules/ships/ShipRules.ts"
 import type { MoveShipEffect } from "#shared/turn-resolution/effects/variants/MoveShipEffect.ts"
 import type { GameStateDelta } from "#shared/turn-resolution/game-state-deltas/GameStateDelta.ts"
 import { ShipDelta } from "#shared/turn-resolution/game-state-deltas/ShipDelta.ts"
-import type { IndexedGameState, WorkingGameState } from "#shared/turn-resolution/models/IndexedGameState.ts"
+import type { WorkingGameState } from "#shared/turn-resolution/models/WorkingGameState.ts"
 
 export function applyMoveShipEffect(state: WorkingGameState, delta: GameStateDelta, effect: MoveShipEffect): void {
   const ship = state.ships.get(effect.shipId)
@@ -38,7 +38,7 @@ export function applyMoveShipEffect(state: WorkingGameState, delta: GameStateDel
   state.ships.set(ship.id, { ...ship, ...shipDelta })
 }
 
-function getPosition(state: IndexedGameState, ref: BodyRef): XY {
+function getPosition(state: WorkingGameState, ref: BodyRef): XY {
   const body = ref.type === BodyRefType.STAR ? state.stars.get(ref.starId) : state.planets.get(ref.planetId)
   Assert.isDefined(body)
   return body
