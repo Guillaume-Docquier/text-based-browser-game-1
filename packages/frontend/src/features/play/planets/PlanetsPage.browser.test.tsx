@@ -54,11 +54,25 @@ describe("PlanetsPage", () => {
       await expectPlanets([terra, juno, iona, neris, eos, aster])
     })
     await page.mark("Read current values, this turn's survey and older observations", async () => {
-      await expectCells(eos, ["Eos", "Orion", eos, "", "3", "55 metal", "", "", "12"])
-      await expectCells(aster, ["Aster", "Unclaimed", aster, "0 turns", "3", "49 metal", "", "", "3"])
-      await expectCells(iona, ["Iona", "Orion", iona, "1 turn", "4", "0 metal", "0 metal", "", "6"])
-      await expectCells(neris, ["Neris", "Orion", neris, "8 turns", "2", "11 metal", "+4 metal", "+5 credits", "10"])
-      await expectCells(terra, ["Terra", "Mira", terra, "", "4", "2 metal", "+2 metal", "+10 credits", "14"])
+      const headers = page.getByRole("columnheader")
+      await expect
+        .poll(() => headers.all().map((header) => header.element().textContent))
+        .toEqual([
+          "Planet",
+          "Owner",
+          "Coordinates",
+          "Observation age",
+          "Area",
+          "Metal density",
+          "Remaining deposit",
+          "Metal production",
+          "Income",
+        ])
+      await expectCells(eos, ["Eos", "Orion", eos, "", "12", "3", "55 metal", "", ""])
+      await expectCells(aster, ["Aster", "Unclaimed", aster, "0 turns", "3", "3", "49 metal", "", ""])
+      await expectCells(iona, ["Iona", "Orion", iona, "1 turn", "6", "4", "0 metal", "0 metal", ""])
+      await expectCells(neris, ["Neris", "Orion", neris, "8 turns", "10", "2", "11 metal", "+4 metal", "+5 credits"])
+      await expectCells(terra, ["Terra", "Mira", terra, "", "14", "4", "2 metal", "+2 metal", "+10 credits"])
     })
   })
 
@@ -110,9 +124,9 @@ describe("PlanetsPage", () => {
     await showUnknown()
     const search = page.getByRole("textbox", { name: "Search planets" })
     await page.mark("Read unknown planets by coordinates and public area range", async () => {
-      await expectCells(small, ["Unknown", "Unknown", small, "—", "Unknown", "Unknown", "", "", "2–6"])
-      await expectCells(medium, ["Unknown", "Unknown", medium, "—", "Unknown", "Unknown", "", "", "9–12"])
-      await expectCells(large, ["Unknown", "Unknown", large, "—", "Unknown", "Unknown", "", "", "13–19"])
+      await expectCells(small, ["Unknown", "Unknown", small, "—", "2–6", "Unknown", "Unknown", "", ""])
+      await expectCells(medium, ["Unknown", "Unknown", medium, "—", "9–12", "Unknown", "Unknown", "", ""])
+      await expectCells(large, ["Unknown", "Unknown", large, "—", "13–19", "Unknown", "Unknown", "", ""])
     })
     await page.mark("Find a previously seen planet, then an unknown planet", async () => {
       await search.fill(" nEr ")
