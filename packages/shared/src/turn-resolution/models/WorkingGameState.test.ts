@@ -1,0 +1,79 @@
+import { Assert } from "@guillaume-docquier/tools-ts"
+import { describe, expect, it } from "vitest"
+import { createGameStateStub } from "#shared/domain/games/GameState.stub.ts"
+import { createMoveShipOrderStub } from "#shared/domain/orders/Order.stub.ts"
+import { createPlayerStub } from "#shared/domain/players/Player.stub.ts"
+import { BodyRef } from "#shared/domain/world/BodyRef.ts"
+import { BodyRefType } from "#shared/domain/world/BodyRefType.ts"
+import { createPlanetStub } from "#shared/domain/world/planets/Planet.stub.ts"
+import { createResourceStub } from "#shared/domain/world/resources/Resource.stub.ts"
+import { NavigationState } from "#shared/domain/world/ships/NavigationState.ts"
+import { NavigationStateType } from "#shared/domain/world/ships/NavigationStateType.ts"
+import { createShipStub } from "#shared/domain/world/ships/Ship.stub.ts"
+import { applyEffect } from "#shared/turn-resolution/effects/applyEffect.ts"
+import { orderToExecutionPlan } from "#shared/turn-resolution/effects/orderToExecutionPlan.ts"
+import { GameStateDelta } from "#shared/turn-resolution/game-state-deltas/GameStateDelta.ts"
+import { IndexedGameState } from "./IndexedGameState.ts"
+import { WorkingGameState } from "./WorkingGameState.ts"
+
+describe("WorkingGameState", () => {
+  it("should isolate changes to nested ship navigation and inventory from the original game state", () => {
+    // Arrange
+    const origin = createPlanetStub()
+    const destination = createPlanetStub()
+    const ship = createShipStub({ navigation: NavigationState.stationed({ at: BodyRef.planet({ planetId: origin.id }) }) })
+    const resource = createResourceStub({ planetId: origin.id })
+    const gameState = createGameStateStub({ planets: [origin, destination], ships: [ship], inventory: [resource] })
+    const original = structuredClone(gameState)
+    const workingGameState = WorkingGameState.fromGameState(gameState)
+    const navigation = workingGameState.ships.get(ship.id)?.navigation
+    const metal = workingGameState.inventory[0]
+    Assert.isTrue(navigation?.type === NavigationStateType.STATIONED)
+    Assert.isTrue(navigation.at.type === BodyRefType.PLANET)
+    Assert.isDefined(metal)
+
+    // Act
+    navigation.at.planetId = destination.id
+    metal.planetId = destination.id
+
+    // Assert
+    expect(gameState).toStrictEqual(original)
+    expect(workingGameState.toNextGameState()).toMatchObject({
+      ships: [{ navigation: { at: { planetId: destination.id } } }],
+      inventory: [{ planetId: destination.id }],
+    })
+  })
+
+  it("should start the next turn without retaining orders or references to their destinations", () => {
+    // Arrange
+    const player = createPlayerStub()
+    const origin = createPlanetStub({ x: 0, y: 0 })
+    const destination = createPlanetStub({ x: 1, y: 0 })
+    const ship = createShipStub({
+      ownerPlayerId: player.id,
+      navigation: NavigationState.stationed({ at: BodyRef.planet({ planetId: origin.id }) }),
+    })
+    const order = createMoveShipOrderStub({
+      playerId: player.id,
+      shipId: ship.id,
+      destination: BodyRef.planet({ planetId: destination.id }),
+    })
+    const gameState = createGameStateStub({ players: [player], planets: [origin, destination], ships: [ship], orders: [order] })
+    const workingGameState = WorkingGameState.fromGameState(gameState)
+    const delta = GameStateDelta.create(workingGameState)
+    const plan = orderToExecutionPlan(order, IndexedGameState.create(gameState))
+
+    // Act
+    for (const effect of plan.effects) {
+      applyEffect(workingGameState, delta, effect)
+    }
+    const nextGameState = workingGameState.toNextGameState()
+
+    // Assert
+    expect(nextGameState).toMatchObject({ turn: 2, orders: [] })
+    const navigation = nextGameState.ships[0]?.navigation
+    Assert.isTrue(navigation?.type === NavigationStateType.STATIONED)
+    expect(navigation.at).toStrictEqual(order.destination)
+    expect(navigation.at).not.toBe(order.destination)
+  })
+})

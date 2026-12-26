@@ -34,17 +34,13 @@ export function resolveTurn(gameState: GameState, rng: Rng): TurnResolution {
     ),
   ]
 
-  const gameStateDelta = GameStateDelta.create(gameState)
   const workingGameState = WorkingGameState.fromGameState(gameState)
+  const gameStateDelta = GameStateDelta.create(workingGameState)
   for (const effect of effects) {
     applyEffect(workingGameState, gameStateDelta, effect)
   }
 
-  const nextGameState: GameState = {
-    ...WorkingGameState.toGameState(workingGameState),
-    turn: gameStateDelta.nextTurn,
-    orders: [],
-  }
+  const nextGameState = workingGameState.toNextGameState()
   const movements = computeShipMovements(indexedGameState, nextGameState)
   const fogOfWarUpdates = computeFogOfWarUpdates(nextGameState, movements)
 

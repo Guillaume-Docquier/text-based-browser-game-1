@@ -17,9 +17,8 @@ export function applyExtractMetalEffect(state: WorkingGameState, delta: GameStat
     return
   }
 
-  const metalDeposit = NonNegativeInteger.create(planet.metalDeposit - amount)
-  state.planets.set(planet.id, { ...planet, metalDeposit })
-  delta.planets.getOrInsertComputed(planet.id, PlanetDelta.create).metalDeposit = metalDeposit
+  planet.metalDeposit = NonNegativeInteger.create(planet.metalDeposit - amount)
+  delta.planets.getOrInsertComputed(planet.id, PlanetDelta.create).metalDeposit = planet.metalDeposit
 
   for (let index = 0; index < amount; index++) {
     const resource: Resource = {

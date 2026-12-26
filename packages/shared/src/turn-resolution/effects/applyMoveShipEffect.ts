@@ -16,7 +16,8 @@ export function applyMoveShipEffect(state: WorkingGameState, delta: GameStateDel
   const departing = navigation.type === NavigationStateType.STATIONED
   const origin = departing ? navigation.at : navigation.origin
   const from = getPosition(state, origin)
-  const to = getPosition(state, effect.destination)
+  const destination = { ...effect.destination }
+  const to = getPosition(state, destination)
   const dx = to.x - from.x
   const dy = to.y - from.y
   const distance = Math.hypot(dx, dy)
@@ -27,15 +28,15 @@ export function applyMoveShipEffect(state: WorkingGameState, delta: GameStateDel
   if (turnsTraveled >= turnsRequired) {
     shipDelta.x = to.x
     shipDelta.y = to.y
-    shipDelta.navigation = NavigationState.stationed({ at: effect.destination })
+    shipDelta.navigation = NavigationState.stationed({ at: destination })
   } else {
     // INTENT: Measure progress from the origin to avoid accumulating coordinate rounding errors across turns.
     const fraction = (turnsTraveled * effect.speed) / distance
     shipDelta.x = from.x + dx * fraction
     shipDelta.y = from.y + dy * fraction
-    shipDelta.navigation = NavigationState.inTransit({ origin, destination: effect.destination, turnsTraveled, turnsRequired })
+    shipDelta.navigation = NavigationState.inTransit({ origin, destination, turnsTraveled, turnsRequired })
   }
-  state.ships.set(ship.id, { ...ship, ...shipDelta })
+  Object.assign(ship, shipDelta)
 }
 
 function getPosition(state: WorkingGameState, ref: BodyRef): XY {

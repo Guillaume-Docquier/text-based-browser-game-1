@@ -10,7 +10,7 @@ export function applyCreditTransactionEffect(state: WorkingGameState, delta: Gam
   const player = state.players.get(effect.playerId)
   Assert.isDefined(player)
   const { amount } = effect
-  state.players.set(player.id, { ...player, credits: Credits.create(player.credits + amount) })
+  player.credits = Credits.create(player.credits + amount)
   const change = delta.players.getOrInsertComputed(player.id, PlayerDelta.create)
   change.creditsDelta = CreditsDelta.create(change.creditsDelta + amount)
 }

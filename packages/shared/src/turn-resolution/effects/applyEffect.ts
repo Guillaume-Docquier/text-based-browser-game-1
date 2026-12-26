@@ -2,13 +2,14 @@ import { Assert } from "@guillaume-docquier/tools-ts"
 import type { Effect } from "#shared/turn-resolution/effects/Effect.ts"
 import { EffectType } from "#shared/turn-resolution/effects/EffectType.ts"
 import type { GameStateDelta } from "#shared/turn-resolution/game-state-deltas/GameStateDelta.ts"
-import { PlanetDelta } from "#shared/turn-resolution/game-state-deltas/PlanetDelta.ts"
 import type { WorkingGameState } from "#shared/turn-resolution/models/WorkingGameState.ts"
 import { applyBuildShipEffect } from "./applyBuildShipEffect.ts"
 import { applyBuildStructureEffect } from "./applyBuildStructureEffect.ts"
 import { applyCreditTransactionEffect } from "./applyCreditTransactionEffect.ts"
 import { applyExtractMetalEffect } from "./applyExtractMetalEffect.ts"
 import { applyMoveShipEffect } from "./applyMoveShipEffect.ts"
+import { applyRemoveShipEffect } from "./applyRemoveShipEffect.ts"
+import { applySetPlanetOwnerEffect } from "./applySetPlanetOwnerEffect.ts"
 
 export function applyEffect(state: WorkingGameState, delta: GameStateDelta, effect: Effect): void {
   switch (effect.type) {
@@ -16,16 +17,11 @@ export function applyEffect(state: WorkingGameState, delta: GameStateDelta, effe
       applyMoveShipEffect(state, delta, effect)
       break
     case EffectType.REMOVE_SHIP:
-      state.ships.delete(effect.shipId)
-      delta.removedShipIds.push(effect.shipId)
+      applyRemoveShipEffect(state, delta, effect)
       break
-    case EffectType.SET_PLANET_OWNER: {
-      const planet = state.planets.get(effect.planetId)
-      Assert.isDefined(planet)
-      state.planets.set(planet.id, { ...planet, ownerPlayerId: effect.playerId })
-      delta.planets.getOrInsertComputed(effect.planetId, PlanetDelta.create).ownerPlayerId = effect.playerId
+    case EffectType.SET_PLANET_OWNER:
+      applySetPlanetOwnerEffect(state, delta, effect)
       break
-    }
     case EffectType.CREDIT_TRANSACTION:
       applyCreditTransactionEffect(state, delta, effect)
       break
