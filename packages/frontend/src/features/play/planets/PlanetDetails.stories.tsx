@@ -18,6 +18,7 @@ import { BuildingType } from "shared/domain/world/buildings/BuildingType.ts"
 import { AreaNumber } from "shared/domain/world/planets/AreaNumber.ts"
 import { createPlanetStub } from "shared/domain/world/planets/Planet.stub.ts"
 import { PlanetSize } from "shared/domain/world/planets/PlanetSize.ts"
+import { createResourceStub } from "shared/domain/world/resources/Resource.stub.ts"
 import { NavigationState } from "shared/domain/world/ships/NavigationState.ts"
 import { createShipStub } from "shared/domain/world/ships/Ship.stub.ts"
 import { ShipType } from "shared/domain/world/ships/ShipType.ts"
@@ -45,7 +46,7 @@ const neris = createPlanetStub({
   ownerPlayerId: nova.id,
   size: PlanetSize.MEDIUM,
   area: 10,
-  metalProduction: 2,
+  metalDensity: 2,
   metalDeposit: 11,
 })
 const owner = createPlayerStub({ id: game.worldView.player.id, alias: "Mira" })
@@ -59,7 +60,7 @@ const terra = visiblePlanet(
     y: 0,
     size: PlanetSize.LARGE,
     area: 19,
-    metalProduction: 8,
+    metalDensity: 8,
     metalDeposit: 1240,
   }),
   turn,
@@ -71,6 +72,7 @@ const defaultShips = [
   createShipStub({ ownerPlayerId, type: ShipType.SCOUT, navigation: atTerra }),
 ]
 type StoryProps = ComponentProps<typeof PlanetDetails> & {
+  metal?: number
   credits?: number
   committed?: boolean
   locked?: boolean
@@ -86,7 +88,14 @@ function StoryCredits(): ReactElement | null {
   )
 }
 
-function InteractivePlanet({ ships = defaultShips, credits = 100, committed = false, locked = false, ...props }: StoryProps): ReactElement {
+function InteractivePlanet({
+  metal = 0,
+  ships = defaultShips,
+  credits = 100,
+  committed = false,
+  locked = false,
+  ...props
+}: StoryProps): ReactElement {
   const [turnEndsAt] = useState(() => new Date(Date.now() + 3600000).toISOString())
   const [orders, setOrders] = useState<Order[]>(() =>
     committed
@@ -102,6 +111,12 @@ function InteractivePlanet({ ships = defaultShips, credits = 100, committed = fa
         ]
       : [],
   )
+  const inventory = Array.from({ length: metal }, (_, index) =>
+    createResourceStub({
+      id: `00000000-0000-4000-8000-${String(index).padStart(12, "0")}`,
+      planetId: props.planet.id,
+    }),
+  )
   const galaxy = {
     systems: [
       { star: sol, planets: [props.planet] },
@@ -113,7 +128,7 @@ function InteractivePlanet({ ships = defaultShips, credits = 100, committed = fa
     <PlayGameContextProvider
       {...game}
       gameDetails={{ ...game.gameDetails, creator: owner, players: [owner, nova] }}
-      worldView={{ ...game.worldView, turn, player, galaxy, ships, buildings: [...props.buildings] }}
+      worldView={{ ...game.worldView, turn, player, galaxy, ships, inventory, buildings: [...props.buildings] }}
       ordersForTurn={{ turn, orders }}
       turnState={{
         ...game.turnState,
@@ -278,11 +293,23 @@ export const Shipyard: Story = {
 
 export const Mine: Story = {
   args: {
-    buildings: [{ ...meta.args.buildings[0], type: BuildingType.MINE, area: AreaNumber.create(4) }],
+    planet: visiblePlanet(createPlanetStub({ ...terra, metalDensity: 4, metalDeposit: 2 }), turn),
+    metal: 18,
+    buildings: [
+      ...meta.args.buildings,
+      createBuildingStub({ planetId: terra.id, area: 2, type: BuildingType.TRADE_CENTER }),
+      createBuildingStub({ planetId: terra.id, area: 3, type: BuildingType.TRADE_CENTER }),
+      createBuildingStub({ planetId: terra.id, area: 4, type: BuildingType.MINE }),
+      createBuildingStub({ planetId: terra.id, area: 5, type: BuildingType.MINE }),
+    ],
   },
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Area 4" }))
   },
+}
+
+export const Depleted: Story = {
+  args: { ...Mine.args, metal: 80, planet: visiblePlanet(createPlanetStub({ ...terra, metalDensity: 4, metalDeposit: 0 }), turn) },
 }
 
 export const DraftConstruction: Story = {

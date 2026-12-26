@@ -35,6 +35,7 @@ export type KnownPlanetView = Exclude<PlanetView, UnknownPlanetView>
 export type PlanetBiome = KnownPlanetView["biome"]
 export type PlanetSize = PlanetView["size"]
 
+export type ResourceView = WorldView["inventory"][number]
 export type ShipView = WorldView["ships"][number]
 export type ShipNavigationView = ShipView["navigation"]
 export type StationedNavigationView = Extract<ShipNavigationView, { type: typeof NavigationStateType.STATIONED }>

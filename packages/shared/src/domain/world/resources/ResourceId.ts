@@ -6,5 +6,5 @@ import { z } from "zod"
 export const ResourceIdSchema = z.uuid().transform(branded<ResourceId>)
 export type ResourceId = Branded<"ResourceId", string>
 export const ResourceId = {
-  create: (): ResourceId => typedParse(ResourceIdSchema, v4()),
+  create: (id = v4()): ResourceId => typedParse(ResourceIdSchema, id),
 }

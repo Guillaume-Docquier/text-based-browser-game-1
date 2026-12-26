@@ -1,4 +1,4 @@
-import type { BuildingView, PlanetView } from "@api-types"
+import type { BuildingView, KnownPlanetView } from "@api-types"
 import type { ReactElement } from "react"
 import type { AreaNumber } from "shared/domain/world/planets/AreaNumber.ts"
 import { BuildingTraits } from "shared/game-rules/buildings/BuildingTraits.ts"
@@ -14,7 +14,7 @@ import type { Construction } from "./construction/usePlanetConstruction.ts"
 export type ConstructionActions = { submit: SubmitOrderAction; cancel: CancelOrderAction }
 
 type AreaDetailsProps = {
-  planet: PlanetView
+  planet: KnownPlanetView
   buildings: readonly BuildingView[]
   area: AreaNumber
   construction: Construction
@@ -25,7 +25,7 @@ export function AreaDetails({ planet, buildings, area, construction, actions }: 
   const { canChangeOrders } = usePlayGameContext()
   const building = buildings.find((item) => item.area === area)
   if (building !== undefined) {
-    return <BuildingDetails building={building} actions={actions} />
+    return <BuildingDetails metalDensity={planet.metalDensity} building={building} actions={actions} />
   }
   const order = construction.builds.get(area)
   if (order !== undefined) {
@@ -48,7 +48,15 @@ export function AreaDetails({ planet, buildings, area, construction, actions }: 
   )
 }
 
-function BuildingDetails({ building, actions }: { building: BuildingView; actions: ConstructionActions | undefined }): ReactElement {
+function BuildingDetails({
+  building,
+  actions,
+  metalDensity,
+}: {
+  metalDensity: number
+  building: BuildingView
+  actions: ConstructionActions | undefined
+}): ReactElement {
   const presentation = BUILDING_PRESENTATION[building.type]
   return (
     <>
@@ -59,7 +67,7 @@ function BuildingDetails({ building, actions }: { building: BuildingView; action
           <p className="mt-1 text-sm text-muted-foreground">{presentation.description}</p>
         </div>
       </div>
-      <BuildingTraitItems actions={actions} buildingId={building.id} traits={BuildingTraits[building.type]} />
+      <BuildingTraitItems metalDensity={metalDensity} actions={actions} buildingId={building.id} traits={BuildingTraits[building.type]} />
     </>
   )
 }

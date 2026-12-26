@@ -37,7 +37,7 @@ const KnownPlanetViewSchema = z.object({
   ownerPlayerId: PlayerIdSchema.nullable(),
   biome: PlanetBiomeSchema,
   area: PositiveIntegerSchema,
-  metalProduction: NonNegativeIntegerSchema,
+  metalDensity: NonNegativeIntegerSchema,
   metalDeposit: NonNegativeIntegerSchema,
 })
 

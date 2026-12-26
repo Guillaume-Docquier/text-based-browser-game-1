@@ -24,6 +24,7 @@ import type { Building } from "#shared/domain/world/buildings/Building.ts"
 import { BuildingType } from "#shared/domain/world/buildings/BuildingType.ts"
 import { createPlanetStub } from "#shared/domain/world/planets/Planet.stub.ts"
 import type { Planet } from "#shared/domain/world/planets/Planet.ts"
+import { ResourceType } from "#shared/domain/world/resources/ResourceType.ts"
 import { NavigationState } from "#shared/domain/world/ships/NavigationState.ts"
 import { NavigationStateType } from "#shared/domain/world/ships/NavigationStateType.ts"
 import { createShipStub } from "#shared/domain/world/ships/Ship.stub.ts"
@@ -41,6 +42,215 @@ import type { GameStateDelta } from "#shared/turn-resolution/game-state-deltas/G
 import { resolveTurn } from "#shared/turn-resolution/resolveTurn.ts"
 
 describe("resolveTurn", () => {
+  it.each([
+    { density: 3, deposit: 12, mines: 2, extracted: 6, depositUpdates: [6] },
+    { density: 2, deposit: 9, mines: 1, extracted: 2, depositUpdates: [7] },
+    { density: 4, deposit: 2, mines: 1, extracted: 2, depositUpdates: [0] },
+    { density: 4, deposit: 0, mines: 1, extracted: 0, depositUpdates: [] },
+    { density: 0, deposit: 0, mines: 1, extracted: 0, depositUpdates: [] },
+    { density: 3, deposit: 9, mines: 0, extracted: 0, depositUpdates: [] },
+  ])(
+    "TR-MINE-0057 Each Mine on an owned planet at the start of the turn extracts metal equal to the planet's metal density, up to the remaining deposit. The planet's metal deposit decreases by the amount extracted. [$mines Mines, density $density, deposit $deposit]",
+    ({ density, deposit, mines, extracted, depositUpdates }) => {
+      // Arrange
+      const player = createPlayerStub()
+      const planet = createPlanetStub({ ownerPlayerId: player.id, metalDensity: density, metalDeposit: deposit, area: 3 })
+      const state = createGameStateStub({
+        players: [player],
+        planets: [planet],
+        buildings: Array.from({ length: mines }, (_, index) =>
+          createBuildingStub({ planetId: planet.id, type: BuildingType.MINE, area: index + 1 }),
+        ),
+      })
+
+      // Act
+      const { gameStateDelta } = resolveTurn(state, createSeededRng())
+
+      // Assert
+      expect(gameStateDelta.newResources).toHaveLength(extracted)
+      expect(gameStateDelta.planets).toStrictEqual(
+        new Map(depositUpdates.map((metalDeposit) => [planet.id, { id: planet.id, metalDeposit }])),
+      )
+      expect(planet.metalDeposit).toBe(deposit)
+    },
+  )
+
+  it("TR-MINE-0058 A Mine built during turn N does not extract metal during turn N.", () => {
+    // Arrange
+    const player = createPlayerStub({ credits: 7 })
+    const planet = createPlanetStub({ ownerPlayerId: player.id, area: 2, metalDensity: 3, metalDeposit: 12 })
+    const center = createBuildingStub({ planetId: planet.id, type: BuildingType.COMMAND_CENTER, area: 1 })
+    const state = createGameStateStub({
+      turn: 5,
+      players: [player],
+      planets: [planet],
+      buildings: [center],
+      orders: [
+        createBuildStructureOrderStub({
+          turn: 5,
+          playerId: player.id,
+          planetId: planet.id,
+          area: 2,
+          buildingType: BuildingType.MINE,
+          cost: 7,
+        }),
+      ],
+    })
+
+    // Act
+    const { gameStateDelta } = resolveTurn(state, createSeededRng())
+
+    // Assert
+    expect(gameStateDelta.newResources).toStrictEqual([])
+    expect(gameStateDelta.planets).toStrictEqual(new Map())
+  })
+
+  it.each([2, 6, 8, 10])(
+    "TR-MINE-0059 When multiple Mines on a planet can extract more metal than the remaining deposit, their combined extraction equals the deposit at the start of the turn and the planet's metal deposit ends the turn at 0. [deposit %i]",
+    (deposit) => {
+      // Arrange
+      const player = createPlayerStub()
+      const planet = createPlanetStub({ ownerPlayerId: player.id, area: 3, metalDensity: 4, metalDeposit: deposit })
+      const state = createGameStateStub({
+        players: [player],
+        planets: [planet],
+        buildings: [1, 2, 3].map((area) => createBuildingStub({ planetId: planet.id, type: BuildingType.MINE, area })),
+      })
+
+      // Act
+      const { gameStateDelta } = resolveTurn(state, createSeededRng())
+
+      // Assert
+      expect(gameStateDelta.newResources).toHaveLength(deposit)
+      expect(gameStateDelta.planets).toStrictEqual(new Map([[planet.id, { id: planet.id, metalDeposit: 0 }]]))
+    },
+  )
+
+  it("TR-MINE-0060 Each unit of metal extracted adds one new metal resource to the inventory of the planet where it was extracted.", () => {
+    // Arrange
+    const player = createPlayerStub()
+    const first = createPlanetStub({ ownerPlayerId: player.id, metalDensity: 2, metalDeposit: 9 })
+    const second = createPlanetStub({ ownerPlayerId: player.id, metalDensity: 4, metalDeposit: 1 })
+    const state = createGameStateStub({
+      players: [player],
+      planets: [first, second],
+      buildings: [
+        createBuildingStub({ planetId: first.id, area: 1, type: BuildingType.MINE }),
+        createBuildingStub({ planetId: second.id, area: 1, type: BuildingType.MINE }),
+      ],
+    })
+
+    // Act
+    const { gameStateDelta } = resolveTurn(state, createSeededRng())
+
+    // Assert
+    expect(gameStateDelta.newResources).toMatchObject([
+      { type: ResourceType.METAL, planetId: first.id },
+      { type: ResourceType.METAL, planetId: first.id },
+      { type: ResourceType.METAL, planetId: second.id },
+    ])
+  })
+
+  it("TR-MINE-0064 Mines on unowned planets do not extract metal.", () => {
+    // Arrange
+    const planet = createPlanetStub({ ownerPlayerId: null, metalDensity: 3, metalDeposit: 9 })
+    const state = createGameStateStub({
+      players: [createPlayerStub()],
+      planets: [planet],
+      buildings: [createBuildingStub({ planetId: planet.id, area: 1, type: BuildingType.MINE })],
+    })
+
+    // Act
+    const { gameStateDelta } = resolveTurn(state, createSeededRng())
+
+    // Assert
+    expect(gameStateDelta.newResources).toStrictEqual([])
+    expect(gameStateDelta.planets).toStrictEqual(new Map())
+  })
+
+  it("TR-RES-0061 A new resource id is unique for that game.", () => {
+    // Arrange
+    const player = createPlayerStub()
+    const planet = createPlanetStub({ ownerPlayerId: player.id, area: 2, metalDensity: 2, metalDeposit: 10 })
+    const other = createPlanetStub({ ownerPlayerId: player.id, metalDensity: 1, metalDeposit: 5 })
+    const state = createGameStateStub({
+      turn: 1,
+      players: [player],
+      planets: [planet, other],
+      buildings: [
+        createBuildingStub({ planetId: planet.id, type: BuildingType.MINE, area: 1 }),
+        createBuildingStub({ planetId: planet.id, type: BuildingType.MINE, area: 2 }),
+        createBuildingStub({ planetId: other.id, type: BuildingType.MINE, area: 1 }),
+      ],
+    })
+
+    // Act
+    const first = resolveTurn(state, createSeededRng()).gameStateDelta.newResources
+    const second = resolveTurn(
+      createGameStateStub({
+        ...state,
+        turn: 2,
+        planets: [createPlanetStub({ ...planet, metalDeposit: 6 }), createPlanetStub({ ...other, metalDeposit: 4 })],
+        inventory: first,
+      }),
+      createSeededRng(),
+    ).gameStateDelta.newResources
+
+    // Assert
+    const ids = [...first, ...second].map((resource) => resource.id)
+    expect(ids).toHaveLength(10)
+    expect(ids).toStrictEqual([...new Set(ids)])
+  })
+
+  it("TR-RES-0062 A new resource id is deterministic.", () => {
+    // Arrange
+    const player = createPlayerStub()
+    const planet = createPlanetStub({ ownerPlayerId: player.id, metalDensity: 3, metalDeposit: 8, area: 2 })
+    const state = createGameStateStub({
+      turn: 9,
+      players: [player],
+      planets: [planet],
+      buildings: [1, 2].map((area) => createBuildingStub({ planetId: planet.id, type: BuildingType.MINE, area })),
+    })
+
+    // Act
+    const first = resolveTurn(structuredClone(state), createSeededRng()).gameStateDelta.newResources
+    const replay = resolveTurn(structuredClone(state), createSeededRng()).gameStateDelta.newResources
+
+    // Assert
+    expect(first).toHaveLength(6)
+    expect(replay.map((resource) => resource.id)).toStrictEqual(first.map((resource) => resource.id))
+  })
+
+  it.each([
+    { deposit: 11, remaining: 5 },
+    { deposit: 4, remaining: 0 },
+  ])(
+    "TR-FOW-0063 A planet observed in the Fog of War Update for turn N+1 shows the metal deposit remaining after extraction during turn N. [deposit $deposit]",
+    ({ deposit, remaining }) => {
+      // Arrange
+      const player = createPlayerStub()
+      const planet = createPlanetStub({ ownerPlayerId: player.id, area: 2, metalDensity: 3, metalDeposit: deposit })
+      const state = createGameStateStub({
+        turn: 7,
+        players: [player],
+        planets: [planet],
+        buildings: [1, 2].map((area) => createBuildingStub({ planetId: planet.id, type: BuildingType.MINE, area })),
+      })
+
+      // Act
+      const { fogOfWarUpdates } = resolveTurn(state, createSeededRng())
+
+      // Assert
+      expect(fogOfWarUpdates).toMatchObject([
+        {
+          playerId: player.id,
+          planetObservations: [{ planetId: planet.id, observedTurn: 8, metalDeposit: remaining, metalDensity: 3 }],
+        },
+      ])
+    },
+  )
+
   it("TR-TC-0001 Every Trade Center gives its owner 5 credits.", () => {
     // Arrange
     const alice = createPlayerStub()

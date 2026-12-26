@@ -24,7 +24,7 @@ export function createPlanetStub({
     y: 0,
     biome: PlanetBiome.OCEANIC,
     size: PlanetSize.SMALL,
-    metalProduction: 1,
+    metalDensity: 1,
     metalDeposit: 10,
     area,
     areaMin,

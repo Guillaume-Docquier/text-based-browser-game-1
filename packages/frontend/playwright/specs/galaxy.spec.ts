@@ -72,7 +72,7 @@ test("the galaxy view can be navigated and the star system view can inspect plan
     await galaxyPage.reload()
     await expect(galaxyPage.planetProfileHeading("Earth")).toBeVisible()
     await expect(galaxyPage.starSystemMap).not.toBeVisible()
-    await expect(galaxyPage.planetDetails).toContainText("Metal production")
+    await expect(galaxyPage.planetDetails).toContainText("Metal density")
     await expect(galaxyPage.planetDetails).toContainText("Remaining deposit")
     await expect(galaxyPage.planetDetails).toContainText("Coordinates")
 
