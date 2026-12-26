@@ -14,6 +14,8 @@ Turn Resolution uses [Game Rules](../game-rules/ARCHITECTURE.md) to convert orde
 
 Turn Resolution computes all effects from the same turn-start state before applying any of them. A Trade Center built this turn starts generating income next turn. A ship that departs this turn moves only through its order. Automatic movement applies to ships already in transit at turn start.
 
+Each effect handler updates a working copy of the world and records the same change in the delta. A Mine requests the planet's metal density. Each Mine reads the deposit left by earlier Mines and adds one resource to the planet's inventory per unit extracted.
+
 Effects on the same entity accumulate. For example, construction costs and Trade Center income contribute to a single credit change for each player.
 
 ## Contests
@@ -24,4 +26,4 @@ A contest selects one entry from a group of mutually exclusive outcomes. In the 
 
 ## Fog of War
 
-Fog of War is computed on the end of turn game state by applying the game state deltas to the start of turn game state and deriving the movement vectors. All observations are made from and on the end of turn game state.
+Compare the original and final ship positions to find movements. Compute observations from the final state. Inventory is visible only while the planet is in vision and is never part of an observation.

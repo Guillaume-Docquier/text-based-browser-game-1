@@ -10,7 +10,16 @@ import type { Transaction } from "#lib/db/createDb.ts"
 import { persistFogOfWarUpdates } from "#lib/db/fog-of-war/persistFogOfWarUpdates.ts"
 import { getOrdersForTurn } from "#lib/db/orders/getOrders.ts"
 import { PostgresRepository } from "#lib/db/PostgresRepository.ts"
-import { accountsTable, gamesTable, starsTable, planetsTable, playersTable, turnsProcessingTable, turnsTable } from "#lib/db/schema.ts"
+import {
+  resourcesTable,
+  accountsTable,
+  gamesTable,
+  starsTable,
+  planetsTable,
+  playersTable,
+  turnsProcessingTable,
+  turnsTable,
+} from "#lib/db/schema.ts"
 import { getGameBuildings } from "#lib/db/world/buildings/getGameBuildings.ts"
 import { insertGameBuildings } from "#lib/db/world/buildings/insertGameBuildings.ts"
 import { updateGamePlanets } from "#lib/db/world/planets/updateGamePlanets.ts"
@@ -140,6 +149,11 @@ export class TurnsRepository extends PostgresRepository {
       players,
       planets,
       stars: await tx.select().from(starsTable).where(eq(starsTable.gameId, gameId)),
+      inventory: await tx
+        .select({ id: resourcesTable.id, type: resourcesTable.type, planetId: resourcesTable.planetId })
+        .from(resourcesTable)
+        .where(eq(resourcesTable.gameId, gameId))
+        .orderBy(asc(resourcesTable.id)),
       ships: await getGameShips(gameId, tx),
       buildings,
       orders,
@@ -245,7 +259,7 @@ export class TurnsRepository extends PostgresRepository {
 }
 
 async function applyGameStateDelta(
-  { gameId, players, newBuildings, newShips, ships, removedShipIds, planets }: GameStateDelta,
+  { gameId, players, newBuildings, newResources, newShips, ships, removedShipIds, planets }: GameStateDelta,
   tx: Transaction,
 ): Promise<void> {
   await insertGameShips(gameId, newShips, tx)
@@ -253,6 +267,9 @@ async function applyGameStateDelta(
   await removeGameShips(gameId, removedShipIds, tx)
   await insertGameBuildings(gameId, newBuildings, tx)
   await updateGamePlanets(gameId, planets.values(), tx)
+  if (newResources.length > 0) {
+    await tx.insert(resourcesTable).values(newResources.map((resource) => ({ gameId, ...resource })))
+  }
 
   for (const playerDelta of players.values()) {
     const updated = await tx

@@ -6,17 +6,27 @@ import { OrderType } from "shared/domain/orders/OrderType.ts"
 import { Credits } from "shared/domain/players/Credits.ts"
 import { BodyRef } from "shared/domain/world/BodyRef.ts"
 import { BuildingType } from "shared/domain/world/buildings/BuildingType.ts"
+import { ResourceType } from "shared/domain/world/resources/ResourceType.ts"
 import { NavigationState } from "shared/domain/world/ships/NavigationState.ts"
 import { ShipType } from "shared/domain/world/ships/ShipType.ts"
 import { afterEach, describe, expect, vi, it } from "vitest"
 import { createApiStub } from "#api/createApi.stub.ts"
 import type { PlanetView, WorldView } from "#api/types.ts"
 import { ControlledClock } from "#lib/ControlledClock.ts"
+import type { AuthenticatedApiClient } from "#testing/ApiClient.ts"
 import { ApiServer } from "#testing/ApiServer.ts"
 import { createIntegrationTestDb } from "#testing/createIntegrationTestDb.ts"
 import { readTurnState } from "#testing/subscribeToTrpc.ts"
 import { createTurnProcessorStub } from "#turn-processing/TurnProcessor.stub.ts"
 import { type ProcessedTurnModel, TurnsRepository } from "#turn-processing/turns.repository.ts"
+
+type GameplayClient = AuthenticatedApiClient["client"]["gameplay"]
+
+function miningPlayers(target: PlanetView, alice: AuthenticatedApiClient, bob: AuthenticatedApiClient): [GameplayClient, GameplayClient] {
+  return target.state === ObservationState.VISIBLE
+    ? [alice.client.gameplay, bob.client.gameplay]
+    : [bob.client.gameplay, alice.client.gameplay]
+}
 
 describe("TurnProcessor", () => {
   describe("processTurnsForever", () => {
@@ -107,6 +117,103 @@ describe("TurnProcessor", () => {
   })
 
   describe("processNextDueTurn", () => {
+    it("should keep extracted metal across turns and hide it when a visiting ship leaves vision", async () => {
+      // Arrange
+      await using db = await createIntegrationTestDb()
+      using apiServer = new ApiServer(await createApiStub({ db }))
+      const alice = await apiServer.createClient({ authenticated: true })
+      const bob = await apiServer.createClient({ authenticated: true })
+      const { createdGameId: gameId } = await alice.client.games.create.mutate({
+        configuration: createGameConfigurationStub({ nbSeats: 2, mapGenerationSeed: 4 }),
+      })
+      await bob.client.games.join.mutate({ gameId })
+      await alice.client.games.startGame.mutate({ gameId })
+      const initial = await alice.client.gameplay.getWorldView.query({ gameId })
+      const planets = initial.galaxy.systems.flatMap(({ planets }) => planets)
+      const target = planets.find((planet) => planet.coordinates === "53:29:25")
+      Assert.isDefined(target)
+      const [miner, visitor] = miningPlayers(target, alice, bob)
+      const home = (await miner.getWorldView.query({ gameId })).buildings[0]
+      const visitorView = await visitor.getWorldView.query({ gameId })
+      const transport = visitorView.ships.find((ship) => ship.ownerPlayerId === visitorView.player.id)
+      Assert.isDefined(home)
+      Assert.isDefined(transport)
+      const { turnProcessor } = await createTurnProcessorStub({ db })
+      async function finishTurn(turn: number): Promise<void> {
+        await miner.updateReadiness.mutate({ gameId, turn, isReady: true })
+        await visitor.updateReadiness.mutate({ gameId, turn, isReady: true })
+        expect(await turnProcessor.processNextDueTurn()).toBe("processed")
+      }
+      const destination = BodyRef.planet({ planetId: target.id })
+      await miner.submitOrder.mutate({
+        gameId,
+        turn: 1,
+        type: OrderType.BUILD_STRUCTURE,
+        planetId: home.planetId,
+        buildingType: BuildingType.SHIPYARD,
+        area: 3,
+      })
+      await finishTurn(1)
+      const yard = (await miner.getWorldView.query({ gameId })).buildings.find((building) => building.type === BuildingType.SHIPYARD)
+      Assert.isDefined(yard)
+      await miner.submitOrder.mutate({ gameId, turn: 2, type: OrderType.BUILD_SHIP, shipyardId: yard.id, shipType: ShipType.COLONY })
+      await finishTurn(2)
+      const colony = (await miner.getWorldView.query({ gameId })).ships.find((ship) => ship.type === ShipType.COLONY)
+      Assert.isDefined(colony)
+      await miner.submitOrder.mutate({ gameId, turn: 3, type: OrderType.MOVE_SHIP, shipId: colony.id, destination })
+      await finishTurn(3)
+      await miner.submitOrder.mutate({ gameId, turn: 4, type: OrderType.CLAIM_PLANET, shipId: colony.id })
+      await finishTurn(4)
+
+      // Act
+      await miner.submitOrder.mutate({
+        gameId,
+        turn: 5,
+        type: OrderType.BUILD_STRUCTURE,
+        planetId: target.id,
+        buildingType: BuildingType.MINE,
+        area: 2,
+      })
+      await visitor.submitOrder.mutate({ gameId, turn: 5, type: OrderType.MOVE_SHIP, shipId: transport.id, destination })
+      await finishTurn(5)
+      const built = await miner.getWorldView.query({ gameId })
+      await finishTurn(6)
+      const mined = await miner.getWorldView.query({ gameId })
+      const visiting = await visitor.getWorldView.query({ gameId })
+      const visitorHome = visitorView.buildings[0]
+      Assert.isDefined(visitorHome)
+      await visitor.submitOrder.mutate({
+        gameId,
+        turn: 7,
+        type: OrderType.MOVE_SHIP,
+        shipId: transport.id,
+        destination: BodyRef.planet({ planetId: visitorHome.planetId }),
+      })
+      await finishTurn(7)
+      const accumulated = await miner.getWorldView.query({ gameId })
+      const surveyed = await visitor.getWorldView.query({ gameId })
+      await finishTurn(8)
+      const remembered = await visitor.getWorldView.query({ gameId })
+
+      // Assert
+      expect(built.inventory).toStrictEqual([])
+      const metal = { id: expect.any(String), type: ResourceType.METAL, planetId: target.id }
+      expect(mined.inventory).toStrictEqual([metal, metal])
+      expect(visiting.inventory).toStrictEqual(mined.inventory)
+      expect(accumulated.inventory).toStrictEqual([metal, metal, metal, metal])
+      expect(accumulated.inventory).toStrictEqual(expect.arrayContaining(mined.inventory))
+      for (const view of [surveyed, remembered]) {
+        expect(view.inventory).toStrictEqual([])
+        expect(view.galaxy.systems.flatMap((system) => system.planets).find((planet) => planet.id === target.id)).toMatchObject({
+          state: ObservationState.EXPLORED,
+          observedTurn: 8,
+          metalDensity: 2,
+          metalDeposit: 11,
+        })
+        expect(view.buildings).toContainEqual(expect.objectContaining({ planetId: target.id, type: BuildingType.MINE }))
+      }
+    })
+
     it("should build once and start collecting income from the new trade center on the next turn", async () => {
       // Arrange
       await using db = await createIntegrationTestDb()

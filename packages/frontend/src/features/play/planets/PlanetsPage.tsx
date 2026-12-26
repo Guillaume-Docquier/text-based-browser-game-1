@@ -8,7 +8,7 @@ import { Input } from "@/components/input.tsx"
 import { ScrollArea, ScrollBar } from "@/components/scroll-area.tsx"
 import { usePlayGameContext } from "../PlayContext.tsx"
 import { PlanetFilter, PlayerMarker } from "./PlanetFilter.tsx"
-import { metalProduction, remainingDeposit } from "./planetMetal.ts"
+import { formatOutput, remainingDeposit } from "./planetOutput.ts"
 import {
   filterPlanetRows,
   ownerOptions,
@@ -37,6 +37,7 @@ export function PlanetsPage(): ReactElement {
     worldView.galaxy.systems.flatMap(({ planets }) => planets),
     owners,
     worldView.turn,
+    worldView.buildings,
   )
   const filtered = filterPlanetRows(rows, search, selectedOwners, visibility)
   const sortedRows = sortPlanetRows(filtered, sort)
@@ -105,8 +106,10 @@ function PlanetTableHeader({ sort, onSort }: { sort: PlanetSort; onSort: (column
         <SortHeader label="Owner" column="owner" sort={sort} onSort={onSort} />
         <SortHeader label="Coordinates" column="coordinates" sort={sort} onSort={onSort} />
         <SortHeader label="Observation age" column="age" sort={sort} onSort={onSort} />
-        <SortHeader label="Metal production" column="metalProduction" sort={sort} onSort={onSort} align="right" />
+        <SortHeader label="Metal density" column="metalDensity" sort={sort} onSort={onSort} align="right" />
         <SortHeader label="Remaining deposit" column="metalDeposit" sort={sort} onSort={onSort} align="right" />
+        <SortHeader label="Metal production" column="metalProduction" sort={sort} onSort={onSort} align="right" />
+        <SortHeader label="Income" column="income" sort={sort} onSort={onSort} align="right" />
         <SortHeader label="Area" column="area" sort={sort} onSort={onSort} align="right" />
       </tr>
     </thead>
@@ -118,7 +121,7 @@ function PlanetTableBody({ gameId, rows }: { gameId: GameId; rows: readonly Plan
     return (
       <tbody>
         <tr>
-          <td colSpan={7} className="px-4 py-12 text-center text-muted-foreground">
+          <td colSpan={9} className="px-4 py-12 text-center text-muted-foreground">
             No matching planets
           </td>
         </tr>
@@ -170,8 +173,10 @@ function PlanetTableRow({ gameId, row }: { gameId: GameId; row: PlanetRow }): Re
         </Link>
       </td>
       <td className="tabular-nums">{formatObservationAge(row)}</td>
-      <td className="text-right tabular-nums">{unknown ? "Unknown" : metalProduction(planet)}</td>
+      <td className="text-right tabular-nums">{unknown ? "Unknown" : planet.metalDensity}</td>
       <td className="text-right tabular-nums">{unknown ? "Unknown" : remainingDeposit(planet)}</td>
+      <td className="text-right tabular-nums">{formatOutput(row.metalProduction, "metal")}</td>
+      <td className="text-right tabular-nums">{formatOutput(row.income, "credits")}</td>
       <td className="text-right tabular-nums">{areaLabel}</td>
     </tr>
   )

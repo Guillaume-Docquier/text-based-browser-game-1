@@ -7,9 +7,9 @@ import { ShipRules } from "#shared/game-rules/ships/ShipRules.ts"
 import type { MoveShipEffect } from "#shared/turn-resolution/effects/variants/MoveShipEffect.ts"
 import type { GameStateDelta } from "#shared/turn-resolution/game-state-deltas/GameStateDelta.ts"
 import { ShipDelta } from "#shared/turn-resolution/game-state-deltas/ShipDelta.ts"
-import type { IndexedGameState } from "#shared/turn-resolution/models/IndexedGameState.ts"
+import type { IndexedGameState, WorkingGameState } from "#shared/turn-resolution/models/IndexedGameState.ts"
 
-export function applyMoveShipEffect(state: IndexedGameState, delta: GameStateDelta, effect: MoveShipEffect): void {
+export function applyMoveShipEffect(state: WorkingGameState, delta: GameStateDelta, effect: MoveShipEffect): void {
   const ship = state.ships.get(effect.shipId)
   Assert.isDefined(ship)
   const { navigation } = ship
@@ -28,14 +28,14 @@ export function applyMoveShipEffect(state: IndexedGameState, delta: GameStateDel
     shipDelta.x = to.x
     shipDelta.y = to.y
     shipDelta.navigation = NavigationState.stationed({ at: effect.destination })
-    return
+  } else {
+    // INTENT: Measure progress from the origin to avoid accumulating coordinate rounding errors across turns.
+    const fraction = (turnsTraveled * effect.speed) / distance
+    shipDelta.x = from.x + dx * fraction
+    shipDelta.y = from.y + dy * fraction
+    shipDelta.navigation = NavigationState.inTransit({ origin, destination: effect.destination, turnsTraveled, turnsRequired })
   }
-
-  // INTENT: Measure progress from the origin to avoid accumulating coordinate rounding errors across turns.
-  const fraction = (turnsTraveled * effect.speed) / distance
-  shipDelta.x = from.x + dx * fraction
-  shipDelta.y = from.y + dy * fraction
-  shipDelta.navigation = NavigationState.inTransit({ origin, destination: effect.destination, turnsTraveled, turnsRequired })
+  state.ships.set(ship.id, { ...ship, ...shipDelta })
 }
 
 function getPosition(state: IndexedGameState, ref: BodyRef): XY {

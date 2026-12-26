@@ -9,16 +9,18 @@ import { renderPassive } from "./passives/renderPassive.tsx"
 
 export function BuildingTraitItems({
   traits,
+  metalDensity,
   buildingId,
   actions,
 }: {
+  metalDensity: number
   traits: (typeof BuildingTraits)[BuildingType]
   buildingId: BuildingId
   actions: ConstructionActions | undefined
 }): ReactElement | null {
   const items = [
     ...traits.modifiers.map(renderModifier),
-    ...traits.passives.map(renderPassive),
+    ...traits.passives.map((passive) => renderPassive(passive, metalDensity)),
     ...traits.abilities.map((ability) => renderAbility(ability, buildingId, actions)),
   ]
   if (items.length === 0) {

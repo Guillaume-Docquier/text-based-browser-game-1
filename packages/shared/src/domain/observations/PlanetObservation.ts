@@ -13,7 +13,7 @@ export type PlanetObservation = Readonly<{
   ownerPlayerId: PlayerId | null
   biome: PlanetBiome
   area: Planet["area"]
-  metalProduction: Planet["metalProduction"]
+  metalDensity: Planet["metalDensity"]
   metalDeposit: Planet["metalDeposit"]
   buildings: readonly Building[]
   observedTurn: TurnNumber
@@ -38,7 +38,7 @@ export const PlanetObservation = {
     ownerPlayerId: planet.ownerPlayerId,
     biome: planet.biome,
     area: planet.area,
-    metalProduction: planet.metalProduction,
+    metalDensity: planet.metalDensity,
     metalDeposit: planet.metalDeposit,
     buildings,
     observedTurn,

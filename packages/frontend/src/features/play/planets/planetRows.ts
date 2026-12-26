@@ -1,22 +1,33 @@
-import type { PlanetView, GameDetailsPlayer, UnknownPlanetView } from "@api-types"
+import type { BuildingView, PlanetView, GameDetailsPlayer, UnknownPlanetView } from "@api-types"
 import { Assert, Sort } from "@guillaume-docquier/tools-ts"
 import type { TurnNumber } from "shared/domain/games/TurnNumber.ts"
 import { ObservationState } from "shared/domain/observations/ObservationState.ts"
 import type { PlayerId } from "shared/domain/players/PlayerId.ts"
 import { ObservationRules } from "shared/game-rules/observations/ObservationRules.ts"
 import { PLAYER_COLOR_HEX } from "@/lib/playerColorHex.ts"
-import { metalProduction } from "./planetMetal.ts"
+import { planetOutput, type PlanetOutput } from "./planetOutput.ts"
 
 export type OwnerValue = PlayerId | "unclaimed" | "unknown"
 type Owner = Readonly<{ value: OwnerValue; label: string; color?: string }>
-export type PlanetRow = Readonly<{
-  planet: PlanetView
-  owner: Owner
-  age: number | undefined
-  area: number
-  areaLabel: string
-}>
-export type SortColumn = "planet" | "owner" | "coordinates" | "age" | "metalProduction" | "metalDeposit" | "area"
+export type PlanetRow = Readonly<
+  PlanetOutput & {
+    planet: PlanetView
+    owner: Owner
+    age: number | undefined
+    area: number
+    areaLabel: string
+  }
+>
+export type SortColumn =
+  | "planet"
+  | "owner"
+  | "coordinates"
+  | "age"
+  | "metalDensity"
+  | "metalDeposit"
+  | "metalProduction"
+  | "income"
+  | "area"
 export type PlanetSort = Readonly<{ column: SortColumn; direction: "ascending" | "descending" }>
 
 const TEXT_COLLATOR = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" })
@@ -29,16 +40,24 @@ export function ownerOptions(players: readonly GameDetailsPlayer[]): Owner[] {
   ]
 }
 
-export function planetRows(planets: readonly PlanetView[], owners: readonly Owner[], turn: TurnNumber): PlanetRow[] {
+export function planetRows(
+  planets: readonly PlanetView[],
+  owners: readonly Owner[],
+  turn: TurnNumber,
+  buildings: readonly BuildingView[],
+): PlanetRow[] {
+  const byPlanet = Map.groupBy(buildings, (building) => building.planetId)
   const ownersByValue = new Map(owners.map((owner) => [owner.value, owner]))
   return planets.map((planet) => {
     const unknown = planet.state === ObservationState.UNKNOWN
     const owner = ownersByValue.get(unknown ? "unknown" : (planet.ownerPlayerId ?? "unclaimed"))
     Assert.isDefined(owner)
+    const output = planetOutput(planet, byPlanet.get(planet.id) ?? [])
     if (unknown) {
-      return { planet, owner, age: undefined, ...estimatedArea(planet) }
+      return { planet, owner, ...output, age: undefined, ...estimatedArea(planet) }
     }
     return {
+      ...output,
       planet,
       owner,
       age: ObservationRules.age(planet.observedTurn, turn),
@@ -79,6 +98,13 @@ function compareCoordinates(first: PlanetRow, second: PlanetRow): number {
   return TEXT_COLLATOR.compare(first.planet.coordinates, second.planet.coordinates)
 }
 
+function compareOutput(left: number | undefined, right: number | undefined, sign: number): number {
+  if (left === undefined || right === undefined) {
+    return Number(left === undefined) - Number(right === undefined)
+  }
+  return sign * (left - right)
+}
+
 function compareObservedValues(
   first: PlanetRow,
   second: PlanetRow,
@@ -97,10 +123,11 @@ function compareObservedValues(
       return sign * TEXT_COLLATOR.compare(left.name, right.name)
     case "age":
       return sign * (right.observedTurn - left.observedTurn)
+    case "income":
     case "metalProduction":
-      return sign * (metalProduction(left) - metalProduction(right))
-    case "metalDeposit":
-      return sign * (left.metalDeposit - right.metalDeposit)
+      return compareOutput(first[column], second[column], sign)
+    default:
+      return sign * (left[column] - right[column])
   }
 }
 

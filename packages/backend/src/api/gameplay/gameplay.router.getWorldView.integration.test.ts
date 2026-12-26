@@ -103,6 +103,7 @@ describe("gameplay.router.getWorldView", () => {
       gameId: createdGameId,
       player: { id: branded(player.account.id), color: PlayerColor.TURQUOISE, credits: branded(100) },
       opponents: {},
+      inventory: [],
       ships: [expect.objectContaining({ type: ShipType.TRANSPORT, ownerPlayerId: player.account.id })],
       buildings: [
         expect.objectContaining({ type: BuildingType.COMMAND_CENTER, area: 1 }),

@@ -16,6 +16,7 @@ describe("Building traits", () => {
     await render(
       <PlayGameContextProvider {...createPlayGameContextStub()}>
         <BuildingTraitItems
+          metalDensity={3}
           buildingId={BuildingId.create()}
           actions={undefined}
           traits={{

@@ -1,15 +1,18 @@
 import { Assert } from "@guillaume-docquier/tools-ts"
-import { and, desc, eq, ne } from "drizzle-orm"
+import { and, desc, eq, inArray, ne } from "drizzle-orm"
 import type { GameId } from "shared/domain/games/GameId.ts"
 import type { TurnNumber } from "shared/domain/games/TurnNumber.ts"
 import { ObservationState } from "shared/domain/observations/ObservationState.ts"
 import type { PlayerId } from "shared/domain/players/PlayerId.ts"
+import type { PlanetId } from "shared/domain/world/planets/PlanetId.ts"
+import type { Resource } from "shared/domain/world/resources/Resource.ts"
 import type { Ship } from "shared/domain/world/ships/Ship.ts"
 import type { ShipId } from "shared/domain/world/ships/ShipId.ts"
 import type { StarId } from "shared/domain/world/stars/StarId.ts"
 import { ObservationRules } from "shared/game-rules/observations/ObservationRules.ts"
 import type { Transaction } from "#lib/db/createDb.ts"
 import {
+  resourcesTable,
   planetsTable,
   playerPlanetObservationsTable,
   playersTable,
@@ -147,13 +150,21 @@ export class GetWorldViewRepository {
       }
 
       Assert.isDefined(observation)
-      const { observedTurn, name, preset, ownerPlayerId, biome, area, metalProduction, metalDeposit, buildings } = observation
+      const { observedTurn, name, preset, ownerPlayerId, biome, area, metalDensity, metalDeposit, buildings } = observation
       return {
         starId,
-        planet: { ...planet, state, observedTurn, name, preset, ownerPlayerId, biome, area, metalProduction, metalDeposit },
+        planet: { ...planet, state, observedTurn, name, preset, ownerPlayerId, biome, area, metalDensity, metalDeposit },
         buildings,
       }
     })
+  }
+
+  public async getInventory(gameId: GameId, visiblePlanets: PlanetId[], tx: Transaction): Promise<Resource[]> {
+    return await tx
+      .select({ id: resourcesTable.id, type: resourcesTable.type, planetId: resourcesTable.planetId })
+      .from(resourcesTable)
+      .where(and(eq(resourcesTable.gameId, gameId), inArray(resourcesTable.planetId, visiblePlanets)))
+      .orderBy(resourcesTable.id)
   }
 
   public async getShips({ gameId, shipIds }: { gameId: GameId; shipIds: readonly ShipId[] }, tx: Transaction): Promise<Ship[]> {

@@ -1691,7 +1691,7 @@ describe("createGalaxy", () => {
     )
   })
 
-  it("GC-HOME-0070 Every planet in a home system has 0 metal production.", async () => {
+  it("GC-HOME-0070 Every planet in a home system has 0 metal density.", async () => {
     // Arrange
     const playerIds = await sample(playerId, { seed: 100, numRuns: 16 })
     const rng = createSeededRng(100)
@@ -1704,7 +1704,7 @@ describe("createGalaxy", () => {
     expect(homes).toHaveLength(16)
     const planets = homes.flatMap((system) => system.planets)
     expect(planets.length).toBeGreaterThan(16)
-    expect(new Set(planets.map((planet) => planet.metalProduction))).toStrictEqual(new Set([0]))
+    expect(new Set(planets.map((planet) => planet.metalDensity))).toStrictEqual(new Set([0]))
   })
 
   it("GC-HOME-0117 Every planet in a home system has 0 metal deposit.", async () => {
@@ -1723,7 +1723,7 @@ describe("createGalaxy", () => {
     expect(new Set(planets.map((planet) => planet.metalDeposit))).toStrictEqual(new Set([0]))
   })
 
-  it("GC-SOL-0118 Every planet in Sol has 0 metal production.", async () => {
+  it("GC-SOL-0118 Every planet in Sol has 0 metal density.", async () => {
     // Arrange
     const playerIds = await sample(playerId, { seed: 100, numRuns: 16 })
     const rng = createSeededRng(100)
@@ -1734,7 +1734,7 @@ describe("createGalaxy", () => {
     // Assert
     const planets = systemNamedSol(galaxy).planets
     expect(planets).toHaveLength(8)
-    expect(new Set(planets.map((planet) => planet.metalProduction))).toStrictEqual(new Set([0]))
+    expect(new Set(planets.map((planet) => planet.metalDensity))).toStrictEqual(new Set([0]))
   })
 
   it("GC-SOL-0119 Every planet in Sol has 0 metal deposit.", async () => {
@@ -1751,7 +1751,7 @@ describe("createGalaxy", () => {
     expect(new Set(planets.map((planet) => planet.metalDeposit))).toStrictEqual(new Set([0]))
   })
 
-  it("GC-PLNT-0037 Outside all home systems and Sol, an Oceanic planet's metal production is an integer from 1 through 3, inclusive, when there is a metal deposit, or 0 when there is none. The generator can produce every integer in this range.", async () => {
+  it("GC-PLNT-0037 Outside all home systems and Sol, an Oceanic planet's metal density is an integer from 1 through 3, inclusive, when there is a metal deposit, or 0 when there is none. The generator can produce every integer in this range.", async () => {
     // Arrange
     const playerIds = await sample(playerId, { seed: 100, numRuns: 16 })
     const rng = createSeededRng(100)
@@ -1761,11 +1761,11 @@ describe("createGalaxy", () => {
 
     // Assert
     const planets = planetsOutsideHomeSystemsAndSol(galaxy, PlanetBiome.OCEANIC)
-    expect(new Set(planets.filter((p) => p.metalDeposit === 0).map((p) => p.metalProduction))).toStrictEqual(new Set([0]))
-    expect(new Set(planets.filter((p) => p.metalDeposit > 0).map((p) => p.metalProduction))).toStrictEqual(new Set([1, 2, 3]))
+    expect(new Set(planets.filter((p) => p.metalDeposit === 0).map((p) => p.metalDensity))).toStrictEqual(new Set([0]))
+    expect(new Set(planets.filter((p) => p.metalDeposit > 0).map((p) => p.metalDensity))).toStrictEqual(new Set([1, 2, 3]))
   })
 
-  it("GC-PLNT-0041 Outside all home systems and Sol, a Metallic planet's metal production is an integer from 2 through 4, inclusive, when there is a metal deposit, or 0 when there is none. The generator can produce every integer in this range.", async () => {
+  it("GC-PLNT-0041 Outside all home systems and Sol, a Metallic planet's metal density is an integer from 2 through 4, inclusive, when there is a metal deposit, or 0 when there is none. The generator can produce every integer in this range.", async () => {
     // Arrange
     const playerIds = await sample(playerId, { seed: 100, numRuns: 16 })
     const rng = createSeededRng(100)
@@ -1775,11 +1775,11 @@ describe("createGalaxy", () => {
 
     // Assert
     const planets = planetsOutsideHomeSystemsAndSol(galaxy, PlanetBiome.METALLIC)
-    expect(new Set(planets.filter((p) => p.metalDeposit === 0).map((p) => p.metalProduction))).toStrictEqual(new Set([0]))
-    expect(new Set(planets.filter((p) => p.metalDeposit > 0).map((p) => p.metalProduction))).toStrictEqual(new Set([2, 3, 4]))
+    expect(new Set(planets.filter((p) => p.metalDeposit === 0).map((p) => p.metalDensity))).toStrictEqual(new Set([0]))
+    expect(new Set(planets.filter((p) => p.metalDeposit > 0).map((p) => p.metalDensity))).toStrictEqual(new Set([2, 3, 4]))
   })
 
-  it("GC-PLNT-0045 Outside all home systems and Sol, a Frozen planet's metal production is an integer from 1 through 3, inclusive, when there is a metal deposit, or 0 when there is none. The generator can produce every integer in this range.", async () => {
+  it("GC-PLNT-0045 Outside all home systems and Sol, a Frozen planet's metal density is an integer from 1 through 3, inclusive, when there is a metal deposit, or 0 when there is none. The generator can produce every integer in this range.", async () => {
     // Arrange
     const playerIds = await sample(playerId, { seed: 100, numRuns: 16 })
     const rng = createSeededRng(100)
@@ -1789,11 +1789,11 @@ describe("createGalaxy", () => {
 
     // Assert
     const planets = planetsOutsideHomeSystemsAndSol(galaxy, PlanetBiome.FROZEN)
-    expect(new Set(planets.filter((p) => p.metalDeposit === 0).map((p) => p.metalProduction))).toStrictEqual(new Set([0]))
-    expect(new Set(planets.filter((p) => p.metalDeposit > 0).map((p) => p.metalProduction))).toStrictEqual(new Set([1, 2, 3]))
+    expect(new Set(planets.filter((p) => p.metalDeposit === 0).map((p) => p.metalDensity))).toStrictEqual(new Set([0]))
+    expect(new Set(planets.filter((p) => p.metalDeposit > 0).map((p) => p.metalDensity))).toStrictEqual(new Set([1, 2, 3]))
   })
 
-  it("GC-PLNT-0049 Outside all home systems and Sol, a Volcanic planet's metal production is an integer from 1 through 3, inclusive, when there is a metal deposit, or 0 when there is none. The generator can produce every integer in this range.", async () => {
+  it("GC-PLNT-0049 Outside all home systems and Sol, a Volcanic planet's metal density is an integer from 1 through 3, inclusive, when there is a metal deposit, or 0 when there is none. The generator can produce every integer in this range.", async () => {
     // Arrange
     const playerIds = await sample(playerId, { seed: 100, numRuns: 16 })
     const rng = createSeededRng(100)
@@ -1803,11 +1803,11 @@ describe("createGalaxy", () => {
 
     // Assert
     const planets = planetsOutsideHomeSystemsAndSol(galaxy, PlanetBiome.VOLCANIC)
-    expect(new Set(planets.filter((p) => p.metalDeposit === 0).map((p) => p.metalProduction))).toStrictEqual(new Set([0]))
-    expect(new Set(planets.filter((p) => p.metalDeposit > 0).map((p) => p.metalProduction))).toStrictEqual(new Set([1, 2, 3]))
+    expect(new Set(planets.filter((p) => p.metalDeposit === 0).map((p) => p.metalDensity))).toStrictEqual(new Set([0]))
+    expect(new Set(planets.filter((p) => p.metalDeposit > 0).map((p) => p.metalDensity))).toStrictEqual(new Set([1, 2, 3]))
   })
 
-  it("GC-PLNT-0114 Outside all home systems and Sol, a Gas planet's metal production is 0.", async () => {
+  it("GC-PLNT-0114 Outside all home systems and Sol, a Gas planet's metal density is 0.", async () => {
     // Arrange
     const playerIds = await sample(playerId, { seed: 100, numRuns: 16 })
     const rng = createSeededRng(100)
@@ -1817,7 +1817,7 @@ describe("createGalaxy", () => {
 
     // Assert
     const planets = planetsOutsideHomeSystemsAndSol(galaxy, PlanetBiome.GAS)
-    expect(new Set(planets.map((planet) => planet.metalProduction))).toStrictEqual(new Set([0]))
+    expect(new Set(planets.map((planet) => planet.metalDensity))).toStrictEqual(new Set([0]))
   })
 
   it("GC-PLNT-0120 Outside all home systems and Sol, a Gas planet's metal deposit is 0.", async () => {

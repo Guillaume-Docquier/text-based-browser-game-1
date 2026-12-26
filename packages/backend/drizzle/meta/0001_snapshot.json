@@ -1,6 +1,6 @@
 {
-  "id": "9e521d3f-6edb-4e92-a130-4163f5b8c018",
-  "prevId": "239f08a6-bde7-43e2-b2f3-f179d34e5958",
+  "id": "66e9e76d-f35c-41fd-921f-fa14c8f7d2f3",
+  "prevId": "101d3b88-4012-4ca4-8864-dfe18abb7ab0",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -460,8 +460,8 @@
           "primaryKey": false,
           "notNull": true
         },
-        "metal_production": {
-          "name": "metal_production",
+        "metal_density": {
+          "name": "metal_density",
           "type": "integer",
           "primaryKey": false,
           "notNull": true
@@ -604,8 +604,8 @@
           "primaryKey": false,
           "notNull": true
         },
-        "metal_production": {
-          "name": "metal_production",
+        "metal_density": {
+          "name": "metal_density",
           "type": "integer",
           "primaryKey": false,
           "notNull": true
@@ -910,6 +910,90 @@
           "nullsNotDistinct": false
         }
       },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.resources": {
+      "name": "resources",
+      "schema": "",
+      "columns": {
+        "game_id": {
+          "name": "game_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "planet_id": {
+          "name": "planet_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "type": {
+          "name": "type",
+          "type": "resource_type",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "resources_game_planet_idx": {
+          "name": "resources_game_planet_idx",
+          "columns": [
+            {
+              "expression": "game_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "planet_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {
+        "resources_game_id_planet_id_planets_game_id_id_fk": {
+          "name": "resources_game_id_planet_id_planets_game_id_id_fk",
+          "tableFrom": "resources",
+          "columnsFrom": [
+            "game_id",
+            "planet_id"
+          ],
+          "tableTo": "planets",
+          "columnsTo": [
+            "game_id",
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        }
+      },
+      "compositePrimaryKeys": {
+        "resources_game_id_id_pk": {
+          "name": "resources_game_id_id_pk",
+          "columns": [
+            "game_id",
+            "id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false
@@ -1522,6 +1606,13 @@
         "LIGHT_GREEN",
         "DARK_GREY",
         "PINK"
+      ]
+    },
+    "public.resource_type": {
+      "name": "resource_type",
+      "schema": "public",
+      "values": [
+        "METAL"
       ]
     },
     "public.ship_type": {

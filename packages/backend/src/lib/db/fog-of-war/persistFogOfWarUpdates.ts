@@ -58,7 +58,7 @@ export async function persistFogOfWarUpdates(
           ownerPlayerId: excluded(table.ownerPlayerId),
           biome: excluded(table.biome),
           area: excluded(table.area),
-          metalProduction: excluded(table.metalProduction),
+          metalDensity: excluded(table.metalDensity),
           metalDeposit: excluded(table.metalDeposit),
           buildings: excluded(table.buildings),
         },

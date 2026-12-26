@@ -406,7 +406,7 @@ describe("computeFogOfWarUpdates", () => {
     ])
   })
 
-  it("FOW-PLNT-0012 Each planet observation contains the planet's name, preset, owner, biome, exact area, metal production, remaining metal deposit and complete building list from the supplied game state.", () => {
+  it("FOW-PLNT-0012 Each planet observation contains the planet's name, preset, owner, biome, exact area, metal density, remaining metal deposit and complete building list from the supplied game state.", () => {
     // Arrange
     const ship = createShipStub({ x: 10 })
     const owner = createPlayerStub()
@@ -418,7 +418,7 @@ describe("computeFogOfWarUpdates", () => {
       preset: PlanetPreset.MARS,
       biome: PlanetBiome.METALLIC,
       area: 5,
-      metalProduction: 3,
+      metalDensity: 3,
       metalDeposit: 19,
     })
     const visible = createPlanetStub({ name: "Visible planet", x: 10, area: 4 })
@@ -445,7 +445,7 @@ describe("computeFogOfWarUpdates", () => {
       ownerPlayerId: planet.ownerPlayerId,
       biome: PlanetBiome.METALLIC,
       area: 5,
-      metalProduction: 3,
+      metalDensity: 3,
       metalDeposit: 19,
       buildings: [mine, command],
     }
@@ -464,7 +464,7 @@ describe("computeFogOfWarUpdates", () => {
             ownerPlayerId: null,
             biome: visible.biome,
             area: visible.area,
-            metalProduction: visible.metalProduction,
+            metalDensity: visible.metalDensity,
             metalDeposit: visible.metalDeposit,
             buildings: [other],
           },
@@ -477,7 +477,7 @@ describe("computeFogOfWarUpdates", () => {
             ownerPlayerId: null,
             biome: undeveloped.biome,
             area: undeveloped.area,
-            metalProduction: undeveloped.metalProduction,
+            metalDensity: undeveloped.metalDensity,
             metalDeposit: undeveloped.metalDeposit,
             buildings: [],
           },

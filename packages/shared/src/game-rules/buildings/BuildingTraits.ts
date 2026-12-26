@@ -5,6 +5,7 @@ import { BuildingType } from "#shared/domain/world/buildings/BuildingType.ts"
 import type { Modifier } from "#shared/domain/world/buildings/modifiers/Modifier.ts"
 import { ConstructionCapacityModifier } from "#shared/domain/world/buildings/modifiers/variants/ConstructionCapacityModifier.ts"
 import type { Passive } from "#shared/domain/world/buildings/passives/Passive.ts"
+import { ExtractionPassive } from "#shared/domain/world/buildings/passives/variants/ExtractionPassive.ts"
 import { IncomePassive } from "#shared/domain/world/buildings/passives/variants/IncomePassive.ts"
 import { CreditRules } from "#shared/game-rules/credits/CreditRules.ts"
 
@@ -26,7 +27,7 @@ export const BuildingTraits: Record<BuildingType, BuildingTrait> = {
     cost: CreditRules.cost(7),
     abilities: [],
     modifiers: [],
-    passives: [],
+    passives: [ExtractionPassive.create()],
   },
   [BuildingType.REFINERY]: {
     cost: CreditRules.cost(12),

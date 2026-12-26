@@ -1,4 +1,5 @@
 import { type Logger, Result } from "@guillaume-docquier/tools-ts"
+import { ObservationState } from "shared/domain/observations/ObservationState.ts"
 import type { PlayerId } from "shared/domain/players/PlayerId.ts"
 import type { CreateTransaction } from "#lib/db/createDb.ts"
 import { buildBuildingViews } from "./buildBuildingViews.ts"
@@ -40,9 +41,11 @@ export class GetWorldViewUseCase {
         const opponents = await this.repository.getOpponents({ gameId, playerId }, tx)
         const stars = await this.repository.getStarViews({ gameId, playerId, turn }, tx)
         const planets = await this.repository.getPlanetViews({ gameId, playerId, turn }, tx)
+        const visiblePlanets = planets.filter(({ planet }) => planet.state === ObservationState.VISIBLE).map(({ planet }) => planet.id)
+        const inventory = await this.repository.getInventory(gameId, visiblePlanets, tx)
         const ships = await this.repository.getShips({ gameId, shipIds: visibleShipIds }, tx)
 
-        return { turn, player, opponents, stars, planets, ships }
+        return { turn, player, opponents, stars, planets, ships, inventory }
       },
       { isolationLevel: "repeatable read" },
     )
@@ -56,13 +59,14 @@ export class GetWorldViewUseCase {
       return Result.Failure(GetWorldViewError.UNKNOWN)
     }
 
-    const { turn, player, opponents, stars, planets, ships } = worldViewDataResult.value
+    const { turn, player, opponents, stars, planets, ships, inventory } = worldViewDataResult.value
     return Result.Success({
       gameId,
       turn,
       player,
       opponents,
       galaxy: buildGalaxyView(stars, planets),
+      inventory,
       buildings: buildBuildingViews(planets),
       ships: buildShipViews({ playerId, ships, stars, planets }),
     })
