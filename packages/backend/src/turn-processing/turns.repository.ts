@@ -6,6 +6,7 @@ import type { TurnNumber } from "shared/domain/games/TurnNumber.ts"
 import { TurnStatus } from "shared/domain/turns/TurnStatus.ts"
 import type { PlayerFogOfWarUpdate } from "shared/fog-of-war/computeFogOfWarUpdates.ts"
 import type { GameStateDelta } from "shared/turn-resolution/game-state-deltas/GameStateDelta.ts"
+import type { PlayerDelta } from "shared/turn-resolution/game-state-deltas/PlayerDelta.ts"
 import type { Transaction } from "#lib/db/createDb.ts"
 import { persistFogOfWarUpdates } from "#lib/db/fog-of-war/persistFogOfWarUpdates.ts"
 import { getOrdersForTurn } from "#lib/db/orders/getOrders.ts"
@@ -23,6 +24,7 @@ import {
 import { getGameBuildings } from "#lib/db/world/buildings/getGameBuildings.ts"
 import { insertGameBuildings } from "#lib/db/world/buildings/insertGameBuildings.ts"
 import { updateGamePlanets } from "#lib/db/world/planets/updateGamePlanets.ts"
+import { insertGameResources } from "#lib/db/world/resources/insertGameResources.ts"
 import { getGameShips, insertGameShips, removeGameShips, updateGameShips } from "#lib/db/world/ships/gameShips.ts"
 import { couldNot } from "#lib/errors.ts"
 
@@ -267,11 +269,12 @@ async function applyGameStateDelta(
   await removeGameShips(gameId, removedShipIds, tx)
   await insertGameBuildings(gameId, newBuildings, tx)
   await updateGamePlanets(gameId, planets.values(), tx)
-  if (newResources.length > 0) {
-    await tx.insert(resourcesTable).values(newResources.map((resource) => ({ gameId, ...resource })))
-  }
+  await insertGameResources(gameId, newResources, tx)
+  await updateGamePlayers(gameId, players.values(), tx)
+}
 
-  for (const playerDelta of players.values()) {
+async function updateGamePlayers(gameId: GameId, deltas: Iterable<PlayerDelta>, tx: Transaction): Promise<void> {
+  for (const playerDelta of deltas) {
     const updated = await tx
       .update(playersTable)
       .set({ credits: sql`${playersTable.credits} + ${playerDelta.creditsDelta}` })
