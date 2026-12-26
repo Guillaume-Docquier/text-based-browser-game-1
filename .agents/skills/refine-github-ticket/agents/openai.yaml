@@ -1,0 +1,7 @@
+interface:
+  display_name: "Refine GitHub Ticket"
+  short_description: "Guide a human-led GitHub ticket refinement"
+  default_prompt: "Use $refine-github-ticket to help me refine this GitHub issue."
+
+policy:
+  allow_implicit_invocation: false
