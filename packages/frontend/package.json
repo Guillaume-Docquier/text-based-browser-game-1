@@ -56,10 +56,10 @@
     "@vitejs/plugin-react": "^6.3.1",
     "@vitest/browser-playwright": "^5.1.0",
     "babel-plugin-react-compiler": "^1.0.0",
-    "msw": "^3.0.12",
+    "msw": "^3.0.13",
     "storybook": "^10.6.9",
     "typescript": "npm:@typescript/typescript6@6.0.2",
-    "vite": "^8.4.4",
+    "vite": "^8.4.5",
     "vitest": "catalog:",
     "vitest-browser-react": "^2.3.0"
   }
