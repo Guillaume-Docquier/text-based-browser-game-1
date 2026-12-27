@@ -308,6 +308,13 @@ export const Mine: Story = {
   },
 }
 
+export const SelectedResource: Story = {
+  args: Mine.args,
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getAllByRole("button", { name: "Metal" })[0])
+  },
+}
+
 export const Depleted: Story = {
   args: { ...Mine.args, metal: 80, planet: visiblePlanet(createPlanetStub({ ...terra, metalDensity: 4, metalDeposit: 0 }), turn) },
 }
