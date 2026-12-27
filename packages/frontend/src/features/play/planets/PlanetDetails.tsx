@@ -1,9 +1,9 @@
-import type { BuildingView, PlanetView } from "@api-types"
+import type { BuildingView, PlanetView, ResourceView } from "@api-types"
 import { cn } from "cn"
-import { type ReactElement, useState } from "react"
+import type { ReactElement, ReactNode } from "react"
 import { ObservationState } from "shared/domain/observations/ObservationState.ts"
 import { AreaNumber } from "shared/domain/world/planets/AreaNumber.ts"
-import type { ShipId } from "shared/domain/world/ships/ShipId.ts"
+import { usePlayGameContext } from "../PlayContext.tsx"
 import { ShipDetails } from "../ships/ShipDetails.tsx"
 import { planetClaimState, useStations, type StationEntry } from "../ships/stationedShips.ts"
 import { AreaDetails, type ConstructionActions } from "./AreaDetails.tsx"
@@ -12,9 +12,8 @@ import { Hangar } from "./Hangar.tsx"
 import { PlanetAttributes } from "./PlanetAttributes.tsx"
 import { planetOutput } from "./planetOutput.ts"
 import { PlanetSurface } from "./PlanetSurface.tsx"
-import { Warehouse } from "./Warehouse.tsx"
-
-type PlanetSelection = number | ShipId
+import { usePlanetSelection, type PlanetSelection } from "./usePlanetSelection.ts"
+import { RESOURCE_NAMES, Warehouse } from "./Warehouse.tsx"
 
 type PlanetDetailsProps = { planet: PlanetView; buildings: readonly BuildingView[]; ownerName: string | undefined; onBack: () => void }
 
@@ -25,18 +24,13 @@ export function PlanetDetails({
   onBack,
   actions,
 }: PlanetDetailsProps & { actions?: ConstructionActions | undefined }): ReactElement {
-  const [pinned, setPinned] = useState<PlanetSelection>()
-  const [preview, setPreview] = useState<PlanetSelection>()
+  const selection = usePlanetSelection()
   const visible = planet.state === ObservationState.VISIBLE
+  const { worldView } = usePlayGameContext()
+  const inventory = visible ? worldView.inventory.filter((resource) => resource.planetId === planet.id) : []
   const stations = useStations()
   const ships = visible ? (stations.planets.get(planet.id) ?? []) : []
 
-  function select(item: PlanetSelection): void {
-    setPreview(undefined)
-    setPinned(pinned === item ? undefined : item)
-  }
-
-  const pinnedActions = pinned === undefined ? undefined : actions
   const construction = usePlanetConstruction(planet, buildings)
 
   return (
@@ -61,24 +55,23 @@ export function PlanetDetails({
           showBuildPrompt={construction.ownsPlanet}
           contents={construction.contents}
           claim={planetClaimState(ships)}
-          selected={typeof pinned === "number" ? pinned : undefined}
-          onPreview={setPreview}
-          onSelect={select}
+          {...selection.surface}
         />
         <PlanetInspector
           planet={planet}
           buildings={buildings}
           ships={ships}
-          displayed={pinned ?? preview}
+          inventory={inventory}
+          displayed={selection.displayed}
           construction={construction}
-          actions={pinnedActions}
+          actions={selection.pinned ? actions : undefined}
         />
       </div>
       <div className="grid min-h-40 basis-1/3 grid-cols-2 grid-rows-1 divide-x border-t">
         {visible ? (
           <>
-            <Hangar ships={ships} selected={typeof pinned === "string" ? pinned : undefined} onPreview={setPreview} onSelect={select} />
-            <Warehouse planetId={planet.id} />
+            <Hangar ships={ships} {...selection.hangar} />
+            <Warehouse inventory={inventory} {...selection.warehouse} />
           </>
         ) : (
           <>
@@ -95,6 +88,7 @@ function PlanetInspector({
   planet,
   buildings,
   ships,
+  inventory,
   displayed,
   construction,
   actions,
@@ -102,6 +96,7 @@ function PlanetInspector({
   planet: PlanetView
   buildings: readonly BuildingView[]
   ships: readonly StationEntry[]
+  inventory: readonly ResourceView[]
   displayed: PlanetSelection | undefined
   construction: Construction
   actions: ConstructionActions | undefined
@@ -109,27 +104,40 @@ function PlanetInspector({
   if (planet.state === ObservationState.UNKNOWN) {
     return <UnknownPanel title="Buildings" />
   }
-  const displayedShip = ships.find(({ ship }) => ship.id === displayed)
+  if (displayed === undefined) {
+    return <InspectorPanel label="Area details" />
+  }
+  if (displayed.kind === "ship") {
+    const entry = ships.find(({ ship }) => ship.id === displayed.id)
+    return <InspectorPanel label="Ship details">{entry !== undefined && <ShipDetails entry={entry} actions={actions} />}</InspectorPanel>
+  }
+  if (displayed.kind === "resource") {
+    const resource = inventory.find((item) => item.id === displayed.id)
+    return (
+      <InspectorPanel label="Resource details">
+        {resource !== undefined && <h2 className="font-heading text-xl font-semibold">{RESOURCE_NAMES[resource.type]}</h2>}
+      </InspectorPanel>
+    )
+  }
   return (
-    <section
-      aria-label={displayedShip === undefined ? "Area details" : "Ship details"}
-      aria-live="polite"
-      className="min-h-24 min-w-0 bg-background p-5"
-    >
-      {displayedShip !== undefined && <ShipDetails entry={displayedShip} actions={actions} />}
-      {typeof displayed === "number" && (
-        <>
-          <h2 className="font-heading text-xl font-semibold">Area {displayed}</h2>
-          <AreaDetails
-            key={displayed}
-            area={AreaNumber.create(displayed)}
-            planet={planet}
-            buildings={buildings}
-            construction={construction}
-            actions={construction.ownsPlanet ? actions : undefined}
-          />
-        </>
-      )}
+    <InspectorPanel label="Area details">
+      <h2 className="font-heading text-xl font-semibold">Area {displayed.id}</h2>
+      <AreaDetails
+        key={displayed.id}
+        area={AreaNumber.create(displayed.id)}
+        planet={planet}
+        buildings={buildings}
+        construction={construction}
+        actions={construction.ownsPlanet ? actions : undefined}
+      />
+    </InspectorPanel>
+  )
+}
+
+function InspectorPanel({ label, children }: { label: string; children?: ReactNode }): ReactElement {
+  return (
+    <section aria-label={label} aria-live="polite" className="min-h-24 min-w-0 bg-background p-5">
+      {children}
     </section>
   )
 }

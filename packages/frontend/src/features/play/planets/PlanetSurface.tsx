@@ -6,6 +6,7 @@ import { Button } from "@/components/button.tsx"
 import { PLANET_BIOME_COLORS } from "@/features/play/galaxy/star-system/planetBiomeColors.ts"
 import type { Claim } from "../ships/stationedShips.ts"
 import { PlanetHex, type PlanetHexContent } from "./PlanetHex.tsx"
+import type { SelectionControls } from "./usePlanetSelection.ts"
 
 const CENTER = [0, 0] as const
 const INNER_RING = [
@@ -47,10 +48,7 @@ export function PlanetSurface({
   showBuildPrompt: boolean
   contents: ReadonlyMap<number, PlanetHexContent>
   claim: Claim["state"] | undefined
-  selected: number | undefined
-  onPreview: (area: number | undefined) => void
-  onSelect: (area: number) => void
-}): ReactElement {
+} & SelectionControls<number>): ReactElement {
   return (
     <section
       aria-label="Planet surface"

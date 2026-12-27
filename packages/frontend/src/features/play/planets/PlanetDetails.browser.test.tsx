@@ -168,6 +168,54 @@ describe("Planet details", () => {
     })
   })
 
+  it("should preview, pin and release individual Warehouse resources in the shared details pane", async () => {
+    await page.viewport(1440, 900)
+    await Interactive.run({ args: { ...Interactive.args, metal: 2 } })
+    const warehouse = page.getByRole("region", { name: "Warehouse" })
+    const tiles = warehouse.getByRole("button", { name: "Metal" })
+    const details = page.getByRole("region", { name: "Resource details" })
+    const metal = details.getByRole("heading", { name: "Metal" })
+    const transport = page.getByRole("button", { name: "Transport Mira" })
+
+    await page.mark("Preview Metal until the pointer leaves the tile", async () => {
+      await warehouse.getByRole("heading").hover()
+      await tiles.first().hover()
+      await expect.element(metal).toBeVisible()
+      await expect.element(tiles.first()).toHaveAttribute("aria-pressed", "false")
+      await warehouse.getByRole("heading").hover()
+      await expect.element(details).not.toBeInTheDocument()
+    })
+    await page.mark("Keep the selected resource while hovering over a ship and a hex", async () => {
+      await tiles.first().click()
+      await transport.hover()
+      await expect.element(metal).toBeVisible()
+      await area(1).hover()
+      await expect.element(metal).toBeVisible()
+      await expect.element(tiles.first()).toHaveAttribute("aria-pressed", "true")
+    })
+    await page.mark("Select the other unit of Metal and click it again to clear the pane", async () => {
+      await tiles.last().click()
+      await expect.element(tiles.first()).toHaveAttribute("aria-pressed", "false")
+      await expect.element(tiles.last()).toHaveAttribute("aria-pressed", "true")
+      await expect.element(metal).toBeVisible()
+      await tiles.last().click()
+      await expect.element(tiles.last()).toHaveAttribute("aria-pressed", "false")
+      await expect.element(details).not.toBeInTheDocument()
+    })
+    await page.mark("Transfer selection from a ship to Metal and then to the surface", async () => {
+      await transport.click()
+      await tiles.first().hover()
+      await expect.element(page.getByRole("heading", { name: "Transport" })).toBeVisible()
+      await tiles.first().click()
+      await expect.element(transport).toHaveAttribute("aria-pressed", "false")
+      await expect.element(metal).toBeVisible()
+      await area(1).click()
+      await tiles.last().hover()
+      await expect.element(tiles.first()).toHaveAttribute("aria-pressed", "false")
+      await expect.element(page.getByRole("heading", { name: "Command center" })).toBeVisible()
+    })
+  })
+
   it("should show a trade center's income", async () => {
     await TradeCenter.run()
     const details = page.getByRole("region", { name: "Area details" })
@@ -297,14 +345,14 @@ describe("Planet details", () => {
     await expect.element(page.getByText("+10 credits")).toBeVisible()
     await area(5).click()
     await expect.element(details.getByRole("list")).toHaveTextContent("Extraction per turn4")
-    expect(page.getByRole("img", { name: "Metal", exact: true }).all()).toHaveLength(18)
+    expect(page.getByRole("button", { name: "Metal", exact: true }).all()).toHaveLength(18)
   })
 
   it("should retain density when depleted and scroll the Warehouse independently", async () => {
     await page.viewport(1280, 900)
     await Depleted.run()
     const warehouse = page.getByRole("region", { name: "Warehouse" })
-    const tiles = warehouse.getByRole("img", { name: "Metal" })
+    const tiles = warehouse.getByRole("button", { name: "Metal" })
     const heading = warehouse.getByRole("heading")
     const top = heading.element().getBoundingClientRect().top
     await page.mark("Inspect the exhausted deposit and the next extraction", async () => {

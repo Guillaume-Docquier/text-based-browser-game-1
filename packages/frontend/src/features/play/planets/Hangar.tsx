@@ -7,6 +7,7 @@ import { ScrollArea } from "@/components/scroll-area.tsx"
 import { orderStyle } from "../orders/orderStyle.ts"
 import { ShipMarker } from "../ships/ShipMarker.tsx"
 import type { Claim, Departure, StationEntry } from "../ships/stationedShips.ts"
+import type { SelectionControls } from "./usePlanetSelection.ts"
 
 export function Hangar({
   ships,
@@ -15,10 +16,7 @@ export function Hangar({
   onSelect,
 }: {
   ships: readonly StationEntry[]
-  selected: ShipId | undefined
-  onPreview: (id: ShipId | undefined) => void
-  onSelect: (id: ShipId) => void
-}): ReactElement {
+} & SelectionControls<ShipId>): ReactElement {
   return (
     <section aria-label="Hangar" className="flex min-h-0 min-w-0 flex-col gap-2 p-5">
       <h2 className="font-heading text-lg font-semibold">Hangar</h2>
