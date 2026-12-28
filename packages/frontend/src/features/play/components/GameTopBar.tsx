@@ -47,7 +47,8 @@ function PanelBackground({ mirrored = false }: { mirrored?: boolean }): ReactEle
           <stop offset="1" stopColor="#90b1d1" stopOpacity="0.85" />
         </linearGradient>
       </defs>
-      <path d="M0 75.5 H437 L501.5 0 H0" fill="#101b29" fillOpacity="0.88" stroke={`url(#${id})`} vectorEffect="non-scaling-stroke" />
+      <path d="M0 0 H502 L437 76 H0 Z" fill="#101b29" />
+      <path d="M0 75.5 H437 L501.5 0" fill="none" stroke={`url(#${id})`} vectorEffect="non-scaling-stroke" />
     </svg>
   )
 }
