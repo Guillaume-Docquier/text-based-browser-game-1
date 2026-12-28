@@ -51,7 +51,7 @@ export function TurnButton({
           <button
             type="button"
             className={cn(
-              "pointer-events-auto flex h-9 cursor-pointer items-center justify-center gap-2 rounded-md border text-base font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:cursor-default disabled:opacity-60 max-sm:gap-1 max-sm:text-xs",
+              "flex h-9 cursor-pointer items-center justify-center gap-2 rounded-md border text-base font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:cursor-default disabled:opacity-60 max-sm:gap-1 max-sm:text-xs",
               waiting
                 ? "border-slate-600 bg-[#1b2936] text-slate-200 enabled:hover:bg-slate-700"
                 : "border-transparent bg-[#71e5d1] text-teal-950 enabled:hover:bg-teal-200",

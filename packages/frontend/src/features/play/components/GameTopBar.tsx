@@ -15,7 +15,7 @@ type TurnControlProps = { updateReadiness: ReturnType<typeof useUpdateReadinessA
 export function GameTopBar({ updateReadiness }: TurnControlProps): ReactElement {
   const balance = useCreditBalance()
   return (
-    <header className="pointer-events-none absolute inset-x-0 top-0 z-20 flex h-19 justify-between max-[820px]:h-[114px]">
+    <header className="absolute inset-x-0 top-0 z-20 flex h-(--hud) cursor-default justify-between select-none max-[1100px]:pb-15">
       <div className="relative isolate flex w-(--panel) items-center pr-[min(7%,65px)] pl-7 max-sm:pl-2">
         <PanelBackground />
         {balance === undefined ? (
@@ -95,7 +95,7 @@ function TurnControl({ updateReadiness }: TurnControlProps): ReactElement {
         }}
       />
       {updateReadiness.error === null ? null : (
-        <Alert variant="destructive" className="pointer-events-auto absolute top-full right-2 z-20 mt-2 w-72 bg-card">
+        <Alert variant="destructive" className="absolute top-full right-2 z-20 mt-2 w-72 bg-card">
           <AlertTitle>Could not change lock-in status</AlertTitle>
           <AlertDescription>{updateReadiness.error.message}</AlertDescription>
         </Alert>
@@ -126,7 +126,7 @@ function NextTurnRefreshButton({ detail }: { detail: string }): ReactElement {
       type="button"
       variant="outline"
       aria-label="Refresh game data for the next turn"
-      className="pointer-events-auto h-9 w-full text-sm"
+      className="h-9 w-full text-sm"
       title={detail}
       disabled={isRefreshing}
       onClick={() => {

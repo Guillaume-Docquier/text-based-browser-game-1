@@ -39,6 +39,26 @@ describe("Play HUD", () => {
     })
   })
 
+  it("should keep the credits, title and timer above the map for pointer input", async () => {
+    await page.viewport(1280, 688)
+    await Interactive.run()
+    const bar = page.getByRole("banner")
+    function checkPointerTargets(): void {
+      for (const target of [page.getByRole("meter"), page.getByRole("heading"), page.getByRole("timer")]) {
+        const { x, y, width, height } = target.element().getBoundingClientRect()
+        const hit = document.elementFromPoint(x + width / 2, y + height / 2)
+        expect(bar.element().contains(hit)).toBe(true)
+      }
+    }
+
+    await expect.element(page.getByRole("heading", { name: "Sol System" })).toBeVisible()
+    checkPointerTargets()
+    await page.getByRole("button", { name: "Galaxy", exact: true }).click()
+    await page.viewport(375, 667)
+    await expect.element(page.getByRole("heading", { name: "Galaxy" })).toBeVisible()
+    checkPointerTargets()
+  })
+
   it("should keep controls reachable on a narrow screen", async () => {
     await page.viewport(375, 667)
     await Interactive.run()
