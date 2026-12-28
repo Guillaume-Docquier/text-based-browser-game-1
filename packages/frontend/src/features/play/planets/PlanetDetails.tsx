@@ -1,9 +1,12 @@
 import type { BuildingView, PlanetView, ResourceView } from "@api-types"
 import { cn } from "cn"
+import { ArrowLeft } from "lucide-react"
 import type { ReactElement, ReactNode } from "react"
 import { ObservationState } from "shared/domain/observations/ObservationState.ts"
 import { AreaNumber } from "shared/domain/world/planets/AreaNumber.ts"
-import { PlayView } from "../components/PlayHeading.tsx"
+import { Button } from "@/components/button.tsx"
+import { PlayHeading } from "../components/PlayHeading.tsx"
+import { PLANET_BIOME_COLORS } from "../galaxy/star-system/planetBiomeColors.ts"
 import { planetName } from "../observationLabel.ts"
 import { usePlayGameContext } from "../PlayContext.tsx"
 import { ShipDetails } from "../ships/ShipDetails.tsx"
@@ -38,54 +41,79 @@ export function PlanetDetails({
   const owner =
     planet.state === ObservationState.UNKNOWN ? "Unknown owner" : ownerName === undefined ? "Unclaimed" : `Owned by ${ownerName}`
   return (
-    <PlayView label="Planet details" title={planetName(planet)} subtitle={owner}>
+    <section aria-label="Planet details" className="relative flex min-h-0 min-w-0 flex-1 flex-col">
+      <PlayHeading title={planetName(planet)} subtitle={owner} />
       <div
         className={cn(
-          "@container flex min-w-0 flex-1 flex-col overflow-auto bg-background",
+          "flex min-h-0 flex-1 flex-col pt-[var(--hud,76px)]",
           planet.state === ObservationState.EXPLORED && "brightness-85 grayscale",
         )}
+        style={{ background: planetGlow(planet) }}
       >
-        <div className="grid grow gap-px bg-border @3xl:grid-cols-[2fr_5fr_2fr]">
-          <PlanetAttributes
-            output={planetOutput(planet, buildings)}
-            planet={planet}
-            capacity={construction.capacity}
-            used={construction.used}
-          />
-          <PlanetSurface
-            onBack={onBack}
-            planet={planet}
-            showBuildPrompt={construction.ownsPlanet}
-            contents={construction.contents}
-            claim={planetClaimState(ships)}
-            {...selection.surface}
-          />
-          <PlanetInspector
-            planet={planet}
-            buildings={buildings}
-            ships={ships}
-            inventory={inventory}
-            displayed={selection.displayed}
-            construction={construction}
-            actions={selection.pinned ? actions : undefined}
-          />
-        </div>
-        <div className="grid min-h-40 basis-1/3 grid-cols-2 grid-rows-1 divide-x border-t">
-          {visible ? (
-            <>
-              <Hangar ships={ships} {...selection.hangar} />
-              <Warehouse inventory={inventory} {...selection.warehouse} />
-            </>
-          ) : (
-            <>
-              <UnknownPanel title="Hangar" />
-              <UnknownPanel title="Warehouse" />
-            </>
-          )}
+        <div className="@container flex min-h-0 flex-1 flex-col overflow-auto">
+          <div className="relative grid grow gap-5 p-5 @3xl:min-h-88 @3xl:basis-0 @3xl:grid-cols-[clamp(14rem,27%,24rem)_minmax(0,1fr)_clamp(14rem,27%,24rem)] @3xl:grid-rows-1">
+            <div className="ml-[var(--dock,0px)] flex min-h-0 min-w-0 flex-col gap-3">
+              <Button variant="ghost" size="sm" className="self-start" onClick={onBack}>
+                <ArrowLeft />
+                Back to star system
+              </Button>
+              <PlanetAttributes
+                output={planetOutput(planet, buildings)}
+                planet={planet}
+                capacity={construction.capacity}
+                used={construction.used}
+              />
+            </div>
+            <PlanetSurface
+              planet={planet}
+              showBuildPrompt={construction.ownsPlanet}
+              contents={construction.contents}
+              claim={planetClaimState(ships)}
+              {...selection.surface}
+            />
+            <div
+              className={cn(
+                "ml-[var(--dock,0px)] min-h-0 min-w-0 rounded-xl shadow-xl @3xl:ml-0 @3xl:w-full @3xl:max-w-84 @3xl:justify-self-end",
+                !selection.pinned &&
+                  (selection.displayed?.kind === "ship" || selection.displayed?.kind === "resource") &&
+                  "@max-3xl:pointer-events-none @max-3xl:absolute @max-3xl:inset-x-5 @max-3xl:bottom-5",
+              )}
+            >
+              <PlanetInspector
+                planet={planet}
+                buildings={buildings}
+                ships={ships}
+                inventory={inventory}
+                displayed={selection.displayed}
+                construction={construction}
+                actions={selection.pinned ? actions : undefined}
+              />
+            </div>
+          </div>
+          <div className="grid min-h-40 basis-1/3 grid-cols-2 grid-rows-1 divide-x border-t bg-background [&>:first-child]:pl-7 max-sm:[&>:first-child]:pl-2 [@media(max-height:520px)]:[&>:first-child]:pl-[calc(var(--dock,0px)+1.25rem)]">
+            {visible ? (
+              <>
+                <Hangar ships={ships} {...selection.hangar} />
+                <Warehouse inventory={inventory} {...selection.warehouse} />
+              </>
+            ) : (
+              <>
+                <UnknownPanel title="Hangar" />
+                <UnknownPanel title="Warehouse" />
+              </>
+            )}
+          </div>
         </div>
       </div>
-    </PlayView>
+    </section>
   )
+}
+
+function planetGlow(planet: PlanetView): string {
+  if (planet.state === ObservationState.UNKNOWN) {
+    return "radial-gradient(ellipse at 50% 38%, #0c1320, #04070d)"
+  }
+  return `radial-gradient(ellipse at 50% 38%, color-mix(in srgb, ${PLANET_BIOME_COLORS[planet.biome]} 22%, var(--background)), var(--background))`
 }
 
 function PlanetInspector({
@@ -106,7 +134,12 @@ function PlanetInspector({
   actions: ConstructionActions | undefined
 }): ReactElement {
   if (planet.state === ObservationState.UNKNOWN) {
-    return <UnknownPanel title="Buildings" />
+    return (
+      <InspectorPanel label="Buildings">
+        <h2 className="font-heading text-lg font-semibold">Buildings</h2>
+        <p className="mt-2 text-sm text-muted-foreground">Unknown</p>
+      </InspectorPanel>
+    )
   }
   if (displayed === undefined) {
     return <InspectorPanel label="Area details" />
@@ -140,7 +173,11 @@ function PlanetInspector({
 
 function InspectorPanel({ label, children }: { label: string; children?: ReactNode }): ReactElement {
   return (
-    <section aria-label={label} aria-live="polite" className="min-h-24 min-w-0 bg-background p-5">
+    <section
+      aria-label={label}
+      aria-live="polite"
+      className="rounded-xl border bg-card p-5 text-card-foreground @max-3xl:empty:border-0 @max-3xl:empty:p-0 @3xl:h-full @3xl:overflow-y-auto"
+    >
       {children}
     </section>
   )
@@ -150,11 +187,7 @@ function UnknownPanel({ title }: { title: string }): ReactElement {
   return (
     <section aria-label={title} className="flex min-w-0 flex-col bg-background p-5">
       <h2 className="font-heading text-lg font-semibold">{title}</h2>
-      {title === "Buildings" ? (
-        <p className="mt-2 text-sm text-muted-foreground">Unknown</p>
-      ) : (
-        <p className="grid flex-1 place-items-center text-3xl text-muted-foreground">?</p>
-      )}
+      <p className="grid flex-1 place-items-center text-3xl text-muted-foreground">?</p>
     </section>
   )
 }

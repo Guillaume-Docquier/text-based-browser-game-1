@@ -20,7 +20,10 @@ export function PlanetAttributes({
 }): ReactElement {
   const { worldView } = usePlayGameContext()
   return (
-    <section aria-label="Planet attributes" className="min-w-0 bg-background p-5 wrap-anywhere">
+    <section
+      aria-label="Planet attributes"
+      className="min-w-0 rounded-xl border bg-card px-5 py-3 text-card-foreground shadow-xl wrap-anywhere @3xl:overflow-y-auto"
+    >
       {planet.state === ObservationState.EXPLORED && (
         <p className="mt-2 flex items-center gap-2 text-sm font-medium">
           <Clock aria-hidden className="size-4 shrink-0" />

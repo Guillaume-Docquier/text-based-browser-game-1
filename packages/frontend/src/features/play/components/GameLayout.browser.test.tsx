@@ -39,6 +39,46 @@ describe("Play HUD", () => {
     })
   })
 
+  it("should extend the Hangar to the left edge while keeping planet attributes clear of the dock", async () => {
+    await page.viewport(1920, 1080)
+    await Interactive.run()
+    await page.getByRole("button", { name: "View Mercury details" }).click()
+    const hangar = page.getByRole("region", { name: "Hangar" })
+    const dock = page.getByRole("navigation", { name: "Game navigation" }).element().getBoundingClientRect()
+    const attributes = page.getByRole("region", { name: "Planet attributes" })
+    expect(attributes.element().getBoundingClientRect().left).toBeGreaterThanOrEqual(dock.right)
+    const hangarBounds = hangar.element().getBoundingClientRect()
+    const warehouseBounds = page.getByRole("region", { name: "Warehouse" }).element().getBoundingClientRect()
+    expect(hangarBounds.left).toBe(0)
+    expect(hangarBounds.width).toBe(warehouseBounds.width)
+    expect(hangarBounds.top).toBeGreaterThan(dock.bottom)
+    expect(hangar.getByRole("heading").element().getBoundingClientRect().left).toBe(
+      page.getByRole("meter").element().getBoundingClientRect().left,
+    )
+  })
+
+  it("should keep the planet centered over the Hangar divider while inspecting an area", async () => {
+    await page.viewport(1920, 1080)
+    await Interactive.run()
+    await page.getByRole("button", { name: "View Mercury details" }).click()
+    const center = page.getByRole("button", { name: "Area 1", exact: true })
+    const header = page.getByRole("banner").element().getBoundingClientRect()
+    const warehouse = page.getByRole("region", { name: "Warehouse" }).element().getBoundingClientRect()
+    const initial = center.element().getBoundingClientRect()
+    expect(initial.left + initial.width / 2).toBeCloseTo(warehouse.left, 0)
+    const centerY = (header.bottom + warehouse.top) / 2
+    expect(Math.abs(initial.top + initial.height / 2 - centerY)).toBeLessThan(1)
+
+    await center.click()
+    const details = page.getByRole("region", { name: "Area details" })
+    await expect.element(details.getByRole("heading", { name: "Area 1", exact: true })).toBeVisible()
+    expect(center.element().getBoundingClientRect()).toMatchObject({ x: initial.x, y: initial.y, width: initial.width })
+    const card = details.element().getBoundingClientRect()
+    expect(card.top - header.bottom).toBe(20)
+    expect(card.right).toBeLessThan(window.innerWidth)
+    expect(card.bottom).toBe(page.getByRole("region", { name: "Planet surface" }).element().getBoundingClientRect().bottom)
+  })
+
   it("should keep the credits, title and timer above the map for pointer input", async () => {
     await page.viewport(1280, 688)
     await Interactive.run()
