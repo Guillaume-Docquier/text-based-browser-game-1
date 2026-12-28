@@ -29,7 +29,7 @@ export function GameSideNav({ gameId }: { gameId: GameId }): ReactElement {
           to={to}
           params={{ gameId }}
           aria-label={label}
-          className="group flex size-(--dock) items-center overflow-hidden rounded-r-lg font-semibold transition-[width,background-color] hover:w-[133px] hover:bg-[#192838] hover:text-white focus-visible:w-[133px] focus-visible:bg-[#192838] focus-visible:text-white focus-visible:outline-2 focus-visible:-outline-offset-2 motion-reduce:transition-none"
+          className="group flex size-(--dock) items-center overflow-hidden rounded-r-lg font-normal transition-[width,background-color] hover:w-[133px] hover:bg-[#192838] hover:text-white focus-visible:w-[133px] focus-visible:bg-[#192838] focus-visible:text-white focus-visible:outline-2 focus-visible:-outline-offset-2 motion-reduce:transition-none"
           inactiveProps={{ className: "bg-inherit" }}
           activeProps={{ className: "bg-[#142a32] text-teal-300 shadow-[inset_2px_0_currentColor]" }}
         >

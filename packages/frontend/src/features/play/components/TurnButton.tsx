@@ -31,15 +31,11 @@ export function TurnButton({
 }): ReactElement {
   const waiting = status === TurnStatus.COLLECTING_ACTIONS && isLockedIn
   return (
-    <div className="flex items-center gap-3 text-[13px] font-semibold whitespace-nowrap tabular-nums max-[820px]:flex-col max-[820px]:gap-1 max-sm:text-[11px] min-[1250px]:gap-6">
+    <div className="flex items-center gap-3 text-[13px] font-normal whitespace-nowrap tabular-nums max-[820px]:flex-col max-[820px]:gap-1 max-sm:text-[11px] min-[1250px]:gap-6">
       <div className="grid justify-items-center gap-0.5">
         <div className="flex items-center gap-3 max-sm:gap-1">
-          <span className="font-bold tracking-[0.12em] uppercase">Turn {turn}</span>
-          <span
-            role="timer"
-            title={deadline}
-            className="text-2xl font-bold tracking-wider text-[#ffce68] max-[1100px]:text-xl max-sm:text-base"
-          >
+          <span className="tracking-[0.12em] uppercase">Turn {turn}</span>
+          <span role="timer" title={deadline} className="text-2xl tracking-wider text-[#ffce68] max-[1100px]:text-xl max-sm:text-base">
             {formatCountdown(countdown)}
           </span>
         </div>
@@ -51,7 +47,7 @@ export function TurnButton({
           <button
             type="button"
             className={cn(
-              "flex h-9 cursor-pointer items-center justify-center gap-2 rounded-md border text-base font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:cursor-default disabled:opacity-60 max-sm:gap-1 max-sm:text-xs",
+              "flex h-9 cursor-pointer items-center justify-center gap-2 rounded-md border text-base font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:cursor-default disabled:opacity-60 max-sm:gap-1 max-sm:text-xs",
               waiting
                 ? "border-slate-600 bg-[#1b2936] text-slate-200 enabled:hover:bg-slate-700"
                 : "border-transparent bg-[#71e5d1] text-teal-950 enabled:hover:bg-teal-200",
@@ -63,19 +59,19 @@ export function TurnButton({
           >
             {waiting ? (
               <>
-                Cancel lock in <Undo2 aria-hidden className="size-4" />
+                Cancel lock in <Undo2 aria-hidden strokeWidth={2.5} className="size-4" />
               </>
             ) : (
               <>
-                Lock in <ChevronsRight aria-hidden className="ml-2 size-5" />
+                Lock in <ChevronsRight aria-hidden strokeWidth={2.5} className="ml-2 size-5" />
               </>
             )}
           </button>
         )}
         <span aria-live="polite" className="text-slate-300">
-          <strong className="text-slate-200">
+          <span className="text-slate-200">
             {ready} of {participants}
-          </strong>{" "}
+          </span>{" "}
           ready
         </span>
       </div>

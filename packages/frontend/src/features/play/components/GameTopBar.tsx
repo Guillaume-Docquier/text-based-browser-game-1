@@ -96,7 +96,7 @@ function TurnControl({ updateReadiness }: TurnControlProps): ReactElement {
       />
       {updateReadiness.error === null ? null : (
         <Alert variant="destructive" className="absolute top-full right-2 z-20 mt-2 w-72 bg-card">
-          <AlertTitle>Could not change lock-in status</AlertTitle>
+          <AlertTitle className="font-normal">Could not change lock-in status</AlertTitle>
           <AlertDescription>{updateReadiness.error.message}</AlertDescription>
         </Alert>
       )}
@@ -126,7 +126,7 @@ function NextTurnRefreshButton({ detail }: { detail: string }): ReactElement {
       type="button"
       variant="outline"
       aria-label="Refresh game data for the next turn"
-      className="h-9 w-full text-sm"
+      className="h-9 w-full text-sm font-normal"
       title={detail}
       disabled={isRefreshing}
       onClick={() => {
