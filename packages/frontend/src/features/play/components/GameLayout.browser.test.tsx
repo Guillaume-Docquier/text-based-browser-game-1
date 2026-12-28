@@ -45,8 +45,15 @@ describe("Play HUD", () => {
     await page.mark("Lock in, cancel and leave the system", async () => {
       await page.getByRole("button", { name: "Lock in", exact: true }).click()
       await page.getByRole("button", { name: "Cancel lock in" }).click()
-      await page.getByRole("button", { name: "Galaxy", exact: true }).click()
+      const galaxy = page.getByRole("button", { name: "Galaxy", exact: true })
+      const reset = page.getByRole("button", { name: "Reset view" })
+      const position = galaxy.element().getBoundingClientRect()
+      expect(position.left).toBe(16)
+      expect(position.top).toBeGreaterThan(page.getByRole("heading", { name: "Sol System" }).element().getBoundingClientRect().bottom)
+      expect(position.bottom).toBeLessThan(page.getByRole("navigation", { name: "Game navigation" }).element().getBoundingClientRect().top)
+      await galaxy.click()
       await expect.element(page.getByRole("heading", { name: "Galaxy" })).toBeVisible()
+      expect(reset.element().getBoundingClientRect()).toMatchObject({ x: position.x, y: position.y })
     })
     await page.mark("Search the planet list", async () => {
       await page.getByRole("link", { name: "Planets" }).click()

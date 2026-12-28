@@ -204,7 +204,7 @@ function MapOverlay({
       {selectedSystem !== undefined && (
         <PlayHeading title={`${starName(selectedSystem.star)} System`} subtitle={formatCount(selectedSystem.planets.length, "planet")} />
       )}
-      <div className="absolute bottom-4 right-4 flex gap-2">
+      <div className="absolute top-[calc(var(--hud,60px)+1rem)] left-4 flex gap-2 [@media(max-height:640px)]:left-[calc(var(--dock,0px)+1rem)]">
         {selectedSystem !== undefined && (
           <Button className="bg-background/85 backdrop-blur-sm" size="sm" variant="outline" onClick={showGalaxy}>
             <ArrowLeft />
