@@ -1,5 +1,4 @@
 import type { PlanetView, ShipView, StarSystemView } from "@api-types"
-import { ArrowLeft, LocateFixed } from "lucide-react"
 import { type AnimationEvent, type ReactElement, useState } from "react"
 import { BodyRef } from "shared/domain/world/BodyRef.ts"
 import { BodyRefType } from "shared/domain/world/BodyRefType.ts"
@@ -7,7 +6,6 @@ import type { PlanetId } from "shared/domain/world/planets/PlanetId.ts"
 import { NavigationStateType } from "shared/domain/world/ships/NavigationStateType.ts"
 import type { ShipId } from "shared/domain/world/ships/ShipId.ts"
 import type { StarId } from "shared/domain/world/stars/StarId.ts"
-import { Button } from "@/components/button.tsx"
 import { GalaxyMap } from "@/features/play/galaxy/GalaxyMap.tsx"
 import { getPlanetOwnerName } from "@/features/play/galaxy/star-system/getPlanetOwnerName.ts"
 import { StarSystemMap } from "@/features/play/galaxy/star-system/StarSystemMap.tsx"
@@ -15,6 +13,7 @@ import { PlanetDetails } from "@/features/play/planets/PlanetDetails.tsx"
 import { usePlayGameContext } from "@/features/play/PlayContext.tsx"
 import { useCancelOrderAction } from "../actions/useCancelOrderAction.ts"
 import { useSubmitOrderAction } from "../actions/useSubmitOrderAction.ts"
+import { MapControls } from "../components/MapControls.tsx"
 import { formatCount, PlayHeading } from "../components/PlayHeading.tsx"
 import type { OrderActions } from "../ships/ShipOrders.tsx"
 import { type Stations, useStations } from "../ships/stationedShips.ts"
@@ -206,17 +205,8 @@ function MapOverlay({
           subtitle={formatCount(selectedSystem.planets.length, "planet")}
         />
       )}
-      <div className="absolute top-[calc(var(--hud,60px)+1rem)] left-4 flex gap-2 [@media(max-height:640px)]:left-[calc(var(--dock,0px)+1rem)]">
-        {selectedSystem !== undefined && (
-          <Button className="bg-background/85 backdrop-blur-sm" size="sm" variant="outline" onClick={showGalaxy}>
-            <ArrowLeft />
-            Galaxy
-          </Button>
-        )}
-        <Button className="bg-background/85 backdrop-blur-sm" size="sm" variant="outline" onClick={resetView}>
-          <LocateFixed />
-          Reset view
-        </Button>
+      <div className="absolute inset-x-0 top-[var(--hud,60px)]">
+        <MapControls back={selectedSystem === undefined ? undefined : { label: "Galaxy", onClick: showGalaxy }} onReset={resetView} />
       </div>
     </>
   )

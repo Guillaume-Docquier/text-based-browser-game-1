@@ -193,7 +193,7 @@ export class GalaxyPage extends GamePage {
   }
 
   public async backToStarSystem(): Promise<void> {
-    await this.page.getByRole("button", { name: "Back to star system" }).click()
+    await this.page.getByRole("button", { name: "System", exact: true }).click()
   }
 
   public async useGalaxyButton(): Promise<void> {

@@ -79,6 +79,18 @@ describe("Play HUD", () => {
     expect(card.bottom).toBe(page.getByRole("region", { name: "Planet surface" }).element().getBoundingClientRect().bottom)
   })
 
+  it("should keep the back button in place when opening a planet and returning to the system", async () => {
+    await page.viewport(1920, 1080)
+    await Interactive.run()
+    const galaxy = page.getByRole("button", { name: "Galaxy", exact: true })
+    const { x, y } = galaxy.element().getBoundingClientRect()
+    await page.getByRole("button", { name: "View Mercury details" }).click()
+    const system = page.getByRole("button", { name: "System", exact: true })
+    expect(system.element().getBoundingClientRect()).toMatchObject({ x, y })
+    await system.click()
+    await expect.element(galaxy).toBeVisible()
+  })
+
   it("should keep the credits, title and timer above the map for pointer input", async () => {
     await page.viewport(1280, 688)
     await Interactive.run()

@@ -1,10 +1,9 @@
 import type { BuildingView, PlanetView, ResourceView } from "@api-types"
 import { cn } from "cn"
-import { ArrowLeft } from "lucide-react"
 import type { ReactElement, ReactNode } from "react"
 import { ObservationState } from "shared/domain/observations/ObservationState.ts"
 import { AreaNumber } from "shared/domain/world/planets/AreaNumber.ts"
-import { Button } from "@/components/button.tsx"
+import { MapControls } from "../components/MapControls.tsx"
 import { PlayHeading } from "../components/PlayHeading.tsx"
 import { PLANET_BIOME_COLORS } from "../galaxy/star-system/planetBiomeColors.ts"
 import { planetName } from "../observationLabel.ts"
@@ -52,11 +51,8 @@ export function PlanetDetails({
       >
         <div className="@container flex min-h-0 flex-1 flex-col overflow-auto">
           <div className="relative grid grow gap-5 p-5 @3xl:min-h-88 @3xl:basis-0 @3xl:grid-cols-[clamp(14rem,27%,24rem)_minmax(0,1fr)_clamp(14rem,27%,24rem)] @3xl:grid-rows-1">
-            <div className="ml-[var(--dock,0px)] flex min-h-0 min-w-0 flex-col gap-3">
-              <Button variant="ghost" size="sm" className="self-start" onClick={onBack}>
-                <ArrowLeft />
-                Back to star system
-              </Button>
+            <MapControls back={{ label: "System", onClick: onBack }} />
+            <div className="ml-[var(--dock,0px)] flex min-h-0 min-w-0 flex-col pt-11">
               <PlanetAttributes
                 output={planetOutput(planet, buildings)}
                 planet={planet}

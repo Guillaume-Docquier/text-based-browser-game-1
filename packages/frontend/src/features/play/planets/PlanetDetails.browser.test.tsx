@@ -133,7 +133,7 @@ describe("Planet details", () => {
     const transport = page.getByRole("button", { name: "Transport Mira" })
     const scouts = page.getByRole("button", { name: "Scout Mira" })
     const details = page.getByRole("region", { name: "Ship details" })
-    const back = page.getByRole("button", { name: "Back to star system" })
+    const back = page.getByRole("button", { name: "System", exact: true })
     await page.mark("Preview a transport and leave the Hangar", async () => {
       await transport.hover()
       await expect.element(details).toHaveTextContent("TransportMiraMass4Thrust64Cargo4 slots")
@@ -407,7 +407,7 @@ describe("Planet details", () => {
   it("should preview hovered areas until a click pins the details", async () => {
     await Interactive.run()
     const details = page.getByRole("region", { name: "Area details" })
-    const back = page.getByRole("button", { name: "Back to star system" })
+    const back = page.getByRole("button", { name: "System", exact: true })
     await page.mark("Preview two areas without pinning either", async () => {
       await back.hover()
       await expect.element(details).toBeEmptyDOMElement()
