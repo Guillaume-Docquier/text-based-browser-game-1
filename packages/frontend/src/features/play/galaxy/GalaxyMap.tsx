@@ -158,7 +158,7 @@ function GalaxyHeading({ systems, bounds }: { systems: readonly StarSystemView[]
   const height = (bounds.bottom - bounds.top) / GALAXY_UNITS_PER_LY
   const row = sectorIndex((bounds.top + bounds.bottom) / 2)
   const column = sectorIndex((bounds.left + bounds.right) / 2)
-  const sector = height <= 16
+  const sector = height <= 20
   const selected = sector
     ? systems.filter(({ star }) => sectorIndex(star.y * LIGHT_YEAR_SIZE) === row && sectorIndex(star.x * LIGHT_YEAR_SIZE) === column)
     : systems
