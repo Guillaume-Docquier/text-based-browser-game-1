@@ -80,6 +80,14 @@ export const Pending: Story = {
   args: { isPending: true },
 }
 
+export const AwaitingProcessing: Story = {
+  args: { disabled: true, isLockedIn: true, status: TurnStatus.AWAITING_PROCESSING },
+}
+
 export const Resolving: Story = {
   args: { disabled: true, isLockedIn: true, status: TurnStatus.PROCESSING },
+}
+
+export const Completed: Story = {
+  args: { disabled: true, isLockedIn: true, status: TurnStatus.COMPLETED },
 }

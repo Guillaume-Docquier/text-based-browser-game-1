@@ -15,7 +15,7 @@ type TurnControlProps = { updateReadiness: ReturnType<typeof useUpdateReadinessA
 export function GameTopBar({ updateReadiness }: TurnControlProps): ReactElement {
   const balance = useCreditBalance()
   return (
-    <header className="absolute inset-x-0 top-0 z-20 flex h-(--hud) cursor-default justify-between select-none max-[1100px]:pb-15">
+    <header className="absolute inset-x-0 top-0 z-20 flex h-(--hud) cursor-default justify-between text-card-foreground select-none max-[1100px]:pb-15">
       <div className="relative isolate flex w-(--panel) items-center pr-[min(7%,65px)] pl-7 max-sm:pl-2">
         <PanelBackground />
         {balance === undefined ? (
@@ -43,11 +43,11 @@ function PanelBackground({ mirrored = false }: { mirrored?: boolean }): ReactEle
     >
       <defs>
         <linearGradient id={id}>
-          <stop stopColor="#90b1d1" stopOpacity="0.06" />
-          <stop offset="1" stopColor="#90b1d1" stopOpacity="0.85" />
+          <stop stopColor="var(--border)" />
+          <stop offset="1" stopColor="var(--muted-foreground)" stopOpacity="0.85" />
         </linearGradient>
       </defs>
-      <path d="M0 0 H502 L437 76 H0 Z" fill="#101b29" />
+      <path d="M0 0 H502 L437 76 H0 Z" className="fill-card" />
       <path d="M0 75.5 H437 L501.5 0" fill="none" stroke={`url(#${id})`} vectorEffect="non-scaling-stroke" />
     </svg>
   )

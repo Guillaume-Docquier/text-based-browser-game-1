@@ -2,6 +2,7 @@ import { cn } from "cn"
 import { Check, ChevronsRight, Undo2 } from "lucide-react"
 import type { ReactElement } from "react"
 import { TurnStatus } from "shared/domain/turns/TurnStatus.ts"
+import { Button } from "@/components/button.tsx"
 import { formatTurnStatus } from "@/lib/formatTurnStatus.ts"
 
 export function TurnButton({
@@ -34,23 +35,21 @@ export function TurnButton({
     <div className="flex items-center gap-3 text-[13px] font-normal whitespace-nowrap tabular-nums max-[820px]:flex-col max-[820px]:gap-1 max-sm:text-[11px] min-[1250px]:gap-6">
       <div className="grid justify-items-center gap-0.5">
         <div className="flex items-center gap-3 max-sm:gap-1">
-          <span className="tracking-[0.12em] uppercase">Turn {turn}</span>
-          <span role="timer" title={deadline} className="text-2xl tracking-wider text-[#ffce68] max-[1100px]:text-xl max-sm:text-base">
+          <span className="tracking-[0.12em] text-muted-foreground uppercase">Turn {turn}</span>
+          <span role="timer" title={deadline} className="text-2xl tracking-wider text-amber-300 max-[1100px]:text-xl max-sm:text-base">
             {formatCountdown(countdown)}
           </span>
         </div>
         <TurnStatusBadge status={status} waiting={waiting} />
       </div>
-      <div className="h-10 w-px bg-linear-to-b from-transparent via-slate-500 to-transparent max-[820px]:hidden" />
+      <div className="h-10 w-px bg-muted-foreground/65 max-[820px]:hidden" />
       <div className="grid w-[155px] gap-1 text-center max-sm:w-[38vw] max-sm:max-w-[155px]">
         {refresh ?? (
-          <button
+          <Button
             type="button"
             className={cn(
-              "flex h-9 cursor-pointer items-center justify-center gap-2 rounded-md border text-base font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:cursor-default disabled:opacity-60 max-sm:gap-1 max-sm:text-xs",
-              waiting
-                ? "border-slate-600 bg-[#1b2936] text-slate-200 enabled:hover:bg-slate-700"
-                : "border-transparent bg-[#71e5d1] text-teal-950 enabled:hover:bg-teal-200",
+              "h-9 cursor-pointer gap-2 rounded-md px-0 text-base font-semibold text-neutral-950 disabled:cursor-default disabled:opacity-60 max-sm:gap-1 max-sm:text-xs",
+              waiting ? "bg-destructive hover:bg-destructive/85" : "bg-green-500 hover:bg-green-500/85",
             )}
             aria-pressed={waiting}
             aria-busy={isPending}
@@ -59,17 +58,17 @@ export function TurnButton({
           >
             {waiting ? (
               <>
-                Cancel lock in <Undo2 aria-hidden strokeWidth={2.5} className="size-4" />
+                Cancel <Undo2 aria-hidden strokeWidth={2.5} className="size-4" />
               </>
             ) : (
               <>
                 Lock in <ChevronsRight aria-hidden strokeWidth={2.5} className="ml-2 size-5" />
               </>
             )}
-          </button>
+          </Button>
         )}
-        <span aria-live="polite" className="text-slate-300">
-          <span className="text-slate-200">
+        <span aria-live="polite" className="text-muted-foreground">
+          <span className="text-card-foreground">
             {ready} of {participants}
           </span>{" "}
           ready
@@ -79,20 +78,22 @@ export function TurnButton({
   )
 }
 
+const turnStatusColor = {
+  [TurnStatus.COLLECTING_ACTIONS]: "text-sky-200",
+  [TurnStatus.AWAITING_PROCESSING]: "text-amber-100",
+  [TurnStatus.PROCESSING]: "text-violet-100",
+  [TurnStatus.COMPLETED]: "text-slate-200",
+} as const satisfies Record<TurnStatus, string>
+
 function TurnStatusBadge({ status, waiting }: { status: TurnStatus; waiting: boolean }): ReactElement {
   if (waiting) {
     return (
-      <span className="flex items-center gap-1 text-teal-300">
+      <span className="flex items-center gap-1 text-green-500">
         <Check aria-hidden className="size-4" /> Waiting for next turn
       </span>
     )
   }
-  return (
-    <span className="flex items-center gap-2 text-sky-200">
-      {status === TurnStatus.COLLECTING_ACTIONS && <span className="size-1.5 rounded-full bg-sky-400" />}
-      {formatTurnStatus(status)}
-    </span>
-  )
+  return <span className={turnStatusColor[status]}>{formatTurnStatus(status)}</span>
 }
 
 function formatCountdown(duration: Temporal.Duration): string {

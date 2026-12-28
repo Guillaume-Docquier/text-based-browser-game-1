@@ -100,7 +100,7 @@ describe("Play HUD", () => {
     await Interactive.run()
     await page.mark("Lock in, cancel and leave the system", async () => {
       await page.getByRole("button", { name: "Lock in", exact: true }).click()
-      await page.getByRole("button", { name: "Cancel lock in" }).click()
+      await page.getByRole("button", { name: "Cancel", exact: true }).click()
       const galaxy = page.getByRole("button", { name: "Galaxy", exact: true })
       const reset = page.getByRole("button", { name: "Reset view" })
       const position = galaxy.element().getBoundingClientRect()

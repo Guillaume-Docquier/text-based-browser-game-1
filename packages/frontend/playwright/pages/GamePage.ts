@@ -22,7 +22,7 @@ export abstract class GamePage extends BasePage {
     this.gameTopBar = page.getByRole("banner")
     this.readyCount = this.gameTopBar.getByText(/^\d+ of \d+ ready$/)
     this.availableCredits = this.gameTopBar.getByRole("meter", { name: "Available credits" })
-    this.turnButton = this.gameTopBar.getByRole("button", { name: /^(Lock in|Cancel lock in)$/ })
+    this.turnButton = this.gameTopBar.getByRole("button", { name: /^(Lock in|Cancel)$/ })
     const gameNavigation = page.getByRole("navigation", { name: "Game navigation" })
     this.galaxyLink = gameNavigation.getByRole("link", { name: "Galaxy", exact: true })
     this.planetsLink = gameNavigation.getByRole("link", { name: "Planets", exact: true })

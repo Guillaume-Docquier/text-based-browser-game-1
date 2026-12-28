@@ -27,7 +27,7 @@ describe("TurnButton", () => {
   it("should keep the countdown and action visible through lock-in and cancellation", async () => {
     await renderStory(Interactive)
     const lock = page.getByRole("button", { name: "Lock in", exact: true })
-    const cancel = page.getByRole("button", { name: "Cancel lock in" })
+    const cancel = page.getByRole("button", { name: "Cancel", exact: true })
     const timer = page.getByRole("timer")
     await page.mark("Read the action before hovering or focusing it", async () => {
       await expect.element(page.getByText("Lock in", { exact: true })).toBeVisible()
@@ -41,7 +41,7 @@ describe("TurnButton", () => {
       await expect.element(timer).toBeVisible()
       await lock.click()
       await expect.element(page.getByText("Waiting for next turn")).toBeVisible()
-      await expect.element(page.getByText("Cancel lock in")).toBeVisible()
+      await expect.element(page.getByText("Cancel", { exact: true })).toBeVisible()
       expect(cancel.element().getBoundingClientRect().toJSON()).toStrictEqual(position)
     })
     await page.mark("Cancel and return to collecting actions", async () => {
@@ -57,7 +57,7 @@ describe("TurnButton", () => {
       await userEvent.tab()
       await expect.element(page.getByRole("button", { name: "Lock in" })).toHaveFocus()
       await userEvent.keyboard("{Enter}")
-      await expect.element(page.getByRole("button", { name: "Cancel lock in" })).toHaveFocus()
+      await expect.element(page.getByRole("button", { name: "Cancel", exact: true })).toHaveFocus()
       await expect.element(page.getByRole("timer")).toBeVisible()
     })
     await page.mark("Cancel with Space and tab to the next control", async () => {
