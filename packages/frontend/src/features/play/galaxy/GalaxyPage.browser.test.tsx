@@ -66,9 +66,8 @@ describe("Galaxy page fog of war", () => {
       await star.click()
     })
     await page.mark("Read the system header and find its unnamed planet", async () => {
-      await expect.element(page.getByRole("heading", { name: "Unknown star", exact: true })).toBeVisible()
-      await expect.element(page.getByText("Coordinates: 65:24:00")).toBeVisible()
-      await expect.element(page.getByText("1 Star | 1 planet")).toBeVisible()
+      await expect.element(page.getByRole("heading", { name: "Unknown star System", exact: true })).toBeVisible()
+      await expect.element(page.getByText("1 planet")).toBeVisible()
       await expect.element(page.getByRole("button", { name: "Unknown planet", exact: true })).toBeVisible()
     })
   })
@@ -82,7 +81,7 @@ describe("Galaxy page fog of war", () => {
       await expect.element(details.getByText("Unknown planet")).toBeVisible()
       await expect.element(details.getByRole("link", { name: "65:24:01" })).toBeVisible()
       await details.getByRole("link", { name: "01:02:00" }).click()
-      await expect.element(page.getByRole("heading", { name: "Sol", exact: true })).toBeVisible()
+      await expect.element(page.getByRole("heading", { name: "Sol System", exact: true })).toBeVisible()
     })
     await page.mark("Open the stationed transport's planet", async () => {
       await page.getByRole("button", { name: /Transport, Alice, Terra/ }).click()

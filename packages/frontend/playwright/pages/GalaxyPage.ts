@@ -42,7 +42,7 @@ export class GalaxyPage extends GamePage {
     this.starSystemMap = page.getByRole("group", { name: / Star System map$/ })
     this.starSystemStar = branded(page.getByRole("button", { name: /^Return to Galaxy from / }))
 
-    this.systemHeading = page.getByRole("heading", { name: /^star \d+$/ })
+    this.systemHeading = page.getByRole("heading", { name: /^star \d+ System$/ })
     this.ownedPlanets = page.getByRole("button", { name: /^View .+ details, owned by / })
     this.unclaimedPlanets = page.getByRole("button", { name: /^View .+ details$/ })
 
@@ -61,6 +61,10 @@ export class GalaxyPage extends GamePage {
 
   public ownStar(index: LocatorIndex): StarLocator {
     return branded(index === "last" ? this.ownStars.last() : this.ownStars.nth(index))
+  }
+
+  public async starName(): Promise<string> {
+    return (await this.systemHeading.innerText()).replace(/ System$/, "")
   }
 
   public opponentSystem(name: string): StarLocator {

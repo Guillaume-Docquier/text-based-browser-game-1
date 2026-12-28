@@ -4,7 +4,8 @@ import { ObservationState } from "shared/domain/observations/ObservationState.ts
 import type { PlayerId } from "shared/domain/players/PlayerId.ts"
 import { BodyRef } from "shared/domain/world/BodyRef.ts"
 import { starStyle } from "@/features/play/galaxy/starStyle.ts"
-import { useMapPanZoom } from "@/features/play/galaxy/useMapPanZoom.ts"
+import { useMapPanZoom, type ViewBounds } from "@/features/play/galaxy/useMapPanZoom.ts"
+import { formatCount, PlayHeading } from "../components/PlayHeading.tsx"
 import { starName } from "../observationLabel.ts"
 import { getShipMarkerSize } from "../ships/getShipMarkerSize.ts"
 import { ShipMarker } from "../ships/ShipMarker.tsx"
@@ -90,6 +91,7 @@ export function GalaxyMap({
 
   return (
     <div className="relative size-full">
+      <GalaxyHeading systems={galaxy.systems} bounds={panZoom.bounds} />
       <MapViewport
         label="Galaxy map"
         viewBox={`${-GALAXY_PADDING} ${-GALAXY_PADDING} ${GALAXY_MAP_SIZE} ${GALAXY_MAP_SIZE}`}
@@ -145,6 +147,27 @@ export function GalaxyMap({
         }}
       />
     </div>
+  )
+}
+
+function sectorIndex(coordinate: number): number {
+  return Math.max(0, Math.min(REGION_COUNT_PER_AXIS - 1, Math.floor(coordinate / REGION_SIZE)))
+}
+
+function GalaxyHeading({ systems, bounds }: { systems: readonly StarSystemView[]; bounds: ViewBounds }): ReactElement {
+  const height = (bounds.bottom - bounds.top) / GALAXY_UNITS_PER_LY
+  const row = sectorIndex((bounds.top + bounds.bottom) / 2)
+  const column = sectorIndex((bounds.left + bounds.right) / 2)
+  const sector = height <= 16
+  const selected = sector
+    ? systems.filter(({ star }) => sectorIndex(star.y * LIGHT_YEAR_SIZE) === row && sectorIndex(star.x * LIGHT_YEAR_SIZE) === column)
+    : systems
+  const planets = selected.reduce((count, system) => count + system.planets.length, 0)
+  return (
+    <PlayHeading
+      title={sector ? `Sector ${row}${column}` : "Galaxy"}
+      subtitle={`${formatCount(selected.length, "star")} · ${formatCount(planets, "planet")}`}
+    />
   )
 }
 

@@ -140,7 +140,7 @@ describe("Ships", () => {
     await page.viewport(1100, 720)
     await renderApplicationPage(<Fleet />)
     await page.mark("Inspect four visible ships, including Bob at Sol", async () => {
-      await expect.element(page.getByRole("heading", { name: "Ships 4" })).toBeVisible()
+      await expect.element(page.getByText("4 ships", { exact: true })).toBeVisible()
       await expect.element(page.getByRole("row", { name: /Bob Stationed — Sol/ })).toBeVisible()
       await expect.element(page.getByRole("combobox", { name: "Owner" }).getByText("All players", { exact: true })).toBeVisible()
       await expect.element(page.getByRole("combobox", { name: "Status" }).getByText("All statuses", { exact: true })).toBeVisible()
@@ -199,12 +199,11 @@ describe("Ships", () => {
   it("should combine filters and remove a flight that leaves vision", async () => {
     await page.viewport(1100, 720)
     await renderApplicationPage(<Fleet />)
-    const heading = page.getByRole("heading", { name: /Ships/ })
     await page.mark("Narrow the list to Bob's flight", async () => {
       await filter("Owner", "Bob")
-      await expect.element(heading.getByText("2 of 4", { exact: true })).toBeVisible()
+      await expect.element(page.getByText("2 of 4 ships", { exact: true })).toBeVisible()
       await filter("Status", "In transit")
-      await expect.element(heading.getByText("1 of 4", { exact: true })).toBeVisible()
+      await expect.element(page.getByText("1 of 4 ships", { exact: true })).toBeVisible()
       const row = page.getByRole("row", { name: /Bob In transit —/ })
       await expect.poll(() => getComputedStyle(row.element()).backgroundImage).toBe("none")
       await expect.element(row.getByRole("cell", { name: "??? To ???" })).toBeVisible()
@@ -214,7 +213,7 @@ describe("Ships", () => {
     })
     await page.mark("Remove the flight from the world view", async () => {
       await page.getByRole("button", { name: "Lose sight of flight" }).click()
-      await expect.element(heading.getByText("0 of 3", { exact: true })).toBeVisible()
+      await expect.element(page.getByText("0 of 3 ships", { exact: true })).toBeVisible()
       await expect.element(page.getByText("No matching ships")).toBeVisible()
     })
   })

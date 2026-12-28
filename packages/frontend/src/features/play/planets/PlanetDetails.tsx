@@ -3,6 +3,8 @@ import { cn } from "cn"
 import type { ReactElement, ReactNode } from "react"
 import { ObservationState } from "shared/domain/observations/ObservationState.ts"
 import { AreaNumber } from "shared/domain/world/planets/AreaNumber.ts"
+import { PlayView } from "../components/PlayHeading.tsx"
+import { planetName } from "../observationLabel.ts"
 import { usePlayGameContext } from "../PlayContext.tsx"
 import { ShipDetails } from "../ships/ShipDetails.tsx"
 import { planetClaimState, useStations, type StationEntry } from "../ships/stationedShips.ts"
@@ -33,54 +35,56 @@ export function PlanetDetails({
 
   const construction = usePlanetConstruction(planet, buildings)
 
+  const owner =
+    planet.state === ObservationState.UNKNOWN ? "Unknown owner" : ownerName === undefined ? "Unclaimed" : `Owned by ${ownerName}`
   return (
-    <section
-      aria-label="Planet details"
-      className={cn(
-        "@container flex min-w-0 flex-1 flex-col overflow-auto bg-background",
-        planet.state === ObservationState.EXPLORED && "brightness-85 grayscale",
-      )}
-    >
-      <div className="grid grow gap-px bg-border @3xl:grid-cols-[2fr_5fr_2fr]">
-        <PlanetAttributes
-          output={planetOutput(planet, buildings)}
-          planet={planet}
-          ownerName={ownerName}
-          capacity={construction.capacity}
-          used={construction.used}
-        />
-        <PlanetSurface
-          onBack={onBack}
-          planet={planet}
-          showBuildPrompt={construction.ownsPlanet}
-          contents={construction.contents}
-          claim={planetClaimState(ships)}
-          {...selection.surface}
-        />
-        <PlanetInspector
-          planet={planet}
-          buildings={buildings}
-          ships={ships}
-          inventory={inventory}
-          displayed={selection.displayed}
-          construction={construction}
-          actions={selection.pinned ? actions : undefined}
-        />
-      </div>
-      <div className="grid min-h-40 basis-1/3 grid-cols-2 grid-rows-1 divide-x border-t">
-        {visible ? (
-          <>
-            <Hangar ships={ships} {...selection.hangar} />
-            <Warehouse inventory={inventory} {...selection.warehouse} />
-          </>
-        ) : (
-          <>
-            <UnknownPanel title="Hangar" />
-            <UnknownPanel title="Warehouse" />
-          </>
+    <PlayView label="Planet details" title={planetName(planet)} subtitle={owner}>
+      <div
+        className={cn(
+          "@container flex min-w-0 flex-1 flex-col overflow-auto bg-background",
+          planet.state === ObservationState.EXPLORED && "brightness-85 grayscale",
         )}
+      >
+        <div className="grid grow gap-px bg-border @3xl:grid-cols-[2fr_5fr_2fr]">
+          <PlanetAttributes
+            output={planetOutput(planet, buildings)}
+            planet={planet}
+            capacity={construction.capacity}
+            used={construction.used}
+          />
+          <PlanetSurface
+            onBack={onBack}
+            planet={planet}
+            showBuildPrompt={construction.ownsPlanet}
+            contents={construction.contents}
+            claim={planetClaimState(ships)}
+            {...selection.surface}
+          />
+          <PlanetInspector
+            planet={planet}
+            buildings={buildings}
+            ships={ships}
+            inventory={inventory}
+            displayed={selection.displayed}
+            construction={construction}
+            actions={selection.pinned ? actions : undefined}
+          />
+        </div>
+        <div className="grid min-h-40 basis-1/3 grid-cols-2 grid-rows-1 divide-x border-t">
+          {visible ? (
+            <>
+              <Hangar ships={ships} {...selection.hangar} />
+              <Warehouse inventory={inventory} {...selection.warehouse} />
+            </>
+          ) : (
+            <>
+              <UnknownPanel title="Hangar" />
+              <UnknownPanel title="Warehouse" />
+            </>
+          )}
+        </div>
       </div>
-    </section>
+    </PlayView>
   )
 }
 

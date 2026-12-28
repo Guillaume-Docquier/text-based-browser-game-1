@@ -38,12 +38,15 @@ test("an empty turn resolves when all players are ready and resets readiness", a
     await alicePlayersPage.toggleLockIn()
     await expect(alicePlayersPage.readyButton).toHaveAttribute("aria-pressed", "true")
     await expect(bobPlayersPage.opponentReady).toBeVisible({ timeout: 15000 })
+    await expect(alicePlayersPage.readyCount).toHaveText("1 of 2 ready")
+    await expect(bobPlayersPage.readyCount).toHaveText("1 of 2 ready")
   })
 
   await test.step("Alice cancels lock-in and Bob sees her public status change", async () => {
     await alicePlayersPage.toggleLockIn()
     await expect(alicePlayersPage.readyButton).toHaveAttribute("aria-pressed", "false")
     await expect(bobPlayersPage.opponentNotReady).toBeVisible({ timeout: 15000 })
+    await expect(bobPlayersPage.readyCount).toHaveText("0 of 2 ready")
   })
 
   await test.step("Alice readies", async () => {

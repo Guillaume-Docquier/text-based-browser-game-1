@@ -6,6 +6,7 @@ import type { GameId } from "shared/domain/games/GameId.ts"
 import { ObservationState } from "shared/domain/observations/ObservationState.ts"
 import { Input } from "@/components/input.tsx"
 import { ScrollArea, ScrollBar } from "@/components/scroll-area.tsx"
+import { formatCount, PlayView } from "../components/PlayHeading.tsx"
 import { usePlayGameContext } from "../PlayContext.tsx"
 import { PlanetFilter, PlayerMarker } from "./PlanetFilter.tsx"
 import { formatOutput, remainingDeposit } from "./planetOutput.ts"
@@ -50,26 +51,27 @@ export function PlanetsPage(): ReactElement {
   }
 
   return (
-    <section className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden px-4 py-5 sm:px-6 lg:px-8">
-      <h2 className="mb-5 font-heading text-2xl font-semibold text-foreground">Planets</h2>
-      <div className="mb-4 flex flex-col gap-3 md:flex-row md:items-center md:gap-4">
-        <div className="relative min-w-0 flex-1">
-          <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            aria-label="Search planets"
-            value={search}
-            placeholder="Search name or coordinates…"
-            className="rounded-lg border-input bg-input/30 pl-9"
-            onChange={(event) => {
-              setSearch(event.target.value)
-            }}
-          />
+    <PlayView title="Planets" subtitle={formatCount(rows.length, "planet", filtered.length)}>
+      <div className="flex min-h-0 flex-1 flex-col overflow-auto p-3 sm:px-6">
+        <div className="mb-4 flex flex-col gap-3 md:flex-row md:items-center md:gap-4">
+          <div className="relative min-w-0 flex-1">
+            <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              aria-label="Search planets"
+              value={search}
+              placeholder="Search name or coordinates…"
+              className="rounded-lg border-input bg-input/30 pl-9"
+              onChange={(event) => {
+                setSearch(event.target.value)
+              }}
+            />
+          </div>
+          <PlanetFilter label="Owner" options={owners} selected={selectedOwners} onChange={setSelectedOwners} separatorBefore="unclaimed" />
+          <PlanetFilter label="Visibility" options={VISIBILITY_OPTIONS} selected={visibility} onChange={setVisibility} />
         </div>
-        <PlanetFilter label="Owner" options={owners} selected={selectedOwners} onChange={setSelectedOwners} separatorBefore="unclaimed" />
-        <PlanetFilter label="Visibility" options={VISIBILITY_OPTIONS} selected={visibility} onChange={setVisibility} />
+        <PlanetsTable gameId={gameDetails.id} rows={sortedRows} sort={sort} onSort={changeSort} />
       </div>
-      <PlanetsTable gameId={gameDetails.id} rows={sortedRows} sort={sort} onSort={changeSort} />
-    </section>
+    </PlayView>
   )
 }
 
@@ -86,7 +88,7 @@ function PlanetsTable({
 }): ReactElement {
   return (
     <ScrollArea
-      className="min-h-0 min-w-0 flex-1 rounded-xl border border-border/70 bg-card/30"
+      className="min-h-36 min-w-0 flex-1 rounded-xl border border-border/70 bg-card/30"
       scrollbarStyle={{ top: "2.75rem", height: "auto" }}
     >
       <table aria-label="Planets" className="w-full min-w-[62rem] border-collapse text-sm whitespace-nowrap">

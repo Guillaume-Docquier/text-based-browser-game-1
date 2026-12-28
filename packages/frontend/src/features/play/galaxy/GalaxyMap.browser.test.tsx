@@ -14,6 +14,43 @@ async function renderMap(): Promise<void> {
 }
 
 describe("Galaxy map camera", () => {
+  it("should use the vertical span and the entire sector at the camera center", async () => {
+    const { Starlight } = composeStories(stories)
+    await page.viewport(525, 681)
+    await Starlight.run({ args: { ...Starlight.args, galaxy: stories.default.args.galaxy, focus: { point: { x: 350, y: 450 } } } })
+    const map = page.getByRole("group", { name: "Galaxy map" })
+    const galaxy = page.getByRole("heading", { name: "Galaxy" })
+    const sector = page.getByRole("heading", { name: "Sector 43" })
+
+    await page.mark("Resize from just above 16 LY to exactly 16 LY at 8.5x zoom", async () => {
+      await expect.element(galaxy).toBeVisible()
+      await page.viewport(525, 680)
+      await expect.element(sector).toBeVisible()
+      await expect.element(page.getByText("1 star · 2 planets")).toBeVisible()
+    })
+    await page.mark("Zoom in until Sol is outside the viewport but still in the sector", async () => {
+      await userEvent.wheel(map, { delta: { y: -800 } })
+      await expect
+        .poll(() => page.getByRole("button", { name: "View Sol Star System" }).element().getBoundingClientRect().right)
+        .toBeLessThan(0)
+      await expect.element(sector).toBeVisible()
+      await expect.element(page.getByText("1 star · 2 planets")).toBeVisible()
+    })
+    await page.mark("Pan across the boundary and zoom back out", async () => {
+      await page.viewport(525, 525)
+      await userEvent.wheel(map, { delta: { y: 800 } })
+      await expect
+        .poll(() => page.getByRole("button", { name: "Center region 43" }).element().getBoundingClientRect().width)
+        .toBeCloseTo(425)
+      await userEvent.dragAndDrop(map, map, { sourcePosition: { x: 400, y: 230 }, targetPosition: { x: 100, y: 230 } })
+      await expect.element(page.getByRole("heading", { name: "Sector 44" })).toBeVisible()
+      await expect.element(page.getByText("0 stars · 0 planets")).toBeVisible()
+      await userEvent.wheel(map, { delta: { y: 500 } })
+      await expect.element(galaxy).toBeVisible()
+      await expect.element(page.getByText("1 star · 2 planets")).toBeVisible()
+    })
+  })
+
   it("should keep a committed ship beside its clickable star and start the dashed route at the ship", async () => {
     const { CommittedMove } = composeStories(stories)
     await page.viewport(900, 800)
@@ -82,7 +119,7 @@ describe("Galaxy map camera", () => {
   it("should center and fit a region, refit after wheel zoom, and reset the view", async () => {
     await renderMap()
     const map = page.getByRole("group", { name: "Galaxy map" })
-    const region = page.getByRole("button", { name: "Center region 99" })
+    const region = page.getByRole("button", { name: "Center region 09" })
     const initialBox = region.element().getBoundingClientRect()
     let fittedWidth = 0
 
@@ -95,6 +132,7 @@ describe("Galaxy map camera", () => {
       expect(fittedWidth).toBeLessThan(map.element().getBoundingClientRect().width)
     })
 
+    await expect.element(page.getByRole("heading", { name: "Sector 09" })).toBeVisible()
     await page.mark("Wheel zoom and refit the region", async () => {
       await userEvent.wheel(map, { delta: { y: -200 } })
       await expect.poll(() => region.element().getBoundingClientRect().width).toBeGreaterThan(map.element().getBoundingClientRect().width)

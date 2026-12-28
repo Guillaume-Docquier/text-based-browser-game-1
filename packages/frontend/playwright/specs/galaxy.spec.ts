@@ -30,7 +30,7 @@ test("the galaxy view distinguishes systems with claimed planets and system view
 
     await aliceGalaxyPage.openStarSystem(aliceGalaxyPage.ownStar(0))
     await expect(aliceGalaxyPage.systemHeading).toBeVisible()
-    const aliceSystemName = await aliceGalaxyPage.systemHeading.innerText()
+    const aliceSystemName = await aliceGalaxyPage.starName()
     await expect(bobGalaxyPage.opponentSystem(aliceSystemName)).toBeVisible()
   })
 

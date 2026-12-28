@@ -56,7 +56,7 @@ export function ShipDetails({
     <section
       aria-label="Ship details"
       aria-live="polite"
-      className={`${map.pinned ? "" : "pointer-events-none"} absolute right-4 top-16 max-h-[calc(100%-5rem)] w-80 max-w-[calc(100%-2rem)] overflow-y-auto rounded-lg border bg-card px-5 py-4 text-card-foreground shadow-xl`}
+      className={`${map.pinned ? "" : "pointer-events-none"} absolute right-4 top-[calc(var(--hud,48px)+1rem)] max-h-[calc(100%-var(--hud,48px)-5rem)] w-80 max-w-[calc(100%-var(--dock,0px)-2rem)] overflow-y-auto rounded-lg border bg-card px-5 py-4 text-card-foreground shadow-xl`}
     >
       {content}
     </section>

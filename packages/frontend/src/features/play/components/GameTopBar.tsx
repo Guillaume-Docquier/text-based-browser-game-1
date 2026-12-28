@@ -1,53 +1,59 @@
 import { RefreshCw } from "lucide-react"
-import { type ReactElement, useEffect, useState } from "react"
+import { type ReactElement, useEffect, useId, useState } from "react"
 import { Alert, AlertDescription, AlertTitle } from "@/components/alert.tsx"
 import { Button } from "@/components/button.tsx"
-import { useUpdateReadinessAction } from "@/features/play/actions/useUpdateReadinessAction.ts"
+import type { useUpdateReadinessAction } from "@/features/play/actions/useUpdateReadinessAction.ts"
 import { CreditBalance } from "@/features/play/components/CreditBalance.tsx"
 import { TurnButton } from "@/features/play/components/TurnButton.tsx"
-import { TurnStatusBadge } from "@/features/play/components/TurnStatusBadge.tsx"
 import { useCreditBalance } from "@/features/play/orders/useCreditBalance.ts"
 import { usePlayGameContext } from "@/features/play/PlayContext.tsx"
 import { useRefreshClientData } from "@/lib/api/useRefreshClientData.ts"
 import { useLogger } from "@/lib/LoggerContext.tsx"
 
-export function GameTopBar(): ReactElement {
-  const { gameDetails, turnState } = usePlayGameContext()
-  const balance = useCreditBalance()
+type TurnControlProps = { updateReadiness: ReturnType<typeof useUpdateReadinessAction> }
 
+export function GameTopBar({ updateReadiness }: TurnControlProps): ReactElement {
+  const balance = useCreditBalance()
   return (
-    <header className="shrink-0 border-b border-border/70 bg-background/80 px-4 sm:px-6">
-      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 sm:h-[calc(6rem-1px)] sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
-        <div className="min-w-0 space-y-1 py-3 sm:py-0">
-          <div className="text-xs font-medium tracking-[0.2em] text-muted-foreground uppercase">Game #{gameDetails.id}</div>
-          <div className="flex min-w-0 flex-wrap items-center gap-2">
-            <h1 className="min-w-0 truncate font-heading text-xl font-semibold text-foreground sm:text-2xl">
-              {gameDetails.configuration.name}
-            </h1>
-            <TurnStatusBadge status={turnState.turnStatus} />
-          </div>
-        </div>
-        <div className="col-span-2 row-start-2 min-w-0 justify-self-center self-stretch sm:col-span-1 sm:col-start-2 sm:row-start-1">
-          <TurnControl />
-        </div>
-        <div className="col-start-2 row-start-1 min-w-0 justify-self-end sm:col-start-3">
-          {balance === undefined ? (
-            <span className="text-sm text-muted-foreground">Updating credits...</span>
-          ) : (
-            <CreditBalance {...balance} />
-          )}
-        </div>
+    <header className="pointer-events-none absolute inset-x-0 top-0 z-20 flex h-19 justify-between max-[820px]:h-[114px]">
+      <div className="relative isolate flex w-(--panel) items-center pr-[min(7%,65px)] pl-7 max-sm:pl-2">
+        <PanelBackground />
+        {balance === undefined ? (
+          <span className="text-sm text-muted-foreground">Updating credits...</span>
+        ) : (
+          <CreditBalance {...balance} />
+        )}
+      </div>
+      <div className="relative isolate flex w-(--panel) items-center justify-end pr-7 max-[1250px]:pr-2">
+        <PanelBackground mirrored />
+        <TurnControl updateReadiness={updateReadiness} />
       </div>
     </header>
   )
 }
 
-function TurnControl(): ReactElement {
-  const { turnState, canTakeAction, isCurrentPlayerReady } = usePlayGameContext()
-  const logger = useLogger()
-  const updateReadiness = useUpdateReadinessAction()
-  const refreshClientData = useRefreshClientData()
-  const [isRefreshing, setIsRefreshing] = useState(false)
+function PanelBackground({ mirrored = false }: { mirrored?: boolean }): ReactElement {
+  const id = useId()
+  return (
+    <svg
+      aria-hidden
+      className={`absolute inset-0 -z-10 size-full ${mirrored ? "-scale-x-100" : ""}`}
+      viewBox="0 0 502 76"
+      preserveAspectRatio="none"
+    >
+      <defs>
+        <linearGradient id={id}>
+          <stop stopColor="#90b1d1" stopOpacity="0.06" />
+          <stop offset="1" stopColor="#90b1d1" stopOpacity="0.85" />
+        </linearGradient>
+      </defs>
+      <path d="M0 75.5 H437 L501.5 0 H0" fill="#101b29" fillOpacity="0.88" stroke={`url(#${id})`} vectorEffect="non-scaling-stroke" />
+    </svg>
+  )
+}
+
+function TurnControl({ updateReadiness }: TurnControlProps): ReactElement {
+  const { gameDetails, turnState, canTakeAction, isCurrentPlayerReady } = usePlayGameContext()
   const [currentTime, setCurrentTime] = useState(() => new Date())
   const turnEndsAt = new Date(turnState.turnEndsAt)
   const timeLeft = calculateTimeLeft({ past: currentTime, future: turnEndsAt })
@@ -68,6 +74,40 @@ function TurnControl(): ReactElement {
     }
   }, [])
 
+  const players = gameDetails.players
+  const ready = players.filter(({ id }) => turnState.readinessByPlayerId[id]).length
+  return (
+    <>
+      <TurnButton
+        turn={turnState.turn}
+        status={turnState.turnStatus}
+        ready={ready}
+        participants={players.length}
+        refresh={timeLeft.noTimeLeft ? <NextTurnRefreshButton detail={turnEndsAtLabel} /> : null}
+        countdown={timeLeft.duration}
+        deadline={turnEndsAtLabel}
+        isLockedIn={isCurrentPlayerReady}
+        isPending={updateReadiness.isPending}
+        disabled={!canTakeAction}
+        onToggle={() => {
+          updateReadiness.submit({ isReady: !isCurrentPlayerReady })
+        }}
+      />
+      {updateReadiness.error === null ? null : (
+        <Alert variant="destructive" className="pointer-events-auto absolute top-full right-2 z-20 mt-2 w-72 bg-card">
+          <AlertTitle>Could not change lock-in status</AlertTitle>
+          <AlertDescription>{updateReadiness.error.message}</AlertDescription>
+        </Alert>
+      )}
+    </>
+  )
+}
+
+function NextTurnRefreshButton({ detail }: { detail: string }): ReactElement {
+  const logger = useLogger()
+  const refreshClientData = useRefreshClientData()
+  const [isRefreshing, setIsRefreshing] = useState(false)
+
   async function refreshGameData(): Promise<void> {
     setIsRefreshing(true)
 
@@ -80,67 +120,20 @@ function TurnControl(): ReactElement {
     }
   }
 
-  if (timeLeft.noTimeLeft) {
-    return (
-      <NextTurnRefreshButton
-        detail={turnEndsAtLabel}
-        isRefreshing={isRefreshing}
-        onRefresh={() => {
-          void refreshGameData()
-        }}
-      />
-    )
-  }
-
-  return (
-    <div className="relative h-full">
-      <TurnButton
-        turn={turnState.turn}
-        countdown={timeLeft.duration}
-        deadline={turnEndsAtLabel}
-        isLockedIn={isCurrentPlayerReady}
-        isPending={updateReadiness.isPending}
-        disabled={updateReadiness.isPending || !canTakeAction}
-        onToggle={() => {
-          updateReadiness.submit({ isReady: !isCurrentPlayerReady })
-        }}
-      />
-      {updateReadiness.error === null ? null : (
-        <Alert variant="destructive" className="absolute top-full left-1/2 z-20 mt-2 w-72 -translate-x-1/2 bg-card">
-          <AlertTitle>Could not change lock-in status</AlertTitle>
-          <AlertDescription>{updateReadiness.error.message}</AlertDescription>
-        </Alert>
-      )}
-    </div>
-  )
-}
-
-function NextTurnRefreshButton({
-  detail,
-  isRefreshing,
-  onRefresh,
-}: {
-  detail: string
-  isRefreshing: boolean
-  onRefresh: () => void
-}): ReactElement {
   return (
     <Button
       type="button"
       variant="outline"
       aria-label="Refresh game data for the next turn"
-      className="h-full min-h-20 w-48 max-w-full flex-col gap-1 rounded-none border-0 border-b-2 border-primary/60 bg-transparent px-3 py-2 text-center shadow-none hover:border-primary hover:bg-primary/10"
+      className="pointer-events-auto h-9 w-full text-sm"
+      title={detail}
       disabled={isRefreshing}
-      onClick={onRefresh}
+      onClick={() => {
+        void refreshGameData()
+      }}
     >
       <RefreshCw className={`size-4 text-primary ${isRefreshing ? "animate-spin" : ""}`} />
-      <div className="min-w-0">
-        <div className="text-[0.7rem] font-medium tracking-[0.16em] text-muted-foreground uppercase">Next turn</div>
-        <div className="truncate text-sm font-medium text-foreground">
-          {isRefreshing ? "Refreshing..." : "Refresh"}
-          <span className="block text-xs text-muted-foreground">{detail}</span>
-        </div>
-      </div>
+      {isRefreshing ? "Refreshing..." : "Refresh"}
     </Button>
   )
 }
@@ -157,6 +150,6 @@ function calculateTimeLeft(config: { past: Date; future: Date }): TimeLeft {
 
   return {
     noTimeLeft: duration.total("seconds") <= 0,
-    duration,
+    duration: duration.sign < 0 ? Temporal.Duration.from({ seconds: 0 }) : duration,
   }
 }
