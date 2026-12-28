@@ -16,7 +16,6 @@ import { usePlayGameContext } from "@/features/play/PlayContext.tsx"
 import { useCancelOrderAction } from "../actions/useCancelOrderAction.ts"
 import { useSubmitOrderAction } from "../actions/useSubmitOrderAction.ts"
 import { formatCount, PlayHeading } from "../components/PlayHeading.tsx"
-import { starName } from "../observationLabel.ts"
 import type { OrderActions } from "../ships/ShipOrders.tsx"
 import { type Stations, useStations } from "../ships/stationedShips.ts"
 import { scanSources } from "./scanSources.ts"
@@ -202,7 +201,10 @@ function MapOverlay({
   return (
     <>
       {selectedSystem !== undefined && (
-        <PlayHeading title={`${starName(selectedSystem.star)} System`} subtitle={formatCount(selectedSystem.planets.length, "planet")} />
+        <PlayHeading
+          title={`System ${selectedSystem.star.coordinates.split(":", 2).join(":")}`}
+          subtitle={formatCount(selectedSystem.planets.length, "planet")}
+        />
       )}
       <div className="absolute top-[calc(var(--hud,60px)+1rem)] left-4 flex gap-2 [@media(max-height:640px)]:left-[calc(var(--dock,0px)+1rem)]">
         {selectedSystem !== undefined && (

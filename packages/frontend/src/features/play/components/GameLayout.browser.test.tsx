@@ -51,7 +51,7 @@ describe("Play HUD", () => {
       }
     }
 
-    await expect.element(page.getByRole("heading", { name: "Sol System" })).toBeVisible()
+    await expect.element(page.getByRole("heading", { name: /^System \d{2}:\d{2}$/ })).toBeVisible()
     checkPointerTargets()
     await page.getByRole("button", { name: "Galaxy", exact: true }).click()
     await page.viewport(375, 667)
@@ -105,7 +105,12 @@ describe("Play HUD", () => {
       const reset = page.getByRole("button", { name: "Reset view" })
       const position = galaxy.element().getBoundingClientRect()
       expect(position.left).toBe(16)
-      expect(position.top).toBeGreaterThan(page.getByRole("heading", { name: "Sol System" }).element().getBoundingClientRect().bottom)
+      expect(position.top).toBeGreaterThan(
+        page
+          .getByRole("heading", { name: /^System \d{2}:\d{2}$/ })
+          .element()
+          .getBoundingClientRect().bottom,
+      )
       expect(position.bottom).toBeLessThan(page.getByRole("navigation", { name: "Game navigation" }).element().getBoundingClientRect().top)
       await galaxy.click()
       await expect.element(page.getByRole("heading", { name: "Galaxy" })).toBeVisible()
