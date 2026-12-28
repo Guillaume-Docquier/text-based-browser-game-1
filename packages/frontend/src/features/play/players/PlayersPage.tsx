@@ -20,7 +20,7 @@ export function PlayersView({ updateReadiness }: { updateReadiness: ReturnType<t
 
   return (
     <PlayView title="Players" subtitle={formatCount(gameDetails.players.length, "player")}>
-      <div className="overflow-y-auto p-3 sm:px-6">
+      <div className="overflow-y-auto p-3 sm:p-6">
         <PlayersTable>
           {gameDetails.players.map((player) => {
             const isReady = turnState.readinessByPlayerId[player.id]

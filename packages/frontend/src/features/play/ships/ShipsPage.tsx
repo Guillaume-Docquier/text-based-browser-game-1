@@ -45,7 +45,7 @@ export function ShipsPage(): ReactElement {
 
   return (
     <PlayView title="Ships" subtitle={formatCount(rows.length, "ship", matches.length)}>
-      <div className="flex min-h-0 flex-1 flex-col overflow-auto p-3 sm:px-6">
+      <div className="flex min-h-0 flex-1 flex-col overflow-auto p-3 sm:p-6">
         <header className="mb-4 flex flex-wrap items-center justify-end gap-4">
           <ShipFilter label="Owner" value={owner} items={owners} onChange={setOwner} />
           <ShipFilter
