@@ -1,5 +1,5 @@
 import { RefreshCw } from "lucide-react"
-import { type ReactElement, useEffect, useId, useState } from "react"
+import { type ReactElement, useEffect, useState } from "react"
 import { Alert, AlertDescription, AlertTitle } from "@/components/alert.tsx"
 import { Button } from "@/components/button.tsx"
 import type { useUpdateReadinessAction } from "@/features/play/actions/useUpdateReadinessAction.ts"
@@ -33,23 +33,19 @@ export function GameTopBar({ updateReadiness }: TurnControlProps): ReactElement 
 }
 
 function PanelBackground({ mirrored = false }: { mirrored?: boolean }): ReactElement {
-  const id = useId()
   return (
-    <svg
-      aria-hidden
-      className={`absolute inset-0 -z-10 size-full ${mirrored ? "-scale-x-100" : ""}`}
-      viewBox="0 0 502 76"
-      preserveAspectRatio="none"
-    >
-      <defs>
-        <linearGradient id={id}>
-          <stop stopColor="var(--border)" />
-          <stop offset="1" stopColor="var(--muted-foreground)" stopOpacity="0.85" />
-        </linearGradient>
-      </defs>
-      <path d="M0 0 H502 L437 76 H0 Z" className="fill-card" />
-      <path d="M0 75.5 H437 L501.5 0" fill="none" stroke={`url(#${id})`} vectorEffect="non-scaling-stroke" />
-    </svg>
+    <div aria-hidden className={`absolute inset-0 -z-10 flex ${mirrored ? "-scale-x-100" : ""}`}>
+      <div className="flex grow items-end bg-card">
+        <div className="h-px w-full bg-linear-to-r from-border to-muted-foreground/85" />
+      </div>
+      <div className="-ml-px flex w-[76px] flex-col max-[820px]:w-8">
+        <div className="grow bg-card" />
+        <svg viewBox="0 0 76 76" className="aspect-square w-full fill-card">
+          <path d="M0 0 H76 L0 76 Z" />
+          <path d="M0 75 L75 0" className="stroke-muted-foreground/85" vectorEffect="non-scaling-stroke" />
+        </svg>
+      </div>
+    </div>
   )
 }
 
