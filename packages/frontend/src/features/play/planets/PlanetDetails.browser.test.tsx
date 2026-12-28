@@ -45,10 +45,11 @@ describe("Planet details", () => {
     const attributes = page.getByRole("region", { name: "Planet attributes" })
     const surface = page.getByRole("region", { name: "Planet surface" })
     await page.mark("Read public attributes and check for hidden contents", async () => {
-      await expect.element(attributes.getByRole("heading", { name: "Unknown planet" })).toBeVisible()
+      await expect.element(page.getByRole("heading", { name: "Unknown planet" })).toBeVisible()
       await expect.element(attributes.getByText("45:86:15")).toBeVisible()
       await expect.element(attributes.getByText(range)).toBeVisible()
-      expect(attributes.getByText("Unknown", { exact: true }).all()).toHaveLength(5)
+      await expect.element(page.getByText("Unknown owner")).toBeVisible()
+      expect(attributes.getByText("Unknown", { exact: true }).all()).toHaveLength(4)
       await expect.element(page.getByRole("region", { name: "Buildings" }).getByText("Unknown")).toBeVisible()
       for (const name of ["Hangar", "Warehouse"]) {
         await expect.element(page.getByRole("region", { name }).getByText("?")).toBeVisible()
@@ -68,9 +69,9 @@ describe("Planet details", () => {
     const details = page.getByRole("region", { name: "Area details" })
     const attributes = page.getByRole("region", { name: "Planet attributes" })
     await page.mark("Read the last observation and inspect the selected command center", async () => {
-      await expect.element(attributes.getByRole("heading", { name: "Neris" })).toBeVisible()
+      await expect.element(page.getByRole("heading", { name: "Neris" })).toBeVisible()
       await expect.element(attributes.getByText("Last seen 8 turns ago")).toBeVisible()
-      await expect.element(attributes.getByText("Nova")).toBeVisible()
+      await expect.element(page.getByText("Owned by Nova")).toBeVisible()
       await expect.element(attributes.getByText("10", { exact: true })).toBeVisible()
       await expect.element(attributes.getByText("11 metal")).toBeVisible()
       await expect.element(attributes.getByText("+2 metal")).toBeVisible()
@@ -132,7 +133,7 @@ describe("Planet details", () => {
     const transport = page.getByRole("button", { name: "Transport Mira" })
     const scouts = page.getByRole("button", { name: "Scout Mira" })
     const details = page.getByRole("region", { name: "Ship details" })
-    const back = page.getByRole("button", { name: "Back to star system" })
+    const back = page.getByRole("button", { name: "System", exact: true })
     await page.mark("Preview a transport and leave the Hangar", async () => {
       await transport.hover()
       await expect.element(details).toHaveTextContent("TransportMiraMass4Thrust64Cargo4 slots")
@@ -234,6 +235,7 @@ describe("Planet details", () => {
       await expect.element(submit).toBeDisabled()
       await select.click()
       await page.getByRole("option", { name: "Scout" }).click()
+      await expect.element(page.getByText("-10", { exact: true })).toBeVisible()
       await expect.element(balance).toHaveAttribute("aria-valuetext", "20 of 25 credits available, 10 drafted")
       await select.click()
       await page.getByRole("option", { name: "Transport" }).click()
@@ -253,6 +255,7 @@ describe("Planet details", () => {
       await page.getByRole("option", { name: "Scout" }).click()
       await area(2).click()
       await expect.element(area(2)).toHaveAccessibleDescription("Shipyard")
+      await expect.element(page.getByText("-10", { exact: true })).not.toBeInTheDocument()
       await expect.element(balance).toHaveAttribute("aria-valuetext", "20 of 25 credits available")
     })
   })
@@ -404,7 +407,7 @@ describe("Planet details", () => {
   it("should preview hovered areas until a click pins the details", async () => {
     await Interactive.run()
     const details = page.getByRole("region", { name: "Area details" })
-    const back = page.getByRole("button", { name: "Back to star system" })
+    const back = page.getByRole("button", { name: "System", exact: true })
     await page.mark("Preview two areas without pinning either", async () => {
       await back.hover()
       await expect.element(details).toBeEmptyDOMElement()
@@ -593,7 +596,7 @@ describe("Planet details", () => {
       await expect.element(area(1)).toHaveAccessibleDescription("Command center, committed claim")
       await expect.element(area(1).getByAltText("")).toHaveStyle({ opacity: "1" })
       const attributes = page.getByRole("region", { name: "Planet attributes" })
-      await expect.element(attributes.getByText("Unclaimed")).toBeVisible()
+      await expect.element(page.getByText("Unclaimed")).toBeVisible()
       await expect.element(attributes.getByText("0", { exact: true })).toBeVisible()
       await expect.element(description).toBeVisible()
       await expect.element(details.getByRole("radio")).not.toBeInTheDocument()

@@ -1,8 +1,7 @@
 import { Link } from "@tanstack/react-router"
-import { Earth, Map, type LucideIcon, Rocket, Users } from "lucide-react"
+import { Earth, Orbit, type LucideIcon, Rocket, Users } from "lucide-react"
 import type { ReactElement } from "react"
 import type { GameId } from "shared/domain/games/GameId.ts"
-import logo from "@/assets/logo.png"
 import type { FileRouteTypes } from "@/routeTree.gen.ts"
 
 type GameSideNavLink = {
@@ -12,39 +11,34 @@ type GameSideNavLink = {
 }
 
 const gameSideNavLinks: readonly GameSideNavLink[] = [
-  { to: "/games/$gameId/play/galaxy", Icon: Map, label: "Galaxy" },
+  { to: "/games/$gameId/play/galaxy", Icon: Orbit, label: "Galaxy" },
   { to: "/games/$gameId/play/planets", Icon: Earth, label: "Planets" },
   { to: "/games/$gameId/play/ships", Icon: Rocket, label: "Ships" },
   { to: "/games/$gameId/play/players", Icon: Users, label: "Players" },
 ]
 
 export function GameSideNav({ gameId }: { gameId: GameId }): ReactElement {
-  const linkClassName =
-    "flex h-10 items-center gap-2 rounded-md px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground"
-  const activeClassName = "bg-muted text-foreground"
-
   return (
-    <aside className="border-b border-border/70 bg-card/40 lg:w-56 lg:border-r lg:border-b-0">
-      <Link
-        to="/"
-        aria-label="Return to home"
-        className="flex min-h-24 items-center gap-3 border-b border-border/70 px-3 py-4 transition-colors hover:bg-muted/40 lg:px-4"
-      >
-        <img src={logo} alt="Cosmic Empires logo" className="h-10 w-10 rounded-2xl object-cover shadow-sm ring-1 ring-border/60" />
-        <div className="min-w-0">
-          <div className="truncate font-heading text-base font-semibold text-foreground">Cosmic Empires</div>
-          <div className="truncate text-xs text-muted-foreground">Back to home</div>
-        </div>
-      </Link>
-      <nav className="flex gap-2 overflow-x-auto p-3 lg:flex-col lg:overflow-visible lg:p-4" aria-label="Game navigation">
-        <div className="mb-1 hidden text-xs font-medium text-muted-foreground uppercase lg:block">Play</div>
-        {gameSideNavLinks.map(({ to, Icon, label }) => (
-          <Link key={to} to={to} params={{ gameId }} className={linkClassName} activeProps={{ className: activeClassName }}>
-            <Icon className="size-4" />
-            {label}
-          </Link>
-        ))}
-      </nav>
-    </aside>
+    <nav
+      className="absolute top-1/2 left-0 z-30 w-(--dock) -translate-y-1/2 rounded-r-lg bg-sidebar text-sidebar-foreground/70"
+      aria-label="Game navigation"
+    >
+      {gameSideNavLinks.map(({ to, Icon, label }) => (
+        <Link
+          key={to}
+          to={to}
+          params={{ gameId }}
+          aria-label={label}
+          className="group flex size-(--dock) items-center overflow-hidden rounded-r-lg font-normal transition-[width,background-color] hover:w-[133px] hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:w-[133px] focus-visible:bg-sidebar-accent focus-visible:text-sidebar-accent-foreground focus-visible:outline-sidebar-ring focus-visible:outline-2 focus-visible:-outline-offset-2 motion-reduce:transition-none"
+          inactiveProps={{ className: "bg-inherit" }}
+          activeProps={{ className: "bg-sidebar-accent text-sidebar-accent-foreground shadow-[inset_2px_0_var(--sidebar-primary)]" }}
+        >
+          <span className="grid size-(--dock) shrink-0 place-items-center">
+            <Icon className="size-5" aria-hidden />
+          </span>
+          <span className="invisible group-hover:visible group-focus-visible:visible">{label}</span>
+        </Link>
+      ))}
+    </nav>
   )
 }

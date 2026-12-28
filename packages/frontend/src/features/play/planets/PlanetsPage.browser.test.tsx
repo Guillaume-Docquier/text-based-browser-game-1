@@ -51,6 +51,7 @@ describe("PlanetsPage", () => {
       await expect.element(page.getByRole("columnheader", { name: "Owner" })).toHaveAttribute("aria-sort", "ascending")
       await expect.element(page.getByRole("button", { name: "Owner", exact: true }).first()).toHaveTextContent("All")
       await expect.element(page.getByRole("button", { name: "Visibility" })).toHaveTextContent("2 selected")
+      await expect.element(page.getByText("6 of 9 planets")).toBeVisible()
       await expectPlanets([terra, juno, iona, neris, eos, aster])
     })
     await page.mark("Read current values, this turn's survey and older observations", async () => {
@@ -129,7 +130,9 @@ describe("PlanetsPage", () => {
       await expectCells(large, ["Unknown", "Unknown", large, "—", "13–19", "Unknown", "Unknown", "", ""])
     })
     await page.mark("Find a previously seen planet, then an unknown planet", async () => {
+      await expect.element(page.getByText("9 planets", { exact: true })).toBeVisible()
       await search.fill(" nEr ")
+      await expect.element(page.getByText("1 of 9 planets")).toBeVisible()
       await expectPlanets([neris])
       await search.fill("Unknown")
       await expect.element(page.getByText("No matching planets")).toBeVisible()

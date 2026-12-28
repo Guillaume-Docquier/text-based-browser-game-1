@@ -12,7 +12,7 @@ export abstract class GamePage extends BasePage {
   private readonly shipsLink: Locator
   private readonly playersLink: Locator
 
-  public readonly gameNameHeading: Locator
+  public readonly readyCount: Locator
   public readonly availableCredits: Locator
   private readonly turnButton: Locator
 
@@ -20,9 +20,9 @@ export abstract class GamePage extends BasePage {
     super(page)
 
     this.gameTopBar = page.getByRole("banner")
-    this.gameNameHeading = this.gameTopBar.getByRole("heading", { level: 1 })
+    this.readyCount = this.gameTopBar.getByText(/^\d+ of \d+ ready$/)
     this.availableCredits = this.gameTopBar.getByRole("meter", { name: "Available credits" })
-    this.turnButton = this.gameTopBar.getByRole("button", { name: /^(Lock in|Cancel lock in)$/ })
+    this.turnButton = this.gameTopBar.getByRole("button", { name: /^(Lock in|Cancel)$/ })
     const gameNavigation = page.getByRole("navigation", { name: "Game navigation" })
     this.galaxyLink = gameNavigation.getByRole("link", { name: "Galaxy", exact: true })
     this.planetsLink = gameNavigation.getByRole("link", { name: "Planets", exact: true })

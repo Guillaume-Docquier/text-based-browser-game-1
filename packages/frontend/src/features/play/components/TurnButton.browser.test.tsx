@@ -1,5 +1,6 @@
 import { composeStories } from "@storybook/react-vite"
 import type { ReactElement } from "react"
+import { TurnStatus } from "shared/domain/turns/TurnStatus.ts"
 import { describe, expect, it } from "vitest"
 import { page, userEvent } from "vitest/browser"
 import { Button } from "@/components/button.tsx"
@@ -22,118 +23,64 @@ async function renderStory(story: typeof Interactive): Promise<void> {
   await page.getByRole("button", { name: "Previous control" }).click()
 }
 
-function isCountdownVisible(): boolean {
-  // CONSTRAINT: Vitest's toBeVisible ignores opacity. The countdown stays accessible while CSS makes it transparent, so check its painted visibility, including ancestors.
-  return page
-    .getByRole("button", { name: /^(Lock in|Cancel lock in)$/ })
-    .getByText(/^\d{2,}:\d{2}:\d{2}$/)
-    .element()
-    .checkVisibility({ opacityProperty: true, visibilityProperty: true })
-}
-
 describe("TurnButton", () => {
-  it("should reveal the action on hover and toggle lock-in with pointer clicks", async () => {
+  it("should keep the countdown and action visible through lock-in and cancellation", async () => {
     await renderStory(Interactive)
-    const lockInButton = page.getByRole("button", { name: "Lock in" })
-    const cancelButton = page.getByRole("button", { name: "Cancel lock in" })
-
-    await page.mark("Show the countdown before hover", async () => {
-      await expect.element(page.getByText("Lock in", { exact: true })).not.toBeVisible()
-      await expect.poll(isCountdownVisible).toBe(true)
-    })
-
-    await page.mark("Hover to reveal the lock-in action", async () => {
-      await lockInButton.hover()
+    const lock = page.getByRole("button", { name: "Lock in", exact: true })
+    const cancel = page.getByRole("button", { name: "Cancel", exact: true })
+    const timer = page.getByRole("timer")
+    await page.mark("Read the action before hovering or focusing it", async () => {
       await expect.element(page.getByText("Lock in", { exact: true })).toBeVisible()
-      await expect.poll(isCountdownVisible).toBe(false)
+      await expect.element(timer).toBeVisible()
+      expect(timer.element().textContent).toMatch(/^\d\d:\d\d:\d\d$/)
+      await expect.element(page.getByText("Collecting actions")).toBeVisible()
     })
-
-    await page.mark("Click to lock in the turn", async () => {
-      await lockInButton.click()
-      await expect.element(cancelButton).toHaveAttribute("aria-pressed", "true")
+    const position = lock.element().getBoundingClientRect().toJSON()
+    await page.mark("Lock in without hiding the deadline", async () => {
+      await lock.hover()
+      await expect.element(timer).toBeVisible()
+      await lock.click()
+      await expect.element(page.getByText("Waiting for next turn")).toBeVisible()
       await expect.element(page.getByText("Cancel", { exact: true })).toBeVisible()
+      expect(cancel.element().getBoundingClientRect().toJSON()).toStrictEqual(position)
     })
-
-    await page.mark("Click again to cancel lock-in", async () => {
-      await cancelButton.click()
-      await expect.element(lockInButton).toHaveAttribute("aria-pressed", "false")
-      await expect.element(page.getByText("Lock in", { exact: true })).toBeVisible()
-    })
-
-    await page.mark("Move the pointer away to restore the countdown", async () => {
-      await page.getByRole("button", { name: "Next control" }).hover()
-      await expect.element(page.getByText("Lock in", { exact: true })).not.toBeVisible()
-      await expect.poll(isCountdownVisible).toBe(true)
+    await page.mark("Cancel and return to collecting actions", async () => {
+      await cancel.click()
+      await expect.element(lock).toBeEnabled()
+      await expect.element(page.getByText("Collecting actions")).toBeVisible()
     })
   })
 
-  it("should toggle with Enter and Space and restore presentation as keyboard focus moves", async () => {
+  it("should support Enter and Space on the same control", async () => {
     await renderStory(Interactive)
-    const lockInButton = page.getByRole("button", { name: "Lock in" })
-    const cancelButton = page.getByRole("button", { name: "Cancel lock in" })
-    const nextControl = page.getByRole("button", { name: "Next control" })
-
-    await page.mark("Tab to reveal the lock-in action", async () => {
+    await page.mark("Lock in with the keyboard and keep focus", async () => {
       await userEvent.tab()
-      await expect.element(lockInButton).toHaveFocus()
-      await expect.element(page.getByText("Lock in", { exact: true })).toBeVisible()
-      await expect.poll(isCountdownVisible).toBe(false)
-    })
-
-    await page.mark("Press Enter to lock in the turn", async () => {
+      await expect.element(page.getByRole("button", { name: "Lock in" })).toHaveFocus()
       await userEvent.keyboard("{Enter}")
-      await expect.element(cancelButton).toHaveFocus()
-      await expect.element(cancelButton).toHaveAttribute("aria-pressed", "true")
+      await expect.element(page.getByRole("button", { name: "Cancel", exact: true })).toHaveFocus()
+      await expect.element(page.getByRole("timer")).toBeVisible()
     })
-
-    await page.mark("Tab away to restore the countdown while locked in", async () => {
-      await userEvent.tab()
-      await expect.element(nextControl).toHaveFocus()
-      await expect.element(page.getByText("Cancel", { exact: true })).not.toBeVisible()
-      await expect.poll(isCountdownVisible).toBe(true)
-    })
-
-    await page.mark("Shift-Tab back to reveal the cancel action", async () => {
-      await userEvent.tab({ shift: true })
-      await expect.element(cancelButton).toHaveFocus()
-      await expect.element(page.getByText("Cancel", { exact: true })).toBeVisible()
-      await expect.poll(isCountdownVisible).toBe(false)
-    })
-
-    await page.mark("Press Space to cancel lock-in", async () => {
+    await page.mark("Cancel with Space and tab to the next control", async () => {
       await userEvent.keyboard(" ")
-      await expect.element(lockInButton).toHaveFocus()
-      await expect.element(lockInButton).toHaveAttribute("aria-pressed", "false")
-      await expect.element(page.getByText("Lock in", { exact: true })).toBeVisible()
-    })
-
-    await page.mark("Tab away to restore the countdown after cancellation", async () => {
+      await expect.element(page.getByRole("button", { name: "Lock in", exact: true })).toHaveFocus()
       await userEvent.tab()
-      await expect.element(nextControl).toHaveFocus()
-      await expect.element(page.getByText("Lock in", { exact: true })).not.toBeVisible()
-      await expect.poll(isCountdownVisible).toBe(true)
+      await expect.element(page.getByRole("button", { name: "Next control" })).toHaveFocus()
     })
   })
 
-  it("should disable pending and resolving buttons but preserve only the pending hover action", async () => {
-    await page.mark("Pending disables activation but keeps the hover action", async () => {
-      await renderStory(Pending)
-      const pendingButton = page.getByRole("button", { name: "Lock in" })
-      await expect.element(pendingButton).toBeDisabled()
+  it("should prevent repeated submissions while pending", async () => {
+    await renderStory(Pending)
+    await expect.element(page.getByRole("button", { name: "Lock in" })).toBeDisabled()
+  })
 
-      await pendingButton.hover()
-      await expect.element(page.getByText("Lock in", { exact: true })).toBeVisible()
-      await expect.poll(isCountdownVisible).toBe(false)
-    })
-
-    await page.mark("Resolving disables activation and keeps the countdown on hover", async () => {
-      await renderStory(Resolving)
-      const resolvingButton = page.getByRole("button", { name: "Cancel lock in" })
-      await expect.element(resolvingButton).toBeDisabled()
-
-      await resolvingButton.hover()
-      await expect.element(page.getByText("Cancel", { exact: true })).not.toBeVisible()
-      await expect.poll(isCountdownVisible).toBe(true)
-    })
+  it.each([
+    [TurnStatus.AWAITING_PROCESSING, "Awaiting processing"],
+    [TurnStatus.PROCESSING, "Processing"],
+    [TurnStatus.COMPLETED, "Completed"],
+  ] as const)("should show %s even for a ready player", async (status, label) => {
+    await Resolving.run({ args: { ...Resolving.args, status } })
+    await expect.element(page.getByText(label)).toBeVisible()
+    await expect.element(page.getByText("Waiting for next turn")).not.toBeInTheDocument()
+    await expect.element(page.getByRole("button", { name: "Lock in" })).toBeDisabled()
   })
 })

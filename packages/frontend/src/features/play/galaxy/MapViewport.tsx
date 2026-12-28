@@ -5,25 +5,24 @@ export type MapCamera = ReturnType<typeof useMapPanZoom>
 
 export function MapViewport({
   label,
-  viewBox,
   panZoom,
   onDeselect,
   background,
   children,
 }: PropsWithChildren<{
   label: string
-  viewBox: string
   panZoom: MapCamera
   onDeselect: () => void
   background: ReactElement
 }>): ReactElement {
+  const { x, y, width, height } = panZoom.viewport
   return (
     <svg
       ref={panZoom.viewportRef}
       aria-label={label}
       aria-busy={panZoom.isCentering}
       role="group"
-      viewBox={viewBox}
+      viewBox={`${x} ${y} ${width} ${height}`}
       className={`size-full touch-none bg-[#03050a] select-none ${panZoom.isPanning ? "cursor-grabbing" : "cursor-grab"} ${
         panZoom.isCentering ? "pointer-events-none" : ""
       }`}

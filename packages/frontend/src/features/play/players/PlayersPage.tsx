@@ -8,42 +8,40 @@ import { Card, CardContent } from "@/components/card.tsx"
 import { useUpdateReadinessAction } from "@/features/play/actions/useUpdateReadinessAction.ts"
 import { usePlayGameContext } from "@/features/play/PlayContext.tsx"
 import { formatPlayerColor, PLAYER_COLOR_HEX } from "@/lib/playerColorHex.ts"
+import { formatCount, PlayView } from "../components/PlayHeading.tsx"
 
 export function PlayersPage(): ReactElement {
-  const { gameDetails, worldView, turnState, canTakeAction } = usePlayGameContext()
   const updateReadiness = useUpdateReadinessAction()
-
-  return (
-    <section className="min-h-0 min-w-0 flex-1 overflow-y-auto px-4 py-5 sm:px-6 lg:px-8">
-      <Header />
-      <PlayersTable>
-        {gameDetails.players.map((player) => {
-          const isReady = turnState.readinessByPlayerId[player.id]
-          Assert.isDefined(isReady)
-          return (
-            <PlayerRow
-              key={player.id}
-              player={player}
-              isCurrentPlayer={player.id === worldView.player.id}
-              isReady={isReady}
-              disabled={!canTakeAction || updateReadiness.isPending}
-              onToggle={() => {
-                updateReadiness.submit({ isReady: !isReady })
-              }}
-            />
-          )
-        })}
-      </PlayersTable>
-      <UpdateReadinessAlert error={updateReadiness.error} />
-    </section>
-  )
+  return <PlayersView updateReadiness={updateReadiness} />
 }
 
-function Header(): ReactElement {
+export function PlayersView({ updateReadiness }: { updateReadiness: ReturnType<typeof useUpdateReadinessAction> }): ReactElement {
+  const { gameDetails, worldView, turnState, canTakeAction } = usePlayGameContext()
+
   return (
-    <div className="mb-5">
-      <h2 className="font-heading text-2xl font-semibold text-foreground">Players</h2>
-    </div>
+    <PlayView title="Players" subtitle={formatCount(gameDetails.players.length, "player")}>
+      <div className="overflow-y-auto p-3 sm:p-6">
+        <PlayersTable>
+          {gameDetails.players.map((player) => {
+            const isReady = turnState.readinessByPlayerId[player.id]
+            Assert.isDefined(isReady)
+            return (
+              <PlayerRow
+                key={player.id}
+                player={player}
+                isCurrentPlayer={player.id === worldView.player.id}
+                isReady={isReady}
+                disabled={!canTakeAction || updateReadiness.isPending}
+                onToggle={() => {
+                  updateReadiness.submit({ isReady: !isReady })
+                }}
+              />
+            )
+          })}
+        </PlayersTable>
+        <UpdateReadinessAlert error={updateReadiness.error} />
+      </div>
+    </PlayView>
   )
 }
 

@@ -14,7 +14,7 @@ test("a colony ship privately claims a planet and unlocks construction next turn
     await game.reload()
     const galaxy = await game.startGame()
     await galaxy.openStarSystem(galaxy.ownStar(0))
-    const system = await galaxy.systemHeading.innerText()
+    const system = await galaxy.starName()
     await galaxy.openPlanetProfile(galaxy.ownedPlanet(0))
 
     const participant = new GameDetailsPage(bob.page)

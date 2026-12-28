@@ -4,7 +4,8 @@ import { ObservationState } from "shared/domain/observations/ObservationState.ts
 import type { PlayerId } from "shared/domain/players/PlayerId.ts"
 import { BodyRef } from "shared/domain/world/BodyRef.ts"
 import { starStyle } from "@/features/play/galaxy/starStyle.ts"
-import { useMapPanZoom } from "@/features/play/galaxy/useMapPanZoom.ts"
+import { useMapPanZoom, type ViewBounds } from "@/features/play/galaxy/useMapPanZoom.ts"
+import { formatCount, PlayHeading } from "../components/PlayHeading.tsx"
 import { starName } from "../observationLabel.ts"
 import { getShipMarkerSize } from "../ships/getShipMarkerSize.ts"
 import { ShipMarker } from "../ships/ShipMarker.tsx"
@@ -29,8 +30,7 @@ const GALAXY_VIEWPORT_CENTER = { x: GALAXY_SIZE / 2, y: GALAXY_SIZE / 2 }
 const LIGHT_YEAR_SIZE = GALAXY_UNITS_PER_LY
 const REGION_COUNT_PER_AXIS = 10
 const REGION_SIZE = GALAXY_SIZE / REGION_COUNT_PER_AXIS
-const REGION_ZOOM_PADDING = 2
-const REGION_FIT_SCALE = GALAXY_MAP_SIZE / REGION_SIZE - REGION_ZOOM_PADDING
+const SECTOR_VIEW_HEIGHT = 12 * LIGHT_YEAR_SIZE
 const REGIONS = Array.from({ length: REGION_COUNT_PER_AXIS ** 2 }, (_, index) => ({
   row: Math.floor(index / REGION_COUNT_PER_AXIS),
   column: index % REGION_COUNT_PER_AXIS,
@@ -61,8 +61,10 @@ export function GalaxyMap({
 }): ReactElement {
   const panZoom = useMapPanZoom({
     resetSignal,
-    initialFocus: focus === undefined ? undefined : { point: focus.point, scale: REGION_FIT_SCALE },
+    initialFocus: focus === undefined ? undefined : { point: focus.point, height: SECTOR_VIEW_HEIGHT },
     viewportCenter: GALAXY_VIEWPORT_CENTER,
+    viewSize: GALAXY_MAP_SIZE,
+    fitBelowHud: true,
   })
   const markerSize = getShipMarkerSize(panZoom)
 
@@ -85,14 +87,14 @@ export function GalaxyMap({
       selection.select(undefined)
       return
     }
-    panZoom.centerOn(point, { scale: REGION_FIT_SCALE })
+    panZoom.centerOn(point, { height: SECTOR_VIEW_HEIGHT })
   }
 
   return (
     <div className="relative size-full">
+      <GalaxyHeading systems={galaxy.systems} bounds={panZoom.visibleBounds} />
       <MapViewport
         label="Galaxy map"
-        viewBox={`${-GALAXY_PADDING} ${-GALAXY_PADDING} ${GALAXY_MAP_SIZE} ${GALAXY_MAP_SIZE}`}
         panZoom={panZoom}
         background={
           <Starlight
@@ -145,6 +147,27 @@ export function GalaxyMap({
         }}
       />
     </div>
+  )
+}
+
+function sectorIndex(coordinate: number): number {
+  return Math.max(0, Math.min(REGION_COUNT_PER_AXIS - 1, Math.floor(coordinate / REGION_SIZE)))
+}
+
+function GalaxyHeading({ systems, bounds }: { systems: readonly StarSystemView[]; bounds: ViewBounds }): ReactElement {
+  const height = (bounds.bottom - bounds.top) / GALAXY_UNITS_PER_LY
+  const row = sectorIndex((bounds.top + bounds.bottom) / 2)
+  const column = sectorIndex((bounds.left + bounds.right) / 2)
+  const sector = height <= 20
+  const selected = sector
+    ? systems.filter(({ star }) => sectorIndex(star.y * LIGHT_YEAR_SIZE) === row && sectorIndex(star.x * LIGHT_YEAR_SIZE) === column)
+    : systems
+  const planets = selected.reduce((count, system) => count + system.planets.length, 0)
+  return (
+    <PlayHeading
+      title={sector ? `Sector ${row}${column}` : "Galaxy"}
+      subtitle={`${formatCount(selected.length, "star")} · ${formatCount(planets, "planet")}`}
+    />
   )
 }
 

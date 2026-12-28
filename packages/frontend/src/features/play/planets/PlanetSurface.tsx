@@ -1,9 +1,6 @@
 import type { PlanetView } from "@api-types"
-import { ArrowLeft } from "lucide-react"
 import type { ReactElement } from "react"
 import { ObservationState } from "shared/domain/observations/ObservationState.ts"
-import { Button } from "@/components/button.tsx"
-import { PLANET_BIOME_COLORS } from "@/features/play/galaxy/star-system/planetBiomeColors.ts"
 import type { Claim } from "../ships/stationedShips.ts"
 import { PlanetHex, type PlanetHexContent } from "./PlanetHex.tsx"
 import type { SelectionControls } from "./usePlanetSelection.ts"
@@ -35,7 +32,6 @@ const POSITIONS = [CENTER, ...INNER_RING, ...OUTER_RING]
 
 export function PlanetSurface({
   planet,
-  onBack,
   showBuildPrompt,
   contents,
   claim,
@@ -44,27 +40,12 @@ export function PlanetSurface({
   onSelect,
 }: {
   planet: PlanetView
-  onBack: () => void
   showBuildPrompt: boolean
   contents: ReadonlyMap<number, PlanetHexContent>
   claim: Claim["state"] | undefined
 } & SelectionControls<number>): ReactElement {
   return (
-    <section
-      aria-label="Planet surface"
-      className="flex min-h-80 flex-col bg-muted p-3"
-      style={{
-        background:
-          planet.state === ObservationState.UNKNOWN
-            ? "radial-gradient(ellipse, #0c1320, #04070d)"
-            : `radial-gradient(ellipse, color-mix(in srgb, ${PLANET_BIOME_COLORS[planet.biome]} 18%, var(--background)), var(--background))`,
-      }}
-    >
-      <Button variant="ghost" size="sm" className="self-start" onClick={onBack}>
-        <ArrowLeft />
-        Back to star system
-      </Button>
-
+    <section aria-label="Planet surface" className="mx-[var(--dock,0px)] flex min-h-80 flex-col @3xl:mx-0 @3xl:min-h-0">
       {planet.state === ObservationState.UNKNOWN ? (
         <HexGrid count={planet.areaMax}>{(area) => <UnknownHex guaranteed={area <= planet.areaMin} />}</HexGrid>
       ) : (

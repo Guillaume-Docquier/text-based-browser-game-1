@@ -16,7 +16,7 @@ test("a player can cancel a Hangar departure from the galaxy and leave from the 
   })
   const star = await test.step("Commit a move from the Hangar to the home star", async () => {
     await galaxy.openStarSystem(galaxy.ownStar(0))
-    const name = await galaxy.systemHeading.innerText()
+    const name = await galaxy.starName()
     await galaxy.openPlanetProfile(galaxy.ownedPlanet(0))
     await galaxy.selectTransportInHangar()
     await galaxy.chooseDestination(name)

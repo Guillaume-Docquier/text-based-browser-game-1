@@ -84,7 +84,7 @@ describe("PlayGameLayout", () => {
       </LoggerProvider>,
     )
     const lockIn = page.getByRole("button", { name: "Lock in", exact: true })
-    const cancel = page.getByRole("button", { name: "Cancel lock in" })
+    const cancel = page.getByRole("button", { name: "Cancel", exact: true })
 
     await page.mark("Receive an older initial world and wait for the matching world", async () => {
       await expect.poll(() => connections).toBe(1)

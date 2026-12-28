@@ -9,6 +9,7 @@ import { NavigationStateType } from "shared/domain/world/ships/NavigationStateTy
 import { buttonVariants } from "@/components/button.tsx"
 import { ScrollArea, ScrollBar } from "@/components/scroll-area.tsx"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/select.tsx"
+import { formatCount, PlayView } from "../components/PlayHeading.tsx"
 import { orderStyle } from "../orders/orderStyle.ts"
 import { usePlayGameContext } from "../PlayContext.tsx"
 import type { Destination } from "./destinations.ts"
@@ -43,28 +44,24 @@ export function ShipsPage(): ReactElement {
   ] as const
 
   return (
-    <section className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden px-4 py-5 sm:px-6 lg:px-8">
-      <header className="mb-5 flex flex-wrap items-center gap-4">
-        <h2 className="mr-auto flex items-baseline gap-2 font-heading text-2xl font-semibold">
-          Ships
-          <span aria-live="polite" className="text-sm font-normal tabular-nums text-muted-foreground">
-            {matches.length === rows.length ? rows.length : `${matches.length} of ${rows.length}`}
-          </span>
-        </h2>
-        <ShipFilter label="Owner" value={owner} items={owners} onChange={setOwner} />
-        <ShipFilter
-          label="Status"
-          value={status}
-          items={[
-            { value: "all", label: "All statuses" },
-            { value: NavigationStateType.STATIONED, label: STATUS.STATIONED },
-            { value: NavigationStateType.IN_TRANSIT, label: STATUS.IN_TRANSIT },
-          ]}
-          onChange={setStatus}
-        />
-      </header>
-      <ShipsTable rows={matches} />
-    </section>
+    <PlayView title="Ships" subtitle={formatCount(rows.length, "ship", matches.length)}>
+      <div className="flex min-h-0 flex-1 flex-col overflow-auto p-3 sm:p-6">
+        <header className="mb-4 flex flex-wrap items-center justify-end gap-4">
+          <ShipFilter label="Owner" value={owner} items={owners} onChange={setOwner} />
+          <ShipFilter
+            label="Status"
+            value={status}
+            items={[
+              { value: "all", label: "All statuses" },
+              { value: NavigationStateType.STATIONED, label: STATUS.STATIONED },
+              { value: NavigationStateType.IN_TRANSIT, label: STATUS.IN_TRANSIT },
+            ]}
+            onChange={setStatus}
+          />
+        </header>
+        <ShipsTable rows={matches} />
+      </div>
+    </PlayView>
   )
 }
 
@@ -109,7 +106,7 @@ function ShipFilter<T extends string>({
 function ShipsTable({ rows }: { rows: readonly ShipRow[] }): ReactElement {
   return (
     <ScrollArea
-      className="min-h-0 min-w-0 flex-1 rounded-xl border border-border/70 bg-card/30"
+      className="min-h-36 min-w-0 flex-1 rounded-xl border border-border/70 bg-card/30"
       scrollbarStyle={{ top: "2.75rem", height: "auto" }}
     >
       <table aria-label="Visible ships" className="w-full min-w-[56rem] table-fixed border-collapse text-left text-sm whitespace-nowrap">

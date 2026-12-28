@@ -1,71 +1,99 @@
 import { cn } from "cn"
-import { type ReactElement, useId } from "react"
+import { Check, ChevronsRight, Undo2 } from "lucide-react"
+import type { ReactElement } from "react"
+import { TurnStatus } from "shared/domain/turns/TurnStatus.ts"
+import { Button } from "@/components/button.tsx"
+import { formatTurnStatus } from "@/lib/formatTurnStatus.ts"
 
 export function TurnButton({
   turn,
+  status,
   countdown,
   deadline,
+  ready,
+  participants,
   isLockedIn,
   disabled,
   isPending,
   onToggle,
+  refresh,
 }: {
   turn: number
+  status: TurnStatus
   countdown: Temporal.Duration
   deadline: string
+  ready: number
+  participants: number
   isLockedIn: boolean
   disabled: boolean
   isPending: boolean
   onToggle: () => void
+  refresh?: ReactElement | null
 }): ReactElement {
-  const descriptionId = useId()
-  const showInteraction = !disabled || isPending
-
+  const waiting = status === TurnStatus.COLLECTING_ACTIONS && isLockedIn
   return (
-    <button
-      type="button"
-      className={cn(
-        "group/turn relative grid h-full min-h-20 w-48 max-w-full cursor-pointer border-0 border-b-2 bg-transparent px-4 py-2 text-amber-400 focus-visible:outline-2 focus-visible:-outline-offset-2",
-        isLockedIn ? "border-lime-400 focus-visible:outline-lime-400" : "border-amber-500/60 focus-visible:outline-amber-500",
-        {
-          "hover:border-lime-400 hover:bg-lime-400/10 hover:text-lime-400 focus-visible:border-lime-400 focus-visible:bg-lime-400/10 focus-visible:text-lime-400 focus-visible:outline-lime-400":
-            showInteraction && !isLockedIn,
-          "hover:border-red-400 hover:bg-red-400/10 hover:text-red-400 focus-visible:border-red-400 focus-visible:bg-red-400/10 focus-visible:text-red-400 focus-visible:outline-red-400":
-            showInteraction && isLockedIn,
-          "cursor-default opacity-60": !showInteraction,
-        },
-      )}
-      aria-label={isLockedIn ? "Cancel lock in" : "Lock in"}
-      aria-pressed={isLockedIn}
-      aria-describedby={descriptionId}
-      aria-busy={isPending}
-      title={deadline}
-      disabled={disabled}
-      onClick={onToggle}
-    >
-      <span
-        className={cn("relative col-start-1 row-start-1 grid gap-[0.15rem] self-center text-center", {
-          "group-hover/turn:opacity-0 group-focus-visible/turn:opacity-0": showInteraction,
-        })}
-        id={descriptionId}
-      >
-        <span className="text-[0.65rem] tracking-[0.16em] uppercase">{isLockedIn ? "Locked in" : "Next turn"}</span>
-        <span className="text-2xl leading-[1.2] tracking-[0.08em] tabular-nums">{formatCountdown(countdown)}</span>
-        <span className="text-[0.65rem] tracking-[0.16em] uppercase">Turn {turn}</span>
-      </span>
-      <span
-        className={cn(
-          "invisible relative col-start-1 row-start-1 self-center text-center text-2xl leading-normal font-semibold tracking-[0.15em] uppercase",
-          {
-            "group-hover/turn:visible group-focus-visible/turn:visible": showInteraction,
-          },
+    <div className="flex items-center gap-3 text-[13px] font-normal whitespace-nowrap tabular-nums max-[820px]:flex-col max-[820px]:gap-1 max-sm:text-[11px] min-[1250px]:gap-6">
+      <div className="grid justify-items-center gap-0.5">
+        <div className="flex items-center gap-3 max-sm:gap-1">
+          <span className="tracking-[0.12em] text-muted-foreground uppercase">Turn {turn}</span>
+          <span role="timer" title={deadline} className="text-2xl tracking-wider text-amber-300 max-[1100px]:text-xl max-sm:text-base">
+            {formatCountdown(countdown)}
+          </span>
+        </div>
+        <TurnStatusBadge status={status} waiting={waiting} />
+      </div>
+      <div className="h-10 w-px bg-muted-foreground/65 max-[820px]:hidden" />
+      <div className="grid w-[155px] gap-1 text-center max-sm:w-[38vw] max-sm:max-w-[155px]">
+        {refresh ?? (
+          <Button
+            type="button"
+            className={cn(
+              "h-9 cursor-pointer gap-2 rounded-md px-0 text-base font-semibold text-neutral-950 disabled:cursor-default disabled:opacity-60 max-sm:gap-1 max-sm:text-xs",
+              waiting ? "bg-destructive hover:bg-destructive/85" : "bg-green-500 hover:bg-green-500/85",
+            )}
+            aria-pressed={waiting}
+            aria-busy={isPending}
+            disabled={disabled || isPending}
+            onClick={onToggle}
+          >
+            {waiting ? (
+              <>
+                Cancel <Undo2 aria-hidden strokeWidth={2.5} className="size-4" />
+              </>
+            ) : (
+              <>
+                Lock in <ChevronsRight aria-hidden strokeWidth={2.5} className="ml-2 size-5" />
+              </>
+            )}
+          </Button>
         )}
-        aria-hidden="true"
-      >
-        {isLockedIn ? "Cancel" : "Lock in"}
-      </span>
-    </button>
+        <span aria-live="polite" className="text-muted-foreground">
+          <span className="text-card-foreground">
+            {ready} of {participants}
+          </span>{" "}
+          ready
+        </span>
+      </div>
+    </div>
   )
+}
+
+const turnStatusColor = {
+  [TurnStatus.COLLECTING_ACTIONS]: "text-sky-200",
+  [TurnStatus.AWAITING_PROCESSING]: "text-amber-100",
+  [TurnStatus.PROCESSING]: "text-violet-100",
+  [TurnStatus.COMPLETED]: "text-slate-200",
+} as const satisfies Record<TurnStatus, string>
+
+function TurnStatusBadge({ status, waiting }: { status: TurnStatus; waiting: boolean }): ReactElement {
+  if (waiting) {
+    return (
+      <span className="flex items-center gap-1 text-green-500">
+        <Check aria-hidden className="size-4" /> Waiting for next turn
+      </span>
+    )
+  }
+  return <span className={turnStatusColor[status]}>{formatTurnStatus(status)}</span>
 }
 
 function formatCountdown(duration: Temporal.Duration): string {

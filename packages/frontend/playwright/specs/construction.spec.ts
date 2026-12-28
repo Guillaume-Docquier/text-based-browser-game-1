@@ -16,7 +16,7 @@ test("a construction order stays private until both players lock in and the mine
 
   const systemName = await test.step("Alice drafts a mine on her home planet", async () => {
     await aliceGalaxy.openStarSystem(aliceGalaxy.ownStar(0))
-    const name = await aliceGalaxy.systemHeading.innerText()
+    const name = await aliceGalaxy.starName()
     await aliceGalaxy.openPlanetProfile(aliceGalaxy.ownedPlanet(0))
     await expect(aliceGalaxy.area(3)).toHaveAccessibleDescription("Empty area")
     await aliceGalaxy.selectArea(3)

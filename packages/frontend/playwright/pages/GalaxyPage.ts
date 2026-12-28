@@ -1,4 +1,4 @@
-import { branded, type Branded } from "@guillaume-docquier/tools-ts"
+import { Assert, branded, type Branded } from "@guillaume-docquier/tools-ts"
 import type { Locator, Page } from "@playwright/test"
 import { GamePage } from "./GamePage.ts"
 import type { LocatorIndex } from "./LocatorIndex.ts"
@@ -42,7 +42,7 @@ export class GalaxyPage extends GamePage {
     this.starSystemMap = page.getByRole("group", { name: / Star System map$/ })
     this.starSystemStar = branded(page.getByRole("button", { name: /^Return to Galaxy from / }))
 
-    this.systemHeading = page.getByRole("heading", { name: /^star \d+$/ })
+    this.systemHeading = page.getByRole("heading", { name: /^System \d{2}:\d{2}$/ })
     this.ownedPlanets = page.getByRole("button", { name: /^View .+ details, owned by / })
     this.unclaimedPlanets = page.getByRole("button", { name: /^View .+ details$/ })
 
@@ -61,6 +61,12 @@ export class GalaxyPage extends GamePage {
 
   public ownStar(index: LocatorIndex): StarLocator {
     return branded(index === "last" ? this.ownStars.last() : this.ownStars.nth(index))
+  }
+
+  public async starName(): Promise<string> {
+    const name = await this.starSystemStar.textContent()
+    Assert.isDefined(name)
+    return name
   }
 
   public opponentSystem(name: string): StarLocator {
@@ -187,7 +193,7 @@ export class GalaxyPage extends GamePage {
   }
 
   public async backToStarSystem(): Promise<void> {
-    await this.page.getByRole("button", { name: "Back to star system" }).click()
+    await this.page.getByRole("button", { name: "System", exact: true }).click()
   }
 
   public async useGalaxyButton(): Promise<void> {

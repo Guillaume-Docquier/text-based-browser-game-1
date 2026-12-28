@@ -1,5 +1,4 @@
 import type { PlanetView, ShipView, StarSystemView } from "@api-types"
-import { ArrowLeft, LocateFixed } from "lucide-react"
 import { type AnimationEvent, type ReactElement, useState } from "react"
 import { BodyRef } from "shared/domain/world/BodyRef.ts"
 import { BodyRefType } from "shared/domain/world/BodyRefType.ts"
@@ -7,7 +6,6 @@ import type { PlanetId } from "shared/domain/world/planets/PlanetId.ts"
 import { NavigationStateType } from "shared/domain/world/ships/NavigationStateType.ts"
 import type { ShipId } from "shared/domain/world/ships/ShipId.ts"
 import type { StarId } from "shared/domain/world/stars/StarId.ts"
-import { Button } from "@/components/button.tsx"
 import { GalaxyMap } from "@/features/play/galaxy/GalaxyMap.tsx"
 import { getPlanetOwnerName } from "@/features/play/galaxy/star-system/getPlanetOwnerName.ts"
 import { StarSystemMap } from "@/features/play/galaxy/star-system/StarSystemMap.tsx"
@@ -15,7 +13,8 @@ import { PlanetDetails } from "@/features/play/planets/PlanetDetails.tsx"
 import { usePlayGameContext } from "@/features/play/PlayContext.tsx"
 import { useCancelOrderAction } from "../actions/useCancelOrderAction.ts"
 import { useSubmitOrderAction } from "../actions/useSubmitOrderAction.ts"
-import { starName } from "../observationLabel.ts"
+import { MapControls } from "../components/MapControls.tsx"
+import { formatCount, PlayHeading } from "../components/PlayHeading.tsx"
 import type { OrderActions } from "../ships/ShipOrders.tsx"
 import { type Stations, useStations } from "../ships/stationedShips.ts"
 import { scanSources } from "./scanSources.ts"
@@ -138,10 +137,10 @@ export function GalaxyViews({
   }
 
   return (
-    <section className="flex min-h-[34rem] min-w-0 flex-1 flex-col">
-      <div role="presentation" className="relative min-h-[34rem] flex-1 overflow-hidden bg-[#03050a]">
+    <section className="flex min-h-0 min-w-0 flex-1 flex-col">
+      <div role="presentation" className="relative min-h-0 flex-1 overflow-hidden bg-[#03050a]">
         <div className="absolute inset-0">
-          <div className="size-full" inert={selectedSystem !== undefined}>
+          <div className="size-full inert:invisible" inert={selectedSystem !== undefined}>
             <GalaxyMap
               galaxy={worldView.galaxy}
               stations={stations}
@@ -183,51 +182,31 @@ export function GalaxyViews({
           )}
         </div>
 
-        <MapOverlay systems={worldView.galaxy.systems} selectedSystem={selectedSystem} showGalaxy={showGalaxy} resetView={resetView} />
+        <MapOverlay selectedSystem={selectedSystem} showGalaxy={showGalaxy} resetView={resetView} />
       </div>
     </section>
   )
 }
 
 function MapOverlay({
-  systems,
   selectedSystem,
   showGalaxy,
   resetView,
 }: {
-  systems: readonly StarSystemView[]
   selectedSystem: StarSystemView | undefined
   showGalaxy: () => void
   resetView: () => void
 }): ReactElement {
-  const totalNbPlanets = systems.reduce((count, system) => count + system.planets.length, 0)
   return (
     <>
-      <div className="pointer-events-none absolute top-4 left-4 rounded-md border border-border/70 bg-background/85 px-3 py-2 shadow-lg backdrop-blur-sm">
-        <h1 className="font-heading text-base font-semibold text-foreground">
-          {selectedSystem === undefined ? "Galaxy" : starName(selectedSystem.star)}
-        </h1>
-        <p className="text-xs text-muted-foreground">
-          {selectedSystem === undefined ? "" : `Coordinates: ${selectedSystem.star.coordinates}`}
-        </p>
-        <p className="text-xs text-muted-foreground">
-          {selectedSystem === undefined
-            ? `${systems.length.toLocaleString()} Stars | ${totalNbPlanets.toLocaleString()} Planets`
-            : `1 Star | ${selectedSystem.planets.length} ${selectedSystem.planets.length === 1 ? "planet" : "planets"}`}
-        </p>
-      </div>
-
-      <div className="absolute top-4 right-4 flex gap-2">
-        {selectedSystem !== undefined && (
-          <Button className="bg-background/85 backdrop-blur-sm" size="sm" variant="outline" onClick={showGalaxy}>
-            <ArrowLeft />
-            Galaxy
-          </Button>
-        )}
-        <Button className="bg-background/85 backdrop-blur-sm" size="sm" variant="outline" onClick={resetView}>
-          <LocateFixed />
-          Reset view
-        </Button>
+      {selectedSystem !== undefined && (
+        <PlayHeading
+          title={`System ${selectedSystem.star.coordinates.split(":", 2).join(":")}`}
+          subtitle={formatCount(selectedSystem.planets.length, "planet")}
+        />
+      )}
+      <div className="absolute inset-x-0 top-[var(--hud,60px)]">
+        <MapControls back={selectedSystem === undefined ? undefined : { label: "Galaxy", onClick: showGalaxy }} onReset={resetView} />
       </div>
     </>
   )
