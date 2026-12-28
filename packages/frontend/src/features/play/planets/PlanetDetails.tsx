@@ -29,19 +29,12 @@ export function PlanetDetails({
   actions,
 }: PlanetDetailsProps & { actions?: ConstructionActions | undefined }): ReactElement {
   const selection = usePlanetSelection()
-  const visible = planet.state === ObservationState.VISIBLE
-  const { worldView } = usePlayGameContext()
-  const inventory = visible ? worldView.inventory.filter((resource) => resource.planetId === planet.id) : []
-  const stations = useStations()
-  const ships = visible ? (stations.planets.get(planet.id) ?? []) : []
-
+  const { visible, ships, inventory } = usePlanetInventory(planet)
   const construction = usePlanetConstruction(planet, buildings)
 
-  const owner =
-    planet.state === ObservationState.UNKNOWN ? "Unknown owner" : ownerName === undefined ? "Unclaimed" : `Owned by ${ownerName}`
   return (
     <section aria-label="Planet details" className="relative flex min-h-0 min-w-0 flex-1 flex-col">
-      <PlayHeading title={planetName(planet)} subtitle={owner} />
+      <PlayHeading title={planetName(planet)} subtitle={planetOwnerLabel(planet, ownerName)} />
       <div
         className={cn(
           "flex min-h-0 flex-1 flex-col pt-[var(--hud,76px)]",
@@ -103,6 +96,22 @@ export function PlanetDetails({
       </div>
     </section>
   )
+}
+
+function usePlanetInventory(planet: PlanetView): { visible: boolean; ships: readonly StationEntry[]; inventory: readonly ResourceView[] } {
+  const visible = planet.state === ObservationState.VISIBLE
+  const { worldView } = usePlayGameContext()
+  const inventory = visible ? worldView.inventory.filter((resource) => resource.planetId === planet.id) : []
+  const stations = useStations()
+  const ships = visible ? (stations.planets.get(planet.id) ?? []) : []
+  return { visible, ships, inventory }
+}
+
+function planetOwnerLabel(planet: PlanetView, ownerName: string | undefined): string {
+  if (planet.state === ObservationState.UNKNOWN) {
+    return "Unknown owner"
+  }
+  return ownerName === undefined ? "Unclaimed" : `Owned by ${ownerName}`
 }
 
 function planetGlow(planet: PlanetView): string {
