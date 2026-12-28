@@ -1,6 +1,6 @@
 import { composeStories } from "@storybook/react-vite"
 import { describe, expect, it } from "vitest"
-import { page, userEvent } from "vitest/browser"
+import { type Locator, page, userEvent } from "vitest/browser"
 import * as stories from "./GameLayout.stories.tsx"
 
 const { Interactive } = composeStories(stories)
@@ -57,6 +57,42 @@ describe("Play HUD", () => {
     await page.viewport(375, 667)
     await expect.element(page.getByRole("heading", { name: "Galaxy" })).toBeVisible()
     checkPointerTargets()
+  })
+
+  it.each([
+    { width: 1280, height: 796, top: 76, sectorHeight: 600 },
+    { width: 390, height: 774, top: 174, sectorHeight: 500 },
+  ])("should fit the Galaxy and center a 12 LY sector view below the HUD at $width px", async ({ width, height, top, sectorHeight }) => {
+    await page.viewport(width, height)
+    await Interactive.run()
+    await page.getByRole("button", { name: "Galaxy", exact: true }).click()
+    const map = page.getByRole("group", { name: "Galaxy map" })
+    await expect.element(map).toBeVisible()
+    const region = (id: string): Locator => map.getByRole("button", { name: `Center region ${id}` })
+    expect(map.element().getBoundingClientRect()).toMatchObject({ y: 0, width, height })
+    const start = region("00").element().getBoundingClientRect()
+    const end = region("99").element().getBoundingClientRect()
+    expect(start.top).toBeGreaterThan(top)
+    expect(start.top - top).toBeCloseTo(height - end.bottom, 1)
+    expect(start.left).toBeCloseTo(width - end.right, 1)
+
+    const target = region("32")
+    await target.click()
+    await expect.element(map).toHaveAttribute("aria-busy", "false")
+    const sector = target.element().getBoundingClientRect()
+    expect(sector.height).toBeCloseTo(sectorHeight, 1)
+    expect(sector.x + sector.width / 2).toBeCloseTo(width / 2, 1)
+    expect(sector.y + sector.height / 2).toBeCloseTo((top + height) / 2, 1)
+    await expect.element(page.getByRole("heading", { name: "Sector 32" })).toBeVisible()
+
+    await userEvent.dragAndDrop(map, map, {
+      sourcePosition: { x: width / 2, y: height - 150 },
+      targetPosition: { x: width / 2, y: height - 250 },
+    })
+    await expect.poll(() => target.element().getBoundingClientRect().top).toBeLessThan(top)
+
+    await page.getByRole("button", { name: "Reset view" }).click()
+    expect(region("00").element().getBoundingClientRect()).toMatchObject({ x: start.x, y: start.y, width: start.width })
   })
 
   it("should keep controls reachable on a narrow screen", async () => {

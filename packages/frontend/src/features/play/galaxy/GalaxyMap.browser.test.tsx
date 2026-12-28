@@ -16,15 +16,17 @@ async function renderMap(): Promise<void> {
 describe("Galaxy map camera", () => {
   it("should use the vertical span and the entire sector at the camera center", async () => {
     const { Starlight } = composeStories(stories)
-    await page.viewport(525, 851)
+    await page.viewport(525, 525)
     await Starlight.run({ args: { ...Starlight.args, galaxy: stories.default.args.galaxy, focus: { point: { x: 350, y: 450 } } } })
     const map = page.getByRole("group", { name: "Galaxy map" })
     const galaxy = page.getByRole("heading", { name: "Galaxy" })
     const sector = page.getByRole("heading", { name: "Sector 43" })
 
-    await page.mark("Resize from just above 20 LY to exactly 20 LY at 8.5x zoom", async () => {
+    await expect.element(sector).toBeVisible()
+    await page.mark("Resize from just above 20 LY to exactly 20 LY at 8.75x zoom", async () => {
+      await page.viewport(525, 876)
       await expect.element(galaxy).toBeVisible()
-      await page.viewport(525, 850)
+      await page.viewport(525, 875)
       await expect.element(sector).toBeVisible()
       await expect.element(page.getByText("1 star · 2 planets")).toBeVisible()
     })
@@ -41,7 +43,7 @@ describe("Galaxy map camera", () => {
       await userEvent.wheel(map, { delta: { y: 800 } })
       await expect
         .poll(() => page.getByRole("button", { name: "Center region 43" }).element().getBoundingClientRect().width)
-        .toBeCloseTo(425)
+        .toBeCloseTo(437.5)
       await userEvent.dragAndDrop(map, map, { sourcePosition: { x: 400, y: 230 }, targetPosition: { x: 100, y: 230 } })
       await expect.element(page.getByRole("heading", { name: "Sector 44" })).toBeVisible()
       await expect.element(page.getByText("0 stars · 0 planets")).toBeVisible()
@@ -128,8 +130,7 @@ describe("Galaxy map camera", () => {
       await expect.poll(() => distanceFromMapCenter(map.element(), region.element())).toBeLessThan(1)
       await expect.element(map).toHaveAttribute("aria-busy", "false")
       fittedWidth = region.element().getBoundingClientRect().width
-      expect(fittedWidth).toBeGreaterThan(map.element().getBoundingClientRect().width * 0.75)
-      expect(fittedWidth).toBeLessThan(map.element().getBoundingClientRect().width)
+      expect(fittedWidth).toBeCloseTo(500)
     })
 
     await expect.element(page.getByRole("heading", { name: "Sector 09" })).toBeVisible()

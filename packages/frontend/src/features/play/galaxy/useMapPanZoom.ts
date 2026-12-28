@@ -1,5 +1,6 @@
 import {
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type Dispatch,
@@ -22,7 +23,7 @@ type ViewportTransform = Point & {
 }
 
 type CenterOnOptions = {
-  scale?: number
+  height?: number
   onCentered?: () => void
 }
 
@@ -72,9 +73,17 @@ function constrain(transform: ViewportTransform, center: Point, radius: number):
   return { ...transform, x: x + dx * excess, y: y + dy * excess }
 }
 
+type ViewportSize = {
+  width: number
+  height: number
+  topInset: number
+  pixelsPerUnit: number
+}
+
 type CameraView = {
   pan: Pan
   bounds: ViewBounds
+  visibleBounds: ViewBounds
   viewport: { x: number; y: number; width: number; height: number }
   scale: number
   transform: string
@@ -95,22 +104,19 @@ type MapPanZoom = CameraView & {
   viewportRef: RefObject<SVGSVGElement | null>
 }
 
-export function useMapPanZoom({
-  resetSignal,
-  initialFocus,
-  viewportCenter,
-  panRadius = Infinity,
-}: {
-  resetSignal: number
-  initialFocus?: { point: Point; scale: number } | undefined
+type MapOptions = {
+  initialFocus?: { point: Point; scale: number } | { point: Point; height: number } | undefined
   viewportCenter: Point
+  viewSize: number
+  fitBelowHud?: boolean
   panRadius?: number
-}): MapPanZoom {
-  const [viewportTransform, setViewportTransform] = useState(() =>
-    initialFocus === undefined ? INITIAL_TRANSFORM : centerTransform(viewportCenter, initialFocus.point, initialFocus.scale),
-  )
+}
+
+export function useMapPanZoom({ resetSignal, ...options }: MapOptions & { resetSignal: number }): MapPanZoom {
+  const { viewportCenter, panRadius = Infinity } = options
+  const [viewportTransform, setViewportTransform] = useState(INITIAL_TRANSFORM)
   const [lastReset, setLastReset] = useState(resetSignal)
-  const { viewportRef, halfSize, pixelsPerUnit } = useMapViewport(viewportCenter, panRadius, setViewportTransform)
+  const { viewportRef, size } = useMapViewport(options, setViewportTransform)
   const [centeringDurationMs, setCenteringDurationMs] = useState(0)
   const [isCentering, setIsCentering] = useState(false)
   const [isPanning, setIsPanning] = useState(false)
@@ -180,7 +186,8 @@ export function useMapPanZoom({
       return
     }
 
-    const centeredTransform = centerTransform(viewportCenter, point, options.scale ?? viewportTransform.scale, viewportTransform.pan)
+    const scale = options.height === undefined ? viewportTransform.scale : size.height / options.height
+    const centeredTransform = centerTransform(viewportCenter, point, scale, viewportTransform.pan)
     const panDistance = distance(viewportTransform, centeredTransform)
     const scaleDistance = Math.abs(viewportTransform.scale - centeredTransform.scale)
     if (panDistance <= CENTERING_POSITION_EPSILON && scaleDistance <= CENTERING_POSITION_EPSILON) {
@@ -222,11 +229,11 @@ export function useMapPanZoom({
   }
 
   return {
-    ...cameraView(viewportTransform, viewportCenter, halfSize),
+    ...cameraView(viewportTransform, viewportCenter, size),
     centeringDurationMs,
     isCentering,
     isPanning,
-    pixelsPerUnit,
+    pixelsPerUnit: size.pixelsPerUnit,
     centerOn,
     onPointerCancel: onPointerEnd,
     onPointerDown,
@@ -238,28 +245,40 @@ export function useMapPanZoom({
 }
 
 function useMapViewport(
-  viewportCenter: Point,
-  panRadius: number,
+  { viewportCenter, panRadius = Infinity, viewSize, fitBelowHud = false, initialFocus }: MapOptions,
   setViewportTransform: Dispatch<SetStateAction<ViewportTransform>>,
-): { viewportRef: RefObject<SVGSVGElement | null>; halfSize: Point; pixelsPerUnit: number } {
-  const [halfSize, setHalfSize] = useState({ x: 0, y: 0 })
-  const [pixelsPerUnit, setPixelsPerUnit] = useState(1)
+): { viewportRef: RefObject<SVGSVGElement | null>; size: ViewportSize } {
+  const [size, setSize] = useState({ width: viewSize, height: viewSize, topInset: 0, pixelsPerUnit: 1 })
   const viewportRef = useRef<SVGSVGElement>(null)
+  const pendingFocus = useRef(initialFocus)
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const viewport = viewportRef.current
     if (viewport === null) {
       return
     }
 
-    const observer = new ResizeObserver(([entry]) => {
-      const { width, height } = entry.contentRect
-      const bounds = viewport.viewBox.baseVal
-      const scale = Math.min(width / bounds.width, height / bounds.height)
-      if (scale > 0) {
-        setPixelsPerUnit(scale)
-        setHalfSize({ x: width / (2 * scale), y: height / (2 * scale) })
+    const resize = (width: number, height: number): void => {
+      const hud = fitBelowHud ? getComputedStyle(viewport).getPropertyValue("--hud") : ""
+      const top = hud === "" ? 0 : Number.parseFloat(hud)
+      const availableHeight = height - top
+      const pixelsPerUnit = Math.min(width, availableHeight) / viewSize
+      if (pixelsPerUnit <= 0) {
+        return
       }
+
+      const visibleHeight = availableHeight / pixelsPerUnit
+      setSize({ width: width / pixelsPerUnit, height: visibleHeight, topInset: top / pixelsPerUnit, pixelsPerUnit })
+      const focus = pendingFocus.current
+      if (focus !== undefined) {
+        const scale = "height" in focus ? visibleHeight / focus.height : focus.scale
+        setViewportTransform(centerTransform(viewportCenter, focus.point, scale))
+        pendingFocus.current = undefined
+      }
+    }
+    resize(viewport.clientWidth, viewport.clientHeight)
+    const observer = new ResizeObserver(([entry]) => {
+      resize(entry.contentRect.width, entry.contentRect.height)
     })
     observer.observe(viewport)
 
@@ -286,27 +305,30 @@ function useMapViewport(
       observer.disconnect()
       viewport.removeEventListener("wheel", onWheel)
     }
-  }, [panRadius, viewportCenter, setViewportTransform])
+  }, [panRadius, viewportCenter, setViewportTransform, viewSize, fitBelowHud])
 
-  return { viewportRef, halfSize, pixelsPerUnit }
+  return { viewportRef, size }
 }
 
-function cameraView(viewportTransform: ViewportTransform, viewportCenter: Point, halfSize: Point): CameraView {
+function cameraView(viewportTransform: ViewportTransform, viewportCenter: Point, { width, height, topInset }: ViewportSize): CameraView {
   const { x, y, scale } = viewportTransform
+  const visibleBounds = {
+    left: (viewportCenter.x - x - width / 2) / scale,
+    right: (viewportCenter.x - x + width / 2) / scale,
+    top: (viewportCenter.y - y - height / 2) / scale,
+    bottom: (viewportCenter.y - y + height / 2) / scale,
+  }
+  // INTENT: Fit and center below the HUD, but keep drawing behind it when the player pans.
   return {
     viewport: {
-      x: viewportCenter.x - halfSize.x,
-      y: viewportCenter.y - halfSize.y,
-      width: 2 * halfSize.x,
-      height: 2 * halfSize.y,
+      x: viewportCenter.x - width / 2,
+      y: viewportCenter.y - height / 2 - topInset,
+      width,
+      height: height + topInset,
     },
     pan: viewportTransform.pan,
-    bounds: {
-      left: (viewportCenter.x - x - halfSize.x) / scale,
-      right: (viewportCenter.x - x + halfSize.x) / scale,
-      top: (viewportCenter.y - y - halfSize.y) / scale,
-      bottom: (viewportCenter.y - y + halfSize.y) / scale,
-    },
+    visibleBounds,
+    bounds: { ...visibleBounds, top: visibleBounds.top - topInset / scale },
     scale,
     transform: `translate(${x} ${y}) scale(${scale})`,
     zoomProgress: Math.log(scale / MIN_SCALE) / Math.log(MAX_SCALE / MIN_SCALE),

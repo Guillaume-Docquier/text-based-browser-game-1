@@ -64,7 +64,12 @@ export function StarSystemMap({
   scans: readonly ScanSource[]
   turn: TurnNumber
 }): ReactElement {
+  const planets = toPlanetViewModels(system, stations)
+  const outerOrbitRadius = planets.at(-1)?.orbitRadius ?? 0
+  const boundaryRadius = outerOrbitRadius + ORBIT_SPACING * 2
+  const viewRadius = boundaryRadius + VIEW_PADDING
   const panZoom = useMapPanZoom({
+    viewSize: viewRadius * 2,
     resetSignal,
     initialFocus: focus === undefined ? undefined : { point: focus.point, scale: STATION_FOCUS_SCALE },
     viewportCenter: VIEWPORT_CENTER,
@@ -72,16 +77,12 @@ export function StarSystemMap({
   })
   const [hoveredBody, setHoveredBody] = useState<string>()
   const markerSize = getShipMarkerSize(panZoom)
-  const planets = toPlanetViewModels(system, stations)
   const bodies = [
     { x: CENTER, y: CENTER, radius: STAR_RADIUS, ships: stations.stars.get(system.star.id) },
     ...planets.map((planet) => ({ x: planet.x, y: planet.y, radius: planet.radius, ships: stations.planets.get(planet.id) })),
   ]
   const { markers, routes } = systemShips(system, stations, markerSize, bodies)
   const selection = useShipSelection(markers, focus?.shipId)
-  const outerOrbitRadius = planets.at(-1)?.orbitRadius ?? 0
-  const boundaryRadius = outerOrbitRadius + ORBIT_SPACING * 2
-  const viewRadius = boundaryRadius + VIEW_PADDING
   function selectGalaxy(): void {
     panZoom.centerOn(VIEWPORT_CENTER, { onCentered: onSelectGalaxy })
   }
@@ -90,7 +91,6 @@ export function StarSystemMap({
     <div className="@container relative size-full">
       <MapViewport
         label={`${starName(system.star)} Star System map`}
-        viewBox={`${CENTER - viewRadius} ${CENTER - viewRadius} ${viewRadius * 2} ${viewRadius * 2}`}
         panZoom={panZoom}
         background={<SystemBackground planets={planets} star={system.star} scans={scans} camera={panZoom} />}
         onDeselect={() => {

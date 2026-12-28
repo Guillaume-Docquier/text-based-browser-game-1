@@ -30,8 +30,7 @@ const GALAXY_VIEWPORT_CENTER = { x: GALAXY_SIZE / 2, y: GALAXY_SIZE / 2 }
 const LIGHT_YEAR_SIZE = GALAXY_UNITS_PER_LY
 const REGION_COUNT_PER_AXIS = 10
 const REGION_SIZE = GALAXY_SIZE / REGION_COUNT_PER_AXIS
-const REGION_ZOOM_PADDING = 2
-const REGION_FIT_SCALE = GALAXY_MAP_SIZE / REGION_SIZE - REGION_ZOOM_PADDING
+const SECTOR_VIEW_HEIGHT = 12 * LIGHT_YEAR_SIZE
 const REGIONS = Array.from({ length: REGION_COUNT_PER_AXIS ** 2 }, (_, index) => ({
   row: Math.floor(index / REGION_COUNT_PER_AXIS),
   column: index % REGION_COUNT_PER_AXIS,
@@ -62,8 +61,10 @@ export function GalaxyMap({
 }): ReactElement {
   const panZoom = useMapPanZoom({
     resetSignal,
-    initialFocus: focus === undefined ? undefined : { point: focus.point, scale: REGION_FIT_SCALE },
+    initialFocus: focus === undefined ? undefined : { point: focus.point, height: SECTOR_VIEW_HEIGHT },
     viewportCenter: GALAXY_VIEWPORT_CENTER,
+    viewSize: GALAXY_MAP_SIZE,
+    fitBelowHud: true,
   })
   const markerSize = getShipMarkerSize(panZoom)
 
@@ -86,15 +87,14 @@ export function GalaxyMap({
       selection.select(undefined)
       return
     }
-    panZoom.centerOn(point, { scale: REGION_FIT_SCALE })
+    panZoom.centerOn(point, { height: SECTOR_VIEW_HEIGHT })
   }
 
   return (
     <div className="relative size-full">
-      <GalaxyHeading systems={galaxy.systems} bounds={panZoom.bounds} />
+      <GalaxyHeading systems={galaxy.systems} bounds={panZoom.visibleBounds} />
       <MapViewport
         label="Galaxy map"
-        viewBox={`${-GALAXY_PADDING} ${-GALAXY_PADDING} ${GALAXY_MAP_SIZE} ${GALAXY_MAP_SIZE}`}
         panZoom={panZoom}
         background={
           <Starlight
