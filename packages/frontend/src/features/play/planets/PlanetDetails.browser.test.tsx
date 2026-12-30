@@ -28,6 +28,32 @@ const terraId = stories.default.args.planet.id
 const area = (number: number): Locator => page.getByRole("button", { name: `Area ${number}`, exact: true })
 
 describe("Planet details", () => {
+  it("should keep the planet navigation and selected area when switching views", async () => {
+    await page.viewport(1280, 900)
+    await Interactive.run()
+    const surface = page.getByRole("region", { name: "Planet surface" })
+    const system = page.getByRole("button", { name: "System" })
+
+    await page.mark("Select an area on the default surface", async () => {
+      await expect.element(surface).toBeVisible()
+      await area(1).click()
+    })
+    await page.mark("Open Ships and move to Logistics with the keyboard", async () => {
+      await page.getByRole("tab", { name: "Ships" }).click()
+      await expect.element(page.getByRole("tabpanel", { name: "Ships" })).toBeVisible()
+      await expect.element(surface).not.toBeInTheDocument()
+      await expect.element(system).toBeVisible()
+      await userEvent.keyboard("{ArrowRight}")
+      await expect.element(page.getByRole("tabpanel", { name: "Logistics" })).toBeVisible()
+      await expect.element(system).toBeVisible()
+    })
+    await page.mark("Return to the same area", async () => {
+      await page.getByRole("tab", { name: "Surface" }).click()
+      await expect.element(area(1)).toHaveAttribute("aria-pressed", "true")
+      await expect.element(page.getByRole("heading", { name: "Command center" })).toBeVisible()
+    })
+  })
+
   it.each([
     { size: PlanetSize.SMALL, areaMin: 2, areaMax: 6, range: "2–6", possible: 4 },
     { size: PlanetSize.MEDIUM, areaMin: 8, areaMax: 11, range: "8–11", possible: 3 },

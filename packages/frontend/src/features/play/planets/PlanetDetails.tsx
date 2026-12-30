@@ -1,9 +1,9 @@
 import type { BuildingView, PlanetView, ResourceView } from "@api-types"
+import { Tabs } from "@base-ui/react/tabs"
 import { cn } from "cn"
 import type { ReactElement, ReactNode } from "react"
 import { ObservationState } from "shared/domain/observations/ObservationState.ts"
 import { AreaNumber } from "shared/domain/world/planets/AreaNumber.ts"
-import { MapControls } from "../components/MapControls.tsx"
 import { PlayHeading } from "../components/PlayHeading.tsx"
 import { PLANET_BIOME_COLORS } from "../galaxy/star-system/planetBiomeColors.ts"
 import { planetName } from "../observationLabel.ts"
@@ -16,6 +16,7 @@ import { Hangar } from "./Hangar.tsx"
 import { PlanetAttributes } from "./PlanetAttributes.tsx"
 import { planetOutput } from "./planetOutput.ts"
 import { PlanetSurface } from "./PlanetSurface.tsx"
+import { PlanetViewTabs } from "./PlanetViewTabs.tsx"
 import { usePlanetSelection, type PlanetSelection } from "./usePlanetSelection.ts"
 import { RESOURCE_NAMES, Warehouse } from "./Warehouse.tsx"
 
@@ -28,77 +29,134 @@ export function PlanetDetails({
   onBack,
   actions,
 }: PlanetDetailsProps & { actions?: ConstructionActions | undefined }): ReactElement {
-  const selection = usePlanetSelection()
-  const { visible, ships, inventory } = usePlanetInventory(planet)
-  const construction = usePlanetConstruction(planet, buildings)
+  const inventory = usePlanetInventory(planet)
+  const { visible, ships } = inventory
 
   return (
     <section aria-label="Planet details" className="relative flex min-h-0 min-w-0 flex-1 flex-col">
       <PlayHeading title={planetName(planet)} subtitle={planetOwnerLabel(planet, ownerName)} />
-      <div
+      <Tabs.Root
+        defaultValue="surface"
         className={cn(
           "flex min-h-0 flex-1 flex-col pt-[var(--hud,76px)]",
           planet.state === ObservationState.EXPLORED && "brightness-85 grayscale",
         )}
         style={{ background: planetGlow(planet) }}
       >
-        <div className="@container flex min-h-0 flex-1 flex-col overflow-auto">
-          <div className="relative grid grow gap-5 p-5 @3xl:min-h-88 @3xl:basis-0 @3xl:grid-cols-[clamp(14rem,27%,24rem)_minmax(0,1fr)_clamp(14rem,27%,24rem)] @3xl:grid-rows-1">
-            <MapControls back={{ label: "System", onClick: onBack }} />
-            <div className="ml-[var(--dock,0px)] flex min-h-0 min-w-0 flex-col pt-11">
-              <PlanetAttributes
-                output={planetOutput(planet, buildings)}
-                planet={planet}
-                capacity={construction.capacity}
-                used={construction.used}
-              />
-            </div>
-            <PlanetSurface
-              planet={planet}
-              showBuildPrompt={construction.ownsPlanet}
-              contents={construction.contents}
-              claim={planetClaimState(ships)}
-              {...selection.surface}
-            />
-            <div
-              className={cn(
-                "ml-[var(--dock,0px)] min-h-0 min-w-0 rounded-xl shadow-xl @3xl:ml-0 @3xl:w-full @3xl:max-w-84 @3xl:justify-self-end",
-                !selection.pinned &&
-                  (selection.displayed?.kind === "ship" || selection.displayed?.kind === "resource") &&
-                  "@max-3xl:pointer-events-none @max-3xl:absolute @max-3xl:inset-x-5 @max-3xl:bottom-5",
-              )}
-            >
-              <PlanetInspector
-                planet={planet}
-                buildings={buildings}
-                ships={ships}
-                inventory={inventory}
-                displayed={selection.displayed}
-                construction={construction}
-                actions={selection.pinned ? actions : undefined}
-              />
-            </div>
-          </div>
-          <div className="grid min-h-40 basis-1/3 grid-cols-2 grid-rows-1 divide-x border-t bg-background [&>:first-child]:pl-7 max-sm:[&>:first-child]:pl-2 [@media(max-height:520px)]:[&>:first-child]:pl-[calc(var(--dock,0px)+1.25rem)]">
-            {visible ? (
-              <>
-                <Hangar ships={ships} {...selection.hangar} />
-                <Warehouse inventory={inventory} {...selection.warehouse} />
-              </>
-            ) : (
-              <>
-                <UnknownPanel title="Hangar" />
-                <UnknownPanel title="Warehouse" />
-              </>
-            )}
-          </div>
-        </div>
-      </div>
+        <PlanetViewTabs onBack={onBack} counts={visible ? { ships: ships.length, transfers: 0 } : undefined} />
+        <PlanetSurfacePanel planet={planet} buildings={buildings} actions={actions} {...inventory} />
+        <Tabs.Panel value="ships" className="ml-[var(--dock,0px)] min-h-0 flex-1 overflow-auto p-5">
+          <PlanetShips ships={ships} visible={visible} />
+        </Tabs.Panel>
+        <Tabs.Panel value="logistics" className="ml-[var(--dock,0px)] min-h-0 flex-1 overflow-auto p-5">
+          <PlanetLogistics visible={visible} />
+        </Tabs.Panel>
+      </Tabs.Root>
     </section>
   )
 }
 
-function usePlanetInventory(planet: PlanetView): { visible: boolean; ships: readonly StationEntry[]; inventory: readonly ResourceView[] } {
+type PlanetInventory = { visible: boolean; ships: readonly StationEntry[]; inventory: readonly ResourceView[] }
+
+function PlanetSurfacePanel({
+  planet,
+  buildings,
+  visible,
+  ships,
+  inventory,
+  actions,
+}: PlanetInventory & {
+  planet: PlanetView
+  buildings: readonly BuildingView[]
+  actions: ConstructionActions | undefined
+}): ReactElement {
+  const selection = usePlanetSelection()
+  const construction = usePlanetConstruction(planet, buildings)
+
+  return (
+    <Tabs.Panel value="surface" className="@container flex min-h-0 flex-1 flex-col overflow-auto">
+      <div className="relative grid grow gap-5 p-5 @3xl:min-h-88 @3xl:basis-0 @3xl:grid-cols-[clamp(14rem,27%,24rem)_minmax(0,1fr)_clamp(14rem,27%,24rem)] @3xl:grid-rows-1">
+        <div className="ml-[var(--dock,0px)] flex min-h-0 min-w-0 flex-col">
+          <PlanetAttributes
+            output={planetOutput(planet, buildings)}
+            planet={planet}
+            capacity={construction.capacity}
+            used={construction.used}
+          />
+        </div>
+        <PlanetSurface
+          planet={planet}
+          showBuildPrompt={construction.ownsPlanet}
+          contents={construction.contents}
+          claim={planetClaimState(ships)}
+          {...selection.surface}
+        />
+        <div
+          className={cn(
+            "ml-[var(--dock,0px)] min-h-0 min-w-0 rounded-xl shadow-xl @3xl:ml-0 @3xl:w-full @3xl:max-w-84 @3xl:justify-self-end",
+            !selection.pinned &&
+              (selection.displayed?.kind === "ship" || selection.displayed?.kind === "resource") &&
+              "@max-3xl:pointer-events-none @max-3xl:absolute @max-3xl:inset-x-5 @max-3xl:bottom-5",
+          )}
+        >
+          <PlanetInspector
+            planet={planet}
+            buildings={buildings}
+            ships={ships}
+            inventory={inventory}
+            displayed={selection.displayed}
+            construction={construction}
+            actions={selection.pinned ? actions : undefined}
+          />
+        </div>
+      </div>
+      <div className="grid min-h-40 basis-1/3 grid-cols-2 grid-rows-1 divide-x border-t bg-background [&>:first-child]:pl-7 max-sm:[&>:first-child]:pl-2 [@media(max-height:520px)]:[&>:first-child]:pl-[calc(var(--dock,0px)+1.25rem)]">
+        {visible ? (
+          <>
+            <Hangar ships={ships} {...selection.hangar} />
+            <Warehouse inventory={inventory} {...selection.warehouse} />
+          </>
+        ) : (
+          <>
+            <UnknownPanel title="Hangar" />
+            <UnknownPanel title="Warehouse" />
+          </>
+        )}
+      </div>
+    </Tabs.Panel>
+  )
+}
+
+function PlanetShips({ ships, visible }: { ships: readonly StationEntry[]; visible: boolean }): ReactElement {
+  return (
+    <>
+      <h2 className="text-xl font-semibold">Stationed ships</h2>
+      {ships.length === 0 ? (
+        <p className="mt-2 text-muted-foreground">{visible ? "No stationed ships" : "Unknown"}</p>
+      ) : (
+        <ul className="mt-4 divide-y rounded-xl border bg-card">
+          {ships.map(({ ship, name, ownerName }) => (
+            <li key={ship.id} className="flex justify-between gap-4 px-5 py-3">
+              {name}
+              <span className="text-muted-foreground">{ownerName}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
+  )
+}
+
+function PlanetLogistics({ visible }: { visible: boolean }): ReactElement {
+  return (
+    <>
+      <h2 className="text-xl font-semibold">Cargo transfers</h2>
+      <p className="mt-2 text-muted-foreground">{visible ? "No pending transfers" : "Unknown"}</p>
+    </>
+  )
+}
+
+function usePlanetInventory(planet: PlanetView): PlanetInventory {
   const visible = planet.state === ObservationState.VISIBLE
   const { worldView } = usePlayGameContext()
   const inventory = visible ? worldView.inventory.filter((resource) => resource.planetId === planet.id) : []

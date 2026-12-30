@@ -62,11 +62,15 @@ describe("Play HUD", () => {
     await Interactive.run()
     await page.getByRole("button", { name: "View Mercury details" }).click()
     const center = page.getByRole("button", { name: "Area 1", exact: true })
-    const header = page.getByRole("banner").element().getBoundingClientRect()
+    const tabs = page.getByRole("tablist", { name: "Planet views" }).element().getBoundingClientRect()
+    const system = page.getByRole("button", { name: "System" }).element().getBoundingClientRect()
+    const surface = page.getByRole("region", { name: "Planet surface" }).element().getBoundingClientRect()
     const warehouse = page.getByRole("region", { name: "Warehouse" }).element().getBoundingClientRect()
     const initial = center.element().getBoundingClientRect()
     expect(initial.left + initial.width / 2).toBeCloseTo(warehouse.left, 0)
-    const centerY = (header.bottom + warehouse.top) / 2
+    expect(tabs.left + tabs.width / 2).toBe(warehouse.left)
+    expect(tabs.top + tabs.height / 2).toBe(system.top + system.height / 2)
+    const centerY = (tabs.bottom + warehouse.top) / 2
     expect(Math.abs(initial.top + initial.height / 2 - centerY)).toBeLessThan(1)
 
     await center.click()
@@ -74,9 +78,11 @@ describe("Play HUD", () => {
     await expect.element(details.getByRole("heading", { name: "Area 1", exact: true })).toBeVisible()
     expect(center.element().getBoundingClientRect()).toMatchObject({ x: initial.x, y: initial.y, width: initial.width })
     const card = details.element().getBoundingClientRect()
-    expect(card.top - header.bottom).toBe(20)
+    expect(card.top - tabs.bottom).toBe(20)
+    expect(card.top).toBe(surface.top)
+    expect(card.top).toBe(page.getByRole("region", { name: "Planet attributes" }).element().getBoundingClientRect().top)
     expect(card.right).toBeLessThan(window.innerWidth)
-    expect(card.bottom).toBe(page.getByRole("region", { name: "Planet surface" }).element().getBoundingClientRect().bottom)
+    expect(card.bottom).toBe(surface.bottom)
   })
 
   it("should keep the back button in place when opening a planet and returning to the system", async () => {
