@@ -5,6 +5,7 @@ import type { ResourceId } from "shared/domain/world/resources/ResourceId.ts"
 import type { InventoryPlan } from "shared/game-rules/resources/InventoryRules.ts"
 import { orderStyle } from "../orders/orderStyle.ts"
 import type { SelectionControls } from "../planets/usePlanetSelection.ts"
+import { RESOURCE_PRESENTATION } from "./resourcePresentation.tsx"
 import { useCargo } from "./useCargo.ts"
 
 export function CargoCells({ ship }: { ship: ShipView }): ReactElement {
@@ -90,11 +91,12 @@ function InventoryItem({
   if (source !== undefined) {
     return <SourceItem item={item} size={size} outgoing={outgoing} source={source} />
   }
-  const tile = <CargoTile direction={outgoing ? "↗" : undefined} />
+  const { name } = RESOURCE_PRESENTATION[item.type]
+  const tile = <CargoTile item={item} direction={outgoing ? "↗" : undefined} />
   if (inspect !== undefined) {
     return (
       <button
-        aria-label={outgoing ? "Metal outgoing" : "Metal"}
+        aria-label={outgoing ? `${name} outgoing` : name}
         className={cn(size, "cursor-pointer rounded-md hover:ring-1 aria-pressed:bg-primary aria-pressed:ring-1")}
         aria-pressed={inspect.selected === item.id}
         onClick={() => {
@@ -135,7 +137,7 @@ function IncomingCargo({ items, size, draft = false }: { items: readonly Resourc
     <>
       {items.map((item) => (
         <div className={size} key={item.id}>
-          <CargoTile direction="↙" draft={draft} />
+          <CargoTile item={item} direction="↙" draft={draft} />
         </div>
       ))}
     </>
@@ -150,7 +152,7 @@ function OutgoingCargo({ items, editor }: { items: ResourceView[]; editor: boole
     <div className="flex flex-wrap gap-1.5 border-t pt-2.5">
       {items.map((item) => (
         <div key={item.id} className={editor ? "size-11" : "size-8"}>
-          <CargoTile direction="↗" />
+          <CargoTile item={item} direction="↗" />
         </div>
       ))}
     </div>
@@ -168,10 +170,11 @@ function SourceItem({
   outgoing: boolean
   source: DraftSelection
 }): ReactElement {
+  const { name } = RESOURCE_PRESENTATION[item.type]
   const selected = source.selected.includes(item)
   return (
     <button
-      aria-label={outgoing ? "Metal committed outgoing" : "Metal"}
+      aria-label={outgoing ? `${name} committed outgoing` : name}
       aria-pressed={selected}
       disabled={!source.available.includes(item) || (source.full && !selected)}
       onClick={() => {
@@ -179,7 +182,7 @@ function SourceItem({
       }}
       className={cn(size, "cursor-pointer rounded-md enabled:hover:ring-1 disabled:cursor-default", !outgoing && "disabled:opacity-50")}
     >
-      <CargoTile direction={outgoing || selected ? "↗" : undefined} draft={selected} />
+      <CargoTile item={item} direction={outgoing || selected ? "↗" : undefined} draft={selected} />
     </button>
   )
 }
@@ -187,11 +190,20 @@ function SourceItem({
 const tileClass = "relative grid size-full place-items-center rounded-md border bg-white/5"
 const directionNames = { "↗": "outgoing", "↙": "incoming" }
 
-function CargoTile({ direction, draft = false }: { direction?: keyof typeof directionNames | undefined; draft?: boolean }): ReactElement {
+function CargoTile({
+  item,
+  direction,
+  draft = false,
+}: {
+  item: ResourceView
+  direction?: keyof typeof directionNames | undefined
+  draft?: boolean
+}): ReactElement {
+  const { name, Icon } = RESOURCE_PRESENTATION[item.type]
   if (direction === undefined) {
     return (
-      <span role="img" aria-label="Metal" className={tileClass}>
-        <MetalIcon />
+      <span role="img" aria-label={name} className={tileClass}>
+        <Icon />
       </span>
     )
   }
@@ -201,7 +213,7 @@ function CargoTile({ direction, draft = false }: { direction?: keyof typeof dire
   return (
     <span
       role="img"
-      aria-label={`Metal ${status} ${directionNames[direction]}`}
+      aria-label={`${name} ${status} ${directionNames[direction]}`}
       className={cn(
         tileClass,
         draft
@@ -211,7 +223,7 @@ function CargoTile({ direction, draft = false }: { direction?: keyof typeof dire
       )}
       style={{ borderColor: color }}
     >
-      <MetalIcon />
+      <Icon />
       <span
         aria-hidden
         className="absolute -top-0.5 -right-0.5 grid size-[34%] min-h-3 min-w-3 place-items-center rounded-[3px] font-sans text-xs leading-none font-bold text-black"
@@ -220,19 +232,5 @@ function CargoTile({ direction, draft = false }: { direction?: keyof typeof dire
         {direction}
       </span>
     </span>
-  )
-}
-
-function MetalIcon(): ReactElement {
-  return (
-    <svg viewBox="0 0 32 32" aria-hidden="true" className="w-3/5">
-      <path fill="#717780" d="M2 22 6 12 15 5 24 8 30 20 22 27 9 28Z" />
-      <path fill="#b9bfc6" d="m6 12 9-7 9 3-7 6Z" />
-      <path fill="#949ca6" d="m2 22 4-10 11 2-7 6Z" />
-      <path fill="#555c65" d="m17 14 7-6 6 12-10-2Z" />
-      <path fill="#424850" d="m10 20 10-2 10 2-8 7-13 1Z" />
-      <path fill="#858e99" d="m9 28 1-8 10-2 2 9Z" />
-      <path fill="#c4cbd3" d="m10 20 7-6 3 4Z" />
-    </svg>
   )
 }

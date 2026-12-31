@@ -7,6 +7,7 @@ import { AreaNumber } from "shared/domain/world/planets/AreaNumber.ts"
 import { PlanetRules } from "shared/game-rules/planets/PlanetRules.ts"
 import { planInventory, type InventoryPlan } from "shared/game-rules/resources/InventoryRules.ts"
 import { ScrollArea } from "@/components/scroll-area.tsx"
+import { RESOURCE_PRESENTATION } from "../cargo/resourcePresentation.tsx"
 import { MapControls } from "../components/MapControls.tsx"
 import { PlayHeading } from "../components/PlayHeading.tsx"
 import { PLANET_BIOME_COLORS } from "../galaxy/star-system/planetBiomeColors.ts"
@@ -21,7 +22,7 @@ import { PlanetAttributes } from "./PlanetAttributes.tsx"
 import { planetOutput } from "./planetOutput.ts"
 import { PlanetSurface } from "./PlanetSurface.tsx"
 import { usePlanetSelection, type PlanetSelection } from "./usePlanetSelection.ts"
-import { RESOURCE_NAMES, Warehouse } from "./Warehouse.tsx"
+import { Warehouse } from "./Warehouse.tsx"
 
 type PlanetDetailsProps = { planet: PlanetView; buildings: readonly BuildingView[]; ownerName: string | undefined; onBack: () => void }
 
@@ -172,7 +173,7 @@ function PlanetInspector({
     const resource = inventory.find((item) => item.id === displayed.id)
     return (
       <InspectorPanel label="Resource details">
-        {resource !== undefined && <h2 className="font-heading text-xl font-semibold">{RESOURCE_NAMES[resource.type]}</h2>}
+        {resource !== undefined && <h2 className="font-heading text-xl font-semibold">{RESOURCE_PRESENTATION[resource.type].name}</h2>}
       </InspectorPanel>
     )
   }

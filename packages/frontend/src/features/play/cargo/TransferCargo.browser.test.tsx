@@ -23,6 +23,7 @@ describe("Transfer cargo", () => {
       await expect.element(submit).toBeDisabled()
       await dialog.getByRole("combobox", { name: "To" }).click()
       await page.getByRole("option", { name: /Transport.*3 free/ }).click()
+      await expect.element(dialog.getByText("0 selected")).toBeVisible()
       await metals.nth(0).click()
       await metals.nth(1).click()
       await metals.nth(2).click()

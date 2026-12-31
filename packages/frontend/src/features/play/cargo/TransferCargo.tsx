@@ -15,6 +15,7 @@ import { orderStyle } from "../orders/orderStyle.ts"
 import { usePlayGameContext } from "../PlayContext.tsx"
 import { ShipMarker } from "../ships/ShipMarker.tsx"
 import { CargoGrid } from "./CargoGrid.tsx"
+import { resourceQuantity } from "./resourcePresentation.tsx"
 import { formatTurns, travelTurns, useInventories, type CargoInventory } from "./useCargo.ts"
 
 type TransferProps = { planetId: PlanetId; initial: InventoryRef; action: SubmitOrderAction }
@@ -90,7 +91,7 @@ function TransferEditor({ planetId, initial, action, close }: TransferProps & { 
             source={{ available: source.plan.available, selected, toggle, full: selected.length >= limit }}
           />
         </section>
-        <TransferQuantity count={selected.length} />
+        <TransferQuantity selected={selected} />
         <section aria-label="Destination inventory" className="min-w-0">
           <InventoryPicker
             label="To"
@@ -134,14 +135,14 @@ function TransferDialog({ children }: { children: ReactNode }): ReactElement {
   )
 }
 
-function TransferQuantity({ count }: { count: number }): ReactElement {
+function TransferQuantity({ selected }: { selected: readonly ResourceView[] }): ReactElement {
   return (
     <output
       className="mt-28 flex flex-col items-center justify-center gap-2 self-center text-center text-sm font-semibold"
       style={{ color: orderStyle.draft.color }}
     >
       <MoveRight className="size-7" />
-      {count} metal
+      {resourceQuantity(selected)}
     </output>
   )
 }

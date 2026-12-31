@@ -9,6 +9,7 @@ import { Button } from "@/components/button.tsx"
 import type { CancelOrderAction } from "../actions/useCancelOrderAction.ts"
 import { orderStyle } from "../orders/orderStyle.ts"
 import { usePlayGameContext } from "../PlayContext.tsx"
+import { resourceQuantity } from "./resourcePresentation.tsx"
 import { useInventories, type CargoInventory } from "./useCargo.ts"
 
 export function TransferList({
@@ -63,7 +64,8 @@ function TransferRow({
     validateTransferCargoOrderCancellation(order, { sourceCapacity: from.capacity, inventory: worldView.inventory, committedOrders }),
   )
   const direction = outgoing ? `To ${to.name}` : `From ${from.name}`
-  const quantity = `${order.resourceIds.length} metal`
+  const ids = new Set(order.resourceIds)
+  const quantity = resourceQuantity(from.plan.outgoing.filter((item) => ids.has(item.id)))
   return (
     <li className="border-t py-1.5">
       <div className="flex items-center gap-2">

@@ -2,7 +2,6 @@ import type { ReactElement } from "react"
 import { InventoryRef } from "shared/domain/world/InventoryRef.ts"
 import type { PlanetId } from "shared/domain/world/planets/PlanetId.ts"
 import type { ResourceId } from "shared/domain/world/resources/ResourceId.ts"
-import { ResourceType } from "shared/domain/world/resources/ResourceType.ts"
 import type { InventoryPlan } from "shared/game-rules/resources/InventoryRules.ts"
 import { ScrollArea } from "@/components/scroll-area.tsx"
 import { CargoGrid } from "../cargo/CargoGrid.tsx"
@@ -10,8 +9,6 @@ import { TransferCargo } from "../cargo/TransferCargo.tsx"
 import { TransferList } from "../cargo/TransferList.tsx"
 import type { OrderActions } from "../ships/ShipOrders.tsx"
 import type { SelectionControls } from "./usePlanetSelection.ts"
-
-export const RESOURCE_NAMES: Record<ResourceType, string> = { [ResourceType.METAL]: "Metal" }
 
 export function Warehouse({
   planetId,
