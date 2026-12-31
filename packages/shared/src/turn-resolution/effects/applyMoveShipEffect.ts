@@ -4,7 +4,6 @@ import { BodyRefType } from "#shared/domain/world/BodyRefType.ts"
 import { InventoryRef } from "#shared/domain/world/InventoryRef.ts"
 import { NavigationState } from "#shared/domain/world/ships/NavigationState.ts"
 import { NavigationStateType } from "#shared/domain/world/ships/NavigationStateType.ts"
-import { inventoryContents } from "#shared/game-rules/resources/InventoryRules.ts"
 import { ShipRules } from "#shared/game-rules/ships/ShipRules.ts"
 import type { MoveShipEffect } from "#shared/turn-resolution/effects/variants/MoveShipEffect.ts"
 import type { GameStateDelta } from "#shared/turn-resolution/game-state-deltas/GameStateDelta.ts"
@@ -23,7 +22,7 @@ export function applyMoveShipEffect(state: WorkingGameState, delta: GameStateDel
   const dx = to.x - from.x
   const dy = to.y - from.y
   const distance = Math.hypot(dx, dy)
-  const cargo = inventoryContents(InventoryRef.ship({ shipId: ship.id }), state.inventory.values())
+  const cargo = state.inventory.contents(InventoryRef.ship({ shipId: ship.id }))
   const speed = ShipRules.shipSpeed(ship, cargo)
   const turnsRequired = departing ? ShipRules.tripTurns({ distance, speed }) : navigation.turnsRequired
   const turnsTraveled = departing ? 1 : navigation.turnsTraveled + 1

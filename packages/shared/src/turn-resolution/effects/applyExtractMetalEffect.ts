@@ -27,7 +27,7 @@ export function applyExtractMetalEffect(state: WorkingGameState, delta: GameStat
       location: InventoryRef.planet({ planetId: planet.id }),
       type: ResourceType.METAL,
     }
-    state.inventory.set(resource.id, resource)
+    state.inventory.add(resource)
     delta.newResources.push(resource)
   }
 }

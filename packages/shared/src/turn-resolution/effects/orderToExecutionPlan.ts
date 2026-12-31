@@ -4,7 +4,6 @@ import { OrderType } from "#shared/domain/orders/OrderType.ts"
 import { BuildingType } from "#shared/domain/world/buildings/BuildingType.ts"
 import { InventoryRef } from "#shared/domain/world/InventoryRef.ts"
 import { AreaNumber } from "#shared/domain/world/planets/AreaNumber.ts"
-import { inventoryContents } from "#shared/game-rules/resources/InventoryRules.ts"
 import { ShipRules } from "#shared/game-rules/ships/ShipRules.ts"
 import type { Effect } from "#shared/turn-resolution/effects/Effect.ts"
 import { BuildShipEffect } from "#shared/turn-resolution/effects/variants/BuildShipEffect.ts"
@@ -87,7 +86,7 @@ function claimPlanetPlan(order: OrderOfType<typeof OrderType.CLAIM_PLANET>, stat
   const { planetId } = ship.navigation.at
   const sourceRef = order.id
   const from = InventoryRef.ship({ shipId: ship.id })
-  const cargo = inventoryContents(from, state.inventory)
+  const cargo = state.inventory.contents(from)
 
   return {
     effects: [],
