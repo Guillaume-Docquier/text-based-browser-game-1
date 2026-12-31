@@ -1,3 +1,4 @@
+import { noop } from "@guillaume-docquier/tools-ts"
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { type ComponentProps, type ReactElement, useState } from "react"
 import { TurnNumber } from "shared/domain/games/TurnNumber.ts"
@@ -153,7 +154,7 @@ function InteractivePlanet({
             submit: {
               isPending: false,
               error: null,
-              submit: (details) => {
+              submit: (details, callbacks = { onSuccess: noop, onError: noop }) => {
                 if (details.type === OrderType.MOVE_SHIP) {
                   const ship = ships.find((item) => item.id === details.shipId)
                   const destination = destinations(galaxy).get(BodyRef.id(details.destination))
@@ -171,6 +172,7 @@ function InteractivePlanet({
                 const draft = { ...details, playerId: ownerPlayerId, gameId: game.worldView.gameId, turn }
                 if (draft.type === OrderType.TRANSFER_CARGO) {
                   setOrders([...orders, createTransferCargoOrderStub(draft)])
+                  callbacks.onSuccess()
                 }
                 if (draft.type === OrderType.CLAIM_PLANET) {
                   setOrders([...orders, createClaimPlanetOrderStub(draft)])

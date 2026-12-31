@@ -24,7 +24,14 @@ export function TransferCargo(props: TransferProps): ReactElement {
   const { canChangeOrders, worldView } = usePlayGameContext()
   const [open, setOpen] = useState(false)
   return (
-    <Dialog.Root open={open} onOpenChange={setOpen}>
+    <Dialog.Root
+      open={open}
+      onOpenChange={(next) => {
+        if (!props.action.isPending) {
+          setOpen(next)
+        }
+      }}
+    >
       <Dialog.Trigger
         render={<Button variant="secondary" size="sm" className="w-full" />}
         disabled={!canChangeOrders || props.action.isPending}
@@ -51,6 +58,7 @@ function TransferEditor({ planetId, initial, action, close }: TransferProps & { 
   const [from, setFrom] = useState(initial)
   const [to, setTo] = useState<InventoryRef>()
   const [ids, setIds] = useState<ResourceId[]>([])
+  const [error, setError] = useState<string>()
   const source = selectedInventory(inventories, from)
   const targets = inventories.filter((item) => !InventoryRef.equals(item.ref, from))
   const recipient = selectedInventory(targets, to)
@@ -61,18 +69,27 @@ function TransferEditor({ planetId, initial, action, close }: TransferProps & { 
   const limit = recipient?.plan.free ?? 0
   const valid = canChangeOrders && !action.isPending && fitsSelection(selected, limit)
   function toggle(item: ResourceView): void {
+    setError(undefined)
     setIds(ids.includes(item.id) ? ids.filter((id) => id !== item.id) : [...ids, item.id])
   }
   function submit(): void {
     if (!valid || recipient === undefined) {
       return
     }
-    action.submit({ type: OrderType.TRANSFER_CARGO, from, to: recipient.ref, resourceIds: selected.map((item) => item.id) })
-    close()
+    setError(undefined)
+    action.submit(
+      { type: OrderType.TRANSFER_CARGO, from, to: recipient.ref, resourceIds: selected.map((item) => item.id) },
+      {
+        onSuccess: close,
+        onError: ({ message }) => {
+          setError(message)
+        },
+      },
+    )
   }
   return (
     <TransferDialog>
-      <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] gap-2 sm:gap-4">
+      <fieldset disabled={action.isPending} className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] gap-2 sm:gap-4">
         <section aria-label="Source inventory" className="min-w-0">
           <InventoryPicker
             label="From"
@@ -82,6 +99,7 @@ function TransferEditor({ planetId, initial, action, close }: TransferProps & { 
               setFrom(ref)
               setTo(undefined)
               setIds([])
+              setError(undefined)
             }}
           />
           <PreviewFacts item={source} selected={selected} incoming={false} />
@@ -100,6 +118,7 @@ function TransferEditor({ planetId, initial, action, close }: TransferProps & { 
             choose={(ref) => {
               setTo(ref)
               setIds([])
+              setError(undefined)
             }}
           />
           {recipient !== undefined && (
@@ -109,9 +128,14 @@ function TransferEditor({ planetId, initial, action, close }: TransferProps & { 
             </>
           )}
         </section>
-      </div>
+      </fieldset>
+      <p role="alert" hidden={error === undefined} className="mt-4 text-sm text-destructive">
+        {error}
+      </p>
       <div className="mt-6 flex justify-end gap-3 border-t pt-5">
-        <Dialog.Close render={<Button variant="outline" className="px-6" />}>Cancel</Dialog.Close>
+        <Dialog.Close disabled={action.isPending} render={<Button variant="outline" className="px-6" />}>
+          Cancel
+        </Dialog.Close>
         <Button className="px-6" disabled={!valid} onClick={submit}>
           Submit transfer
         </Button>

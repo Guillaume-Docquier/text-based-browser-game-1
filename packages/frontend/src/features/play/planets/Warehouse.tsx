@@ -48,11 +48,6 @@ export function Warehouse({
           </ScrollArea>
         )}
       </div>
-      {actions !== undefined && actions.submit.error !== null && (
-        <p role="alert" className="text-destructive">
-          {actions.submit.error.message}
-        </p>
-      )}
     </section>
   )
 }

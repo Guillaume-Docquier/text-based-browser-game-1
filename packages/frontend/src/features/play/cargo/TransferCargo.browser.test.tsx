@@ -1,7 +1,25 @@
+import { Assert, noop } from "@guillaume-docquier/tools-ts"
 import { composeStories } from "@storybook/react-vite"
+import { http, HttpResponse } from "msw"
+import { createMoveShipOrderStub } from "shared/domain/orders/Order.stub.ts"
+import { OrderType } from "shared/domain/orders/OrderType.ts"
+import { createPlayerStub } from "shared/domain/players/Player.stub.ts"
+import { BodyRef } from "shared/domain/world/BodyRef.ts"
+import { InventoryRef } from "shared/domain/world/InventoryRef.ts"
+import { createPlanetStub } from "shared/domain/world/planets/Planet.stub.ts"
+import { createResourceStub } from "shared/domain/world/resources/Resource.stub.ts"
+import { NavigationState } from "shared/domain/world/ships/NavigationState.ts"
+import { createShipStub } from "shared/domain/world/ships/Ship.stub.ts"
+import { ShipType } from "shared/domain/world/ships/ShipType.ts"
+import { createStarStub } from "shared/domain/world/stars/Star.stub.ts"
 import { describe, it, expect } from "vitest"
 import { page } from "vitest/browser"
+import { setupBrowserApiWorker } from "@/testing/browserApiWorker.ts"
+import { renderApplicationPage } from "@/testing/renderApplicationPage.tsx"
+import { GalaxyPage } from "../galaxy/GalaxyPage.tsx"
 import * as stories from "../planets/PlanetDetails.stories.tsx"
+import { createPlayGameContextStub, visiblePlanet, visibleStar } from "../PlayContext.stub.ts"
+import { PlayGameContextProvider } from "../PlayContext.tsx"
 
 const { CargoTransfers, ForeignWarehouse } = composeStories(stories)
 const warehouse = page.getByRole("region", { name: "Warehouse" })
@@ -12,6 +30,80 @@ const recipient = dialog.getByRole("region", { name: "Destination inventory" })
 const metals = source.getByRole("button", { name: "Metal", exact: true })
 const submit = dialog.getByRole("button", { name: "Submit transfer" })
 const transfer = { name: "Transfer cargo" }
+
+describe("Transfer cargo submission", () => {
+  const worker = setupBrowserApiWorker()
+
+  it("should keep a rejected transfer from a departing ship at a foreign planet open until the retry succeeds", async () => {
+    await page.viewport(1280, 850)
+    const owner = createPlayerStub({ alias: "Nova" })
+    const planet = createPlanetStub({ ownerPlayerId: owner.id })
+    const star = createStarStub({ x: 2 })
+    const game = createPlayGameContextStub({ galaxy: { systems: [{ star: visibleStar(star), planets: [visiblePlanet(planet)] }] } })
+    const { player, gameId, turn } = game.worldView
+    const navigation = NavigationState.stationed({ at: BodyRef.planet({ planetId: planet.id }) })
+    const scout = createShipStub({ ownerPlayerId: player.id, type: ShipType.SCOUT, navigation })
+    const transport = createShipStub({ ownerPlayerId: player.id, type: ShipType.TRANSPORT, navigation })
+    const move = createMoveShipOrderStub({ playerId: player.id, shipId: scout.id, destination: BodyRef.star({ starId: star.id }) })
+    const metal = createResourceStub({ location: InventoryRef.ship({ shipId: scout.id }) })
+    const retry = Promise.withResolvers<Response>()
+    const responses = [HttpResponse.json([{ error: { message: "Transfer rejected", code: -32603 } }], { status: 500 }), retry.promise]
+    const requests: unknown[] = []
+    worker.use(
+      http.post("*/trpc/gameplay.submitOrder", async ({ request }) => {
+        requests.push(await request.json())
+        const response = responses.shift()
+        Assert.isDefined(response)
+        return await response
+      }),
+    )
+    await renderApplicationPage(
+      <PlayGameContextProvider
+        gameDetails={{ ...game.gameDetails, players: [...game.gameDetails.players, owner] }}
+        worldView={{ ...game.worldView, ships: [scout, transport], inventory: [metal] }}
+        ordersForTurn={{ turn, orders: [move] }}
+        turnState={{ ...game.turnState, turnEndsAt: new Date(Date.now() + 3_600_000).toISOString() }}
+      >
+        <div className="flex h-screen">
+          <GalaxyPage planetId={planet.id} onChangePlanet={noop} />
+        </div>
+      </PlayGameContextProvider>,
+    )
+
+    await page.mark("Submit a transfer from a ship with a move order", async () => {
+      await page.getByRole("button", { name: /Scout Alice/ }).click()
+      await expect.element(details.getByRole("heading", { name: "Move order" })).toBeVisible()
+      await details.getByRole("button", transfer).click()
+      await dialog.getByRole("combobox", { name: "To" }).click()
+      await page.getByRole("option", { name: /Transport/ }).click()
+      await metals.first().click()
+      await submit.click()
+      await expect.element(dialog.getByRole("alert")).toHaveTextContent("Transfer rejected")
+      await expect.element(metals.first()).toHaveAttribute("aria-pressed", "true")
+      await expect.element(recipient.getByRole("img", { name: "Metal draft incoming" })).toBeVisible()
+    })
+    await page.mark("Retry the same draft and wait for confirmation", async () => {
+      await submit.click()
+      await expect.poll(() => requests.length).toBe(2)
+      await expect.element(submit).toBeDisabled()
+      await expect.element(dialog.getByRole("alert")).not.toBeInTheDocument()
+      await expect.element(dialog.getByRole("button", { name: "Cancel" })).toBeDisabled()
+      retry.resolve(HttpResponse.json([{ result: {} }]))
+      await expect.element(dialog).not.toBeInTheDocument()
+      const expected = {
+        0: {
+          gameId,
+          turn,
+          type: OrderType.TRANSFER_CARGO,
+          from: metal.location,
+          to: InventoryRef.ship({ shipId: transport.id }),
+          resourceIds: [metal.id],
+        },
+      }
+      expect(requests).toStrictEqual([expected, expected])
+    })
+  })
+})
 
 describe("Transfer cargo", () => {
   it("should cap the draft at the remaining slots and submit or cancel the entire batch", async () => {
