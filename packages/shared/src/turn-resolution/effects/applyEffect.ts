@@ -12,7 +12,7 @@ import { applyRemoveShipEffect } from "./applyRemoveShipEffect.ts"
 import { applySetPlanetOwnerEffect } from "./applySetPlanetOwnerEffect.ts"
 import { applyTransferResourceEffect } from "./applyTransferResourceEffect.ts"
 
-// INTENT: Keep the exhaustive effect dispatch in one switch. @codescene(disable:"Complex Method")
+// CONSTRAINT: codescene flags this with high cyclomatic complexity, but the method is simple. @codescene(disable:"Complex Method")
 export function applyEffect(state: WorkingGameState, delta: GameStateDelta, effect: Effect): void {
   switch (effect.type) {
     case EffectType.TRANSFER_RESOURCE:

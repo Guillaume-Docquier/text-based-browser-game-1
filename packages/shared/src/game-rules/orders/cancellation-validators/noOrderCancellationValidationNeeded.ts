@@ -1,5 +1,5 @@
 import { Result } from "@guillaume-docquier/tools-ts"
 
-export function validateBuildShipOrderCancellation(): Result<void, never> {
+export function noOrderCancellationValidationNeeded(): Result<void, never> {
   return Result.Success(undefined)
 }

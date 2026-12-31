@@ -16,6 +16,7 @@ import type { BuildStructureOrderSubmissionContext } from "shared/game-rules/ord
 import type { ClaimPlanetOrderSubmissionContext } from "shared/game-rules/orders/submission-finalizers/finalizeClaimPlanetOrderSubmission.ts"
 import type { MoveShipOrderSubmissionContext } from "shared/game-rules/orders/submission-finalizers/finalizeMoveShipOrderSubmission.ts"
 import type { TransferCargoOrderSubmissionContext } from "shared/game-rules/orders/submission-finalizers/finalizeTransferCargoOrderSubmission.ts"
+import { PlanetRules } from "shared/game-rules/planets/PlanetRules.ts"
 import type { TransferOrder } from "shared/game-rules/resources/InventoryRules.ts"
 import { ShipTraits } from "shared/game-rules/ships/ShipTraits.ts"
 import type { Clock } from "#lib/Clock.ts"
@@ -102,15 +103,22 @@ export class SubmitOrderRepository {
     committedOrders: Order[],
     tx: Transaction,
   ): Promise<TransferCargoOrderCancellationContext> {
-    if (from.type === InventoryRefType.PLANET) {
-      return { sourceCapacity: Infinity, inventory: [], committedOrders }
-    }
-    const ship = await getShipById(gameId, from.shipId, tx)
-    Assert.isDefined(ship)
-    return {
-      sourceCapacity: ShipTraits[ship.type].cargoSlots,
-      inventory: await getGameResources(gameId, tx, { planetIds: [], shipIds: [ship.id] }),
-      committedOrders,
+    switch (from.type) {
+      case InventoryRefType.PLANET:
+        return {
+          sourceCapacity: PlanetRules.cargoSlots,
+          inventory: await getGameResources(gameId, tx, { planetIds: [from.planetId], shipIds: [] }),
+          committedOrders,
+        }
+      case InventoryRefType.SHIP: {
+        const ship = await getShipById(gameId, from.shipId, tx)
+        Assert.isDefined(ship)
+        return {
+          sourceCapacity: ShipTraits[ship.type].cargoSlots,
+          inventory: await getGameResources(gameId, tx, { planetIds: [], shipIds: [ship.id] }),
+          committedOrders,
+        }
+      }
     }
   }
 

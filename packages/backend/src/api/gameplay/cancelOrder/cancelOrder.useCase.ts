@@ -2,10 +2,7 @@ import { type Logger, NotImplementedError, Result } from "@guillaume-docquier/to
 import type { Order } from "shared/domain/orders/Order.ts"
 import { OrderType } from "shared/domain/orders/OrderType.ts"
 import type { PlayerId } from "shared/domain/players/PlayerId.ts"
-import { validateBuildShipOrderCancellation } from "shared/game-rules/orders/cancellation-validators/validateBuildShipOrderCancellation.ts"
-import { validateBuildStructureOrderCancellation } from "shared/game-rules/orders/cancellation-validators/validateBuildStructureOrderCancellation.ts"
-import { validateClaimPlanetOrderCancellation } from "shared/game-rules/orders/cancellation-validators/validateClaimPlanetOrderCancellation.ts"
-import { validateMoveShipOrderCancellation } from "shared/game-rules/orders/cancellation-validators/validateMoveShipOrderCancellation.ts"
+import { noOrderCancellationValidationNeeded } from "shared/game-rules/orders/cancellation-validators/noOrderCancellationValidationNeeded.ts"
 import { validateTransferCargoOrderCancellation } from "shared/game-rules/orders/cancellation-validators/validateTransferCargoOrderCancellation.ts"
 import type { CreateTransaction, Transaction } from "#lib/db/createDb.ts"
 import type { GameplayRepository } from "../gameplay.repository.ts"
@@ -72,26 +69,23 @@ export class CancelOrderUseCase {
     return result
   }
 
-  // INTENT: Keep cancellation dispatch exhaustive and parallel to submission. @codescene(disable:"Complex Method")
+  // CONSTRAINT: codescene flags this with high cyclomatic complexity, but the method is simple. @codescene(disable:"Complex Method")
   private async validateOrderCancellation(
     order: Order,
     committedOrders: Order[],
     tx: Transaction,
   ): Promise<Result<void, CancelOrderError>> {
     switch (order.type) {
-      case OrderType.BUILD_SHIP:
-        return validateBuildShipOrderCancellation()
-      case OrderType.BUILD_STRUCTURE:
-        return validateBuildStructureOrderCancellation()
-      case OrderType.MOVE_SHIP:
-        return validateMoveShipOrderCancellation()
-      case OrderType.CLAIM_PLANET:
-        return validateClaimPlanetOrderCancellation()
       case OrderType.TRANSFER_CARGO:
         return validateTransferCargoOrderCancellation(
           order,
           await this.submitOrderRepository.getTransferCargoOrderCancellationContext(order, committedOrders, tx),
         )
+      case OrderType.BUILD_SHIP:
+      case OrderType.BUILD_STRUCTURE:
+      case OrderType.MOVE_SHIP:
+      case OrderType.CLAIM_PLANET:
+        return noOrderCancellationValidationNeeded()
       case OrderType.DONATE_RESOURCE:
       case OrderType.REFINE_RESOURCES:
         throw new NotImplementedError({ trackedBy: "https://github.com/Guillaume-Docquier/text-based-browser-game-1/issues/723" })
