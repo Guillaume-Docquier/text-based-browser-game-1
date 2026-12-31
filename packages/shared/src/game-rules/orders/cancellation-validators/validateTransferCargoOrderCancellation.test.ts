@@ -23,7 +23,7 @@ describe("validateTransferCargoOrderCancellation", () => {
     const twoSlots = validateTransferCargoOrderCancellation(batch, context)
 
     // Assert
-    expect(oneSlot).toStrictEqual(Result.Failure(TransferCargoOrderCancellationError.SOURCE_WOULD_OVERFLOW))
+    expect(oneSlot).toStrictEqual(Result.Failure(TransferCargoOrderCancellationError.NOT_ENOUGH_CARGO_SPACE))
     expect(twoSlots).toStrictEqual(Result.Success(undefined))
   })
 })

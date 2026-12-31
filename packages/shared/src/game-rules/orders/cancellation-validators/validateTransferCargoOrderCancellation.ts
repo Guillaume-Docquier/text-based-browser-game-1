@@ -9,7 +9,7 @@ export type TransferCargoOrderCancellationContext = {
   committedOrders: readonly Order[]
 }
 export type TransferCargoOrderCancellationError = Enumify<typeof TransferCargoOrderCancellationError>
-export const TransferCargoOrderCancellationError = { SOURCE_WOULD_OVERFLOW: "SOURCE_WOULD_OVERFLOW" } as const
+export const TransferCargoOrderCancellationError = { NOT_ENOUGH_CARGO_SPACE: "NOT_ENOUGH_CARGO_SPACE" } as const
 
 export function validateTransferCargoOrderCancellation(
   order: TransferOrder,
@@ -17,5 +17,5 @@ export function validateTransferCargoOrderCancellation(
 ): Result<void, TransferCargoOrderCancellationError> {
   const remaining = committedOrders.filter((other) => other.id !== order.id)
   const source = planInventory(order.from, sourceCapacity, inventory, remaining)
-  return source.free < 0 ? Result.Failure(TransferCargoOrderCancellationError.SOURCE_WOULD_OVERFLOW) : Result.Success(undefined)
+  return source.free < 0 ? Result.Failure(TransferCargoOrderCancellationError.NOT_ENOUGH_CARGO_SPACE) : Result.Success(undefined)
 }
