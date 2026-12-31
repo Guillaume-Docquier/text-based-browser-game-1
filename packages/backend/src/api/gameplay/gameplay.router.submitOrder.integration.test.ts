@@ -20,6 +20,7 @@ import type { SubmitOrderCommand } from "./submitOrder/submitOrder.command.ts"
 import { SubmitOrderError, SubmitOrderErrorResponses } from "./submitOrder/submitOrder.error.ts"
 import { buildMine } from "./testing/construction.ts"
 import { createGameWithNonPlayer } from "./testing/createGameWithNonPlayer.ts"
+import { startCargoGame } from "./testing/startCargoGame.ts"
 import { startGame } from "./testing/startGame.ts"
 
 function claimPlanet(gameId: GameId): Extract<SubmitOrderCommand, { type: typeof OrderType.CLAIM_PLANET }> {
@@ -148,6 +149,41 @@ describe("gameplay.router.submitOrder", () => {
       })
     }
     expect((await readOrders(alice.client, gameId)).orders).toHaveLength(2)
+  })
+
+  it("should reject a cargo transfer from another player's warehouse to a visiting ship", async () => {
+    // Arrange
+    await using db = await createIntegrationTestDb()
+    using server = new ApiServer(await createApiStub({ db }))
+    const { gameId, visitor, visitingShip, loadScout } = await startCargoGame(server, db)
+
+    // Act
+    const result = visitor.client.gameplay.submitOrder.mutate({ ...loadScout, to: visitingShip })
+
+    // Assert
+    await expect(result).rejects.toMatchErrorResponse(SubmitOrderErrorResponses.INVALID_INVENTORIES)
+    expect((await readOrders(visitor.client, gameId)).orders).toStrictEqual([])
+  })
+
+  it("should reserve the metal and the Scout's cargo space when accepting a transfer", async () => {
+    // Arrange
+    await using db = await createIntegrationTestDb()
+    using server = new ApiServer(await createApiStub({ db }))
+    const { owner, gameId, loadScout, transport, second } = await startCargoGame(server, db)
+    const api = owner.client.gameplay
+
+    // Act & Assert
+    await api.submitOrder.mutate(loadScout)
+    await expect(api.submitOrder.mutate({ ...loadScout, to: transport })).rejects.toMatchErrorResponse(
+      SubmitOrderErrorResponses.UNAVAILABLE_RESOURCES,
+    )
+    await expect(api.submitOrder.mutate({ ...loadScout, from: loadScout.to, to: transport })).rejects.toMatchErrorResponse(
+      SubmitOrderErrorResponses.UNAVAILABLE_RESOURCES,
+    )
+    await expect(api.submitOrder.mutate({ ...loadScout, resourceIds: [second.id] })).rejects.toMatchErrorResponse(
+      SubmitOrderErrorResponses.INSUFFICIENT_CARGO_SPACE,
+    )
+    expect((await readOrders(owner.client, gameId)).orders).toMatchObject([loadScout])
   })
 
   it("should reject claims on missing, foreign and ineligible ships without reserving an action", async () => {
