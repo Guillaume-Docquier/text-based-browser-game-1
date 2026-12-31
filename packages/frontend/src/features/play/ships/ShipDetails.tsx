@@ -1,5 +1,5 @@
 import { CircleDot, Navigation } from "lucide-react"
-import type { ReactElement } from "react"
+import type { ReactElement, ReactNode } from "react"
 import { BodyRefType } from "shared/domain/world/BodyRefType.ts"
 import { InventoryRef } from "shared/domain/world/InventoryRef.ts"
 import { ShipRules } from "shared/game-rules/ships/ShipRules.ts"
@@ -28,8 +28,8 @@ export function ShipDetails({
   const { ship, own, color, name, ownerName } = entry
   const pinned = map?.pinned ?? actions !== undefined
   const showOrder = pinned && own && entry.station !== undefined
-  const content = (
-    <div className={map === undefined ? "space-y-3 text-sm" : "space-y-2 text-sm"}>
+  return (
+    <ShipDetailsPanel map={map}>
       <div className="flex items-center gap-3">
         <ShipMarker size={38} type={ship.type} color={color} own={own} />
         <div className="min-w-0 wrap-anywhere">
@@ -40,17 +40,21 @@ export function ShipDetails({
       <ShipCargo entry={entry} actions={showOrder ? actions : undefined} />
       {map !== undefined && <ShipNavigation entry={entry} map={map} />}
       {showOrder && <ShipOrders entry={entry} actions={actions} canStart={canStart} map={map} />}
-    </div>
+    </ShipDetailsPanel>
   )
-  return map === undefined ? (
-    content
-  ) : (
+}
+
+function ShipDetailsPanel({ map, children }: { map: MapNavigation | undefined; children: ReactNode }): ReactElement {
+  if (map === undefined) {
+    return <div className="space-y-3 text-sm">{children}</div>
+  }
+  return (
     <section
       aria-label="Ship details"
       aria-live="polite"
-      className={`${map.pinned ? "" : "pointer-events-none"} absolute right-4 top-[calc(var(--hud,0px)+1rem)] max-h-[calc(100%-var(--hud,48px)-5rem)] w-80 max-w-[calc(100%-var(--dock,0px)-2rem)] overflow-y-auto rounded-lg border bg-card px-5 py-4 text-card-foreground shadow-xl max-sm:mt-12`}
+      className={`${map.pinned ? "" : "pointer-events-none"} absolute right-4 top-[calc(var(--hud,0px)+1rem)] max-h-[calc(100%-var(--hud,0px)-5rem)] w-80 max-w-[calc(100%-var(--dock,0px)-2rem)] overflow-y-auto rounded-lg border bg-card px-5 py-4 text-card-foreground shadow-xl max-sm:mt-12`}
     >
-      {content}
+      <div className="space-y-2 text-sm">{children}</div>
     </section>
   )
 }

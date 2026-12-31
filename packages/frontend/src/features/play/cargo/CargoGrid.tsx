@@ -184,33 +184,41 @@ function SourceItem({
   )
 }
 
-function CargoTile({ direction, draft = false }: { direction?: "↗" | "↙" | undefined; draft?: boolean | undefined }): ReactElement {
-  const color = orderStyle[draft ? "draft" : "committed"].color
-  const label = direction === undefined ? "Metal" : `Metal ${draft ? "draft" : "committed"} ${direction === "↗" ? "outgoing" : "incoming"}`
+const tileClass = "relative grid size-full place-items-center rounded-md border bg-white/5"
+const directionNames = { "↗": "outgoing", "↙": "incoming" }
+
+function CargoTile({ direction, draft = false }: { direction?: keyof typeof directionNames | undefined; draft?: boolean }): ReactElement {
+  if (direction === undefined) {
+    return (
+      <span role="img" aria-label="Metal" className={tileClass}>
+        <MetalIcon />
+      </span>
+    )
+  }
+
+  const status = draft ? "draft" : "committed"
+  const color = orderStyle[status].color
   return (
     <span
       role="img"
-      aria-label={label}
+      aria-label={`Metal ${status} ${directionNames[direction]}`}
       className={cn(
-        "relative grid size-full place-items-center rounded-md border bg-white/5",
-        direction !== undefined &&
-          (draft
-            ? "border-dashed bg-sky-400/15"
-            : "bg-[repeating-linear-gradient(135deg,#fde04712_0_2px,transparent_2px_6px)] bg-yellow-400/10"),
+        tileClass,
+        draft
+          ? "border-dashed bg-sky-400/15"
+          : "bg-[repeating-linear-gradient(135deg,#fde04712_0_2px,transparent_2px_6px)] bg-yellow-400/10",
         direction === "↗" && !draft && "[&_svg]:opacity-55",
       )}
-      style={{ borderColor: direction !== undefined ? color : undefined }}
+      style={{ borderColor: color }}
     >
       <MetalIcon />
-      {direction !== undefined && (
-        <span
-          aria-hidden
-          className="absolute -top-0.5 -right-0.5 grid size-[34%] min-h-3 min-w-3 place-items-center rounded-[3px] font-sans text-xs leading-none font-bold text-black"
-          style={{ backgroundColor: color }}
-        >
-          {direction}
-        </span>
-      )}
+      <span
+        aria-hidden
+        className="absolute -top-0.5 -right-0.5 grid size-[34%] min-h-3 min-w-3 place-items-center rounded-[3px] font-sans text-xs leading-none font-bold text-black"
+        style={{ backgroundColor: color }}
+      >
+        {direction}
+      </span>
     </span>
   )
 }

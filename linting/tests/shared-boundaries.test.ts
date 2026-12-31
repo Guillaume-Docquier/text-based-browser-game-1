@@ -142,7 +142,7 @@ describe("shared module boundaries", () => {
       // Arrange
       const fixture = {
         path: `${directory}/${file}`,
-        code: typeImport("game-rules/orders/finalizers/finalizeMoveShipOrder.ts", "MoveShipOrderFinalizationContext"),
+        code: typeImport("game-rules/orders/submission-finalizers/finalizeMoveShipOrderSubmission.ts", "MoveShipOrderSubmissionContext"),
       }
 
       // Act
@@ -170,7 +170,7 @@ describe("shared module boundaries", () => {
 
   describe("game-rules", () => {
     it.each([
-      ["game-rules/orders/finalizers/finalizeMoveShipOrder.ts", "MoveShipOrderFinalizationContext", []],
+      ["game-rules/orders/submission-finalizers/finalizeMoveShipOrderSubmission.ts", "MoveShipOrderSubmissionContext", []],
       ["domain/games/GameId.ts", "GameId", []],
       ["domain/games/GameState.ts", "GameState", []],
       ["fog-of-war/computeFogOfWarUpdates.ts", "PlayerFogOfWarUpdate", forbidden],
