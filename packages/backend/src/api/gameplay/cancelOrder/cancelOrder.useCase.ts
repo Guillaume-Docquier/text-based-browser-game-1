@@ -5,31 +5,26 @@ import type { PlayerId } from "shared/domain/players/PlayerId.ts"
 import { noOrderCancellationValidationNeeded } from "shared/game-rules/orders/cancellation-validators/noOrderCancellationValidationNeeded.ts"
 import { validateTransferCargoOrderCancellation } from "shared/game-rules/orders/cancellation-validators/validateTransferCargoOrderCancellation.ts"
 import type { CreateTransaction, Transaction } from "#lib/db/createDb.ts"
-import type { GameplayRepository } from "../gameplay.repository.ts"
-import type { SubmitOrderRepository } from "../submitOrder.repository.ts"
 import type { CancelOrderCommand } from "./cancelOrder.command.ts"
 import { CancelOrderError, CancelOrderRollbackError } from "./cancelOrder.error.ts"
+import type { CancelOrderRepository } from "./cancelOrder.repository.ts"
 
 export class CancelOrderUseCase {
   private readonly logger: Logger
-  private readonly gameplayRepository: GameplayRepository
-  private readonly submitOrderRepository: SubmitOrderRepository
+  private readonly cancelOrderRepository: CancelOrderRepository
   private readonly createTransaction: CreateTransaction
 
   public constructor({
     logger,
-    gameplayRepository,
-    submitOrderRepository,
+    cancelOrderRepository,
     createTransaction,
   }: {
     logger: Logger
-    gameplayRepository: GameplayRepository
-    submitOrderRepository: SubmitOrderRepository
+    cancelOrderRepository: CancelOrderRepository
     createTransaction: CreateTransaction
   }) {
     this.logger = logger.child({ scope: "cancel-order" })
-    this.gameplayRepository = gameplayRepository
-    this.submitOrderRepository = submitOrderRepository
+    this.cancelOrderRepository = cancelOrderRepository
     this.createTransaction = createTransaction
   }
 
@@ -38,12 +33,12 @@ export class CancelOrderUseCase {
     { playerId }: { playerId: PlayerId },
   ): Promise<Result<void, CancelOrderError>> {
     const result = await this.createTransaction(async (tx) => {
-      const context = await this.submitOrderRepository.getOrdersForUpdate({ gameId, turn, playerId }, tx)
+      const context = await this.cancelOrderRepository.getOrdersForUpdate({ gameId, turn, playerId }, tx)
       if (Result.isFailure(context)) {
         throw new CancelOrderRollbackError(context.error)
       }
 
-      const committedOrders = await this.submitOrderRepository.getCommittedOrders(context.value, tx)
+      const committedOrders = await this.cancelOrderRepository.getCommittedOrders(context.value, tx)
       const order = committedOrders.find((item) => item.id === orderId)
       if (order === undefined) {
         return
@@ -54,7 +49,7 @@ export class CancelOrderUseCase {
         throw new CancelOrderRollbackError(validation.error)
       }
 
-      await this.gameplayRepository.cancelOrder({ context: context.value, orderId }, tx)
+      await this.cancelOrderRepository.cancelOrder({ context: context.value, orderId }, tx)
     })
 
     if (Result.isFailure(result)) {
@@ -79,7 +74,7 @@ export class CancelOrderUseCase {
       case OrderType.TRANSFER_CARGO:
         return validateTransferCargoOrderCancellation(
           order,
-          await this.submitOrderRepository.getTransferCargoOrderCancellationContext(order, committedOrders, tx),
+          await this.cancelOrderRepository.getTransferCargoOrderCancellationContext(order, committedOrders, tx),
         )
       case OrderType.BUILD_SHIP:
       case OrderType.BUILD_STRUCTURE:

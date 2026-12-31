@@ -2,7 +2,6 @@ import { type Branded, Assert, branded, type Logger, Result } from "@guillaume-d
 import { and, desc, eq, gt } from "drizzle-orm"
 import type { GameId } from "shared/domain/games/GameId.ts"
 import type { TurnNumber } from "shared/domain/games/TurnNumber.ts"
-import type { OrderId } from "shared/domain/orders/OrderId.ts"
 import type { PlayerId } from "shared/domain/players/PlayerId.ts"
 import { TurnStatus } from "shared/domain/turns/TurnStatus.ts"
 import type { Clock } from "#lib/Clock.ts"
@@ -11,7 +10,6 @@ import { PostgresRepository } from "#lib/db/PostgresRepository.ts"
 import { ordersTable, playersTable, turnsTable, turnsProcessingTable } from "#lib/db/schema.ts"
 import { GetOrdersError } from "./orders/getOrders.error.ts"
 import { OrdersForTurnSchema, type OrdersForTurn } from "./orders/OrdersForTurn.ts"
-import type { OrdersForUpdate } from "./submitOrder.repository.ts"
 import { GetTurnStateError } from "./turnState/getTurnState.error.ts"
 import type { TurnState } from "./turnState/TurnState.ts"
 import { UpdateReadinessError, UpdateReadinessRollbackError } from "./updateReadiness/updateReadiness.error.ts"
@@ -117,19 +115,6 @@ export class GameplayRepository extends PostgresRepository {
     }
 
     return Result.Success(playerOrders.data)
-  }
-
-  public async cancelOrder({ context, orderId }: { context: OrdersForUpdate; orderId: OrderId }, tx: Transaction): Promise<void> {
-    await tx
-      .delete(ordersTable)
-      .where(
-        and(
-          eq(ordersTable.gameId, context.gameId),
-          eq(ordersTable.id, orderId),
-          eq(ordersTable.turn, context.turn),
-          eq(ordersTable.playerId, context.playerId),
-        ),
-      )
   }
 
   public async getReadinessForUpdate(

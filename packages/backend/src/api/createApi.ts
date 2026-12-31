@@ -10,13 +10,14 @@ import type { AccountsRepository } from "#api/accounts/accounts.repository.ts"
 import { createAccountsRouter } from "#api/accounts/accounts.router.ts"
 import { FinishOnboardingUseCase } from "#api/accounts/finishOnboarding.useCase.ts"
 import type { AuthService } from "#api/auth/auth.service.ts"
+import type { CancelOrderRepository } from "#api/gameplay/cancelOrder/cancelOrder.repository.ts"
 import { CancelOrderUseCase } from "#api/gameplay/cancelOrder/cancelOrder.useCase.ts"
 import type { GameplayRepository } from "#api/gameplay/gameplay.repository.ts"
 import { createGameplayRouter } from "#api/gameplay/gameplay.router.ts"
 import type { GetWorldViewRepository } from "#api/gameplay/getWorldView/getWorldView.repository.ts"
 import { GetWorldViewUseCase } from "#api/gameplay/getWorldView/getWorldView.useCase.ts"
 import { GetOrdersUseCase } from "#api/gameplay/orders/getOrders.useCase.ts"
-import type { SubmitOrderRepository } from "#api/gameplay/submitOrder.repository.ts"
+import type { SubmitOrderRepository } from "#api/gameplay/submitOrder/submitOrder.repository.ts"
 import { SubmitOrderUseCase } from "#api/gameplay/submitOrder/submitOrder.useCase.ts"
 import { GetTurnStateUseCase } from "#api/gameplay/turnState/getTurnState.useCase.ts"
 import { UpdateReadinessUseCase } from "#api/gameplay/updateReadiness/updateReadiness.useCase.ts"
@@ -53,6 +54,7 @@ export async function createApi({
   clock: Clock
   accountsRepository: AccountsRepository
   gamesRepository: GamesRepository
+  cancelOrderRepository: CancelOrderRepository
   gameplayRepository: GameplayRepository
   getWorldViewRepository: GetWorldViewRepository
   submitOrderRepository: SubmitOrderRepository

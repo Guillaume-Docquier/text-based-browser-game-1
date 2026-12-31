@@ -1,41 +1,25 @@
-import { type Branded, Assert, branded, Result } from "@guillaume-docquier/tools-ts"
-import { and, desc, eq, inArray } from "drizzle-orm"
-import type { GameId } from "shared/domain/games/GameId.ts"
-import type { TurnNumber } from "shared/domain/games/TurnNumber.ts"
+import { Assert } from "@guillaume-docquier/tools-ts"
+import { and, eq, inArray } from "drizzle-orm"
 import type { DraftOrderOfType } from "shared/domain/orders/DraftOrder.ts"
 import type { Order } from "shared/domain/orders/Order.ts"
 import type { OrderType } from "shared/domain/orders/OrderType.ts"
-import type { PlayerId } from "shared/domain/players/PlayerId.ts"
-import { TurnStatus } from "shared/domain/turns/TurnStatus.ts"
 import { BodyRefType } from "shared/domain/world/BodyRefType.ts"
 import { InventoryRefType } from "shared/domain/world/InventoryRef.ts"
 import { NavigationStateType } from "shared/domain/world/ships/NavigationStateType.ts"
-import type { TransferCargoOrderCancellationContext } from "shared/game-rules/orders/cancellation-validators/validateTransferCargoOrderCancellation.ts"
 import type { BuildShipOrderSubmissionContext } from "shared/game-rules/orders/submission-finalizers/finalizeBuildShipOrderSubmission.ts"
 import type { BuildStructureOrderSubmissionContext } from "shared/game-rules/orders/submission-finalizers/finalizeBuildStructureOrderSubmission.ts"
 import type { ClaimPlanetOrderSubmissionContext } from "shared/game-rules/orders/submission-finalizers/finalizeClaimPlanetOrderSubmission.ts"
 import type { MoveShipOrderSubmissionContext } from "shared/game-rules/orders/submission-finalizers/finalizeMoveShipOrderSubmission.ts"
 import type { TransferCargoOrderSubmissionContext } from "shared/game-rules/orders/submission-finalizers/finalizeTransferCargoOrderSubmission.ts"
-import { PlanetRules } from "shared/game-rules/planets/PlanetRules.ts"
-import type { TransferOrder } from "shared/game-rules/resources/InventoryRules.ts"
-import { ShipTraits } from "shared/game-rules/ships/ShipTraits.ts"
 import type { Clock } from "#lib/Clock.ts"
 import type { Transaction } from "#lib/db/createDb.ts"
 import { getPlayerOrdersForTurn } from "#lib/db/orders/getOrders.ts"
-import { buildingsTable, ordersTable, starsTable, planetsTable, playersTable, turnsTable } from "#lib/db/schema.ts"
+import { getOrdersForUpdate, type GetOrdersForUpdateInput, type GetOrdersForUpdateResult } from "#lib/db/orders/getOrdersForUpdate.ts"
+import { buildingsTable, ordersTable, starsTable, planetsTable, playersTable } from "#lib/db/schema.ts"
 import { getGameBuildings } from "#lib/db/world/buildings/getGameBuildings.ts"
 import { getGameResources } from "#lib/db/world/resources/gameResources.ts"
 import { getShipById, getManyShipsById } from "#lib/db/world/ships/gameShips.ts"
-import { SubmitOrderError, SubmitOrderRollbackError } from "./submitOrder/submitOrder.error.ts"
-
-export type OrdersForUpdate = Branded<
-  "OrdersForUpdate",
-  Readonly<{
-    gameId: GameId
-    turn: TurnNumber
-    playerId: PlayerId
-  }>
->
+import { SubmitOrderError, SubmitOrderRollbackError } from "./submitOrder.error.ts"
 
 export class SubmitOrderRepository {
   private readonly clock: Clock
@@ -44,39 +28,12 @@ export class SubmitOrderRepository {
     this.clock = clock
   }
 
-  public async getOrdersForUpdate(
-    { gameId, turn, playerId }: { gameId: GameId; turn: TurnNumber; playerId: PlayerId },
-    tx: Transaction,
-  ): Promise<Result<OrdersForUpdate, "TURN_NOT_OPEN" | "PLAYER_READY">> {
-    const [latestTurn] = await tx
-      .select({ gameId: turnsTable.gameId, turn: turnsTable.turn, status: turnsTable.status, endsAt: turnsTable.endsAt })
-      .from(turnsTable)
-      .where(eq(turnsTable.gameId, gameId))
-      .orderBy(desc(turnsTable.turn))
-      .limit(1)
-      .for("no key update")
-    if (latestTurn?.turn !== turn || latestTurn.status !== TurnStatus.COLLECTING_ACTIONS || latestTurn.endsAt <= this.clock.now()) {
-      return Result.Failure("TURN_NOT_OPEN")
-    }
-
-    const [player] = await tx
-      .select({ isReady: playersTable.isReady })
-      .from(playersTable)
-      .where(and(eq(playersTable.gameId, gameId), eq(playersTable.playerId, playerId)))
-    Assert.isDefined(player)
-    if (player.isReady) {
-      return Result.Failure("PLAYER_READY")
-    }
-
-    return Result.Success(branded({ gameId: latestTurn.gameId, turn: latestTurn.turn, playerId }))
+  public async getOrdersForUpdate(input: GetOrdersForUpdateInput, tx: Transaction): Promise<GetOrdersForUpdateResult> {
+    return await getOrdersForUpdate(input, this.clock, tx)
   }
 
   public async insertOrder({ gameId, turn, playerId, id, type, cost, ...details }: Order, tx: Transaction): Promise<void> {
     await tx.insert(ordersTable).values({ gameId, turn, playerId, id, type, cost, details })
-  }
-
-  public async getCommittedOrders({ gameId, turn, playerId }: OrdersForUpdate, tx: Transaction): Promise<Order[]> {
-    return await getPlayerOrdersForTurn(gameId, turn, playerId, tx)
   }
 
   public async getTransferCargoOrderSubmissionContext(
@@ -95,30 +52,6 @@ export class SubmitOrderRepository {
       ships: await getManyShipsById(gameId, shipIds, tx),
       inventory: await getGameResources(gameId, tx, { planetIds, shipIds }),
       committedOrders: await getPlayerOrdersForTurn(gameId, turn, playerId, tx),
-    }
-  }
-
-  public async getTransferCargoOrderCancellationContext(
-    { gameId, from }: TransferOrder,
-    committedOrders: Order[],
-    tx: Transaction,
-  ): Promise<TransferCargoOrderCancellationContext> {
-    switch (from.type) {
-      case InventoryRefType.PLANET:
-        return {
-          sourceCapacity: PlanetRules.cargoSlots,
-          inventory: await getGameResources(gameId, tx, { planetIds: [from.planetId], shipIds: [] }),
-          committedOrders,
-        }
-      case InventoryRefType.SHIP: {
-        const ship = await getShipById(gameId, from.shipId, tx)
-        Assert.isDefined(ship)
-        return {
-          sourceCapacity: ShipTraits[ship.type].cargoSlots,
-          inventory: await getGameResources(gameId, tx, { planetIds: [], shipIds: [ship.id] }),
-          committedOrders,
-        }
-      }
     }
   }
 
