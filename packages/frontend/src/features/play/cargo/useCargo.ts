@@ -3,6 +3,7 @@ import type { Order } from "shared/domain/orders/Order.ts"
 import { InventoryRef } from "shared/domain/world/InventoryRef.ts"
 import type { PlanetId } from "shared/domain/world/planets/PlanetId.ts"
 import { NavigationStateType } from "shared/domain/world/ships/NavigationStateType.ts"
+import { PlanetRules } from "shared/game-rules/planets/PlanetRules.ts"
 import { planInventory, type InventoryPlan } from "shared/game-rules/resources/InventoryRules.ts"
 import { ShipRules } from "shared/game-rules/ships/ShipRules.ts"
 import { ShipTraits } from "shared/game-rules/ships/ShipTraits.ts"
@@ -38,8 +39,8 @@ export function useInventories(planetId: PlanetId): CargoInventory[] {
     inventories.push({
       ref,
       name: "Warehouse",
-      capacity: Infinity,
-      plan: planInventory(ref, Infinity, worldView.inventory, committedOrders),
+      capacity: PlanetRules.cargoSlots,
+      plan: planInventory(ref, PlanetRules.cargoSlots, worldView.inventory, committedOrders),
     })
   }
   const ships = stations.planets.get(planetId) ?? []

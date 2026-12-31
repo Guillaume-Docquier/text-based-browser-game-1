@@ -11,6 +11,7 @@ import type { PlanetId } from "#shared/domain/world/planets/PlanetId.ts"
 import type { Resource } from "#shared/domain/world/resources/Resource.ts"
 import type { Ship } from "#shared/domain/world/ships/Ship.ts"
 import { CreditRules } from "#shared/game-rules/credits/CreditRules.ts"
+import { PlanetRules } from "#shared/game-rules/planets/PlanetRules.ts"
 import { planInventory, type TransferOrder } from "#shared/game-rules/resources/InventoryRules.ts"
 import { ShipRules } from "#shared/game-rules/ships/ShipRules.ts"
 import { ShipTraits } from "#shared/game-rules/ships/ShipTraits.ts"
@@ -35,7 +36,7 @@ function ownedInventory(
 ): { planetId: PlanetId; capacity: number } | undefined {
   if (ref.type === InventoryRefType.PLANET) {
     const planet = planets.find((item) => item.id === ref.planetId)
-    return planet?.ownerPlayerId === playerId ? { planetId: planet.id, capacity: Infinity } : undefined
+    return planet?.ownerPlayerId === playerId ? { planetId: planet.id, capacity: PlanetRules.cargoSlots } : undefined
   }
   const ship = ships.find((item) => item.id === ref.shipId)
   if (ship?.ownerPlayerId !== playerId || !ShipRules.isStationed(ship) || ship.navigation.at.type !== BodyRefType.PLANET) {

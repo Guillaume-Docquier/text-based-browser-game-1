@@ -4,6 +4,7 @@ import type { ReactElement, ReactNode } from "react"
 import { ObservationState } from "shared/domain/observations/ObservationState.ts"
 import { InventoryRef } from "shared/domain/world/InventoryRef.ts"
 import { AreaNumber } from "shared/domain/world/planets/AreaNumber.ts"
+import { PlanetRules } from "shared/game-rules/planets/PlanetRules.ts"
 import { planInventory, type InventoryPlan } from "shared/game-rules/resources/InventoryRules.ts"
 import { ScrollArea } from "@/components/scroll-area.tsx"
 import { MapControls } from "../components/MapControls.tsx"
@@ -106,7 +107,7 @@ function usePlanetInventory(planet: PlanetView, own: boolean): { visible: boolea
   const { worldView, committedOrders } = usePlayGameContext()
   const plan = planInventory(
     InventoryRef.planet({ planetId: planet.id }),
-    Infinity,
+    PlanetRules.cargoSlots,
     worldView.inventory,
     own ? (committedOrders ?? []) : [],
   )
