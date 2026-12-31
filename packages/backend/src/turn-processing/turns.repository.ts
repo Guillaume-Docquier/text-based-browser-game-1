@@ -11,20 +11,11 @@ import type { Transaction } from "#lib/db/createDb.ts"
 import { persistFogOfWarUpdates } from "#lib/db/fog-of-war/persistFogOfWarUpdates.ts"
 import { getOrdersForTurn } from "#lib/db/orders/getOrders.ts"
 import { PostgresRepository } from "#lib/db/PostgresRepository.ts"
-import {
-  resourcesTable,
-  accountsTable,
-  gamesTable,
-  starsTable,
-  planetsTable,
-  playersTable,
-  turnsProcessingTable,
-  turnsTable,
-} from "#lib/db/schema.ts"
+import { accountsTable, gamesTable, starsTable, planetsTable, playersTable, turnsProcessingTable, turnsTable } from "#lib/db/schema.ts"
 import { getGameBuildings } from "#lib/db/world/buildings/getGameBuildings.ts"
 import { insertGameBuildings } from "#lib/db/world/buildings/insertGameBuildings.ts"
 import { updateGamePlanets } from "#lib/db/world/planets/updateGamePlanets.ts"
-import { insertGameResources } from "#lib/db/world/resources/insertGameResources.ts"
+import { insertGameResources, getGameResources, moveGameResources } from "#lib/db/world/resources/gameResources.ts"
 import { getGameShips, insertGameShips, removeGameShips, updateGameShips } from "#lib/db/world/ships/gameShips.ts"
 import { couldNot } from "#lib/errors.ts"
 
@@ -151,11 +142,7 @@ export class TurnsRepository extends PostgresRepository {
       players,
       planets,
       stars: await tx.select().from(starsTable).where(eq(starsTable.gameId, gameId)),
-      inventory: await tx
-        .select({ id: resourcesTable.id, type: resourcesTable.type, planetId: resourcesTable.planetId })
-        .from(resourcesTable)
-        .where(eq(resourcesTable.gameId, gameId))
-        .orderBy(asc(resourcesTable.id)),
+      inventory: await getGameResources(gameId, tx),
       ships: await getGameShips(gameId, tx),
       buildings,
       orders,
@@ -261,11 +248,12 @@ export class TurnsRepository extends PostgresRepository {
 }
 
 async function applyGameStateDelta(
-  { gameId, players, newBuildings, newResources, newShips, ships, removedShipIds, planets }: GameStateDelta,
+  { gameId, players, newBuildings, newResources, movedResources, newShips, ships, removedShipIds, planets }: GameStateDelta,
   tx: Transaction,
 ): Promise<void> {
   await insertGameShips(gameId, newShips, tx)
   await updateGameShips(gameId, ships.values(), tx)
+  await moveGameResources(gameId, movedResources, tx)
   await removeGameShips(gameId, removedShipIds, tx)
   await insertGameBuildings(gameId, newBuildings, tx)
   await updateGamePlanets(gameId, planets.values(), tx)

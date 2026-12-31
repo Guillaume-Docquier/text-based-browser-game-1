@@ -8,6 +8,7 @@ import type { BuildingId } from "#shared/domain/world/buildings/BuildingId.ts"
 import type { Planet } from "#shared/domain/world/planets/Planet.ts"
 import type { PlanetId } from "#shared/domain/world/planets/PlanetId.ts"
 import type { Resource } from "#shared/domain/world/resources/Resource.ts"
+import type { ResourceId } from "#shared/domain/world/resources/ResourceId.ts"
 import type { Ship } from "#shared/domain/world/ships/Ship.ts"
 import type { ShipId } from "#shared/domain/world/ships/ShipId.ts"
 import type { Star } from "#shared/domain/world/stars/Star.ts"
@@ -23,7 +24,7 @@ export type WorkingGameState = {
   ships: Map<ShipId, DeepMutable<Ship>>
   planets: Map<PlanetId, DeepMutable<Planet>>
   stars: Map<StarId, DeepMutable<Star>>
-  inventory: Array<DeepMutable<Resource>>
+  inventory: Map<ResourceId, DeepMutable<Resource>>
 }
 export const WorkingGameState = {
   fromGameState: ({ orders: _orders, ...world }: GameState): WorkingGameState => {
@@ -36,7 +37,7 @@ export const WorkingGameState = {
       ships: new Map(copy.ships.map((ship) => [ship.id, ship])),
       planets: new Map(copy.planets.map((planet) => [planet.id, planet])),
       stars: new Map(copy.stars.map((star) => [star.id, star])),
-      inventory: [...copy.inventory],
+      inventory: new Map(copy.inventory.map((item) => [item.id, item])),
     }
   },
   toGameState: (workingGameState: WorkingGameState, nextTurn: TurnNumber): GameState => ({
@@ -48,6 +49,6 @@ export const WorkingGameState = {
     ships: [...workingGameState.ships.values()],
     planets: [...workingGameState.planets.values()],
     stars: [...workingGameState.stars.values()],
-    inventory: workingGameState.inventory,
+    inventory: [...workingGameState.inventory.values()],
   }),
 }

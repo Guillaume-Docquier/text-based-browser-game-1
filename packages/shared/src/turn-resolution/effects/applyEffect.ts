@@ -10,9 +10,14 @@ import { applyExtractMetalEffect } from "./applyExtractMetalEffect.ts"
 import { applyMoveShipEffect } from "./applyMoveShipEffect.ts"
 import { applyRemoveShipEffect } from "./applyRemoveShipEffect.ts"
 import { applySetPlanetOwnerEffect } from "./applySetPlanetOwnerEffect.ts"
+import { applyTransferResourceEffect } from "./applyTransferResourceEffect.ts"
 
+// INTENT: Keep the exhaustive effect dispatch in one switch. @codescene(disable:"Complex Method")
 export function applyEffect(state: WorkingGameState, delta: GameStateDelta, effect: Effect): void {
   switch (effect.type) {
+    case EffectType.TRANSFER_RESOURCE:
+      applyTransferResourceEffect(state, delta, effect)
+      break
     case EffectType.MOVE_SHIP:
       applyMoveShipEffect(state, delta, effect)
       break

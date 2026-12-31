@@ -4,6 +4,8 @@ import type { ReactElement } from "react"
 import { ObservationState } from "shared/domain/observations/ObservationState.ts"
 import type { ShipId } from "shared/domain/world/ships/ShipId.ts"
 import { ScrollArea } from "@/components/scroll-area.tsx"
+import { CargoCells } from "../cargo/CargoGrid.tsx"
+import { inventoryName } from "../cargo/useCargo.ts"
 import { orderStyle } from "../orders/orderStyle.ts"
 import { ShipMarker } from "../ships/ShipMarker.tsx"
 import type { Claim, Departure, StationEntry } from "../ships/stationedShips.ts"
@@ -22,7 +24,8 @@ export function Hangar({
       <h2 className="font-heading text-lg font-semibold">Hangar</h2>
       <ScrollArea className="min-h-0 flex-1">
         <div className="flex flex-wrap gap-2 pr-3">
-          {ships.map(({ ship, name, ownerName, color, own, departure, claim }) => {
+          {ships.map((entry) => {
+            const { ship, name, ownerName, color, own, departure, claim } = entry
             const order = departure ?? claim
             return (
               <button
@@ -70,7 +73,10 @@ export function Hangar({
                 </span>
                 <ShipMarker size={50} type={ship.type} color={color} own={own} />
                 <span className="min-w-0">
-                  <span className="block font-semibold">{name}</span>
+                  <span className="block font-semibold">
+                    {name}
+                    <span aria-hidden>{inventoryName(entry, ships).slice(name.length)}</span>
+                  </span>
                   <span
                     className={cn(
                       "block truncate text-muted-foreground",
@@ -79,6 +85,7 @@ export function Hangar({
                   >
                     {ownerName}
                   </span>
+                  <CargoCells ship={ship} />
                   <OrderPill order={order} />
                 </span>
               </button>

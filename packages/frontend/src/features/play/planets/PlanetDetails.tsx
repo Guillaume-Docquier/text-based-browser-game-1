@@ -2,7 +2,10 @@ import type { BuildingView, PlanetView, ResourceView } from "@api-types"
 import { cn } from "cn"
 import type { ReactElement, ReactNode } from "react"
 import { ObservationState } from "shared/domain/observations/ObservationState.ts"
+import { InventoryRef } from "shared/domain/world/InventoryRef.ts"
 import { AreaNumber } from "shared/domain/world/planets/AreaNumber.ts"
+import { planInventory, type InventoryPlan } from "shared/game-rules/resources/InventoryRules.ts"
+import { ScrollArea } from "@/components/scroll-area.tsx"
 import { MapControls } from "../components/MapControls.tsx"
 import { PlayHeading } from "../components/PlayHeading.tsx"
 import { PLANET_BIOME_COLORS } from "../galaxy/star-system/planetBiomeColors.ts"
@@ -29,8 +32,8 @@ export function PlanetDetails({
   actions,
 }: PlanetDetailsProps & { actions?: ConstructionActions | undefined }): ReactElement {
   const selection = usePlanetSelection()
-  const { visible, ships, inventory } = usePlanetInventory(planet)
   const construction = usePlanetConstruction(planet, buildings)
+  const { visible, ships, plan } = usePlanetInventory(planet, construction.ownsPlanet)
 
   return (
     <section aria-label="Planet details" className="relative flex min-h-0 min-w-0 flex-1 flex-col">
@@ -72,7 +75,7 @@ export function PlanetDetails({
                 planet={planet}
                 buildings={buildings}
                 ships={ships}
-                inventory={inventory}
+                inventory={[...plan.actual, ...plan.incoming]}
                 displayed={selection.displayed}
                 construction={construction}
                 actions={selection.pinned ? actions : undefined}
@@ -83,7 +86,7 @@ export function PlanetDetails({
             {visible ? (
               <>
                 <Hangar ships={ships} {...selection.hangar} />
-                <Warehouse inventory={inventory} {...selection.warehouse} />
+                <Warehouse planetId={planet.id} plan={plan} actions={actions} owned={construction.ownsPlanet} {...selection.warehouse} />
               </>
             ) : (
               <>
@@ -98,13 +101,18 @@ export function PlanetDetails({
   )
 }
 
-function usePlanetInventory(planet: PlanetView): { visible: boolean; ships: readonly StationEntry[]; inventory: readonly ResourceView[] } {
+function usePlanetInventory(planet: PlanetView, own: boolean): { visible: boolean; ships: readonly StationEntry[]; plan: InventoryPlan } {
   const visible = planet.state === ObservationState.VISIBLE
-  const { worldView } = usePlayGameContext()
-  const inventory = visible ? worldView.inventory.filter((resource) => resource.planetId === planet.id) : []
+  const { worldView, committedOrders } = usePlayGameContext()
+  const plan = planInventory(
+    InventoryRef.planet({ planetId: planet.id }),
+    Infinity,
+    worldView.inventory,
+    own ? (committedOrders ?? []) : [],
+  )
   const stations = useStations()
   const ships = visible ? (stations.planets.get(planet.id) ?? []) : []
-  return { visible, ships, inventory }
+  return { visible, ships, plan }
 }
 
 function planetOwnerLabel(planet: PlanetView, ownerName: string | undefined): string {
@@ -151,7 +159,13 @@ function PlanetInspector({
   }
   if (displayed.kind === "ship") {
     const entry = ships.find(({ ship }) => ship.id === displayed.id)
-    return <InspectorPanel label="Ship details">{entry !== undefined && <ShipDetails entry={entry} actions={actions} />}</InspectorPanel>
+    return (
+      <section aria-label="Ship details" className="h-full rounded-xl border bg-card text-card-foreground">
+        <ScrollArea className="h-full @max-3xl:max-h-[55dvh] @max-3xl:[&>[data-slot=scroll-area-viewport]]:max-h-[55dvh]">
+          <div className="p-5">{entry !== undefined && <ShipDetails key={entry.ship.id} entry={entry} actions={actions} />}</div>
+        </ScrollArea>
+      </section>
+    )
   }
   if (displayed.kind === "resource") {
     const resource = inventory.find((item) => item.id === displayed.id)

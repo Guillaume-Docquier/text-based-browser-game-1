@@ -1,9 +1,11 @@
 import type { Enumify } from "@guillaume-docquier/tools-ts"
+import { TransferCargoOrderSubmissionError } from "shared/game-rules/orders/submission-finalizers/finalizeTransferCargoOrderSubmission.ts"
 import type { TrpcErrorResponse } from "#api/trpc.ts"
 import { TransactionRollbackError } from "#lib/db/drizzle/TransactionRollbackError.ts"
 
 export type SubmitOrderError = Enumify<typeof SubmitOrderError>
 export const SubmitOrderError = {
+  ...TransferCargoOrderSubmissionError,
   TURN_NOT_OPEN: "TURN_NOT_OPEN",
   PLAYER_READY: "PLAYER_READY",
   PLANET_DOES_NOT_EXIST: "PLANET_DOES_NOT_EXIST",
@@ -49,6 +51,12 @@ export const SubmitOrderErrorResponses: Record<SubmitOrderError, TrpcErrorRespon
   [SubmitOrderError.PLANET_ALREADY_CLAIMED]: { code: "BAD_REQUEST", message: "This planet already belongs to a player." },
   [SubmitOrderError.SHIP_ALREADY_ORDERED]: { code: "BAD_REQUEST", message: "This ship already has an order." },
   [SubmitOrderError.INVALID_DESTINATION]: { code: "BAD_REQUEST", message: "Choose another star or planet in this game." },
+  [SubmitOrderError.INVALID_INVENTORIES]: { code: "BAD_REQUEST", message: "Choose two different inventories you own at the same planet." },
+  [SubmitOrderError.UNAVAILABLE_RESOURCES]: {
+    code: "BAD_REQUEST",
+    message: "Select distinct available resources from the source inventory.",
+  },
+  [SubmitOrderError.INSUFFICIENT_CARGO_SPACE]: { code: "BAD_REQUEST", message: "The recipient has too few cargo slots." },
   [SubmitOrderError.UNKNOWN]: { code: "INTERNAL_SERVER_ERROR", message: "Orders could not be changed." },
 }
 

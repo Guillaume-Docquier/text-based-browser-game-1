@@ -151,7 +151,7 @@ function moveShip({
     end = pick(rng, planets)
   }
   const length = distance(start, end)
-  const speed = ShipRules.shipSpeed(ship)
+  const speed = ShipRules.shipSpeed(ship, [])
   const turnsRequired = ShipRules.tripTurns({ distance: length, speed })
   const step = early ? 1 : rng.int(Range.integer({ min: 1, max: turnsRequired }))
   const at = (turn: number): XY => {
@@ -162,7 +162,13 @@ function moveShip({
   const navigation =
     step === turnsRequired
       ? NavigationState.stationed({ at: destination })
-      : NavigationState.inTransit({ origin: BodyRef.planet({ planetId: start.id }), destination, turnsTraveled: step, turnsRequired })
+      : NavigationState.inTransit({
+          departureSpeed: speed,
+          origin: BodyRef.planet({ planetId: start.id }),
+          destination,
+          turnsTraveled: step,
+          turnsRequired,
+        })
   const to = at(step)
   return { ship: { ...ship, ...to, navigation }, movement: { shipId: ship.id, from: at(step - 1), to } }
 }

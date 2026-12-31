@@ -11,7 +11,7 @@ import { createShipStub } from "#shared/domain/world/ships/Ship.stub.ts"
 import type { Ship } from "#shared/domain/world/ships/Ship.ts"
 import { ShipType } from "#shared/domain/world/ships/ShipType.ts"
 import { createStarStub } from "#shared/domain/world/stars/Star.stub.ts"
-import { ClaimPlanetOrderValidationError, finalizeClaimPlanetOrder } from "./finalizeClaimPlanetOrder.ts"
+import { ClaimPlanetOrderSubmissionError, finalizeClaimPlanetOrderSubmission } from "./finalizeClaimPlanetOrderSubmission.ts"
 
 function colonyAt(planet: Planet, ownerPlayerId: PlayerId): Ship {
   return createShipStub({
@@ -21,7 +21,7 @@ function colonyAt(planet: Planet, ownerPlayerId: PlayerId): Ship {
   })
 }
 
-describe("finalizeClaimPlanetOrder", () => {
+describe("finalizeClaimPlanetOrderSubmission", () => {
   const alice = PlayerId.create()
   const bob = PlayerId.create()
 
@@ -37,11 +37,11 @@ describe("finalizeClaimPlanetOrder", () => {
     const second = createClaimPlanetDraftOrderStub({ shipId: secondShip.id, playerId: secondOwner })
 
     // Act & Assert
-    const firstResult = finalizeClaimPlanetOrder(first, { ship: firstShip, planet, committedOrders: [] })
+    const firstResult = finalizeClaimPlanetOrderSubmission(first, { ship: firstShip, planet, committedOrders: [] })
     expect(firstResult).toStrictEqual(Result.Success({ ...first, id: expect.any(String), cost: 0 }))
     Assert.isSuccess(firstResult)
     const committedOrders = [firstResult.value].filter((order) => order.playerId === secondOwner)
-    const secondResult = finalizeClaimPlanetOrder(second, { ship: secondShip, planet, committedOrders })
+    const secondResult = finalizeClaimPlanetOrderSubmission(second, { ship: secondShip, planet, committedOrders })
     expect(secondResult).toStrictEqual(Result.Success({ ...second, id: expect.any(String), cost: 0 }))
   })
 
@@ -50,10 +50,10 @@ describe("finalizeClaimPlanetOrder", () => {
     const draft = createClaimPlanetDraftOrderStub()
 
     // Act
-    const result = finalizeClaimPlanetOrder(draft, { ship: undefined, planet: undefined, committedOrders: [] })
+    const result = finalizeClaimPlanetOrderSubmission(draft, { ship: undefined, planet: undefined, committedOrders: [] })
 
     // Assert
-    expect(result).toStrictEqual(Result.Failure(ClaimPlanetOrderValidationError.SHIP_NOT_FOUND))
+    expect(result).toStrictEqual(Result.Failure(ClaimPlanetOrderSubmissionError.SHIP_NOT_FOUND))
   })
 
   it("should reject another player's colony ship", () => {
@@ -63,10 +63,10 @@ describe("finalizeClaimPlanetOrder", () => {
     const draft = createClaimPlanetDraftOrderStub({ shipId: ship.id, playerId: bob })
 
     // Act
-    const result = finalizeClaimPlanetOrder(draft, { ship, planet, committedOrders: [] })
+    const result = finalizeClaimPlanetOrderSubmission(draft, { ship, planet, committedOrders: [] })
 
     // Assert
-    expect(result).toStrictEqual(Result.Failure(ClaimPlanetOrderValidationError.SHIP_NOT_OWNED))
+    expect(result).toStrictEqual(Result.Failure(ClaimPlanetOrderSubmissionError.SHIP_NOT_OWNED))
   })
 
   it.each([ShipType.SCOUT, ShipType.TRANSPORT])("should reject a %s at an unowned planet", (type) => {
@@ -76,10 +76,10 @@ describe("finalizeClaimPlanetOrder", () => {
     const draft = createClaimPlanetDraftOrderStub({ shipId: ship.id, playerId: ship.ownerPlayerId })
 
     // Act
-    const result = finalizeClaimPlanetOrder(draft, { ship, planet, committedOrders: [] })
+    const result = finalizeClaimPlanetOrderSubmission(draft, { ship, planet, committedOrders: [] })
 
     // Assert
-    expect(result).toStrictEqual(Result.Failure(ClaimPlanetOrderValidationError.SHIP_MISSING_ABILITY))
+    expect(result).toStrictEqual(Result.Failure(ClaimPlanetOrderSubmissionError.SHIP_MISSING_ABILITY))
   })
 
   it("should reject a colony ship due to arrive this turn", () => {
@@ -87,6 +87,7 @@ describe("finalizeClaimPlanetOrder", () => {
     const ship = createShipStub({
       type: ShipType.COLONY,
       navigation: NavigationState.inTransit({
+        departureSpeed: 2,
         origin: BodyRef.star({ starId: createStarStub().id }),
         destination: BodyRef.planet({ planetId: createPlanetStub().id }),
         turnsRequired: 2,
@@ -96,10 +97,10 @@ describe("finalizeClaimPlanetOrder", () => {
     const draft = createClaimPlanetDraftOrderStub({ shipId: ship.id, playerId: ship.ownerPlayerId })
 
     // Act
-    const result = finalizeClaimPlanetOrder(draft, { ship, planet: undefined, committedOrders: [] })
+    const result = finalizeClaimPlanetOrderSubmission(draft, { ship, planet: undefined, committedOrders: [] })
 
     // Assert
-    expect(result).toStrictEqual(Result.Failure(ClaimPlanetOrderValidationError.SHIP_IN_TRANSIT))
+    expect(result).toStrictEqual(Result.Failure(ClaimPlanetOrderSubmissionError.SHIP_IN_TRANSIT))
   })
 
   it("should reject a colony ship stationed at a star", () => {
@@ -111,10 +112,10 @@ describe("finalizeClaimPlanetOrder", () => {
     const draft = createClaimPlanetDraftOrderStub({ shipId: ship.id, playerId: ship.ownerPlayerId })
 
     // Act
-    const result = finalizeClaimPlanetOrder(draft, { ship, planet: undefined, committedOrders: [] })
+    const result = finalizeClaimPlanetOrderSubmission(draft, { ship, planet: undefined, committedOrders: [] })
 
     // Assert
-    expect(result).toStrictEqual(Result.Failure(ClaimPlanetOrderValidationError.SHIP_NOT_AT_PLANET))
+    expect(result).toStrictEqual(Result.Failure(ClaimPlanetOrderSubmissionError.SHIP_NOT_AT_PLANET))
   })
 
   it("should require the unowned planet to match the ship's station", () => {
@@ -123,10 +124,10 @@ describe("finalizeClaimPlanetOrder", () => {
     const draft = createClaimPlanetDraftOrderStub({ shipId: ship.id, playerId: ship.ownerPlayerId })
 
     // Act
-    const result = finalizeClaimPlanetOrder(draft, { ship, planet: createPlanetStub(), committedOrders: [] })
+    const result = finalizeClaimPlanetOrderSubmission(draft, { ship, planet: createPlanetStub(), committedOrders: [] })
 
     // Assert
-    expect(result).toStrictEqual(Result.Failure(ClaimPlanetOrderValidationError.SHIP_NOT_AT_PLANET))
+    expect(result).toStrictEqual(Result.Failure(ClaimPlanetOrderSubmissionError.SHIP_NOT_AT_PLANET))
   })
 
   it.each([
@@ -139,10 +140,10 @@ describe("finalizeClaimPlanetOrder", () => {
     const draft = createClaimPlanetDraftOrderStub({ shipId: ship.id, playerId: alice })
 
     // Act
-    const result = finalizeClaimPlanetOrder(draft, { ship, planet, committedOrders: [] })
+    const result = finalizeClaimPlanetOrderSubmission(draft, { ship, planet, committedOrders: [] })
 
     // Assert
-    expect(result).toStrictEqual(Result.Failure(ClaimPlanetOrderValidationError.PLANET_ALREADY_CLAIMED))
+    expect(result).toStrictEqual(Result.Failure(ClaimPlanetOrderSubmissionError.PLANET_ALREADY_CLAIMED))
   })
 
   it.each([
@@ -156,9 +157,9 @@ describe("finalizeClaimPlanetOrder", () => {
     const order = createOrder({ shipId: ship.id, playerId: ship.ownerPlayerId })
 
     // Act
-    const result = finalizeClaimPlanetOrder(draft, { ship, planet, committedOrders: [order] })
+    const result = finalizeClaimPlanetOrderSubmission(draft, { ship, planet, committedOrders: [order] })
 
     // Assert
-    expect(result).toStrictEqual(Result.Failure(ClaimPlanetOrderValidationError.SHIP_ALREADY_ORDERED))
+    expect(result).toStrictEqual(Result.Failure(ClaimPlanetOrderSubmissionError.SHIP_ALREADY_ORDERED))
   })
 })

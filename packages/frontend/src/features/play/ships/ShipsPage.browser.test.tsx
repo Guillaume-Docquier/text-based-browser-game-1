@@ -37,6 +37,7 @@ const first = createShipStub({ ownerPlayerId: alice.id, navigation: atTerra })
 const second = createShipStub({ ownerPlayerId: alice.id, navigation: atTerra })
 const visitor = createShipStub({ ownerPlayerId: bob.id, navigation: atSol })
 const trip = NavigationState.inTransit({
+  departureSpeed: 2,
   origin: atSol.at,
   destination: BodyRef.star({ starId: iris.id }),
   turnsTraveled: 1,

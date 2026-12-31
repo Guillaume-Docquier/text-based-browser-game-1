@@ -6,9 +6,9 @@ import { Credits } from "#shared/domain/players/Credits.ts"
 import { BodyRef } from "#shared/domain/world/BodyRef.ts"
 import { createPlanetStub } from "#shared/domain/world/planets/Planet.stub.ts"
 import { createShipStub } from "#shared/domain/world/ships/Ship.stub.ts"
-import { finalizeMoveShipOrder, MoveShipOrderValidationError } from "./finalizeMoveShipOrder.ts"
+import { finalizeMoveShipOrderSubmission, MoveShipOrderSubmissionError } from "./finalizeMoveShipOrderSubmission.ts"
 
-describe("finalizeMoveShipOrder", () => {
+describe("finalizeMoveShipOrderSubmission", () => {
   it.each([
     { x: 0.0001, cost: 1 },
     { x: 2.4, cost: 12 },
@@ -27,11 +27,11 @@ describe("finalizeMoveShipOrder", () => {
     })
     const context = { ship, destination, committedOrders: [createBuildStructureOrderStub({ cost: 7, playerId: draft.playerId })] }
     // Act
-    const accepted = finalizeMoveShipOrder(draft, { ...context, credits: Credits.create(cost + 7) })
-    const rejected = finalizeMoveShipOrder(draft, { ...context, credits: Credits.create(cost + 6) })
+    const accepted = finalizeMoveShipOrderSubmission(draft, { ...context, credits: Credits.create(cost + 7) })
+    const rejected = finalizeMoveShipOrderSubmission(draft, { ...context, credits: Credits.create(cost + 6) })
     // Assert
     expect(accepted).toStrictEqual(Result.Success({ ...draft, id: expect.any(String), cost }))
-    expect(rejected).toStrictEqual(Result.Failure(MoveShipOrderValidationError.INSUFFICIENT_CREDITS))
+    expect(rejected).toStrictEqual(Result.Failure(MoveShipOrderSubmissionError.INSUFFICIENT_CREDITS))
   })
 
   it("should reserve a ship for any committed ship action", () => {
@@ -40,13 +40,13 @@ describe("finalizeMoveShipOrder", () => {
     const draft = createMoveShipDraftOrderStub({ shipId: ship.id, playerId: ship.ownerPlayerId })
     const claim = createClaimPlanetOrderStub({ shipId: ship.id, playerId: ship.ownerPlayerId })
     // Act
-    const result = finalizeMoveShipOrder(draft, {
+    const result = finalizeMoveShipOrderSubmission(draft, {
       ship,
       destination: createPlanetStub({ x: 1 }),
       committedOrders: [claim],
       credits: Credits.create(100),
     })
     // Assert
-    expect(result).toStrictEqual(Result.Failure(MoveShipOrderValidationError.SHIP_ALREADY_ORDERED))
+    expect(result).toStrictEqual(Result.Failure(MoveShipOrderSubmissionError.SHIP_ALREADY_ORDERED))
   })
 })

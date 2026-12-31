@@ -104,7 +104,8 @@ describe("Star System map interactions", () => {
     await page.mark("Preview the scout and leave without selecting", async () => {
       await scout.hover()
       await expect.element(details.getByRole("heading", { name: "Scout" })).toBeVisible()
-      await expect.element(details.getByText("1 slot", { exact: true })).toBeVisible()
+      await expect.element(details.getByText("0 / 1", { exact: true })).toBeVisible()
+      await expect.element(details.getByRole("img", { name: "Empty cargo slot" })).toBeVisible()
       await expect.element(details.getByText("Stationed")).toBeVisible()
       await expect.element(details.getByText("Terra", { exact: false })).toBeVisible()
       await expect.element(details.getByRole("link", { name: "05:04:02" })).toBeVisible()

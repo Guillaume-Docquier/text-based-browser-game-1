@@ -1,5 +1,5 @@
 import { type Branded, Assert, branded, Result } from "@guillaume-docquier/tools-ts"
-import { and, desc, eq } from "drizzle-orm"
+import { and, desc, eq, inArray } from "drizzle-orm"
 import type { GameId } from "shared/domain/games/GameId.ts"
 import type { TurnNumber } from "shared/domain/games/TurnNumber.ts"
 import type { DraftOrderOfType } from "shared/domain/orders/DraftOrder.ts"
@@ -8,17 +8,23 @@ import type { OrderType } from "shared/domain/orders/OrderType.ts"
 import type { PlayerId } from "shared/domain/players/PlayerId.ts"
 import { TurnStatus } from "shared/domain/turns/TurnStatus.ts"
 import { BodyRefType } from "shared/domain/world/BodyRefType.ts"
+import { InventoryRefType } from "shared/domain/world/InventoryRef.ts"
 import { NavigationStateType } from "shared/domain/world/ships/NavigationStateType.ts"
-import type { BuildShipOrderFinalizationContext } from "shared/game-rules/orders/finalizers/finalizeBuildShipOrder.ts"
-import type { BuildStructureOrderFinalizationContext } from "shared/game-rules/orders/finalizers/finalizeBuildStructureOrder.ts"
-import type { ClaimPlanetOrderFinalizationContext } from "shared/game-rules/orders/finalizers/finalizeClaimPlanetOrder.ts"
-import type { MoveShipOrderFinalizationContext } from "shared/game-rules/orders/finalizers/finalizeMoveShipOrder.ts"
+import type { TransferCargoOrderCancellationContext } from "shared/game-rules/orders/cancellation-validators/validateTransferCargoOrderCancellation.ts"
+import type { BuildShipOrderSubmissionContext } from "shared/game-rules/orders/submission-finalizers/finalizeBuildShipOrderSubmission.ts"
+import type { BuildStructureOrderSubmissionContext } from "shared/game-rules/orders/submission-finalizers/finalizeBuildStructureOrderSubmission.ts"
+import type { ClaimPlanetOrderSubmissionContext } from "shared/game-rules/orders/submission-finalizers/finalizeClaimPlanetOrderSubmission.ts"
+import type { MoveShipOrderSubmissionContext } from "shared/game-rules/orders/submission-finalizers/finalizeMoveShipOrderSubmission.ts"
+import type { TransferCargoOrderSubmissionContext } from "shared/game-rules/orders/submission-finalizers/finalizeTransferCargoOrderSubmission.ts"
+import type { TransferOrder } from "shared/game-rules/resources/InventoryRules.ts"
+import { ShipTraits } from "shared/game-rules/ships/ShipTraits.ts"
 import type { Clock } from "#lib/Clock.ts"
 import type { Transaction } from "#lib/db/createDb.ts"
 import { getPlayerOrdersForTurn } from "#lib/db/orders/getOrders.ts"
 import { buildingsTable, ordersTable, starsTable, planetsTable, playersTable, turnsTable } from "#lib/db/schema.ts"
 import { getGameBuildings } from "#lib/db/world/buildings/getGameBuildings.ts"
-import { getShipById } from "#lib/db/world/ships/gameShips.ts"
+import { getGameResources } from "#lib/db/world/resources/gameResources.ts"
+import { getShipById, getManyShipsById } from "#lib/db/world/ships/gameShips.ts"
 import { SubmitOrderError, SubmitOrderRollbackError } from "./submitOrder/submitOrder.error.ts"
 
 export type OrdersForUpdate = Branded<
@@ -68,10 +74,50 @@ export class SubmitOrderRepository {
     await tx.insert(ordersTable).values({ gameId, turn, playerId, id, type, cost, details })
   }
 
-  public async getClaimPlanetOrderFinalizationContext(
+  public async getCommittedOrders({ gameId, turn, playerId }: OrdersForUpdate, tx: Transaction): Promise<Order[]> {
+    return await getPlayerOrdersForTurn(gameId, turn, playerId, tx)
+  }
+
+  public async getTransferCargoOrderSubmissionContext(
+    { gameId, turn, playerId, from, to }: DraftOrderOfType<typeof OrderType.TRANSFER_CARGO>,
+    tx: Transaction,
+  ): Promise<TransferCargoOrderSubmissionContext> {
+    const refs = [from, to]
+    const shipIds = refs.flatMap((ref) => (ref.type === InventoryRefType.SHIP ? [ref.shipId] : []))
+    const planetIds = refs.flatMap((ref) => (ref.type === InventoryRefType.PLANET ? [ref.planetId] : []))
+    const planets = await tx
+      .select({ id: planetsTable.id, ownerPlayerId: planetsTable.ownerPlayerId })
+      .from(planetsTable)
+      .where(and(eq(planetsTable.gameId, gameId), inArray(planetsTable.id, planetIds)))
+    return {
+      planets,
+      ships: await getManyShipsById(gameId, shipIds, tx),
+      inventory: await getGameResources(gameId, tx, { planetIds, shipIds }),
+      committedOrders: await getPlayerOrdersForTurn(gameId, turn, playerId, tx),
+    }
+  }
+
+  public async getTransferCargoOrderCancellationContext(
+    { gameId, from }: TransferOrder,
+    committedOrders: Order[],
+    tx: Transaction,
+  ): Promise<TransferCargoOrderCancellationContext> {
+    if (from.type === InventoryRefType.PLANET) {
+      return { sourceCapacity: Infinity, inventory: [], committedOrders }
+    }
+    const ship = await getShipById(gameId, from.shipId, tx)
+    Assert.isDefined(ship)
+    return {
+      sourceCapacity: ShipTraits[ship.type].cargoSlots,
+      inventory: await getGameResources(gameId, tx, { planetIds: [], shipIds: [ship.id] }),
+      committedOrders,
+    }
+  }
+
+  public async getClaimPlanetOrderSubmissionContext(
     { gameId, turn, playerId, shipId }: DraftOrderOfType<typeof OrderType.CLAIM_PLANET>,
     tx: Transaction,
-  ): Promise<ClaimPlanetOrderFinalizationContext> {
+  ): Promise<ClaimPlanetOrderSubmissionContext> {
     const ship = await getShipById(gameId, shipId, tx)
     const station = ship?.navigation.type === NavigationStateType.STATIONED ? ship.navigation.at : undefined
     const [planet] =
@@ -84,10 +130,10 @@ export class SubmitOrderRepository {
     return { ship, planet, committedOrders: await getPlayerOrdersForTurn(gameId, turn, playerId, tx) }
   }
 
-  public async getMoveShipOrderFinalizationContext(
+  public async getMoveShipOrderSubmissionContext(
     { gameId, turn, playerId, shipId, destination }: DraftOrderOfType<typeof OrderType.MOVE_SHIP>,
     tx: Transaction,
-  ): Promise<MoveShipOrderFinalizationContext> {
+  ): Promise<MoveShipOrderSubmissionContext> {
     const ship = await getShipById(gameId, shipId, tx)
     const [player] = await tx
       .select({ credits: playersTable.credits })
@@ -107,10 +153,10 @@ export class SubmitOrderRepository {
     return { ship, destination: body, credits: player.credits, committedOrders: await getPlayerOrdersForTurn(gameId, turn, playerId, tx) }
   }
 
-  public async getBuildShipOrderFinalizationContext(
+  public async getBuildShipOrderSubmissionContext(
     { gameId, turn, playerId, shipyardId }: DraftOrderOfType<typeof OrderType.BUILD_SHIP>,
     tx: Transaction,
-  ): Promise<BuildShipOrderFinalizationContext> {
+  ): Promise<BuildShipOrderSubmissionContext> {
     const [target] = await tx
       .select({ buildingType: buildingsTable.type, ownerPlayerId: planetsTable.ownerPlayerId, credits: playersTable.credits })
       .from(buildingsTable)
@@ -125,10 +171,10 @@ export class SubmitOrderRepository {
     return { ...target, credits: target.credits, committedOrders: await getPlayerOrdersForTurn(gameId, turn, playerId, tx) }
   }
 
-  public async getBuildStructureOrderFinalizationContext(
+  public async getBuildStructureOrderSubmissionContext(
     { gameId, turn, playerId, planetId }: DraftOrderOfType<typeof OrderType.BUILD_STRUCTURE>,
     tx: Transaction,
-  ): Promise<BuildStructureOrderFinalizationContext> {
+  ): Promise<BuildStructureOrderSubmissionContext> {
     const [target] = await tx
       .select({ planet: planetsTable, credits: playersTable.credits })
       .from(planetsTable)

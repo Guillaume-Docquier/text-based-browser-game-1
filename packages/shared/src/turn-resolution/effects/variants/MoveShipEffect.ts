@@ -7,14 +7,12 @@ export type MoveShipEffect = {
   sourceRef: string
   shipId: ShipId
   destination: BodyRef
-  speed: number
 }
 export const MoveShipEffect = {
-  create: ({ sourceRef, shipId, destination, speed }: Omit<MoveShipEffect, "type">): MoveShipEffect => ({
+  create: ({ sourceRef, shipId, destination }: Omit<MoveShipEffect, "type">): MoveShipEffect => ({
     type: EffectType.MOVE_SHIP,
     sourceRef,
     shipId,
     destination,
-    speed,
   }),
 }

@@ -5,11 +5,13 @@ import type { Ship } from "#shared/domain/world/ships/Ship.ts"
 import type { ShipId } from "#shared/domain/world/ships/ShipId.ts"
 
 export type IndexedGameState = {
+  readonly inventory: GameState["inventory"]
   readonly ships: ReadonlyMap<ShipId, Ship>
   readonly planets: ReadonlyMap<PlanetId, Planet>
 }
 export const IndexedGameState = {
   create: (state: GameState): IndexedGameState => ({
+    inventory: state.inventory,
     ships: new Map(state.ships.map((ship) => [ship.id, ship])),
     planets: new Map(state.planets.map((planet) => [planet.id, planet])),
   }),

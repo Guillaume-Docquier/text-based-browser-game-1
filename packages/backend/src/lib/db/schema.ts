@@ -316,7 +316,8 @@ export const resourcesTable = pgTable(
   {
     gameId: gameIdColumn("game_id").notNull(),
     id: resourceIdColumn("id").notNull(),
-    planetId: planetIdColumn("planet_id").notNull(),
+    planetId: planetIdColumn("planet_id"),
+    shipId: shipIdColumn("ship_id"),
     type: resourceTypeEnum("type").notNull(),
   },
   (table) => [
@@ -325,6 +326,9 @@ export const resourcesTable = pgTable(
       columns: [table.gameId, table.planetId],
       foreignColumns: [planetsTable.gameId, planetsTable.id],
     }).onDelete("cascade"),
+    foreignKey({ columns: [table.gameId, table.shipId], foreignColumns: [shipsTable.gameId, shipsTable.id] }),
+    check("resources_inventory", sql`num_nonnulls(${table.planetId}, ${table.shipId}) = 1`),
+    index("resources_game_ship_idx").on(table.gameId, table.shipId),
     index("resources_game_planet_idx").on(table.gameId, table.planetId),
   ],
 )
@@ -338,6 +342,7 @@ export const shipsTable = pgTable(
     type: shipTypeEnum("type").notNull(),
     x: doublePrecision("x").notNull(),
     y: doublePrecision("y").notNull(),
+    departureSpeed: doublePrecision("departure_speed"),
     turnsTraveled: integer("turns_traveled"),
     turnsRequired: integer("turns_required"),
     navigation: navigationStateEnum("navigation").notNull(),
@@ -364,10 +369,10 @@ export const shipsTable = pgTable(
       sql`
       case ${table.navigation}
         when ${NavigationStateType.STATIONED} then num_nonnulls(${table.atStarId}, ${table.atPlanetId}) = 1
-          and num_nonnulls(${table.turnsTraveled}, ${table.turnsRequired}, ${table.originStarId}, ${table.originPlanetId}, ${table.destinationStarId}, ${table.destinationPlanetId}) = 0
+          and num_nonnulls(${table.departureSpeed}, ${table.turnsTraveled}, ${table.turnsRequired}, ${table.originStarId}, ${table.originPlanetId}, ${table.destinationStarId}, ${table.destinationPlanetId}) = 0
         when ${NavigationStateType.IN_TRANSIT} then num_nonnulls(${table.atStarId}, ${table.atPlanetId}) = 0
           and num_nonnulls(${table.originStarId}, ${table.originPlanetId}) = 1
-          and num_nonnulls(${table.turnsTraveled}, ${table.turnsRequired}) = 2
+          and num_nonnulls(${table.departureSpeed}, ${table.turnsTraveled}, ${table.turnsRequired}) = 3
           and num_nonnulls(${table.destinationStarId}, ${table.destinationPlanetId}) = 1
         else false
       end`.inlineParams(),

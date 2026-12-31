@@ -6,12 +6,14 @@ import { TurnNumber } from "#shared/domain/games/TurnNumber.ts"
 import {
   createBuildShipDraftOrderStub,
   createBuildStructureDraftOrderStub,
+  createTransferCargoDraftOrderStub,
   createClaimPlanetDraftOrderStub,
 } from "#shared/domain/orders/DraftOrder.stub.ts"
 import {
   createBuildShipOrderStub,
   createMoveShipOrderStub,
   createBuildStructureOrderStub,
+  createTransferCargoOrderStub,
   createClaimPlanetOrderStub,
 } from "#shared/domain/orders/Order.stub.ts"
 import type { OrderOfType } from "#shared/domain/orders/Order.ts"
@@ -22,8 +24,10 @@ import { BodyRef } from "#shared/domain/world/BodyRef.ts"
 import { createBuildingStub } from "#shared/domain/world/buildings/Building.stub.ts"
 import type { Building } from "#shared/domain/world/buildings/Building.ts"
 import { BuildingType } from "#shared/domain/world/buildings/BuildingType.ts"
+import { InventoryRef } from "#shared/domain/world/InventoryRef.ts"
 import { createPlanetStub } from "#shared/domain/world/planets/Planet.stub.ts"
 import type { Planet } from "#shared/domain/world/planets/Planet.ts"
+import { createResourceStub } from "#shared/domain/world/resources/Resource.stub.ts"
 import { ResourceType } from "#shared/domain/world/resources/ResourceType.ts"
 import { NavigationState } from "#shared/domain/world/ships/NavigationState.ts"
 import { NavigationStateType } from "#shared/domain/world/ships/NavigationStateType.ts"
@@ -32,8 +36,10 @@ import { ShipType } from "#shared/domain/world/ships/ShipType.ts"
 import { createStarStub } from "#shared/domain/world/stars/Star.stub.ts"
 import { calculateBuildShipOrderCost } from "#shared/game-rules/orders/cost-calculators/calculateBuildShipOrderCost.ts"
 import { calculateBuildStructureOrderCost } from "#shared/game-rules/orders/cost-calculators/calculateBuildStructureOrderCost.ts"
-import { finalizeClaimPlanetOrder } from "#shared/game-rules/orders/finalizers/finalizeClaimPlanetOrder.ts"
+import { finalizeClaimPlanetOrderSubmission } from "#shared/game-rules/orders/submission-finalizers/finalizeClaimPlanetOrderSubmission.ts"
+import { finalizeTransferCargoOrderSubmission } from "#shared/game-rules/orders/submission-finalizers/finalizeTransferCargoOrderSubmission.ts"
 import { PlanetRules } from "#shared/game-rules/planets/PlanetRules.ts"
+import { ResourceTraits } from "#shared/game-rules/resources/ResourceTraits.ts"
 import { ShipRules } from "#shared/game-rules/ships/ShipRules.ts"
 import { ShipTraits } from "#shared/game-rules/ships/ShipTraits.ts"
 import { createSeededRng } from "#shared/testing/createSeededRng.ts"
@@ -145,9 +151,9 @@ describe("resolveTurn", () => {
 
     // Assert
     expect(gameStateDelta.newResources).toMatchObject([
-      { type: ResourceType.METAL, planetId: first.id },
-      { type: ResourceType.METAL, planetId: first.id },
-      { type: ResourceType.METAL, planetId: second.id },
+      { type: ResourceType.METAL, location: InventoryRef.planet({ planetId: first.id }) },
+      { type: ResourceType.METAL, location: InventoryRef.planet({ planetId: first.id }) },
+      { type: ResourceType.METAL, location: InventoryRef.planet({ planetId: second.id }) },
     ])
   })
 
@@ -763,7 +769,7 @@ describe("resolveTurn", () => {
     const state = createGameStateStub({ players: [alice], planets: [planet], ships: [first] })
 
     // Act
-    const finalized = finalizeClaimPlanetOrder(draft, { ship: first, planet, committedOrders: [] })
+    const finalized = finalizeClaimPlanetOrderSubmission(draft, { ship: first, planet, committedOrders: [] })
     const result = Result.map(finalized, {
       success: (order) => {
         const { gameStateDelta } = resolveTurn({ ...state, orders: [order] }, createSeededRng())
@@ -911,20 +917,195 @@ describe("resolveTurn", () => {
     },
   )
 
-  it.each([ShipType.TRANSPORT, ShipType.COLONY, ShipType.SCOUT])(
-    "TR-MSHO-0012 A Move Ship order sets the ship's departure speed to 0.5 × √(thrust / mass) LY per turn. [%s]",
-    (type) => {
+  it.each(["load", "unload", "redistribute"] as const)(
+    "TR-TCO-0065 A Transfer Cargo order moves each selected resource from the source inventory to the destination inventory. [%s]",
+    (direction) => {
       // Arrange
-      const { thrust, mass } = ShipTraits[type]
-      const speed = 0.5 * Math.sqrt(thrust / mass)
-      const { world, playerId, planetRef, starRef } = createTravelWorld({ planet: { x: 10, y: 10 }, star: { x: 20, y: 10 } })
-      const ship = createShipStub({ type, ownerPlayerId: playerId, x: 10, y: 10, navigation: NavigationState.stationed({ at: planetRef }) })
-      const order = createMoveShipOrderStub({ playerId, shipId: ship.id, destination: starRef })
-      const idle = createShipStub({ type: ShipType.TRANSPORT, ownerPlayerId: playerId, navigation: ship.navigation, x: 10, y: 10 })
+      const player = createPlayerStub()
+      const planet = createPlanetStub({ ownerPlayerId: player.id })
+      const navigation = NavigationState.stationed({ at: BodyRef.planet({ planetId: planet.id }) })
+      const first = createShipStub({ type: ShipType.TRANSPORT, ownerPlayerId: player.id, navigation })
+      const second = createShipStub({ type: ShipType.TRANSPORT, ownerPlayerId: player.id, navigation })
+      const warehouse = InventoryRef.planet({ planetId: planet.id })
+      const firstHold = InventoryRef.ship({ shipId: first.id })
+      const from = { load: warehouse, unload: firstHold, redistribute: firstHold }[direction]
+      const secondHold = InventoryRef.ship({ shipId: second.id })
+      const to = { load: secondHold, unload: warehouse, redistribute: secondHold }[direction]
+      const left = createResourceStub({ location: from })
+      const retained = createResourceStub({ location: from })
+      const right = createResourceStub({ location: from })
+      const order = createTransferCargoOrderStub({ playerId: player.id, from, to, resourceIds: [left.id, right.id] })
+      const state = createGameStateStub({
+        players: [player],
+        ships: [first, second],
+        planets: [planet],
+        inventory: [left, retained, right],
+        orders: [order],
+      })
       // Act
-      const { gameStateDelta } = resolveTurn({ ...world, ships: [idle, ship], orders: [order] }, createSeededRng())
+      const { gameStateDelta } = resolveTurn(state, createSeededRng())
       // Assert
-      expect(gameStateDelta.ships.get(ship.id)).toMatchObject({ x: 10 + speed, y: 10 })
+      expect(gameStateDelta.movedResources).toStrictEqual([
+        { ...left, location: to },
+        { ...right, location: to },
+      ])
+      expect(gameStateDelta.newResources).toStrictEqual([])
+    },
+  )
+
+  it("TR-TCO-0066 A Transfer Cargo order costs zero credits.", () => {
+    // Arrange
+    const player = createPlayerStub({ credits: 0 })
+    const planet = createPlanetStub({ ownerPlayerId: player.id })
+    const ship = createShipStub({
+      type: ShipType.TRANSPORT,
+      ownerPlayerId: player.id,
+      navigation: NavigationState.stationed({ at: BodyRef.planet({ planetId: planet.id }) }),
+    })
+    const from = InventoryRef.planet({ planetId: planet.id })
+    const inventory = [createResourceStub({ location: from }), createResourceStub({ location: from })]
+    const draft = createTransferCargoDraftOrderStub({
+      playerId: player.id,
+      from,
+      to: InventoryRef.ship({ shipId: ship.id }),
+      resourceIds: inventory.map((item) => item.id),
+    })
+    const state = createGameStateStub({ players: [player], planets: [planet], ships: [ship], inventory })
+    // Act
+    const submission = finalizeTransferCargoOrderSubmission(draft, { ...state, committedOrders: [] })
+    const result = Result.map(submission, {
+      success: (order) => ({
+        cost: order.cost,
+        players: resolveTurn({ ...state, orders: [order] }, createSeededRng()).gameStateDelta.players,
+      }),
+    })
+    // Assert
+    expect(result).toStrictEqual(Result.Success({ cost: 0, players: new Map() }))
+  })
+
+  it.each([
+    { type: ShipType.SCOUT, count: 0, mass: 0.25 },
+    { type: ShipType.SCOUT, count: 1, mass: 1.25 },
+    { type: ShipType.TRANSPORT, count: 0, mass: 4 },
+    { type: ShipType.TRANSPORT, count: 2, mass: 6 },
+    { type: ShipType.TRANSPORT, count: 4, mass: 8 },
+    { type: ShipType.COLONY, count: 0, mass: 4 },
+  ])(
+    "TR-SHIP-0067 A ship's total mass equals its empty mass plus the mass of its cargo. [$type with $count metal]",
+    ({ type, count, mass }) => {
+      // Arrange
+      const { world, playerId, planetRef, starRef } = createTravelWorld({ planet: { x: 0, y: 0 }, star: { x: 20, y: 0 } })
+      const ship = createShipStub({ type, ownerPlayerId: playerId, navigation: NavigationState.stationed({ at: planetRef }) })
+      const move = createMoveShipOrderStub({ shipId: ship.id, playerId, destination: starRef })
+      const cargo = Array.from({ length: count }, () =>
+        createResourceStub({ type: ResourceType.METAL, location: InventoryRef.ship({ shipId: ship.id }) }),
+      )
+      // Act
+      const total = ShipRules.totalMass(ship, cargo)
+      const { gameStateDelta } = resolveTurn({ ...world, ships: [ship], inventory: cargo, orders: [move] }, createSeededRng())
+      // Assert
+      expect(total).toBe(mass)
+      expect(gameStateDelta.ships.get(ship.id)).toMatchObject({
+        navigation: { departureSpeed: 0.5 * Math.sqrt(ShipTraits[type].thrust / mass) },
+      })
+    },
+  )
+
+  it("TR-RES-0068 Each unit of metal has a mass of 1.", () => {
+    // Arrange
+    const { world, playerId, planetRef, starRef } = createTravelWorld({ planet: { x: 0, y: 0 }, star: { x: 20, y: 0 } })
+    const ship = createShipStub({
+      type: ShipType.TRANSPORT,
+      ownerPlayerId: playerId,
+      navigation: NavigationState.stationed({ at: planetRef }),
+    })
+    const metal = createResourceStub({ type: ResourceType.METAL, location: InventoryRef.ship({ shipId: ship.id }) })
+    const move = createMoveShipOrderStub({ shipId: ship.id, playerId, destination: starRef })
+    // Act
+    const { gameStateDelta } = resolveTurn({ ...world, ships: [ship], inventory: [metal], orders: [move] }, createSeededRng())
+    // Assert
+    expect(ResourceTraits[metal.type].mass).toBe(1)
+    expect(gameStateDelta.ships.get(ship.id)).toMatchObject({ navigation: { departureSpeed: 0.5 * Math.sqrt(64 / (4 + 1)) } })
+  })
+
+  it("TR-CPO-0069 When winning the contest, a Claim Planet order moves all cargo from the claiming ship to the claimed planet's inventory before consuming the ship.", () => {
+    // Arrange
+    const player = createPlayerStub()
+    const planet = createPlanetStub({ ownerPlayerId: null })
+    const navigation = NavigationState.stationed({ at: BodyRef.planet({ planetId: planet.id }) })
+    const loser = createShipStub({ type: ShipType.COLONY, ownerPlayerId: player.id, navigation })
+    const winner = createShipStub({ type: ShipType.COLONY, ownerPlayerId: player.id, navigation })
+    const location = InventoryRef.ship({ shipId: winner.id })
+    const first = createResourceStub({ location })
+    const second = createResourceStub({ location })
+    const retained = createResourceStub({ location: InventoryRef.ship({ shipId: loser.id }) })
+    const ships = [loser, winner]
+    const orders = ships.map((ship) => createClaimPlanetOrderStub({ playerId: player.id, shipId: ship.id }))
+    const state = createGameStateStub({ players: [player], planets: [planet], ships, inventory: [first, retained, second], orders })
+    const warehouse = InventoryRef.planet({ planetId: planet.id })
+    // Act
+    const { gameStateDelta } = resolveTurn(state, createSeededRng(1))
+    // Assert
+    expect(gameStateDelta.removedShipIds).toStrictEqual([winner.id])
+    expect(gameStateDelta.movedResources).toStrictEqual([
+      { ...first, location: warehouse },
+      { ...second, location: warehouse },
+    ])
+  })
+
+  it.each(["moves first", "transfers first"] as const)(
+    "TR-MSHO-0012 A Move Ship order sets the ship's departure speed to 0.5 × √(thrust / total mass) LY per turn using the ship's cargo after all transfers for that turn. [%s]",
+    (sequence) => {
+      // Arrange
+      const player = createPlayerStub()
+      const planet = createPlanetStub({ x: 0, y: 0, ownerPlayerId: player.id })
+      const star = createStarStub({ x: 20, y: 0 })
+      const navigation = NavigationState.stationed({ at: BodyRef.planet({ planetId: planet.id }) })
+      const transport = createShipStub({ type: ShipType.TRANSPORT, ownerPlayerId: player.id, navigation, x: 0, y: 0 })
+      const scout = createShipStub({ type: ShipType.SCOUT, ownerPlayerId: player.id, navigation, x: 0, y: 0 })
+      const from = InventoryRef.ship({ shipId: transport.id })
+      const loaded = createResourceStub({ location: from })
+      const unloaded = createResourceStub({ location: from })
+      const transfers = [
+        createTransferCargoOrderStub({ from, to: InventoryRef.ship({ shipId: scout.id }), playerId: player.id, resourceIds: [loaded.id] }),
+        createTransferCargoOrderStub({
+          from,
+          to: InventoryRef.planet({ planetId: planet.id }),
+          playerId: player.id,
+          resourceIds: [unloaded.id],
+        }),
+      ]
+      const colony = createShipStub({ type: ShipType.COLONY, ownerPlayerId: player.id, navigation })
+      const laden = createShipStub({ type: ShipType.TRANSPORT, ownerPlayerId: player.id, navigation })
+      const retained = createResourceStub({ location: InventoryRef.ship({ shipId: laden.id }) })
+      const ships = [transport, scout, colony, laden]
+      const moves = ships.map((ship) =>
+        createMoveShipOrderStub({ shipId: ship.id, playerId: player.id, destination: BodyRef.star({ starId: star.id }) }),
+      )
+      const orders = { "moves first": [...moves, ...transfers], "transfers first": [...transfers, ...moves] }[sequence]
+      const state = createGameStateStub({
+        players: [player],
+        planets: [planet],
+        stars: [star],
+        ships,
+        inventory: [loaded, unloaded, retained],
+        orders,
+      })
+      const scoutSpeed = 0.5 * Math.sqrt(16 / 1.25)
+      const transportSpeed = 0.5 * Math.sqrt(64 / 4)
+      // Act
+      const { gameStateDelta } = resolveTurn(state, createSeededRng())
+      // Assert
+      expect(gameStateDelta.ships.get(scout.id)).toMatchObject({
+        x: scoutSpeed,
+        navigation: { departureSpeed: scoutSpeed, turnsRequired: 12 },
+      })
+      expect(gameStateDelta.ships.get(laden.id)).toMatchObject({ navigation: { departureSpeed: 0.5 * Math.sqrt(64 / 5) } })
+      expect(gameStateDelta.ships.get(colony.id)).toMatchObject({ navigation: { departureSpeed: 0.5 * Math.sqrt(64 / 4) } })
+      expect(gameStateDelta.ships.get(transport.id)).toMatchObject({
+        x: transportSpeed,
+        navigation: { departureSpeed: transportSpeed, turnsRequired: 10 },
+      })
     },
   )
 
@@ -1118,7 +1299,13 @@ describe("resolveTurn", () => {
       ownerPlayerId: playerId,
       x: 12,
       y: 10,
-      navigation: NavigationState.inTransit({ origin: planetRef, destination: starRef, turnsTraveled: 1, turnsRequired: 6 }),
+      navigation: NavigationState.inTransit({
+        departureSpeed: 2,
+        origin: planetRef,
+        destination: starRef,
+        turnsTraveled: 1,
+        turnsRequired: 6,
+      }),
     })
     const state = { ...world, ships: [scout, transport], orders: [order] }
     // Act
@@ -1181,7 +1368,7 @@ describe("resolveTurn", () => {
         type: ShipType.TRANSPORT,
         ownerPlayerId: playerId,
         ...start,
-        navigation: NavigationState.inTransit({ ...trip, turnsTraveled: 1 }),
+        navigation: NavigationState.inTransit({ departureSpeed: 2, ...trip, turnsTraveled: 1 }),
       })
       // Act
       const { gameStateDelta } = resolveTurn({ ...world, ships: [ship], orders: [] }, createSeededRng())
@@ -1209,7 +1396,7 @@ describe("resolveTurn", () => {
         ownerPlayerId: playerId,
         x: startX,
         y: 10,
-        navigation: NavigationState.inTransit({ ...trip, turnsTraveled }),
+        navigation: NavigationState.inTransit({ departureSpeed: 2, ...trip, turnsTraveled }),
       })
       // Act
       const { gameStateDelta } = resolveTurn({ ...world, ships: [ship], orders: [] }, createSeededRng())
@@ -1304,7 +1491,7 @@ describe("resolveTurn", () => {
       navigation: NavigationState.stationed({ at: BodyRef.star({ starId: origin.id }) }),
     })
     const range = ShipRules.scanRange(alice.id, scout)
-    const endX = origin.x + ShipRules.shipSpeed(scout)
+    const endX = origin.x + ShipRules.shipSpeed(scout, [])
     const target = createStarStub({ x: endX + range, y: origin.y })
     const near = createPlanetStub({ x: endX, y: origin.y + range })
     const distant = createPlanetStub({ x: endX, y: origin.y + range + 0.001 })
@@ -1364,8 +1551,8 @@ describe("resolveTurn", () => {
         ...position,
         navigation: {
           stationed: NavigationState.stationed({ at: origin }),
-          afterOneTurn: NavigationState.inTransit({ ...trip, turnsTraveled: 1 }),
-          afterTwoTurns: NavigationState.inTransit({ ...trip, turnsTraveled: 2 }),
+          afterOneTurn: NavigationState.inTransit({ departureSpeed: 4, ...trip, turnsTraveled: 1 }),
+          afterTwoTurns: NavigationState.inTransit({ departureSpeed: 4, ...trip, turnsTraveled: 2 }),
         }[start],
       })
       const orders = {

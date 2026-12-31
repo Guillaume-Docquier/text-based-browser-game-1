@@ -1,7 +1,7 @@
 CREATE TYPE "public"."building_type" AS ENUM('COMMAND_CENTER', 'TRADE_CENTER', 'SHIPYARD', 'MINE', 'REFINERY');--> statement-breakpoint
 CREATE TYPE "public"."game_status" AS ENUM('WAITING_FOR_PLAYERS', 'READY_TO_START', 'IN_PROGRESS', 'ENDED');--> statement-breakpoint
 CREATE TYPE "public"."navigation_state" AS ENUM('STATIONED', 'IN_TRANSIT');--> statement-breakpoint
-CREATE TYPE "public"."order_type" AS ENUM('BUILD_STRUCTURE', 'BUILD_SHIP', 'MOVE_SHIP', 'LOAD_CARGO', 'UNLOAD_CARGO', 'DONATE_RESOURCE', 'CLAIM_PLANET', 'REFINE_RESOURCES');--> statement-breakpoint
+CREATE TYPE "public"."order_type" AS ENUM('BUILD_STRUCTURE', 'BUILD_SHIP', 'MOVE_SHIP', 'TRANSFER_CARGO', 'DONATE_RESOURCE', 'CLAIM_PLANET', 'REFINE_RESOURCES');--> statement-breakpoint
 CREATE TYPE "public"."planet_biome" AS ENUM('GAS', 'OCEANIC', 'METALLIC', 'FROZEN', 'VOLCANIC');--> statement-breakpoint
 CREATE TYPE "public"."planet_preset" AS ENUM('NONE', 'HOME', 'MERCURY', 'VENUS', 'EARTH', 'MARS', 'JUPITER', 'SATURN', 'URANUS', 'NEPTUNE');--> statement-breakpoint
 CREATE TYPE "public"."planet_size" AS ENUM('SMALL', 'MEDIUM', 'LARGE');--> statement-breakpoint
@@ -116,9 +116,11 @@ CREATE TABLE "players" (
 CREATE TABLE "resources" (
 	"game_id" integer NOT NULL,
 	"id" uuid NOT NULL,
-	"planet_id" uuid NOT NULL,
+	"planet_id" uuid,
+	"ship_id" uuid,
 	"type" "resource_type" NOT NULL,
-	CONSTRAINT "resources_game_id_id_pk" PRIMARY KEY("game_id","id")
+	CONSTRAINT "resources_game_id_id_pk" PRIMARY KEY("game_id","id"),
+	CONSTRAINT "resources_inventory" CHECK (num_nonnulls("resources"."planet_id", "resources"."ship_id") = 1)
 );
 --> statement-breakpoint
 CREATE TABLE "ships" (
@@ -128,6 +130,7 @@ CREATE TABLE "ships" (
 	"type" "ship_type" NOT NULL,
 	"x" double precision NOT NULL,
 	"y" double precision NOT NULL,
+	"departure_speed" double precision,
 	"turns_traveled" integer,
 	"turns_required" integer,
 	"navigation" "navigation_state" NOT NULL,
@@ -141,10 +144,10 @@ CREATE TABLE "ships" (
 	CONSTRAINT "ships_navigation_bodies" CHECK (
       case "ships"."navigation"
         when 'STATIONED' then num_nonnulls("ships"."at_star_id", "ships"."at_planet_id") = 1
-          and num_nonnulls("ships"."turns_traveled", "ships"."turns_required", "ships"."origin_star_id", "ships"."origin_planet_id", "ships"."destination_star_id", "ships"."destination_planet_id") = 0
+          and num_nonnulls("ships"."departure_speed", "ships"."turns_traveled", "ships"."turns_required", "ships"."origin_star_id", "ships"."origin_planet_id", "ships"."destination_star_id", "ships"."destination_planet_id") = 0
         when 'IN_TRANSIT' then num_nonnulls("ships"."at_star_id", "ships"."at_planet_id") = 0
           and num_nonnulls("ships"."origin_star_id", "ships"."origin_planet_id") = 1
-          and num_nonnulls("ships"."turns_traveled", "ships"."turns_required") = 2
+          and num_nonnulls("ships"."departure_speed", "ships"."turns_traveled", "ships"."turns_required") = 3
           and num_nonnulls("ships"."destination_star_id", "ships"."destination_planet_id") = 1
         else false
       end)
@@ -198,6 +201,7 @@ ALTER TABLE "player_star_observations" ADD CONSTRAINT "player_star_observations_
 ALTER TABLE "players" ADD CONSTRAINT "players_game_id_games_id_fk" FOREIGN KEY ("game_id") REFERENCES "public"."games"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "players" ADD CONSTRAINT "players_player_id_accounts_id_fk" FOREIGN KEY ("player_id") REFERENCES "public"."accounts"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "resources" ADD CONSTRAINT "resources_game_id_planet_id_planets_game_id_id_fk" FOREIGN KEY ("game_id","planet_id") REFERENCES "public"."planets"("game_id","id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "resources" ADD CONSTRAINT "resources_game_id_ship_id_ships_game_id_id_fk" FOREIGN KEY ("game_id","ship_id") REFERENCES "public"."ships"("game_id","id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "ships" ADD CONSTRAINT "ships_game_id_owner_player_id_players_game_id_player_id_fk" FOREIGN KEY ("game_id","owner_player_id") REFERENCES "public"."players"("game_id","player_id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "ships" ADD CONSTRAINT "ships_game_id_at_star_id_stars_game_id_id_fk" FOREIGN KEY ("game_id","at_star_id") REFERENCES "public"."stars"("game_id","id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "ships" ADD CONSTRAINT "ships_game_id_at_planet_id_planets_game_id_id_fk" FOREIGN KEY ("game_id","at_planet_id") REFERENCES "public"."planets"("game_id","id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
@@ -211,6 +215,7 @@ ALTER TABLE "turns" ADD CONSTRAINT "turns_game_id_games_id_fk" FOREIGN KEY ("gam
 CREATE UNIQUE INDEX "auth_id_idx" ON "accounts" USING btree ("auth_id");--> statement-breakpoint
 CREATE UNIQUE INDEX "accounts_alias_unique" ON "accounts" USING btree (lower("alias"));--> statement-breakpoint
 CREATE INDEX "orders_game_id_turn_player_id_idx" ON "orders" USING btree ("game_id","turn","player_id");--> statement-breakpoint
+CREATE INDEX "resources_game_ship_idx" ON "resources" USING btree ("game_id","ship_id");--> statement-breakpoint
 CREATE INDEX "resources_game_planet_idx" ON "resources" USING btree ("game_id","planet_id");--> statement-breakpoint
 CREATE INDEX "turns_processing_scheduled_for_idx" ON "turns_processing" USING btree ("scheduled_for");--> statement-breakpoint
 CREATE UNIQUE INDEX "turns_one_open_turn_per_game_unique" ON "turns" USING btree ("game_id") WHERE "turns"."status" <> 'COMPLETED';--> statement-breakpoint

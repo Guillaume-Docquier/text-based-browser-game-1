@@ -3,10 +3,11 @@ import type { DraftOrder } from "shared/domain/orders/DraftOrder.ts"
 import type { Order } from "shared/domain/orders/Order.ts"
 import { OrderType } from "shared/domain/orders/OrderType.ts"
 import type { PlayerId } from "shared/domain/players/PlayerId.ts"
-import { finalizeBuildShipOrder } from "shared/game-rules/orders/finalizers/finalizeBuildShipOrder.ts"
-import { finalizeBuildStructureOrder } from "shared/game-rules/orders/finalizers/finalizeBuildStructureOrder.ts"
-import { finalizeClaimPlanetOrder } from "shared/game-rules/orders/finalizers/finalizeClaimPlanetOrder.ts"
-import { finalizeMoveShipOrder } from "shared/game-rules/orders/finalizers/finalizeMoveShipOrder.ts"
+import { finalizeBuildShipOrderSubmission } from "shared/game-rules/orders/submission-finalizers/finalizeBuildShipOrderSubmission.ts"
+import { finalizeBuildStructureOrderSubmission } from "shared/game-rules/orders/submission-finalizers/finalizeBuildStructureOrderSubmission.ts"
+import { finalizeClaimPlanetOrderSubmission } from "shared/game-rules/orders/submission-finalizers/finalizeClaimPlanetOrderSubmission.ts"
+import { finalizeMoveShipOrderSubmission } from "shared/game-rules/orders/submission-finalizers/finalizeMoveShipOrderSubmission.ts"
+import { finalizeTransferCargoOrderSubmission } from "shared/game-rules/orders/submission-finalizers/finalizeTransferCargoOrderSubmission.ts"
 import type { CreateTransaction, Transaction } from "#lib/db/createDb.ts"
 import type { SubmitOrderRepository } from "../submitOrder.repository.ts"
 import type { SubmitOrderCommand } from "./submitOrder.command.ts"
@@ -41,12 +42,12 @@ export class SubmitOrderUseCase {
         throw new SubmitOrderRollbackError(context.error)
       }
 
-      const finalizationResult = await this.finalizeOrder({ ...context.value, ...orderDetails }, tx)
-      if (Result.isFailure(finalizationResult)) {
-        throw new SubmitOrderRollbackError(finalizationResult.error)
+      const submissionResult = await this.finalizeOrderSubmission({ ...context.value, ...orderDetails }, tx)
+      if (Result.isFailure(submissionResult)) {
+        throw new SubmitOrderRollbackError(submissionResult.error)
       }
 
-      await this.submitOrderRepository.insertOrder(finalizationResult.value, tx)
+      await this.submitOrderRepository.insertOrder(submissionResult.value, tx)
     })
 
     if (Result.isFailure(result)) {
@@ -62,18 +63,24 @@ export class SubmitOrderUseCase {
   }
 
   // CONSTRAINT: codescene flags this with high cyclomatic complexity, but the method is simple. @codescene(disable:"Complex Method")
-  private async finalizeOrder(order: DraftOrder, tx: Transaction): Promise<Result<Order, SubmitOrderError>> {
+  private async finalizeOrderSubmission(order: DraftOrder, tx: Transaction): Promise<Result<Order, SubmitOrderError>> {
     switch (order.type) {
       case OrderType.BUILD_SHIP:
-        return finalizeBuildShipOrder(order, await this.submitOrderRepository.getBuildShipOrderFinalizationContext(order, tx))
+        return finalizeBuildShipOrderSubmission(order, await this.submitOrderRepository.getBuildShipOrderSubmissionContext(order, tx))
       case OrderType.BUILD_STRUCTURE:
-        return finalizeBuildStructureOrder(order, await this.submitOrderRepository.getBuildStructureOrderFinalizationContext(order, tx))
+        return finalizeBuildStructureOrderSubmission(
+          order,
+          await this.submitOrderRepository.getBuildStructureOrderSubmissionContext(order, tx),
+        )
       case OrderType.MOVE_SHIP:
-        return finalizeMoveShipOrder(order, await this.submitOrderRepository.getMoveShipOrderFinalizationContext(order, tx))
+        return finalizeMoveShipOrderSubmission(order, await this.submitOrderRepository.getMoveShipOrderSubmissionContext(order, tx))
       case OrderType.CLAIM_PLANET:
-        return finalizeClaimPlanetOrder(order, await this.submitOrderRepository.getClaimPlanetOrderFinalizationContext(order, tx))
-      case OrderType.LOAD_CARGO:
-      case OrderType.UNLOAD_CARGO:
+        return finalizeClaimPlanetOrderSubmission(order, await this.submitOrderRepository.getClaimPlanetOrderSubmissionContext(order, tx))
+      case OrderType.TRANSFER_CARGO:
+        return finalizeTransferCargoOrderSubmission(
+          order,
+          await this.submitOrderRepository.getTransferCargoOrderSubmissionContext(order, tx),
+        )
       case OrderType.DONATE_RESOURCE:
       case OrderType.REFINE_RESOURCES:
         throw new NotImplementedError({ trackedBy: "https://github.com/Guillaume-Docquier/text-based-browser-game-1/issues/723" })

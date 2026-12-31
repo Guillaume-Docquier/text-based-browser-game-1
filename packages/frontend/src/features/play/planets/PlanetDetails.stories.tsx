@@ -3,6 +3,7 @@ import { type ComponentProps, type ReactElement, useState } from "react"
 import { TurnNumber } from "shared/domain/games/TurnNumber.ts"
 import { ObservationState } from "shared/domain/observations/ObservationState.ts"
 import {
+  createTransferCargoOrderStub,
   createBuildShipOrderStub,
   createClaimPlanetOrderStub,
   createMoveShipOrderStub,
@@ -15,10 +16,12 @@ import { createPlayerStub } from "shared/domain/players/Player.stub.ts"
 import { BodyRef } from "shared/domain/world/BodyRef.ts"
 import { createBuildingStub } from "shared/domain/world/buildings/Building.stub.ts"
 import { BuildingType } from "shared/domain/world/buildings/BuildingType.ts"
+import { InventoryRef } from "shared/domain/world/InventoryRef.ts"
 import { AreaNumber } from "shared/domain/world/planets/AreaNumber.ts"
 import { createPlanetStub } from "shared/domain/world/planets/Planet.stub.ts"
 import { PlanetSize } from "shared/domain/world/planets/PlanetSize.ts"
 import { createResourceStub } from "shared/domain/world/resources/Resource.stub.ts"
+import type { Resource } from "shared/domain/world/resources/Resource.ts"
 import { NavigationState } from "shared/domain/world/ships/NavigationState.ts"
 import { createShipStub } from "shared/domain/world/ships/Ship.stub.ts"
 import { ShipType } from "shared/domain/world/ships/ShipType.ts"
@@ -72,6 +75,8 @@ const defaultShips = [
   createShipStub({ ownerPlayerId, type: ShipType.SCOUT, navigation: atTerra }),
 ]
 type StoryProps = ComponentProps<typeof PlanetDetails> & {
+  cargo?: Resource[]
+  existingOrders?: Order[]
   metal?: number
   credits?: number
   committed?: boolean
@@ -89,6 +94,8 @@ function StoryCredits(): ReactElement | null {
 }
 
 function InteractivePlanet({
+  cargo,
+  existingOrders,
   metal = 0,
   ships = defaultShips,
   credits = 100,
@@ -109,14 +116,15 @@ function InteractivePlanet({
             cost: 5,
           }),
         ]
-      : [],
+      : (existingOrders ?? []),
   )
   const inventory = Array.from({ length: metal }, (_, index) =>
     createResourceStub({
       id: `00000000-0000-4000-8000-${String(index).padStart(12, "0")}`,
-      planetId: props.planet.id,
+      location: InventoryRef.planet({ planetId: props.planet.id }),
     }),
   )
+  inventory.push(...(cargo ?? []))
   const galaxy = {
     systems: [
       { star: sol, planets: [props.planet] },
@@ -161,6 +169,9 @@ function InteractivePlanet({
                   }
                 }
                 const draft = { ...details, playerId: ownerPlayerId, gameId: game.worldView.gameId, turn }
+                if (draft.type === OrderType.TRANSFER_CARGO) {
+                  setOrders([...orders, createTransferCargoOrderStub(draft)])
+                }
                 if (draft.type === OrderType.CLAIM_PLANET) {
                   setOrders([...orders, createClaimPlanetOrderStub(draft)])
                 }
@@ -389,5 +400,71 @@ export const CommittedClaim: Story = {
   play: async (context) => {
     await DraftClaim.play?.(context)
     await context.userEvent.click(context.canvas.getByRole("button", { name: "Submit claim" }))
+  },
+}
+
+const freighter = createShipStub({ ownerPlayerId, type: ShipType.TRANSPORT, navigation: atTerra })
+const scout = createShipStub({ ownerPlayerId, type: ShipType.SCOUT, navigation: atTerra })
+const scoutMetal = createResourceStub({ location: InventoryRef.ship({ shipId: scout.id }) })
+const transportMetal = createResourceStub({ location: InventoryRef.ship({ shipId: freighter.id }) })
+const cargo = [scoutMetal, transportMetal]
+const moves = [freighter, scout].map((ship) =>
+  createMoveShipOrderStub({ turn, playerId: ownerPlayerId, shipId: ship.id, destination: BodyRef.planet({ planetId: juno.id }) }),
+)
+
+export const CargoTransfers: Story = {
+  args: {
+    ships: [freighter, scout],
+    metal: 5,
+    cargo,
+    existingOrders: moves,
+  },
+}
+export const ForeignWarehouse: Story = {
+  args: {
+    ...CargoTransfers.args,
+    planet: { ...terra, ownerPlayerId: nova.id },
+    ownerName: nova.alias,
+    ships: [freighter, scout, createShipStub({ ownerPlayerId: nova.id, type: ShipType.TRANSPORT, navigation: atTerra })],
+  },
+}
+
+export const TransferPreview: Story = {
+  ...CargoTransfers,
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: /Scout Mira/ }))
+    const details = within(canvas.getByRole("region", { name: "Ship details" }))
+    await userEvent.click(details.getByRole("button", { name: "Transfer cargo" }))
+    const body = within(canvasElement.ownerDocument.body)
+    const dialog = within(await body.findByRole("dialog", { name: "Transfer cargo" }))
+    await userEvent.click(dialog.getByRole("combobox", { name: "To" }))
+    await userEvent.click(await body.findByRole("option", { name: /Transport/ }))
+    await userEvent.click(dialog.getByRole("button", { name: "Metal" }))
+  },
+}
+
+export const BlockedCancellation: Story = {
+  args: {
+    ...CargoTransfers.args,
+    existingOrders: [
+      ...moves,
+      createTransferCargoOrderStub({
+        turn,
+        playerId: ownerPlayerId,
+        from: scoutMetal.location,
+        to: InventoryRef.planet({ planetId: terra.id }),
+        resourceIds: [scoutMetal.id],
+      }),
+      createTransferCargoOrderStub({
+        turn,
+        playerId: ownerPlayerId,
+        from: transportMetal.location,
+        to: scoutMetal.location,
+        resourceIds: [transportMetal.id],
+      }),
+    ],
+  },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: /Scout Mira/ }))
   },
 }

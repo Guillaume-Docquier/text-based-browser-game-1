@@ -10,14 +10,14 @@ import { CreditRules } from "#shared/game-rules/credits/CreditRules.ts"
 import { ShipRules } from "#shared/game-rules/ships/ShipRules.ts"
 import { getShipForOrder } from "./getShipForOrder.ts"
 
-export type ClaimPlanetOrderFinalizationContext = {
+export type ClaimPlanetOrderSubmissionContext = {
   ship: Ship | undefined
   committedOrders: readonly Order[]
   planet: Pick<Planet, "id" | "ownerPlayerId"> | undefined
 }
 
-export type ClaimPlanetOrderValidationError = Enumify<typeof ClaimPlanetOrderValidationError>
-export const ClaimPlanetOrderValidationError = {
+export type ClaimPlanetOrderSubmissionError = Enumify<typeof ClaimPlanetOrderSubmissionError>
+export const ClaimPlanetOrderSubmissionError = {
   SHIP_NOT_FOUND: "SHIP_NOT_FOUND",
   SHIP_NOT_OWNED: "SHIP_NOT_OWNED",
   SHIP_IN_TRANSIT: "SHIP_IN_TRANSIT",
@@ -27,10 +27,10 @@ export const ClaimPlanetOrderValidationError = {
   PLANET_ALREADY_CLAIMED: "PLANET_ALREADY_CLAIMED",
 } as const
 
-export function finalizeClaimPlanetOrder(
+export function finalizeClaimPlanetOrderSubmission(
   draft: DraftOrderOfType<typeof OrderType.CLAIM_PLANET>,
-  context: ClaimPlanetOrderFinalizationContext,
-): Result<OrderOfType<typeof OrderType.CLAIM_PLANET>, ClaimPlanetOrderValidationError> {
+  context: ClaimPlanetOrderSubmissionContext,
+): Result<OrderOfType<typeof OrderType.CLAIM_PLANET>, ClaimPlanetOrderSubmissionError> {
   const result = getShipForOrder(draft, context)
   if (Result.isFailure(result)) {
     return result
@@ -40,15 +40,15 @@ export function finalizeClaimPlanetOrder(
   if (!ShipRules.canClaimPlanet(ship)) {
     return Result.Failure(
       ship.navigation.at.type === BodyRefType.STAR
-        ? ClaimPlanetOrderValidationError.SHIP_NOT_AT_PLANET
-        : ClaimPlanetOrderValidationError.SHIP_MISSING_ABILITY,
+        ? ClaimPlanetOrderSubmissionError.SHIP_NOT_AT_PLANET
+        : ClaimPlanetOrderSubmissionError.SHIP_MISSING_ABILITY,
     )
   }
   if (context.planet?.id !== ship.navigation.at.planetId) {
-    return Result.Failure(ClaimPlanetOrderValidationError.SHIP_NOT_AT_PLANET)
+    return Result.Failure(ClaimPlanetOrderSubmissionError.SHIP_NOT_AT_PLANET)
   }
   if (context.planet.ownerPlayerId !== null) {
-    return Result.Failure(ClaimPlanetOrderValidationError.PLANET_ALREADY_CLAIMED)
+    return Result.Failure(ClaimPlanetOrderSubmissionError.PLANET_ALREADY_CLAIMED)
   }
 
   return Result.Success({ ...draft, id: OrderId.create(), cost: CreditRules.cost(0) })

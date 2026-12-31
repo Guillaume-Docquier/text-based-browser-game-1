@@ -19,6 +19,7 @@ export type GameStateDelta = Readonly<{
   removedShipIds: ShipId[]
   newShips: Ship[]
   newBuildings: Building[]
+  movedResources: Resource[]
   newResources: Resource[]
 }>
 export const GameStateDelta = {
@@ -31,6 +32,7 @@ export const GameStateDelta = {
     removedShipIds: [],
     newShips: [],
     newBuildings: [],
+    movedResources: [],
     newResources: [],
   }),
 }

@@ -5,15 +5,15 @@ import { createBuildShipOrderStub, createBuildStructureOrderStub, createMoveShip
 import { Credits } from "#shared/domain/players/Credits.ts"
 import { BuildingType } from "#shared/domain/world/buildings/BuildingType.ts"
 import { ShipType } from "#shared/domain/world/ships/ShipType.ts"
-import { BuildShipOrderValidationError, finalizeBuildShipOrder } from "./finalizeBuildShipOrder.ts"
+import { BuildShipOrderSubmissionError, finalizeBuildShipOrderSubmission } from "./finalizeBuildShipOrderSubmission.ts"
 
-describe("finalizeBuildShipOrder", () => {
+describe("finalizeBuildShipOrderSubmission", () => {
   it("should reject a Shipyard on an unowned planet", () => {
     // Arrange
     const draft = createBuildShipDraftOrderStub()
 
     // Act
-    const result = finalizeBuildShipOrder(draft, {
+    const result = finalizeBuildShipOrderSubmission(draft, {
       buildingType: BuildingType.SHIPYARD,
       ownerPlayerId: null,
       credits: Credits.create(100),
@@ -21,7 +21,7 @@ describe("finalizeBuildShipOrder", () => {
     })
 
     // Assert
-    expect(result).toStrictEqual(Result.Failure(BuildShipOrderValidationError.PLANET_NOT_OWNED))
+    expect(result).toStrictEqual(Result.Failure(BuildShipOrderSubmissionError.PLANET_NOT_OWNED))
   })
 
   it("should reject a building without the Build Ship ability", () => {
@@ -29,7 +29,7 @@ describe("finalizeBuildShipOrder", () => {
     const draft = createBuildShipDraftOrderStub()
 
     // Act
-    const result = finalizeBuildShipOrder(draft, {
+    const result = finalizeBuildShipOrderSubmission(draft, {
       buildingType: BuildingType.TRADE_CENTER,
       ownerPlayerId: draft.playerId,
       credits: Credits.create(100),
@@ -37,7 +37,7 @@ describe("finalizeBuildShipOrder", () => {
     })
 
     // Assert
-    expect(result).toStrictEqual(Result.Failure(BuildShipOrderValidationError.CANNOT_BUILD_SHIPS))
+    expect(result).toStrictEqual(Result.Failure(BuildShipOrderSubmissionError.CANNOT_BUILD_SHIPS))
   })
 
   it("should reserve only the Shipyard that received the order", () => {
@@ -52,11 +52,11 @@ describe("finalizeBuildShipOrder", () => {
     }
 
     // Act
-    const busy = finalizeBuildShipOrder(draft, context)
-    const free = finalizeBuildShipOrder(other, context)
+    const busy = finalizeBuildShipOrderSubmission(draft, context)
+    const free = finalizeBuildShipOrderSubmission(other, context)
 
     // Assert
-    expect(busy).toStrictEqual(Result.Failure(BuildShipOrderValidationError.SHIPYARD_ALREADY_ORDERED))
+    expect(busy).toStrictEqual(Result.Failure(BuildShipOrderSubmissionError.SHIPYARD_ALREADY_ORDERED))
     expect(free).toStrictEqual(Result.Success({ ...other, cost: Credits.create(10), id: expect.any(String) }))
   })
 
@@ -77,11 +77,11 @@ describe("finalizeBuildShipOrder", () => {
     }
 
     // Act
-    const short = finalizeBuildShipOrder(draft, { ...context, credits: Credits.create(price + 9) })
-    const exact = finalizeBuildShipOrder(draft, { ...context, credits: Credits.create(price + 10) })
+    const short = finalizeBuildShipOrderSubmission(draft, { ...context, credits: Credits.create(price + 9) })
+    const exact = finalizeBuildShipOrderSubmission(draft, { ...context, credits: Credits.create(price + 10) })
 
     // Assert
-    expect(short).toStrictEqual(Result.Failure(BuildShipOrderValidationError.INSUFFICIENT_CREDITS))
+    expect(short).toStrictEqual(Result.Failure(BuildShipOrderSubmissionError.INSUFFICIENT_CREDITS))
     expect(exact).toStrictEqual(Result.Success({ ...draft, cost: Credits.create(price), id: expect.any(String) }))
   })
 })

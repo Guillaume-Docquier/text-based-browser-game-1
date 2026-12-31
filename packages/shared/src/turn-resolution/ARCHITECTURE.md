@@ -14,6 +14,8 @@ Turn Resolution uses [Game Rules](../game-rules/ARCHITECTURE.md) to convert orde
 
 Turn Resolution computes all effects from the same turn-start state before applying any of them. A Trade Center built this turn starts generating income next turn. A ship that departs this turn moves only through its order. Automatic movement applies to ships already in transit at turn start.
 
+After contests, [effect prerequisites](effects/effectPrerequisites.ts) determine the order of application. Resource transfers precede departures and ship removal. A departing ship uses its resulting cargo mass to calculate its speed and keeps that speed until arrival.
+
 Each effect handler updates a working copy of the world and records the same change in the delta.
 
 Effects on the same entity accumulate. For example, construction costs and Trade Center income contribute to a single credit change for each player.

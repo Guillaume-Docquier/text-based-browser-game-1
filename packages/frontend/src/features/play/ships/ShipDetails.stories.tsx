@@ -41,7 +41,7 @@ const stationed = createShipStub({ ...scout, navigation: NavigationState.station
 const moving = createShipStub({
   ...scout,
   x: 4,
-  navigation: NavigationState.inTransit({ origin: from, destination: to, turnsRequired: 4, turnsTraveled: 1 }),
+  navigation: NavigationState.inTransit({ departureSpeed: 2, origin: from, destination: to, turnsRequired: 4, turnsTraveled: 1 }),
 })
 const passing = passingShip(createShipStub({ ownerPlayerId: orion.id, x: 5 }), 90)
 const order = createMoveShipOrderStub({

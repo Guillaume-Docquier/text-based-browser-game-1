@@ -11,15 +11,15 @@ import { calculateBuildStructureOrderCost } from "#shared/game-rules/orders/cost
 
 type BuildStructureDraftOrder = DraftOrderOfType<typeof OrderType.BUILD_STRUCTURE>
 
-export type BuildStructureOrderFinalizationContext = {
+export type BuildStructureOrderSubmissionContext = {
   player: Pick<Player, "id" | "credits">
   planet: Planet
   planetBuildings: readonly Building[]
   committedOrders: readonly Order[]
 }
 
-export type BuildStructureOrderValidationError = Enumify<typeof BuildStructureOrderValidationError>
-export const BuildStructureOrderValidationError = {
+export type BuildStructureOrderSubmissionError = Enumify<typeof BuildStructureOrderSubmissionError>
+export const BuildStructureOrderSubmissionError = {
   PLANET_NOT_OWNED: "PLANET_NOT_OWNED",
   AREA_DOES_NOT_EXIST: "AREA_DOES_NOT_EXIST",
   AREA_ALREADY_IN_USE: "AREA_ALREADY_IN_USE",
@@ -27,15 +27,15 @@ export const BuildStructureOrderValidationError = {
   INSUFFICIENT_CREDITS: "INSUFFICIENT_CREDITS",
 } as const
 
-export function finalizeBuildStructureOrder(
+export function finalizeBuildStructureOrderSubmission(
   draftOrder: BuildStructureDraftOrder,
-  { player, planet, planetBuildings, committedOrders }: BuildStructureOrderFinalizationContext,
-): Result<Order, BuildStructureOrderValidationError> {
+  { player, planet, planetBuildings, committedOrders }: BuildStructureOrderSubmissionContext,
+): Result<Order, BuildStructureOrderSubmissionError> {
   if (draftOrder.playerId !== planet.ownerPlayerId) {
-    return Result.Failure(BuildStructureOrderValidationError.PLANET_NOT_OWNED)
+    return Result.Failure(BuildStructureOrderSubmissionError.PLANET_NOT_OWNED)
   }
   if (draftOrder.area > planet.area) {
-    return Result.Failure(BuildStructureOrderValidationError.AREA_DOES_NOT_EXIST)
+    return Result.Failure(BuildStructureOrderSubmissionError.AREA_DOES_NOT_EXIST)
   }
 
   const buildings = planetBuildings.filter((building) => building.planetId === planet.id)
@@ -44,15 +44,15 @@ export function finalizeBuildStructureOrder(
     .filter((build) => build.planetId === planet.id)
 
   if ([...buildings, ...futureBuildings].some(({ area }) => area === draftOrder.area)) {
-    return Result.Failure(BuildStructureOrderValidationError.AREA_ALREADY_IN_USE)
+    return Result.Failure(BuildStructureOrderSubmissionError.AREA_ALREADY_IN_USE)
   }
   if (futureBuildings.length >= constructionCapacity(buildings)) {
-    return Result.Failure(BuildStructureOrderValidationError.INSUFFICIENT_CONSTRUCTION_CAPACITY)
+    return Result.Failure(BuildStructureOrderSubmissionError.INSUFFICIENT_CONSTRUCTION_CAPACITY)
   }
 
   const orderCost = calculateBuildStructureOrderCost(draftOrder)
   if (orderCost > committedOrders.reduce<number>((total, order) => total - order.cost, player.credits)) {
-    return Result.Failure(BuildStructureOrderValidationError.INSUFFICIENT_CREDITS)
+    return Result.Failure(BuildStructureOrderSubmissionError.INSUFFICIENT_CREDITS)
   }
 
   return Result.Success({

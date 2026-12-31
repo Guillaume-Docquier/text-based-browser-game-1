@@ -1,0 +1,239 @@
+import type { ResourceView } from "@api-types"
+import { Dialog } from "@base-ui/react/dialog"
+import { ArrowRightLeft, MoveRight } from "lucide-react"
+import { type ReactElement, type ReactNode, useState } from "react"
+import { OrderType } from "shared/domain/orders/OrderType.ts"
+import { InventoryRef, InventoryRefType } from "shared/domain/world/InventoryRef.ts"
+import type { PlanetId } from "shared/domain/world/planets/PlanetId.ts"
+import type { ResourceId } from "shared/domain/world/resources/ResourceId.ts"
+import { ShipRules } from "shared/game-rules/ships/ShipRules.ts"
+import { Button } from "@/components/button.tsx"
+import { Select, SelectTrigger, SelectContent, SelectItem, SelectValue } from "@/components/select.tsx"
+import type { SubmitOrderAction } from "../actions/useSubmitOrderAction.ts"
+import { orderStyle } from "../orders/orderStyle.ts"
+import { usePlayGameContext } from "../PlayContext.tsx"
+import { ShipMarker } from "../ships/ShipMarker.tsx"
+import { CargoGrid } from "./CargoGrid.tsx"
+import { formatTurns, travelTurns, useInventories, type CargoInventory } from "./useCargo.ts"
+
+type TransferProps = { planetId: PlanetId; initial: InventoryRef; action: SubmitOrderAction }
+
+export function TransferCargo(props: TransferProps): ReactElement {
+  const { canChangeOrders, worldView } = usePlayGameContext()
+  const [open, setOpen] = useState(false)
+  return (
+    <Dialog.Root open={open} onOpenChange={setOpen}>
+      <Dialog.Trigger
+        render={<Button variant="secondary" size="sm" className="w-full" />}
+        disabled={!canChangeOrders || props.action.isPending}
+      >
+        <ArrowRightLeft />
+        Transfer cargo
+      </Dialog.Trigger>
+      {open && (
+        <TransferEditor
+          key={worldView.turn}
+          {...props}
+          close={() => {
+            setOpen(false)
+          }}
+        />
+      )}
+    </Dialog.Root>
+  )
+}
+
+function TransferEditor({ planetId, initial, action, close }: TransferProps & { close: () => void }): ReactElement | null {
+  const { canChangeOrders } = usePlayGameContext()
+  const inventories = useInventories(planetId)
+  const [from, setFrom] = useState(initial)
+  const [to, setTo] = useState<InventoryRef>()
+  const [ids, setIds] = useState<ResourceId[]>([])
+  const source = selectedInventory(inventories, from)
+  const targets = inventories.filter((item) => !InventoryRef.equals(item.ref, from))
+  const recipient = selectedInventory(targets, to)
+  if (source === undefined) {
+    return null
+  }
+  const selected = source.plan.available.filter((item) => ids.includes(item.id))
+  const limit = recipient?.plan.free ?? 0
+  const valid = canChangeOrders && !action.isPending && fitsSelection(selected, limit)
+  function toggle(item: ResourceView): void {
+    setIds(ids.includes(item.id) ? ids.filter((id) => id !== item.id) : [...ids, item.id])
+  }
+  function submit(): void {
+    if (!valid || recipient === undefined) {
+      return
+    }
+    action.submit({ type: OrderType.TRANSFER_CARGO, from, to: recipient.ref, resourceIds: selected.map((item) => item.id) })
+    close()
+  }
+  return (
+    <TransferDialog>
+      <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] gap-2 sm:gap-4">
+        <section aria-label="Source inventory" className="min-w-0">
+          <InventoryPicker
+            label="From"
+            choices={inventories}
+            value={source}
+            choose={(ref) => {
+              setFrom(ref)
+              setTo(undefined)
+              setIds([])
+            }}
+          />
+          <PreviewFacts item={source} selected={selected} incoming={false} />
+          <CargoGrid
+            plan={source.plan}
+            warehouse={source.entry === undefined}
+            source={{ available: source.plan.available, selected, toggle, full: selected.length >= limit }}
+          />
+        </section>
+        <TransferQuantity count={selected.length} />
+        <section aria-label="Destination inventory" className="min-w-0">
+          <InventoryPicker
+            label="To"
+            choices={targets}
+            value={recipient}
+            choose={(ref) => {
+              setTo(ref)
+              setIds([])
+            }}
+          />
+          {recipient !== undefined && (
+            <>
+              <PreviewFacts item={recipient} selected={selected} incoming />
+              <CargoGrid plan={recipient.plan} warehouse={recipient.entry === undefined} receiving={selected} />
+            </>
+          )}
+        </section>
+      </div>
+      <div className="mt-6 flex justify-end gap-3 border-t pt-5">
+        <Dialog.Close render={<Button variant="outline" className="px-6" />}>Cancel</Dialog.Close>
+        <Button className="px-6" disabled={!valid} onClick={submit}>
+          Submit transfer
+        </Button>
+      </div>
+    </TransferDialog>
+  )
+}
+
+function TransferDialog({ children }: { children: ReactNode }): ReactElement {
+  return (
+    <Dialog.Portal>
+      <Dialog.Backdrop className="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs" />
+      <Dialog.Popup className="fixed left-1/2 top-1/2 z-50 max-h-[92dvh] w-[calc(100%-1rem)] max-w-3xl -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-xl border bg-card p-3 text-card-foreground shadow-2xl sm:px-8 sm:py-6">
+        <Dialog.Title className="mb-6 flex items-center gap-2 font-heading text-2xl font-semibold">
+          <ArrowRightLeft className="size-5" />
+          Transfer cargo
+        </Dialog.Title>
+        {children}
+      </Dialog.Popup>
+    </Dialog.Portal>
+  )
+}
+
+function TransferQuantity({ count }: { count: number }): ReactElement {
+  return (
+    <output
+      className="mt-28 flex flex-col items-center justify-center gap-2 self-center text-center text-sm font-semibold"
+      style={{ color: orderStyle.draft.color }}
+    >
+      <MoveRight className="size-7" />
+      {count} metal
+    </output>
+  )
+}
+
+function fitsSelection(items: readonly ResourceView[], limit: number): boolean {
+  return items.length > 0 && items.length <= limit
+}
+
+function selectedInventory(choices: CargoInventory[], ref: InventoryRef | undefined): CargoInventory | undefined {
+  if (ref === undefined) {
+    return undefined
+  }
+  return choices.find((item) => InventoryRef.equals(item.ref, ref))
+}
+
+function InventoryPicker({
+  label,
+  choices,
+  value,
+  choose,
+}: {
+  label: "From" | "To"
+  choices: CargoInventory[]
+  value: CargoInventory | undefined
+  choose: (ref: InventoryRef) => void
+}): ReactElement {
+  return (
+    <div className="space-y-2">
+      <p className="font-heading font-semibold">{label}</p>
+      <Select
+        value={value?.name ?? null}
+        onValueChange={(name) => {
+          const next = choices.find((choice) => choice.name === name)
+          if (next !== undefined) {
+            choose(next.ref)
+          }
+        }}
+      >
+        <SelectTrigger aria-label={label} className="w-full rounded-md border-border data-[size=default]:h-12">
+          <SelectValue placeholder="Choose inventory">{value !== undefined ? <InventoryLabel item={value} /> : null}</SelectValue>
+        </SelectTrigger>
+        <SelectContent alignItemWithTrigger={false}>
+          {choices.map((item) => (
+            <SelectItem key={item.name} value={item.name}>
+              <InventoryLabel item={item} />
+              {label === "To" && (
+                <span className="ml-auto pl-2 text-xs text-muted-foreground">
+                  {item.ref.type === InventoryRefType.PLANET ? "Unlimited" : `${item.plan.free} free`}
+                </span>
+              )}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </div>
+  )
+}
+
+function InventoryLabel({ item }: { item: CargoInventory }): ReactElement {
+  return (
+    <span className="flex items-center gap-2">
+      {item.entry !== undefined && <ShipMarker size={24} type={item.entry.ship.type} color={item.entry.color} own />}
+      {item.name}
+    </span>
+  )
+}
+
+function PreviewFacts({ item, selected, incoming }: { item: CargoInventory; selected: ResourceView[]; incoming: boolean }): ReactElement {
+  if (item.entry === undefined) {
+    return <div className="h-12" />
+  }
+  const { ship, departure } = item.entry
+  const { plan } = item
+  const cargo = plan.projected
+  const preview = incoming ? [...cargo, ...selected] : cargo.filter((item) => !selected.includes(item))
+  const target = departure?.state === "committed" ? departure.destination : undefined
+  const before = travelTurns(ship, target, cargo)
+  const after = travelTurns(ship, target, preview)
+  const mass = ShipRules.totalMass(ship, preview)
+  return (
+    <div className="flex min-h-12 flex-wrap items-center justify-between gap-x-2 py-2 text-sm text-muted-foreground">
+      <span>
+        Mass{" "}
+        <strong className="ml-1 text-foreground" style={{ color: selected.length > 0 ? orderStyle.draft.color : undefined }}>
+          {mass}
+        </strong>
+      </span>
+      {before !== undefined && after !== undefined && before !== after && (
+        <span>
+          Travel time <strong className="text-foreground">{formatTurns(before)}</strong> →{" "}
+          <strong style={{ color: orderStyle.draft.color }}>{formatTurns(after)}</strong>
+        </span>
+      )}
+    </div>
+  )
+}
