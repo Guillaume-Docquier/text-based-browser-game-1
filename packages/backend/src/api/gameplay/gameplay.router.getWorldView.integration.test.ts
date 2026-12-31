@@ -311,7 +311,7 @@ describe("gameplay.router.getWorldView", () => {
     expect(systemAt(observed, target.coordinates).star.state).toBe(ObservationState.VISIBLE)
     const inTransit = moving.ships[transportIndex]
     Assert.isDefined(inTransit)
-    const route = { type: NavigationStateType.IN_TRANSIT, origin, destination, turnsTraveled: 1, turnsRequired: 2 } as const
+    const route = NavigationState.inTransit({ origin, destination, turnsTraveled: 1, turnsRequired: 2 })
     const privateTransport = { ...transport, x: inTransit.x, y: inTransit.y, navigation: route }
     expect(moving.ships).toStrictEqual(initial.ships.with(transportIndex, privateTransport))
     const publicTransport = {
