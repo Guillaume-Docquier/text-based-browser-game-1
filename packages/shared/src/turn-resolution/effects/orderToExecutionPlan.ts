@@ -35,10 +35,7 @@ export function orderToExecutionPlan(order: Order, state: IndexedGameState): Ord
     case OrderType.CLAIM_PLANET:
       return claimPlanetPlan(order, state)
     case OrderType.TRANSFER_CARGO:
-      return {
-        effects: order.resourceIds.map((resourceId) => TransferResourceEffect.create({ sourceRef: order.id, resourceId, to: order.to })),
-        contestEntries: [],
-      }
+      return transferCargoPlan(order)
     case OrderType.DONATE_RESOURCE:
     case OrderType.REFINE_RESOURCES:
       throw new NotImplementedError({ trackedBy: "https://github.com/Guillaume-Docquier/text-based-browser-game-1/issues/723" })
@@ -71,6 +68,13 @@ function moveShipPlan(order: OrderOfType<typeof OrderType.MOVE_SHIP>): OrderExec
       CreditTransactionEffect.debit({ sourceRef: order.id, playerId: order.playerId, credits: order.cost }),
       MoveShipEffect.create({ ...order, sourceRef: order.id }),
     ],
+    contestEntries: [],
+  }
+}
+
+function transferCargoPlan(order: OrderOfType<typeof OrderType.TRANSFER_CARGO>): OrderExecutionPlan {
+  return {
+    effects: order.resourceIds.map((resourceId) => TransferResourceEffect.create({ sourceRef: order.id, resourceId, to: order.to })),
     contestEntries: [],
   }
 }
