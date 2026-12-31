@@ -130,7 +130,6 @@ CREATE TABLE "ships" (
 	"type" "ship_type" NOT NULL,
 	"x" double precision NOT NULL,
 	"y" double precision NOT NULL,
-	"departure_speed" double precision,
 	"turns_traveled" integer,
 	"turns_required" integer,
 	"navigation" "navigation_state" NOT NULL,
@@ -144,10 +143,10 @@ CREATE TABLE "ships" (
 	CONSTRAINT "ships_navigation_bodies" CHECK (
       case "ships"."navigation"
         when 'STATIONED' then num_nonnulls("ships"."at_star_id", "ships"."at_planet_id") = 1
-          and num_nonnulls("ships"."departure_speed", "ships"."turns_traveled", "ships"."turns_required", "ships"."origin_star_id", "ships"."origin_planet_id", "ships"."destination_star_id", "ships"."destination_planet_id") = 0
+          and num_nonnulls("ships"."turns_traveled", "ships"."turns_required", "ships"."origin_star_id", "ships"."origin_planet_id", "ships"."destination_star_id", "ships"."destination_planet_id") = 0
         when 'IN_TRANSIT' then num_nonnulls("ships"."at_star_id", "ships"."at_planet_id") = 0
           and num_nonnulls("ships"."origin_star_id", "ships"."origin_planet_id") = 1
-          and num_nonnulls("ships"."departure_speed", "ships"."turns_traveled", "ships"."turns_required") = 3
+          and num_nonnulls("ships"."turns_traveled", "ships"."turns_required") = 2
           and num_nonnulls("ships"."destination_star_id", "ships"."destination_planet_id") = 1
         else false
       end)

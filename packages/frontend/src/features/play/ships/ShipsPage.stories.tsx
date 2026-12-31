@@ -48,13 +48,12 @@ const ships = [
   createShipStub({
     ownerPlayerId,
     type: ShipType.COLONY,
-    navigation: NavigationState.inTransit({ departureSpeed: 2, origin: atTerra.at, destination, turnsRequired: 5, turnsTraveled: 2 }),
+    navigation: NavigationState.inTransit({ origin: atTerra.at, destination, turnsRequired: 5, turnsTraveled: 2 }),
   }),
   createShipStub({
     ownerPlayerId,
     type: ShipType.SCOUT,
     navigation: NavigationState.inTransit({
-      departureSpeed: 2,
       origin: BodyRef.star({ starId: lyra.id }),
       destination: unexploredDestination,
       turnsRequired: 3,

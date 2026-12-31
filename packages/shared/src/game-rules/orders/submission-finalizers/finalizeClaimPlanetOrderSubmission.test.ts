@@ -87,7 +87,6 @@ describe("finalizeClaimPlanetOrderSubmission", () => {
     const ship = createShipStub({
       type: ShipType.COLONY,
       navigation: NavigationState.inTransit({
-        departureSpeed: 2,
         origin: BodyRef.star({ starId: createStarStub().id }),
         destination: BodyRef.planet({ planetId: createPlanetStub().id }),
         turnsRequired: 2,

@@ -123,7 +123,7 @@ describe("Transfer cargo", () => {
     const incoming = orders.find((order) => order.id !== outgoing.id)
     Assert.isDefined(incoming)
     const cancel = { gameId, turn: 8, orderId: outgoing.id }
-    await expect(api.cancelOrder.mutate(cancel)).rejects.toMatchErrorResponse(CancelOrderErrorResponses.NOT_ENOUGH_CARGO_SPACE)
+    await expect(api.cancelOrder.mutate(cancel)).rejects.toMatchErrorResponse(CancelOrderErrorResponses.INSUFFICIENT_CARGO_SPACE)
     expect((await readOrders(owner.client, gameId)).orders).toStrictEqual(orders)
     await api.cancelOrder.mutate({ ...cancel, orderId: incoming.id })
     await api.cancelOrder.mutate(cancel)

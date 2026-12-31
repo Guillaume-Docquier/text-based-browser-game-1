@@ -59,7 +59,6 @@ function navigationColumns(
   | "originPlanetId"
   | "destinationStarId"
   | "destinationPlanetId"
-  | "departureSpeed"
   | "turnsTraveled"
   | "turnsRequired"
 > {
@@ -73,7 +72,6 @@ function navigationColumns(
       originPlanetId: null,
       destinationStarId: null,
       destinationPlanetId: null,
-      departureSpeed: null,
       turnsTraveled: null,
       turnsRequired: null,
     }
@@ -88,7 +86,6 @@ function navigationColumns(
     originPlanetId: origin.planetId,
     destinationStarId: destination.starId,
     destinationPlanetId: destination.planetId,
-    departureSpeed: navigation.departureSpeed,
     turnsTraveled: navigation.turnsTraveled,
     turnsRequired: navigation.turnsRequired,
   }
@@ -135,11 +132,9 @@ function toNavigation(row: typeof shipsTable.$inferSelect): NavigationState {
   if (row.navigation === NavigationStateType.STATIONED) {
     return NavigationState.stationed({ at: toBody(row.atStarId, row.atPlanetId) })
   }
-  Assert.isDefined(row.departureSpeed)
   Assert.isDefined(row.turnsTraveled)
   Assert.isDefined(row.turnsRequired)
   return NavigationState.inTransit({
-    departureSpeed: row.departureSpeed,
     turnsTraveled: row.turnsTraveled,
     turnsRequired: row.turnsRequired,
     origin: toBody(row.originStarId, row.originPlanetId),

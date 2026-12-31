@@ -50,7 +50,6 @@ describe("finalizeTransferCargoOrderSubmission", () => {
         navigation: NavigationState.inTransit({
           origin: BodyRef.star({ starId: createStarStub().id }),
           destination: at,
-          departureSpeed: 2,
           turnsTraveled: 1,
           turnsRequired: 2,
         }),

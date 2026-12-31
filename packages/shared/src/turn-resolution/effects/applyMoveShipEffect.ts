@@ -23,9 +23,8 @@ export function applyMoveShipEffect(state: WorkingGameState, delta: GameStateDel
   const dx = to.x - from.x
   const dy = to.y - from.y
   const distance = Math.hypot(dx, dy)
-  const speed = departing
-    ? ShipRules.shipSpeed(ship, inventoryContents(InventoryRef.ship({ shipId: ship.id }), state.inventory.values()))
-    : navigation.departureSpeed
+  const cargo = inventoryContents(InventoryRef.ship({ shipId: ship.id }), state.inventory.values())
+  const speed = ShipRules.shipSpeed(ship, cargo)
   const turnsRequired = departing ? ShipRules.tripTurns({ distance, speed }) : navigation.turnsRequired
   const turnsTraveled = departing ? 1 : navigation.turnsTraveled + 1
 
@@ -39,7 +38,7 @@ export function applyMoveShipEffect(state: WorkingGameState, delta: GameStateDel
     const fraction = (turnsTraveled * speed) / distance
     shipDelta.x = from.x + dx * fraction
     shipDelta.y = from.y + dy * fraction
-    shipDelta.navigation = NavigationState.inTransit({ departureSpeed: speed, origin, destination, turnsTraveled, turnsRequired })
+    shipDelta.navigation = NavigationState.inTransit({ origin, destination, turnsTraveled, turnsRequired })
   }
   Object.assign(ship, shipDelta)
 }

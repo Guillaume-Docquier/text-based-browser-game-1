@@ -1005,9 +1005,7 @@ describe("resolveTurn", () => {
       const { gameStateDelta } = resolveTurn({ ...world, ships: [ship], inventory: cargo, orders: [move] }, createSeededRng())
       // Assert
       expect(total).toBe(mass)
-      expect(gameStateDelta.ships.get(ship.id)).toMatchObject({
-        navigation: { departureSpeed: 0.5 * Math.sqrt(ShipTraits[type].thrust / mass) },
-      })
+      expect(gameStateDelta.ships.get(ship.id)?.x).toBeCloseTo(0.5 * Math.sqrt(ShipTraits[type].thrust / mass), 12)
     },
   )
 
@@ -1025,7 +1023,7 @@ describe("resolveTurn", () => {
     const { gameStateDelta } = resolveTurn({ ...world, ships: [ship], inventory: [metal], orders: [move] }, createSeededRng())
     // Assert
     expect(ResourceTraits[metal.type].mass).toBe(1)
-    expect(gameStateDelta.ships.get(ship.id)).toMatchObject({ navigation: { departureSpeed: 0.5 * Math.sqrt(64 / (4 + 1)) } })
+    expect(gameStateDelta.ships.get(ship.id)?.x).toBeCloseTo(0.5 * Math.sqrt(64 / (4 + 1)), 12)
   })
 
   it("TR-CPO-0069 When winning the contest, a Claim Planet order moves all cargo from the claiming ship to the claimed planet's inventory before consuming the ship.", () => {
@@ -1096,16 +1094,10 @@ describe("resolveTurn", () => {
       // Act
       const { gameStateDelta } = resolveTurn(state, createSeededRng())
       // Assert
-      expect(gameStateDelta.ships.get(scout.id)).toMatchObject({
-        x: scoutSpeed,
-        navigation: { departureSpeed: scoutSpeed, turnsRequired: 12 },
-      })
-      expect(gameStateDelta.ships.get(laden.id)).toMatchObject({ navigation: { departureSpeed: 0.5 * Math.sqrt(64 / 5) } })
-      expect(gameStateDelta.ships.get(colony.id)).toMatchObject({ navigation: { departureSpeed: 0.5 * Math.sqrt(64 / 4) } })
-      expect(gameStateDelta.ships.get(transport.id)).toMatchObject({
-        x: transportSpeed,
-        navigation: { departureSpeed: transportSpeed, turnsRequired: 10 },
-      })
+      expect(gameStateDelta.ships.get(scout.id)).toMatchObject({ x: expect.closeTo(scoutSpeed, 12), navigation: { turnsRequired: 12 } })
+      expect(gameStateDelta.ships.get(laden.id)?.x).toBeCloseTo(0.5 * Math.sqrt(64 / 5), 12)
+      expect(gameStateDelta.ships.get(colony.id)?.x).toBeCloseTo(0.5 * Math.sqrt(64 / 4), 12)
+      expect(gameStateDelta.ships.get(transport.id)).toMatchObject({ x: transportSpeed, navigation: { turnsRequired: 10 } })
     },
   )
 
@@ -1300,14 +1292,23 @@ describe("resolveTurn", () => {
       x: 12,
       y: 10,
       navigation: NavigationState.inTransit({
-        departureSpeed: 2,
         origin: planetRef,
         destination: starRef,
         turnsTraveled: 1,
         turnsRequired: 6,
       }),
     })
-    const state = { ...world, ships: [scout, transport], orders: [order] }
+    const loaded = createShipStub({
+      type: ShipType.TRANSPORT,
+      ownerPlayerId: playerId,
+      x: 10,
+      y: 10,
+      navigation: NavigationState.stationed({ at: planetRef }),
+    })
+    const cargo = Array.from({ length: 4 }, () => createResourceStub({ location: InventoryRef.ship({ shipId: loaded.id }) }))
+    const loadedOrder = createMoveShipOrderStub({ playerId, shipId: loaded.id, destination: starRef })
+    const loadedSpeed = 0.5 * Math.sqrt(64 / (4 + 4))
+    const state = { ...world, ships: [scout, transport, loaded], inventory: cargo, orders: [order, loadedOrder] }
     // Act
     const { gameStateDelta: first } = resolveTurn(state, createSeededRng())
     const secondTurn = nextTravelTurnWithoutOrders(state, first)
@@ -1320,6 +1321,9 @@ describe("resolveTurn", () => {
     expect(first.ships.get(transport.id), "Turn 1, transport at 2 LY/turn").toMatchObject({ x: 14, y: 10 })
     expect(second.ships.get(transport.id), "Turn 2, transport at 2 LY/turn").toMatchObject({ x: 16, y: 10 })
     expect(third.ships.get(transport.id), "Turn 3, transport at 2 LY/turn").toMatchObject({ x: 18, y: 10 })
+    expect(first.ships.get(loaded.id)?.x).toBeCloseTo(10 + loadedSpeed, 12)
+    expect(second.ships.get(loaded.id)?.x).toBeCloseTo(10 + 2 * loadedSpeed, 12)
+    expect(third.ships.get(loaded.id)?.x).toBeCloseTo(10 + 3 * loadedSpeed, 12)
   })
 
   it.each([
@@ -1368,7 +1372,7 @@ describe("resolveTurn", () => {
         type: ShipType.TRANSPORT,
         ownerPlayerId: playerId,
         ...start,
-        navigation: NavigationState.inTransit({ departureSpeed: 2, ...trip, turnsTraveled: 1 }),
+        navigation: NavigationState.inTransit({ ...trip, turnsTraveled: 1 }),
       })
       // Act
       const { gameStateDelta } = resolveTurn({ ...world, ships: [ship], orders: [] }, createSeededRng())
@@ -1396,7 +1400,7 @@ describe("resolveTurn", () => {
         ownerPlayerId: playerId,
         x: startX,
         y: 10,
-        navigation: NavigationState.inTransit({ departureSpeed: 2, ...trip, turnsTraveled }),
+        navigation: NavigationState.inTransit({ ...trip, turnsTraveled }),
       })
       // Act
       const { gameStateDelta } = resolveTurn({ ...world, ships: [ship], orders: [] }, createSeededRng())
@@ -1551,8 +1555,8 @@ describe("resolveTurn", () => {
         ...position,
         navigation: {
           stationed: NavigationState.stationed({ at: origin }),
-          afterOneTurn: NavigationState.inTransit({ departureSpeed: 4, ...trip, turnsTraveled: 1 }),
-          afterTwoTurns: NavigationState.inTransit({ departureSpeed: 4, ...trip, turnsTraveled: 2 }),
+          afterOneTurn: NavigationState.inTransit({ ...trip, turnsTraveled: 1 }),
+          afterTwoTurns: NavigationState.inTransit({ ...trip, turnsTraveled: 2 }),
         }[start],
       })
       const orders = {

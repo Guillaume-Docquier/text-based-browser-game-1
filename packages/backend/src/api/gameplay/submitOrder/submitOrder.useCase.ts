@@ -42,12 +42,12 @@ export class SubmitOrderUseCase {
         throw new SubmitOrderRollbackError(context.error)
       }
 
-      const submissionResult = await this.finalizeOrderSubmission({ ...context.value, ...orderDetails }, tx)
-      if (Result.isFailure(submissionResult)) {
-        throw new SubmitOrderRollbackError(submissionResult.error)
+      const finalizationResult = await this.finalizeOrderSubmission({ ...context.value, ...orderDetails }, tx)
+      if (Result.isFailure(finalizationResult)) {
+        throw new SubmitOrderRollbackError(finalizationResult.error)
       }
 
-      await this.submitOrderRepository.insertOrder(submissionResult.value, tx)
+      await this.submitOrderRepository.insertOrder(finalizationResult.value, tx)
     })
 
     if (Result.isFailure(result)) {

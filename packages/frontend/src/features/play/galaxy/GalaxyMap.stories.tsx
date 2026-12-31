@@ -120,7 +120,6 @@ const galaxy = visibleGalaxy(
   createGalaxyStub({ systems: [createStarSystemStub({ star: origin }), createStarSystemStub({ star: destination })] }),
 )
 const transit = NavigationState.inTransit({
-  departureSpeed: 2,
   origin: BodyRef.star({ starId: origin.id }),
   destination: BodyRef.star({ starId: destination.id }),
   turnsTraveled: 15,

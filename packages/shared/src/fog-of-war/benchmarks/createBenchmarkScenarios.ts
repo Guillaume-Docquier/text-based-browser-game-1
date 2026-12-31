@@ -163,7 +163,6 @@ function moveShip({
     step === turnsRequired
       ? NavigationState.stationed({ at: destination })
       : NavigationState.inTransit({
-          departureSpeed: speed,
           origin: BodyRef.planet({ planetId: start.id }),
           destination,
           turnsTraveled: step,

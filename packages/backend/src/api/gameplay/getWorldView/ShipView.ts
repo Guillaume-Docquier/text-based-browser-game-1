@@ -12,7 +12,6 @@ const StationedNavigationViewSchema = z.strictObject({
 
 const InTransitNavigationViewSchema = z.strictObject({
   type: z.literal(NavigationStateType.IN_TRANSIT),
-  departureSpeed: z.number(),
   turnsTraveled: z.int().nonnegative(),
   turnsRequired: z.int().positive(),
   origin: BodyRefSchema,

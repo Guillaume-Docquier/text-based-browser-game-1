@@ -179,7 +179,6 @@ export const SolarSystem: Story = {
 const west = createStarStub({ name: "Lyra", coordinates: "01:10:00", x: -4, y: orbit * 2 })
 const east = createStarStub({ name: "Iris", coordinates: "01:18:00", x: 4, y: orbit * 2 })
 const passing = NavigationState.inTransit({
-  departureSpeed: 2,
   origin: BodyRef.star({ starId: west.id }),
   destination: BodyRef.star({ starId: east.id }),
   turnsTraveled: 2,
@@ -189,7 +188,6 @@ const boundary = 15 * orbit
 const southWest = createStarStub({ name: "Mirae", coordinates: "05:10:00", x: -4, y: boundary })
 const southEast = createStarStub({ name: "Rhea", coordinates: "05:18:00", x: 4, y: boundary })
 const skimming = NavigationState.inTransit({
-  departureSpeed: 2,
   origin: BodyRef.star({ starId: southWest.id }),
   destination: BodyRef.star({ starId: southEast.id }),
   turnsTraveled: 2,

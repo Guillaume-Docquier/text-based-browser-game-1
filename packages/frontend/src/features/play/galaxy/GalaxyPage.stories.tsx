@@ -48,7 +48,6 @@ const flight = createShipStub({
   x: 50,
   y: 50,
   navigation: NavigationState.inTransit({
-    departureSpeed: 2,
     origin: BodyRef.star({ starId: sol.id }),
     destination: BodyRef.planet({ planetId: target.id }),
     turnsTraveled: 10,
