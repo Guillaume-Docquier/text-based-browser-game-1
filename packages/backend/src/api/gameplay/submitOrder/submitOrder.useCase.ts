@@ -35,7 +35,7 @@ export class SubmitOrderUseCase {
   public async execute(
     { gameId, turn, ...orderDetails }: SubmitOrderCommand,
     { playerId }: { playerId: PlayerId },
-  ): Promise<Result<void, string>> {
+  ): Promise<Result<void, SubmitOrderError>> {
     const result = await this.createTransaction(async (tx) => {
       const context = await this.submitOrderRepository.getOrdersForUpdate({ gameId, turn, playerId }, tx)
       if (Result.isFailure(context)) {
