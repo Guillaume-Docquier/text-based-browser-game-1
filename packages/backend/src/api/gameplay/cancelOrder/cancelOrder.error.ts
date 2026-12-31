@@ -1,13 +1,12 @@
 import type { Enumify } from "@guillaume-docquier/tools-ts"
-import { TransferCargoOrderCancellationError } from "shared/game-rules/orders/cancellation-validators/validateTransferCargoOrderCancellation.ts"
 import type { TrpcErrorResponse } from "#api/trpc.ts"
 import { TransactionRollbackError } from "#lib/db/drizzle/TransactionRollbackError.ts"
 
 export type CancelOrderError = Enumify<typeof CancelOrderError>
 export const CancelOrderError = {
-  ...TransferCargoOrderCancellationError,
   TURN_NOT_OPEN: "TURN_NOT_OPEN",
   PLAYER_READY: "PLAYER_READY",
+  SOURCE_WOULD_OVERFLOW: "SOURCE_WOULD_OVERFLOW",
   UNKNOWN: "UNKNOWN",
 } as const
 

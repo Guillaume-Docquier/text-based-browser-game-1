@@ -1,11 +1,9 @@
 import type { Enumify } from "@guillaume-docquier/tools-ts"
-import { TransferCargoOrderSubmissionError } from "shared/game-rules/orders/submission-finalizers/finalizeTransferCargoOrderSubmission.ts"
 import type { TrpcErrorResponse } from "#api/trpc.ts"
 import { TransactionRollbackError } from "#lib/db/drizzle/TransactionRollbackError.ts"
 
 export type SubmitOrderError = Enumify<typeof SubmitOrderError>
 export const SubmitOrderError = {
-  ...TransferCargoOrderSubmissionError,
   TURN_NOT_OPEN: "TURN_NOT_OPEN",
   PLAYER_READY: "PLAYER_READY",
   PLANET_DOES_NOT_EXIST: "PLANET_DOES_NOT_EXIST",
@@ -25,6 +23,9 @@ export const SubmitOrderError = {
   SHIP_ALREADY_ORDERED: "SHIP_ALREADY_ORDERED",
   INVALID_DESTINATION: "INVALID_DESTINATION",
   INSUFFICIENT_CREDITS: "INSUFFICIENT_CREDITS",
+  INVALID_INVENTORIES: "INVALID_INVENTORIES",
+  UNAVAILABLE_RESOURCES: "UNAVAILABLE_RESOURCES",
+  INSUFFICIENT_CARGO_SPACE: "INSUFFICIENT_CARGO_SPACE",
   UNKNOWN: "UNKNOWN",
 } as const
 
