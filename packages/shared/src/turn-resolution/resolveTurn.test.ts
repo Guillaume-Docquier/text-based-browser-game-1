@@ -945,10 +945,12 @@ describe("resolveTurn", () => {
       // Act
       const { gameStateDelta } = resolveTurn(state, createSeededRng())
       // Assert
-      expect(gameStateDelta.movedResources).toStrictEqual([
-        { ...left, location: to },
-        { ...right, location: to },
-      ])
+      expect(gameStateDelta.resources).toStrictEqual(
+        new Map([
+          [left.id, { id: left.id, location: to }],
+          [right.id, { id: right.id, location: to }],
+        ]),
+      )
       expect(gameStateDelta.newResources).toStrictEqual([])
     },
   )
@@ -1045,10 +1047,12 @@ describe("resolveTurn", () => {
     const { gameStateDelta } = resolveTurn(state, createSeededRng(1))
     // Assert
     expect(gameStateDelta.removedShipIds).toStrictEqual([winner.id])
-    expect(gameStateDelta.movedResources).toStrictEqual([
-      { ...first, location: warehouse },
-      { ...second, location: warehouse },
-    ])
+    expect(gameStateDelta.resources).toStrictEqual(
+      new Map([
+        [first.id, { id: first.id, location: warehouse }],
+        [second.id, { id: second.id, location: warehouse }],
+      ]),
+    )
   })
 
   it.each(["moves first", "transfers first"] as const)(

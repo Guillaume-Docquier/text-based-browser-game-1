@@ -5,6 +5,7 @@ import { InventoryRef, InventoryRefType } from "shared/domain/world/InventoryRef
 import type { PlanetId } from "shared/domain/world/planets/PlanetId.ts"
 import type { Resource } from "shared/domain/world/resources/Resource.ts"
 import type { ShipId } from "shared/domain/world/ships/ShipId.ts"
+import type { ResourceDelta } from "shared/turn-resolution/game-state-deltas/ResourceDelta.ts"
 import type { Transaction } from "#lib/db/createDb.ts"
 import { resourcesTable } from "#lib/db/schema.ts"
 
@@ -40,8 +41,8 @@ export async function insertGameResources(gameId: GameId, resources: readonly Re
   await tx.insert(resourcesTable).values(resources.map(({ id, type, location }) => ({ gameId, id, type, ...locationColumns(location) })))
 }
 
-export async function moveGameResources(gameId: GameId, resources: readonly Resource[], tx: Transaction): Promise<void> {
-  for (const { id, location } of resources) {
+export async function updateGameResources(gameId: GameId, deltas: Iterable<ResourceDelta>, tx: Transaction): Promise<void> {
+  for (const { id, location } of deltas) {
     const updated = await tx
       .update(resourcesTable)
       .set(locationColumns(location))

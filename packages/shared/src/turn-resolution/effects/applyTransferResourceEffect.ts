@@ -7,5 +7,5 @@ export function applyTransferResourceEffect(state: WorkingGameState, delta: Game
   const resource = state.inventory.get(effect.resourceId)
   Assert.isDefined(resource)
   resource.location = { ...effect.to }
-  delta.movedResources.push(resource)
+  delta.resources.set(resource.id, { id: resource.id, location: { ...effect.to } })
 }

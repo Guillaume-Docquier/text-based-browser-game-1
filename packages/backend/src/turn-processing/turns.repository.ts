@@ -15,7 +15,7 @@ import { accountsTable, gamesTable, starsTable, planetsTable, playersTable, turn
 import { getGameBuildings } from "#lib/db/world/buildings/getGameBuildings.ts"
 import { insertGameBuildings } from "#lib/db/world/buildings/insertGameBuildings.ts"
 import { updateGamePlanets } from "#lib/db/world/planets/updateGamePlanets.ts"
-import { insertGameResources, getGameResources, moveGameResources } from "#lib/db/world/resources/gameResources.ts"
+import { insertGameResources, getGameResources, updateGameResources } from "#lib/db/world/resources/gameResources.ts"
 import { getGameShips, insertGameShips, removeGameShips, updateGameShips } from "#lib/db/world/ships/gameShips.ts"
 import { couldNot } from "#lib/errors.ts"
 
@@ -248,12 +248,12 @@ export class TurnsRepository extends PostgresRepository {
 }
 
 async function applyGameStateDelta(
-  { gameId, players, newBuildings, newResources, movedResources, newShips, ships, removedShipIds, planets }: GameStateDelta,
+  { gameId, players, newBuildings, newResources, resources, newShips, ships, removedShipIds, planets }: GameStateDelta,
   tx: Transaction,
 ): Promise<void> {
   await insertGameShips(gameId, newShips, tx)
   await updateGameShips(gameId, ships.values(), tx)
-  await moveGameResources(gameId, movedResources, tx)
+  await updateGameResources(gameId, resources.values(), tx)
   await removeGameShips(gameId, removedShipIds, tx)
   await insertGameBuildings(gameId, newBuildings, tx)
   await updateGamePlanets(gameId, planets.values(), tx)
