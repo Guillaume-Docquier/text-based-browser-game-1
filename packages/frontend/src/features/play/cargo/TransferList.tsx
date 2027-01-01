@@ -98,7 +98,7 @@ function TransferRow({
 
 function TransferResources({ resources }: { resources: readonly ResourceView[] }): ReactElement {
   return (
-    <div className="flex gap-px [contain:inline-size]">
+    <div className="mt-1 flex gap-px [contain:inline-size]">
       {resources.map((item) => {
         const { name, Icon } = RESOURCE_PRESENTATION[item.type]
         return (

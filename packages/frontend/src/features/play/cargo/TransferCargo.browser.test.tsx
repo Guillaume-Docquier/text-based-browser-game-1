@@ -212,7 +212,7 @@ describe("Transfer cargo", () => {
       const first = icons[0]
       Assert.isDefined(first)
       const top = first.element().getBoundingClientRect().top
-      expect(top).toBeGreaterThanOrEqual(direction.element().getBoundingClientRect().bottom)
+      expect(top).toBeGreaterThan(cancel.element().getBoundingClientRect().bottom)
       for (const icon of icons) {
         const rect = icon.element().getBoundingClientRect()
         expect(rect.top).toBe(top)
