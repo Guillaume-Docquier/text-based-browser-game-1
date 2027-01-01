@@ -117,8 +117,9 @@ describe("Transfer cargo", () => {
       await warehouse.getByRole("button", transfer).click()
       await swap.click()
       await expect.element(to.getByText("Warehouse")).toBeVisible()
+      await expect.element(to.getByText("5/∞")).toBeVisible()
       await from.click()
-      await page.getByRole("option", { name: /Transport/ }).click()
+      await page.getByRole("option", { name: /Transport.*1[/]4/ }).click()
       await metals.first().click()
       await expect.element(submit).toBeEnabled()
     })
@@ -142,7 +143,7 @@ describe("Transfer cargo", () => {
       await expect.poll(() => dialog.getByRole("combobox", { name: "From" }).element().textContent).toContain("Warehouse")
       await expect.element(submit).toBeDisabled()
       await dialog.getByRole("combobox", { name: "To" }).click()
-      await page.getByRole("option", { name: /Transport.*3 free/ }).click()
+      await page.getByRole("option", { name: /Transport.*1[/]4/ }).click()
       await expect.element(dialog.getByText("0 selected")).toBeVisible()
       const sourceWidth = source.element().getBoundingClientRect().width
       const destinationWidth = recipient.element().getBoundingClientRect().width
@@ -193,7 +194,7 @@ describe("Transfer cargo", () => {
     await page.mark("Replace the metal without forwarding an incoming item", async () => {
       await warehouse.getByRole("button", transfer).click()
       await dialog.getByRole("combobox", { name: "To" }).click()
-      await page.getByRole("option", { name: /Scout.*1 free/ }).click()
+      await page.getByRole("option", { name: /Scout.*0[/]1/ }).click()
       await expect.element(source.getByRole("img", { name: "Metal committed incoming" })).toBeVisible()
       await metals.first().click()
       await expect.poll(() => recipient.element().textContent).toContain("1 turn → 2 turns")

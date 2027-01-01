@@ -4,7 +4,6 @@ import { ArrowLeftRight, ArrowRightLeft, MoveRight } from "lucide-react"
 import { type ReactElement, type ReactNode, useState } from "react"
 import { OrderType } from "shared/domain/orders/OrderType.ts"
 import { InventoryRef } from "shared/domain/world/InventoryRef.ts"
-import { InventoryRefType } from "shared/domain/world/InventoryRefType.ts"
 import type { PlanetId } from "shared/domain/world/planets/PlanetId.ts"
 import type { ResourceId } from "shared/domain/world/resources/ResourceId.ts"
 import { ShipRules } from "shared/game-rules/ships/ShipRules.ts"
@@ -223,11 +222,6 @@ function InventoryPicker({
           {choices.map((item) => (
             <SelectItem key={item.name} value={item.name}>
               <InventoryLabel item={item} />
-              {label === "To" && (
-                <span className="ml-auto pl-2 text-xs text-muted-foreground">
-                  {item.ref.type === InventoryRefType.PLANET ? "Unlimited" : `${item.plan.free} free`}
-                </span>
-              )}
             </SelectItem>
           ))}
         </SelectContent>
@@ -238,9 +232,12 @@ function InventoryPicker({
 
 function InventoryLabel({ item }: { item: CargoInventory }): ReactElement {
   return (
-    <span className="flex items-center gap-2">
+    <span className="flex min-w-0 items-center gap-2">
       {item.entry !== undefined && <ShipMarker size={24} type={item.entry.ship.type} color={item.entry.color} own />}
-      {item.name}
+      <span className="truncate">{item.name}</span>
+      <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
+        {item.plan.occupied}/{Number.isFinite(item.capacity) ? item.capacity : "∞"}
+      </span>
     </span>
   )
 }
