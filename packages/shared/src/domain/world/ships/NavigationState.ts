@@ -17,6 +17,7 @@ const InTransitSchema = z.strictObject({
 export type NavigationState = z.infer<typeof NavigationStateSchema>
 export const NavigationStateSchema = z.discriminatedUnion("type", [StationedSchema, InTransitSchema])
 export const NavigationState = {
+  isStationed: (navigationState: NavigationState): navigationState is Stationed => navigationState.type === NavigationStateType.STATIONED,
   stationed: ({ at }: Omit<Stationed, "type">): Stationed => ({ type: NavigationStateType.STATIONED, at }),
   inTransit: ({ origin, destination, turnsTraveled, turnsRequired }: Omit<InTransit, "type">): InTransit => ({
     type: NavigationStateType.IN_TRANSIT,

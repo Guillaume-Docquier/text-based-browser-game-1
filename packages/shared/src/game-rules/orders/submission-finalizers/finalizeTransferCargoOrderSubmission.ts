@@ -4,17 +4,17 @@ import type { Order } from "#shared/domain/orders/Order.ts"
 import { OrderId } from "#shared/domain/orders/OrderId.ts"
 import type { OrderType } from "#shared/domain/orders/OrderType.ts"
 import type { PlayerId } from "#shared/domain/players/PlayerId.ts"
-import { BodyRefType } from "#shared/domain/world/BodyRefType.ts"
+import { BodyRef } from "#shared/domain/world/BodyRef.ts"
 import { InventoryRef } from "#shared/domain/world/InventoryRef.ts"
 import { InventoryRefType } from "#shared/domain/world/InventoryRefType.ts"
 import type { Planet } from "#shared/domain/world/planets/Planet.ts"
 import type { PlanetId } from "#shared/domain/world/planets/PlanetId.ts"
 import type { Resource } from "#shared/domain/world/resources/Resource.ts"
+import { NavigationState } from "#shared/domain/world/ships/NavigationState.ts"
 import type { Ship } from "#shared/domain/world/ships/Ship.ts"
 import { CreditRules } from "#shared/game-rules/credits/CreditRules.ts"
 import { PlanetRules } from "#shared/game-rules/planets/PlanetRules.ts"
 import { planInventory, type TransferOrder } from "#shared/game-rules/resources/InventoryRules.ts"
-import { ShipRules } from "#shared/game-rules/ships/ShipRules.ts"
 import { ShipTraits } from "#shared/game-rules/ships/ShipTraits.ts"
 
 export type TransferCargoOrderSubmissionContext = {
@@ -40,9 +40,16 @@ function ownedInventory(
     return planet?.ownerPlayerId === playerId ? { planetId: planet.id, capacity: PlanetRules.cargoSlots } : undefined
   }
   const ship = ships.find((item) => item.id === ref.shipId)
-  if (ship?.ownerPlayerId !== playerId || !ShipRules.isStationed(ship) || ship.navigation.at.type !== BodyRefType.PLANET) {
+  if (ship?.ownerPlayerId !== playerId) {
     return undefined
   }
+  if (!NavigationState.isStationed(ship.navigation)) {
+    return undefined
+  }
+  if (!BodyRef.isPlanet(ship.navigation.at)) {
+    return undefined
+  }
+
   return { planetId: ship.navigation.at.planetId, capacity: ShipTraits[ship.type].cargoSlots }
 }
 

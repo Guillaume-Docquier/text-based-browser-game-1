@@ -1,10 +1,11 @@
 import { Assert, NotImplementedError } from "@guillaume-docquier/tools-ts"
 import type { Order, OrderOfType } from "#shared/domain/orders/Order.ts"
 import { OrderType } from "#shared/domain/orders/OrderType.ts"
+import { BodyRef } from "#shared/domain/world/BodyRef.ts"
 import { BuildingType } from "#shared/domain/world/buildings/BuildingType.ts"
 import { InventoryRef } from "#shared/domain/world/InventoryRef.ts"
 import { AreaNumber } from "#shared/domain/world/planets/AreaNumber.ts"
-import { ShipRules } from "#shared/game-rules/ships/ShipRules.ts"
+import { NavigationState } from "#shared/domain/world/ships/NavigationState.ts"
 import type { Effect } from "#shared/turn-resolution/effects/Effect.ts"
 import { BuildShipEffect } from "#shared/turn-resolution/effects/variants/BuildShipEffect.ts"
 import { BuildStructureEffect } from "#shared/turn-resolution/effects/variants/BuildStructureEffect.ts"
@@ -81,9 +82,10 @@ function transferCargoPlan(order: OrderOfType<typeof OrderType.TRANSFER_CARGO>):
 function claimPlanetPlan(order: OrderOfType<typeof OrderType.CLAIM_PLANET>, state: IndexedGameState): OrderExecutionPlan {
   const ship = state.ships.get(order.shipId)
   Assert.isDefined(ship)
-  Assert.isTrue(ShipRules.canClaimPlanet(ship))
+  Assert.isTrue(NavigationState.isStationed(ship.navigation))
+  Assert.isTrue(BodyRef.isPlanet(ship.navigation.at))
 
-  const { planetId } = ship.navigation.at
+  const planetId = ship.navigation.at.planetId
   const sourceRef = order.id
   const from = InventoryRef.ship({ shipId: ship.id })
   const cargo = state.inventory.contents(from)

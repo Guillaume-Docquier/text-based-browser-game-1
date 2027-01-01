@@ -146,9 +146,9 @@ describe("finalizeClaimPlanetOrderSubmission", () => {
   })
 
   it.each([
-    ["move", createMoveShipOrderStub],
-    ["claim", createClaimPlanetOrderStub],
-  ] as const)("should reject a ship with a committed %s", (_action, createOrder) => {
+    ["move", createMoveShipOrderStub, ClaimPlanetOrderSubmissionError.SHIP_IS_DEPARTING],
+    ["claim", createClaimPlanetOrderStub, ClaimPlanetOrderSubmissionError.SHIP_IS_CLAIMING_PLANET],
+  ] as const)("should reject a ship with a committed %s", (_action, createOrder, expectedError) => {
     // Arrange
     const planet = createPlanetStub()
     const ship = colonyAt(planet, alice)
@@ -159,6 +159,6 @@ describe("finalizeClaimPlanetOrderSubmission", () => {
     const result = finalizeClaimPlanetOrderSubmission(draft, { ship, planet, committedOrders: [order] })
 
     // Assert
-    expect(result).toStrictEqual(Result.Failure(ClaimPlanetOrderSubmissionError.SHIP_ALREADY_ORDERED))
+    expect(result).toStrictEqual(Result.Failure(expectedError))
   })
 })
