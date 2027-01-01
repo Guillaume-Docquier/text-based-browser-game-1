@@ -18,6 +18,7 @@ import {
 } from "#shared/domain/orders/Order.stub.ts"
 import type { OrderOfType } from "#shared/domain/orders/Order.ts"
 import type { OrderType } from "#shared/domain/orders/OrderType.ts"
+import { Credits } from "#shared/domain/players/Credits.ts"
 import { createPlayerStub } from "#shared/domain/players/Player.stub.ts"
 import type { PlayerId } from "#shared/domain/players/PlayerId.ts"
 import { BodyRef } from "#shared/domain/world/BodyRef.ts"
@@ -43,7 +44,6 @@ import { ResourceTraits } from "#shared/game-rules/resources/ResourceTraits.ts"
 import { ShipRules } from "#shared/game-rules/ships/ShipRules.ts"
 import { ShipTraits } from "#shared/game-rules/ships/ShipTraits.ts"
 import { createSeededRng } from "#shared/testing/createSeededRng.ts"
-import { CreditsDelta } from "#shared/turn-resolution/game-state-deltas/CreditsDelta.ts"
 import type { GameStateDelta } from "#shared/turn-resolution/game-state-deltas/GameStateDelta.ts"
 import { resolveTurn } from "#shared/turn-resolution/resolveTurn.ts"
 
@@ -259,8 +259,8 @@ describe("resolveTurn", () => {
 
   it("TR-TC-0001 Every Trade Center gives its owner 5 credits.", () => {
     // Arrange
-    const alice = createPlayerStub()
-    const bob = createPlayerStub()
+    const alice = createPlayerStub({ credits: 10 })
+    const bob = createPlayerStub({ credits: 0 })
     const carol = createPlayerStub()
     const dave = createPlayerStub()
     const planets = [
@@ -284,8 +284,8 @@ describe("resolveTurn", () => {
     // Assert
     expect(gameStateDelta.players).toStrictEqual<typeof gameStateDelta.players>(
       new Map([
-        [alice.id, { id: alice.id, creditsDelta: CreditsDelta.create(15) }],
-        [bob.id, { id: bob.id, creditsDelta: CreditsDelta.create(5) }],
+        [alice.id, { id: alice.id, credits: Credits.create(25) }],
+        [bob.id, { id: bob.id, credits: Credits.create(5) }],
       ]),
     )
   })
@@ -347,8 +347,8 @@ describe("resolveTurn", () => {
     // Assert
     expect(gameStateDelta.players).toStrictEqual<typeof gameStateDelta.players>(
       new Map([
-        [alice.id, { id: alice.id, creditsDelta: CreditsDelta.create(-6) }],
-        [bob.id, { id: bob.id, creditsDelta: CreditsDelta.create(-14) }],
+        [alice.id, { id: alice.id, credits: Credits.create(1) }],
+        [bob.id, { id: bob.id, credits: Credits.create(86) }],
       ]),
     )
   })
@@ -377,7 +377,7 @@ describe("resolveTurn", () => {
 
     // Assert
     expect(gameStateDelta.players).toStrictEqual<typeof gameStateDelta.players>(
-      new Map([[player.id, { id: player.id, creditsDelta: CreditsDelta.create(5 - 7 - 12) }]]),
+      new Map([[player.id, { id: player.id, credits: Credits.create(5) }]]),
     )
   })
 
@@ -514,8 +514,8 @@ describe("resolveTurn", () => {
     // Assert
     expect(gameStateDelta.players).toStrictEqual<typeof gameStateDelta.players>(
       new Map([
-        [alice.id, { id: alice.id, creditsDelta: CreditsDelta.create(-8) }],
-        [bob.id, { id: bob.id, creditsDelta: CreditsDelta.create(-12) }],
+        [alice.id, { id: alice.id, credits: Credits.create(92) }],
+        [bob.id, { id: bob.id, credits: Credits.create(88) }],
       ]),
     )
   })
@@ -547,7 +547,7 @@ describe("resolveTurn", () => {
 
     // Assert
     expect(gameStateDelta.players).toStrictEqual<typeof gameStateDelta.players>(
-      new Map([[player.id, { id: player.id, creditsDelta: CreditsDelta.create(5 - 20 - 7 - 50) }]]),
+      new Map([[player.id, { id: player.id, credits: Credits.create(15) }]]),
     )
   })
 
@@ -631,7 +631,7 @@ describe("resolveTurn", () => {
 
     // Assert
     expect(gameStateDelta.players).toStrictEqual<typeof gameStateDelta.players>(
-      new Map([[player.id, { id: player.id, creditsDelta: CreditsDelta.create(-20) }]]),
+      new Map([[player.id, { id: player.id, credits: Credits.create(80) }]]),
     )
   })
 
@@ -653,7 +653,7 @@ describe("resolveTurn", () => {
 
     // Assert
     expect(gameStateDelta.players).toStrictEqual<typeof gameStateDelta.players>(
-      new Map([[player.id, { id: player.id, creditsDelta: CreditsDelta.create(-10) }]]),
+      new Map([[player.id, { id: player.id, credits: Credits.create(90) }]]),
     )
   })
 
@@ -675,7 +675,7 @@ describe("resolveTurn", () => {
 
     // Assert
     expect(gameStateDelta.players).toStrictEqual<typeof gameStateDelta.players>(
-      new Map([[player.id, { id: player.id, creditsDelta: CreditsDelta.create(-50) }]]),
+      new Map([[player.id, { id: player.id, credits: Credits.create(50) }]]),
     )
   })
 
@@ -691,7 +691,7 @@ describe("resolveTurn", () => {
 
     // Assert
     expect(gameStateDelta.players).toStrictEqual<typeof gameStateDelta.players>(
-      new Map([[playerId, { id: playerId, creditsDelta: CreditsDelta.create(-5) }]]),
+      new Map([[playerId, { id: playerId, credits: Credits.create(95) }]]),
     )
   })
 
@@ -707,7 +707,7 @@ describe("resolveTurn", () => {
 
     // Assert
     expect(gameStateDelta.players).toStrictEqual<typeof gameStateDelta.players>(
-      new Map([[playerId, { id: playerId, creditsDelta: CreditsDelta.create(-10) }]]),
+      new Map([[playerId, { id: playerId, credits: Credits.create(90) }]]),
     )
   })
 
@@ -723,7 +723,7 @@ describe("resolveTurn", () => {
 
     // Assert
     expect(gameStateDelta.players).toStrictEqual<typeof gameStateDelta.players>(
-      new Map([[playerId, { id: playerId, creditsDelta: CreditsDelta.create(-7) }]]),
+      new Map([[playerId, { id: playerId, credits: Credits.create(93) }]]),
     )
   })
 
@@ -739,7 +739,7 @@ describe("resolveTurn", () => {
 
     // Assert
     expect(gameStateDelta.players).toStrictEqual<typeof gameStateDelta.players>(
-      new Map([[playerId, { id: playerId, creditsDelta: CreditsDelta.create(-12) }]]),
+      new Map([[playerId, { id: playerId, credits: Credits.create(88) }]]),
     )
   })
 
@@ -755,7 +755,7 @@ describe("resolveTurn", () => {
 
     // Assert
     expect(gameStateDelta.players).toStrictEqual<typeof gameStateDelta.players>(
-      new Map([[playerId, { id: playerId, creditsDelta: CreditsDelta.create(-9) }]]),
+      new Map([[playerId, { id: playerId, credits: Credits.create(91) }]]),
     )
   })
 
@@ -1193,7 +1193,7 @@ describe("resolveTurn", () => {
         createSeededRng(),
       )
       // Assert
-      expect(gameStateDelta.players).toStrictEqual(new Map([[playerId, { id: playerId, creditsDelta: CreditsDelta.create(-cost) }]]))
+      expect(gameStateDelta.players).toStrictEqual(new Map([[playerId, { id: playerId, credits: Credits.create(100 - cost) }]]))
     },
   )
 
@@ -1229,7 +1229,7 @@ describe("resolveTurn", () => {
     // Act
     const { gameStateDelta } = resolveTurn(state, createSeededRng())
     // Assert
-    expect(gameStateDelta.players).toStrictEqual(new Map([[playerId, { id: playerId, creditsDelta: CreditsDelta.create(5 - 7 - 17) }]]))
+    expect(gameStateDelta.players).toStrictEqual(new Map([[playerId, { id: playerId, credits: Credits.create(81) }]]))
   })
 
   it("TR-SHIP-0019 A ship stationed at the start of the turn without a Move Ship or Claim Planet order remains stationed at the same body.", () => {

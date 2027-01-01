@@ -1,5 +1,5 @@
 import { Assert, branded, type Branded, type Logger, Result, type RngState, Time, UnitOfTime } from "@guillaume-docquier/tools-ts"
-import { and, asc, eq, isNull, lte, sql } from "drizzle-orm"
+import { and, asc, eq, isNull, lte } from "drizzle-orm"
 import type { GameId } from "shared/domain/games/GameId.ts"
 import type { GameState } from "shared/domain/games/GameState.ts"
 import type { TurnNumber } from "shared/domain/games/TurnNumber.ts"
@@ -308,22 +308,22 @@ function resourceDeltaToRow({ id: _id, location, ...changes }: ResourceDelta): P
 }
 
 async function updateGamePlanets(gameId: GameId, deltas: Iterable<PlanetDelta>, tx: Transaction): Promise<void> {
-  for (const { id, ...changes } of deltas) {
+  for (const delta of deltas) {
     const updated = await tx
       .update(planetsTable)
-      .set(changes)
-      .where(and(eq(planetsTable.gameId, gameId), eq(planetsTable.id, id)))
+      .set(delta)
+      .where(and(eq(planetsTable.gameId, gameId), eq(planetsTable.id, delta.id)))
       .returning({ id: planetsTable.id })
     Assert.isTrue(updated.length === 1)
   }
 }
 
 async function updateGamePlayers(gameId: GameId, deltas: Iterable<PlayerDelta>, tx: Transaction): Promise<void> {
-  for (const playerDelta of deltas) {
+  for (const delta of deltas) {
     const updated = await tx
       .update(playersTable)
-      .set({ credits: sql`${playersTable.credits} + ${playerDelta.creditsDelta}` })
-      .where(and(eq(playersTable.gameId, gameId), eq(playersTable.playerId, playerDelta.id)))
+      .set(delta)
+      .where(and(eq(playersTable.gameId, gameId), eq(playersTable.playerId, delta.id)))
       .returning({ id: playersTable.playerId })
     Assert.isTrue(updated.length === 1)
   }
