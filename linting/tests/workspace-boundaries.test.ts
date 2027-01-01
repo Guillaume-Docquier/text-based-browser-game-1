@@ -107,7 +107,7 @@ describe("workspace boundaries", () => {
     expect(diagnostics).toStrictEqual([])
   })
 
-  it.each([
+  const forbiddenTurnResolutionImports = [
     {
       behavior: "a backend API type import from a relative Turn Resolution path",
       path: "packages/backend/src/api/boundary-fixture.ts",
@@ -126,6 +126,9 @@ describe("workspace boundaries", () => {
         export const operations = { resolveTurn }
       `,
     },
+  ]
+
+  const forbiddenPackageImports = [
     {
       behavior: "a backend value import from a relative frontend path",
       path: backend,
@@ -153,6 +156,9 @@ describe("workspace boundaries", () => {
         export const formatters = { formatTurnStatus }
       `,
     },
+  ]
+
+  const forbiddenContractImports = [
     {
       behavior: "a backend type import from the contract alias",
       path: backend,
@@ -168,6 +174,9 @@ describe("workspace boundaries", () => {
       path: shared,
       code: contractTypeImport,
     },
+  ]
+
+  const forbiddenFrontendAccess = [
     {
       behavior: "a frontend runtime import from the contract alias",
       path: frontend,
@@ -239,14 +248,19 @@ describe("workspace boundaries", () => {
         export * from "backend/src/api/createApi.ts"
       `,
     },
-  ])("should reject $behavior", async ({ path, code }) => {
-    // Arrange
-    const fixture = { path, code }
+  ]
 
-    // Act
-    const diagnostics = await session.lint(fixture)
+  it.each([...forbiddenTurnResolutionImports, ...forbiddenPackageImports, ...forbiddenContractImports, ...forbiddenFrontendAccess])(
+    "should reject $behavior",
+    async ({ path, code }) => {
+      // Arrange
+      const fixture = { path, code }
 
-    // Assert
-    expect(diagnostics).toStrictEqual([workspaceBoundaries])
-  })
+      // Act
+      const diagnostics = await session.lint(fixture)
+
+      // Assert
+      expect(diagnostics).toStrictEqual([workspaceBoundaries])
+    },
+  )
 })
