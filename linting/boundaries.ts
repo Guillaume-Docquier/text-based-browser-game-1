@@ -8,49 +8,76 @@ const Projects = {
   SHARED: { category: "shared", pattern: "packages/shared/**" },
 } as const
 
+const Areas = {
+  API: { category: "api", pattern: "packages/backend/src/api/**" },
+  TURN_PROCESSING: { category: "turn-processing", pattern: "packages/backend/src/turn-processing/**" },
+  TURN_RESOLUTION: {
+    category: "turn-resolution",
+    pattern: "packages/shared/src/turn-resolution/**",
+    source: "shared/turn-resolution",
+  },
+} as const
+
+const Aliases = {
+  API_TYPES: { source: "@api-types", file: "packages/backend/src/api/types.ts" },
+} as const
+
 type Project = (typeof Projects)[keyof typeof Projects]
+type Area = (typeof Areas)[keyof typeof Areas]
+type Alias = (typeof Aliases)[keyof typeof Aliases]
+type Target = Project | Extract<Area, { source: string }>
 type Element = { readonly type: string }
 type Policy = Required<Pick<DependenciesPolicy, "from" | "allow" | "disallow">>
 
-const contractAlias = "@api-types"
-const contractFile = "packages/backend/src/api/types.ts"
 const root = path.resolve(import.meta.dirname, "..")
 
-const policies = [
+const turnResolutionRestriction = {
+  disallow: targets(Areas.TURN_RESOLUTION),
+  message: "Only Turn Processing can import Turn Resolution.",
+}
+
+const contractAliasRestriction = {
+  disallow: aliasTarget(Aliases.API_TYPES),
+  message: "The @api-types alias is reserved for the frontend.",
+}
+
+const backendPolicies = [
   {
     from: fileCategory(Projects.BACKEND),
     disallow: targets(Projects.FRONTEND),
     message: "The backend cannot depend on the frontend.",
   },
+  { from: fileCategory(Projects.BACKEND), ...contractAliasRestriction },
+  { from: fileCategory(Projects.BACKEND), ...turnResolutionRestriction },
+  { from: fileCategory(Areas.TURN_PROCESSING), allow: targets(Areas.TURN_RESOLUTION) },
+] satisfies DependenciesPolicy[]
+
+const frontendPolicies = [
+  { from: fileCategory(Projects.FRONTEND), ...turnResolutionRestriction },
+  {
+    from: fileCategory(Projects.FRONTEND),
+    disallow: [...targets(Projects.BACKEND), aliasTarget(Aliases.API_TYPES)],
+    message: 'Use import type { ... } from "@api-types" to import named backend contracts.',
+  },
+  { from: fileCategory(Projects.FRONTEND), allow: namedTypeImports(Aliases.API_TYPES) },
+] satisfies DependenciesPolicy[]
+
+const sharedPolicies = [
   {
     from: fileCategory(Projects.SHARED),
     disallow: [...targets(Projects.BACKEND), ...targets(Projects.FRONTEND)],
     message: "The shared package cannot depend on either app.",
   },
-  {
-    from: [fileCategory(Projects.BACKEND), fileCategory(Projects.SHARED)],
-    disallow: { dependency: { source: contractAlias } },
-    message: "The @api-types alias is reserved for the frontend.",
-  },
-  {
-    from: fileCategory(Projects.FRONTEND),
-    disallow: [...targets(Projects.BACKEND), { dependency: { source: contractAlias } }],
-    message: 'Use import type { ... } from "@api-types" to import named backend contracts.',
-  },
-  {
-    from: fileCategory(Projects.FRONTEND),
-    allow: {
-      to: filePath(contractFile),
-      dependency: { source: contractAlias, kind: "type", nodeKind: "import", specifiers: "*" },
-    },
-  },
+  { from: fileCategory(Projects.SHARED), ...contractAliasRestriction },
 ] satisfies DependenciesPolicy[]
+
+const policies = [...backendPolicies, ...frontendPolicies, ...sharedPolicies] satisfies DependenciesPolicy[]
 
 export const WorkspaceBoundaries = {
   settings: {
     "boundaries/root-path": root,
     "boundaries/flag-as-external": { unresolvableAlias: false, inNodeModules: true },
-    "boundaries/files": Object.values(Projects),
+    "boundaries/files": [...Object.values(Projects), ...Object.values(Areas)],
     "import/resolver": { typescript: { project: path.join(root, "packages/frontend/tsconfig.app.json") } },
   } satisfies Settings & Pick<NonNullable<OxlintConfig["settings"]>, "import/resolver">,
   rules: {
@@ -94,7 +121,18 @@ export function extendWorkspaceRules(packagePolicies: readonly DependenciesPolic
   }
 }
 
-function targets(definition: Project): [{ to: ReturnType<typeof fileCategory> }, { dependency: { source: string[] } }] {
-  const { category } = definition
-  return [{ to: fileCategory(definition) }, { dependency: { source: [category, `${category}/**`] } }]
+function targets(definition: Target): [{ to: ReturnType<typeof fileCategory> }, { dependency: { source: string[] } }] {
+  const source = "source" in definition ? definition.source : definition.category
+  return [{ to: fileCategory(definition) }, { dependency: { source: [source, `${source}/**`] } }]
+}
+
+function aliasTarget({ source }: Alias): { dependency: { source: string } } {
+  return { dependency: { source } }
+}
+
+function namedTypeImports({ source, file }: Alias): Policy["allow"] {
+  return {
+    to: filePath(file),
+    dependency: { source, kind: "type", nodeKind: "import", specifiers: "*" },
+  }
 }
