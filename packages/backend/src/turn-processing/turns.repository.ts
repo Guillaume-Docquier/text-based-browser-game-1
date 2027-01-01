@@ -1,5 +1,6 @@
 import { Assert, branded, type Branded, type Logger, Result, type RngState, Time, UnitOfTime } from "@guillaume-docquier/tools-ts"
 import { and, asc, eq, isNull, lte } from "drizzle-orm"
+import type { AnyPgColumn, PgTable, PgUpdateSetSource } from "drizzle-orm/pg-core"
 import type { GameId } from "shared/domain/games/GameId.ts"
 import type { GameState } from "shared/domain/games/GameState.ts"
 import type { TurnNumber } from "shared/domain/games/TurnNumber.ts"
@@ -277,55 +278,31 @@ async function applyGameStateDelta(
   await updateGamePlayers(gameId, players.values(), tx)
 }
 
-export async function updateGameShips(gameId: GameId, deltas: Iterable<ShipDelta>, tx: Transaction): Promise<void> {
-  for (const delta of deltas) {
-    const updated = await tx
-      .update(shipsTable)
-      .set(shipDeltaToRow(delta))
-      .where(and(eq(shipsTable.gameId, gameId), eq(shipsTable.id, delta.id)))
-      .returning({ id: shipsTable.id })
-    Assert.isTrue(updated.length === 1)
-  }
-}
-
-function shipDeltaToRow({ id: _id, navigation, ...changes }: ShipDelta): Partial<typeof shipsTable.$inferSelect> {
+const updateGameShips = createDeltaUpdater(shipsTable, shipsTable.id, ({ navigation, ...changes }: ShipDelta) => {
   return navigation === undefined ? changes : { ...changes, ...shipNavigationColumns(navigation) }
-}
+})
 
-export async function updateGameResources(gameId: GameId, deltas: Iterable<ResourceDelta>, tx: Transaction): Promise<void> {
-  for (const delta of deltas) {
-    const updated = await tx
-      .update(resourcesTable)
-      .set(resourceDeltaToRow(delta))
-      .where(and(eq(resourcesTable.gameId, gameId), eq(resourcesTable.id, delta.id)))
-      .returning({ id: resourcesTable.id })
-    Assert.isTrue(updated.length === 1)
-  }
-}
-
-function resourceDeltaToRow({ id: _id, location, ...changes }: ResourceDelta): Partial<typeof resourcesTable.$inferSelect> {
+const updateGameResources = createDeltaUpdater(resourcesTable, resourcesTable.id, ({ location, ...changes }: ResourceDelta) => {
   return { ...changes, ...resourceLocationColumns(location) }
-}
+})
 
-async function updateGamePlanets(gameId: GameId, deltas: Iterable<PlanetDelta>, tx: Transaction): Promise<void> {
-  for (const delta of deltas) {
-    const updated = await tx
-      .update(planetsTable)
-      .set(delta)
-      .where(and(eq(planetsTable.gameId, gameId), eq(planetsTable.id, delta.id)))
-      .returning({ id: planetsTable.id })
-    Assert.isTrue(updated.length === 1)
-  }
-}
+const updateGamePlanets = createDeltaUpdater(planetsTable, planetsTable.id, (delta: PlanetDelta) => delta)
+const updateGamePlayers = createDeltaUpdater(playersTable, playersTable.playerId, (delta: PlayerDelta) => delta)
 
-async function updateGamePlayers(gameId: GameId, deltas: Iterable<PlayerDelta>, tx: Transaction): Promise<void> {
-  for (const delta of deltas) {
-    const updated = await tx
-      .update(playersTable)
-      .set(delta)
-      .where(and(eq(playersTable.gameId, gameId), eq(playersTable.playerId, delta.id)))
-      .returning({ id: playersTable.playerId })
-    Assert.isTrue(updated.length === 1)
+function createDeltaUpdater<Table extends PgTable & { gameId: AnyPgColumn<{ data: GameId }> }, Delta extends { id: string }>(
+  table: Table,
+  idColumn: AnyPgColumn<{ tableName: Table["_"]["name"]; data: Delta["id"] }>,
+  deltaToRow: (delta: Delta) => PgUpdateSetSource<Table>,
+): (gameId: GameId, deltas: Iterable<Delta>, tx: Transaction) => Promise<void> {
+  return async (gameId, deltas, tx) => {
+    for (const delta of deltas) {
+      const updated = await tx
+        .update(table)
+        .set(deltaToRow(delta))
+        .where(and(eq(table.gameId, gameId), eq(idColumn, delta.id)))
+        .returning({ id: idColumn })
+      Assert.isTrue(updated.length === 1)
+    }
   }
 }
 
