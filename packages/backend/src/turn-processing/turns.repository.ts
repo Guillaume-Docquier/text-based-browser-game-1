@@ -283,7 +283,7 @@ const updateGameShips = createDeltaUpdater(shipsTable, shipsTable.id, ({ navigat
 })
 
 const updateGameResources = createDeltaUpdater(resourcesTable, resourcesTable.id, ({ location, ...changes }: ResourceDelta) => {
-  return { ...changes, ...resourceLocationColumns(location) }
+  return location === undefined ? changes : { ...changes, ...resourceLocationColumns(location) }
 })
 
 const updateGamePlanets = createDeltaUpdater(planetsTable, planetsTable.id, (delta: PlanetDelta) => delta)

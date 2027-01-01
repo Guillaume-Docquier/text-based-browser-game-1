@@ -1,12 +1,8 @@
-import type { NonNegativeInteger } from "#shared/domain/NonNegativeInteger.ts"
-import type { PlayerId } from "#shared/domain/players/PlayerId.ts"
+import type { Planet } from "#shared/domain/world/planets/Planet.ts"
 import type { PlanetId } from "#shared/domain/world/planets/PlanetId.ts"
+import type { EntityDelta } from "./EntityDelta.ts"
 
-export type PlanetDelta = {
-  id: PlanetId
-  metalDeposit?: NonNegativeInteger
-  ownerPlayerId?: PlayerId
-}
+export type PlanetDelta = EntityDelta<Planet, "metalDeposit" | "ownerPlayerId">
 
 export const PlanetDelta = {
   create: (id: PlanetId): PlanetDelta => ({ id }),
