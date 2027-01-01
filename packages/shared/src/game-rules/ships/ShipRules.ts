@@ -27,7 +27,7 @@ export const ShipRules = {
   scanRange: (viewerId: PlayerId, ship: Pick<Ship, "ownerPlayerId" | "type">): number =>
     viewerId === ship.ownerPlayerId ? ShipTraits[ship.type].scanRange : 0,
   totalMass: (ship: Pick<Ship, "type">, cargo: readonly Resource[]): number =>
-    cargo.reduce((mass, item) => mass + ResourceTraits[item.type].mass, ShipTraits[ship.type].mass),
+    cargo.reduce((mass, item) => mass + ResourceTraits[item.type].mass, ShipTraits[ship.type].dryMass),
   shipSpeed: (ship: Pick<Ship, "type">, cargo: readonly Resource[]): number => {
     const shipTraits = ShipTraits[ship.type]
     return 0.5 * Math.sqrt(shipTraits.thrust / ShipRules.totalMass(ship, cargo))
