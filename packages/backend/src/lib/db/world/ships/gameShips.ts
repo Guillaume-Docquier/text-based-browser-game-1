@@ -9,7 +9,6 @@ import { NavigationStateType } from "shared/domain/world/ships/NavigationStateTy
 import type { Ship } from "shared/domain/world/ships/Ship.ts"
 import type { ShipId } from "shared/domain/world/ships/ShipId.ts"
 import type { StarId } from "shared/domain/world/stars/StarId.ts"
-import type { ShipDelta } from "shared/turn-resolution/game-state-deltas/ShipDelta.ts"
 import type { Transaction } from "#lib/db/createDb.ts"
 import { shipsTable } from "#lib/db/schema.ts"
 
@@ -18,7 +17,7 @@ export async function insertGameShips(gameId: GameId, ships: readonly Ship[], tx
     return
   }
 
-  await tx.insert(shipsTable).values(ships.map(({ navigation, ...ship }) => ({ gameId, ...ship, ...navigationColumns(navigation) })))
+  await tx.insert(shipsTable).values(ships.map(({ navigation, ...ship }) => ({ gameId, ...ship, ...shipNavigationColumns(navigation) })))
 }
 
 export async function removeGameShips(gameId: GameId, shipIds: ShipId[], tx: Transaction): Promise<void> {
@@ -33,22 +32,7 @@ export async function removeGameShips(gameId: GameId, shipIds: ShipId[], tx: Tra
   Assert.isTrue(removed.length === shipIds.length)
 }
 
-export async function updateGameShips(gameId: GameId, deltas: Iterable<ShipDelta>, tx: Transaction): Promise<void> {
-  for (const delta of deltas) {
-    const updated = await tx
-      .update(shipsTable)
-      .set(deltaToRow(delta))
-      .where(and(eq(shipsTable.gameId, gameId), eq(shipsTable.id, delta.id)))
-      .returning({ id: shipsTable.id })
-    Assert.isTrue(updated.length === 1)
-  }
-}
-
-function deltaToRow({ id: _id, navigation, ...changes }: ShipDelta): Partial<typeof shipsTable.$inferSelect> {
-  return navigation === undefined ? changes : { ...changes, ...navigationColumns(navigation) }
-}
-
-function navigationColumns(
+export function shipNavigationColumns(
   navigation: NavigationState,
 ): Pick<
   typeof shipsTable.$inferSelect,

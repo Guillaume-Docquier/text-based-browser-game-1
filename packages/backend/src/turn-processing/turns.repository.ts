@@ -6,17 +6,29 @@ import type { TurnNumber } from "shared/domain/games/TurnNumber.ts"
 import { TurnStatus } from "shared/domain/turns/TurnStatus.ts"
 import type { PlayerFogOfWarUpdate } from "shared/fog-of-war/computeFogOfWarUpdates.ts"
 import type { GameStateDelta } from "shared/turn-resolution/game-state-deltas/GameStateDelta.ts"
+import type { PlanetDelta } from "shared/turn-resolution/game-state-deltas/PlanetDelta.ts"
 import type { PlayerDelta } from "shared/turn-resolution/game-state-deltas/PlayerDelta.ts"
+import type { ResourceDelta } from "shared/turn-resolution/game-state-deltas/ResourceDelta.ts"
+import type { ShipDelta } from "shared/turn-resolution/game-state-deltas/ShipDelta.ts"
 import type { Transaction } from "#lib/db/createDb.ts"
 import { persistFogOfWarUpdates } from "#lib/db/fog-of-war/persistFogOfWarUpdates.ts"
 import { getOrdersForTurn } from "#lib/db/orders/getOrders.ts"
 import { PostgresRepository } from "#lib/db/PostgresRepository.ts"
-import { accountsTable, gamesTable, starsTable, planetsTable, playersTable, turnsProcessingTable, turnsTable } from "#lib/db/schema.ts"
+import {
+  accountsTable,
+  gamesTable,
+  starsTable,
+  planetsTable,
+  playersTable,
+  turnsProcessingTable,
+  turnsTable,
+  shipsTable,
+  resourcesTable,
+} from "#lib/db/schema.ts"
 import { getGameBuildings } from "#lib/db/world/buildings/getGameBuildings.ts"
 import { insertGameBuildings } from "#lib/db/world/buildings/insertGameBuildings.ts"
-import { updateGamePlanets } from "#lib/db/world/planets/updateGamePlanets.ts"
-import { insertGameResources, getGameResources, updateGameResources } from "#lib/db/world/resources/gameResources.ts"
-import { getGameShips, insertGameShips, removeGameShips, updateGameShips } from "#lib/db/world/ships/gameShips.ts"
+import { insertGameResources, getGameResources, resourceLocationColumns } from "#lib/db/world/resources/gameResources.ts"
+import { getGameShips, insertGameShips, removeGameShips, shipNavigationColumns } from "#lib/db/world/ships/gameShips.ts"
 import { couldNot } from "#lib/errors.ts"
 
 export type TurnForProcessing = Branded<
@@ -253,12 +265,57 @@ async function applyGameStateDelta(
 ): Promise<void> {
   await insertGameShips(gameId, newShips, tx)
   await updateGameShips(gameId, ships.values(), tx)
-  await updateGameResources(gameId, resources.values(), tx)
   await removeGameShips(gameId, removedShipIds, tx)
-  await insertGameBuildings(gameId, newBuildings, tx)
-  await updateGamePlanets(gameId, planets.values(), tx)
+
   await insertGameResources(gameId, newResources, tx)
+  await updateGameResources(gameId, resources.values(), tx)
+
+  await insertGameBuildings(gameId, newBuildings, tx)
+
+  await updateGamePlanets(gameId, planets.values(), tx)
+
   await updateGamePlayers(gameId, players.values(), tx)
+}
+
+export async function updateGameShips(gameId: GameId, deltas: Iterable<ShipDelta>, tx: Transaction): Promise<void> {
+  for (const delta of deltas) {
+    const updated = await tx
+      .update(shipsTable)
+      .set(shipDeltaToRow(delta))
+      .where(and(eq(shipsTable.gameId, gameId), eq(shipsTable.id, delta.id)))
+      .returning({ id: shipsTable.id })
+    Assert.isTrue(updated.length === 1)
+  }
+}
+
+function shipDeltaToRow({ id: _id, navigation, ...changes }: ShipDelta): Partial<typeof shipsTable.$inferSelect> {
+  return navigation === undefined ? changes : { ...changes, ...shipNavigationColumns(navigation) }
+}
+
+export async function updateGameResources(gameId: GameId, deltas: Iterable<ResourceDelta>, tx: Transaction): Promise<void> {
+  for (const delta of deltas) {
+    const updated = await tx
+      .update(resourcesTable)
+      .set(resourceDeltaToRow(delta))
+      .where(and(eq(resourcesTable.gameId, gameId), eq(resourcesTable.id, delta.id)))
+      .returning({ id: resourcesTable.id })
+    Assert.isTrue(updated.length === 1)
+  }
+}
+
+function resourceDeltaToRow({ id: _id, location, ...changes }: ResourceDelta): Partial<typeof resourcesTable.$inferSelect> {
+  return { ...changes, ...resourceLocationColumns(location) }
+}
+
+async function updateGamePlanets(gameId: GameId, deltas: Iterable<PlanetDelta>, tx: Transaction): Promise<void> {
+  for (const { id, ...changes } of deltas) {
+    const updated = await tx
+      .update(planetsTable)
+      .set(changes)
+      .where(and(eq(planetsTable.gameId, gameId), eq(planetsTable.id, id)))
+      .returning({ id: planetsTable.id })
+    Assert.isTrue(updated.length === 1)
+  }
 }
 
 async function updateGamePlayers(gameId: GameId, deltas: Iterable<PlayerDelta>, tx: Transaction): Promise<void> {
