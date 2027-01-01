@@ -119,6 +119,7 @@ describe("Transfer cargo", () => {
       await expect.element(to.getByText("Warehouse")).toBeVisible()
       await expect.element(to.getByText("5/∞")).toBeVisible()
       await from.click()
+      await expect.element(page.getByRole("option", { name: /Colony ship/ })).not.toBeInTheDocument()
       await page.getByRole("option", { name: /Transport.*1[/]4/ }).click()
       await metals.first().click()
       await expect.element(submit).toBeEnabled()
@@ -143,6 +144,7 @@ describe("Transfer cargo", () => {
       await expect.poll(() => dialog.getByRole("combobox", { name: "From" }).element().textContent).toContain("Warehouse")
       await expect.element(submit).toBeDisabled()
       await dialog.getByRole("combobox", { name: "To" }).click()
+      await expect.element(page.getByRole("option", { name: /Colony ship/ })).not.toBeInTheDocument()
       await page.getByRole("option", { name: /Transport.*1[/]4/ }).click()
       await expect.element(dialog.getByText("0 selected")).toBeVisible()
       const sourceWidth = source.element().getBoundingClientRect().width

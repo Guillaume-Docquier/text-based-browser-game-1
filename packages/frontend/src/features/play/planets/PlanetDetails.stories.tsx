@@ -416,7 +416,7 @@ const moves = [freighter, scout].map((ship) =>
 
 export const CargoTransfers: Story = {
   args: {
-    ships: [freighter, scout],
+    ships: [freighter, scout, createShipStub({ ownerPlayerId, type: ShipType.COLONY, navigation: atTerra })],
     metal: 5,
     cargo,
     existingOrders: moves,

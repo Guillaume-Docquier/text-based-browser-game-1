@@ -45,7 +45,7 @@ export function useInventories(planetId: PlanetId): CargoInventory[] {
   }
   const ships = stations.planets.get(planetId) ?? []
   for (const entry of ships) {
-    if (!entry.own) {
+    if (!entry.own || ShipTraits[entry.ship.type].cargoSlots === 0) {
       continue
     }
     const { ship } = entry
