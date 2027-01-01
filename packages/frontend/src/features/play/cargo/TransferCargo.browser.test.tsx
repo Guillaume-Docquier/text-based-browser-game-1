@@ -255,6 +255,7 @@ describe("Transfer cargo", () => {
       await expect.element(cancel).toHaveAccessibleDescription("Not enough cargo space to cancel.")
       const warning = details.getByRole("button", { name: "Why can't I cancel this transfer?" })
       await warning.hover()
+      await expect.element(warning).toHaveStyle({ cursor: "default" })
       await expect.element(page.getByRole("tooltip")).toHaveTextContent("Not enough cargo space to cancel.")
       const transfers = warehouse.getByRole("button", { name: /Cancel transfer/ })
       await expect.element(transfers.nth(0)).toHaveAccessibleName("Cancel transfer to scout, 1 metal")

@@ -126,8 +126,8 @@ function CancellationWarning({ description }: { description: string }): ReactEle
       <Tooltip.Trigger
         aria-label="Why can't I cancel this transfer?"
         aria-describedby={description}
-        delay={150}
-        className="grid size-7 shrink-0 cursor-help place-items-center rounded-md text-yellow-300 focus-visible:ring-2"
+        delay={0}
+        className="grid size-7 shrink-0 cursor-default place-items-center rounded-md text-yellow-300 focus-visible:ring-2"
       >
         <TriangleAlert aria-hidden className="size-4.5" />
       </Tooltip.Trigger>
