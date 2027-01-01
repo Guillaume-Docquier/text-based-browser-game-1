@@ -17,11 +17,7 @@ export function CargoCells({ ship }: { ship: ShipView }): ReactElement {
         <span key={item.id} className="h-2 w-2.5 rounded-[1px] bg-current opacity-80" />
       ))}
       {plan.incoming.map((item) => (
-        <span
-          key={item.id}
-          className="h-2 w-2.5 rounded-[1px] border bg-[repeating-linear-gradient(135deg,currentColor_0_1px,transparent_1px_3px)]"
-          style={{ color: orderStyle.committed.color }}
-        />
+        <span key={item.id} className="h-2 w-2.5 rounded-[1px]" style={{ backgroundColor: orderStyle.committed.color }} />
       ))}
       {Array.from({ length: plan.free }, (_, index) => (
         <span key={index} className="h-2 w-2.5 rounded-[1px] border border-current opacity-60" />
