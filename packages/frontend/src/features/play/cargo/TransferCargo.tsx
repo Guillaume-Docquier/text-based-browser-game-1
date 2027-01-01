@@ -18,7 +18,8 @@ import { formatTurns, travelTurns, useInventories, type CargoInventory } from ".
 
 const cargoButtonClass = "px-2 @max-[16rem]:px-1 @max-[16rem]:text-xs @max-[13.5rem]:h-11 @max-[13.5rem]:flex-col @max-[13.5rem]:gap-0"
 
-type TransferField = "from" | "to"
+type TransferInventories = { from?: InventoryRef; to?: InventoryRef }
+type TransferField = keyof TransferInventories
 type TransferProps = { planetId: PlanetId; initial: InventoryRef; action: SubmitOrderAction }
 
 export function TransferCargo(props: TransferProps): ReactElement {
@@ -75,25 +76,26 @@ function TransferEditor({
 }: TransferProps & { initialField: TransferField; close: () => void }): ReactElement {
   const { canChangeOrders } = usePlayGameContext()
   const inventories = useInventories(planetId)
-  const [from, setFrom] = useState(initialField === "from" ? initial : undefined)
-  const [to, setTo] = useState(initialField === "to" ? initial : undefined)
+  const [fields, setFields] = useState<TransferInventories>({ [initialField]: initial })
   const [ids, setIds] = useState<ResourceId[]>([])
   const [error, setError] = useState<string>()
+  const { from, to } = fields
   const source = selectedInventory(inventories, from)
   const recipient = selectedInventory(inventories, to)
-  const selected = source?.plan.available.filter((item) => ids.includes(item.id)) ?? []
-  const limit = recipient?.plan.free ?? 0
-  const valid = canChangeOrders && !action.isPending && fitsSelection(selected, limit)
-  function changeInventories(nextFrom: InventoryRef | undefined, nextTo: InventoryRef | undefined): void {
-    setFrom(nextFrom)
-    setTo(nextTo)
+  const { selected, full, fits } = transferSelection(source, recipient, ids)
+  const valid = canChangeOrders && !action.isPending && fits
+
+  function changeInventories(next: TransferInventories): void {
+    setFields(next)
     setIds([])
     setError(undefined)
   }
+
   function toggle(item: ResourceView): void {
     setError(undefined)
     setIds(ids.includes(item.id) ? ids.filter((id) => id !== item.id) : [...ids, item.id])
   }
+
   function submit(): void {
     if (!valid || source === undefined || recipient === undefined) {
       return
@@ -109,6 +111,7 @@ function TransferEditor({
       },
     )
   }
+
   return (
     <TransferDialog>
       <fieldset
@@ -118,10 +121,10 @@ function TransferEditor({
         <section aria-label="Source inventory" className="row-span-3 grid min-w-0 grid-rows-subgrid">
           <InventoryPicker
             label="From"
-            choices={inventories.filter((item) => to === undefined || !InventoryRef.equals(item.ref, to))}
+            choices={inventoryChoices(inventories, to)}
             value={source}
             choose={(ref) => {
-              changeInventories(ref, to)
+              changeInventories({ from: ref, to })
             }}
           />
           {source !== undefined && (
@@ -130,37 +133,23 @@ function TransferEditor({
               <CargoGrid
                 plan={source.plan}
                 warehouse={source.entry === undefined}
-                source={{ available: source.plan.available, selected, toggle, full: selected.length >= limit }}
+                source={{ available: source.plan.available, selected, toggle, full }}
               />
             </>
           )}
         </section>
-        <div className="row-span-3 grid grid-rows-subgrid justify-items-center">
-          <Button
-            variant="outline"
-            size="icon"
-            className="mt-9.5 self-start"
-            aria-label="Swap inventories"
-            onClick={() => {
-              changeInventories(to, from)
-            }}
-          >
-            <ArrowLeftRight />
-          </Button>
-          <MoveRight
-            role="img"
-            aria-label="Transfer direction"
-            className="row-start-3 size-7 self-center"
-            style={{ color: orderStyle.draft.color }}
-          />
-        </div>
+        <TransferDirection
+          swap={() => {
+            changeInventories({ from: to, to: from })
+          }}
+        />
         <section aria-label="Destination inventory" className="row-span-3 grid min-w-0 grid-rows-subgrid">
           <InventoryPicker
             label="To"
-            choices={inventories.filter((item) => from === undefined || !InventoryRef.equals(item.ref, from))}
+            choices={inventoryChoices(inventories, from)}
             value={recipient}
             choose={(ref) => {
-              changeInventories(from, ref)
+              changeInventories({ from, to: ref })
             }}
           />
           {recipient !== undefined && (
@@ -198,8 +187,37 @@ function TransferDialog({ children }: { children: ReactNode }): ReactElement {
   )
 }
 
-function fitsSelection(items: readonly ResourceView[], limit: number): boolean {
-  return items.length > 0 && items.length <= limit
+function TransferDirection({ swap }: { swap: () => void }): ReactElement {
+  return (
+    <div className="row-span-3 grid grid-rows-subgrid justify-items-center">
+      <Button variant="outline" size="icon" className="mt-9.5 self-start" aria-label="Swap inventories" onClick={swap}>
+        <ArrowLeftRight />
+      </Button>
+      <MoveRight
+        role="img"
+        aria-label="Transfer direction"
+        className="row-start-3 size-7 self-center"
+        style={{ color: orderStyle.draft.color }}
+      />
+    </div>
+  )
+}
+
+function transferSelection(
+  source: CargoInventory | undefined,
+  recipient: CargoInventory | undefined,
+  ids: readonly ResourceId[],
+): { selected: ResourceView[]; full: boolean; fits: boolean } {
+  const selected = source?.plan.available.filter((item) => ids.includes(item.id)) ?? []
+  const limit = recipient?.plan.free ?? 0
+  return { selected, full: selected.length >= limit, fits: selected.length > 0 && selected.length <= limit }
+}
+
+function inventoryChoices(inventories: CargoInventory[], excluded: InventoryRef | undefined): CargoInventory[] {
+  if (excluded === undefined) {
+    return inventories
+  }
+  return inventories.filter((item) => !InventoryRef.equals(item.ref, excluded))
 }
 
 function selectedInventory(choices: CargoInventory[], ref: InventoryRef | undefined): CargoInventory | undefined {
