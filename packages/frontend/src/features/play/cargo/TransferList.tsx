@@ -89,7 +89,7 @@ function TransferRow({
       </div>
       {blocked && (
         <p id={description} className="mt-1 text-xs text-yellow-200">
-          This would overfill {from.name}. Cancel an incoming transfer first.
+          Not enough cargo space to cancel.
         </p>
       )}
     </li>

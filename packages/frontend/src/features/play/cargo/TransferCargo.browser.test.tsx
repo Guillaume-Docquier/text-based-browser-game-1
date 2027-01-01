@@ -210,7 +210,7 @@ describe("Transfer cargo", () => {
     await page.mark("Unblock the original batch from the Warehouse", async () => {
       const cancel = details.getByRole("button", { name: /Cancel transfer to warehouse/ })
       await expect.element(cancel).toBeDisabled()
-      await expect.element(cancel).toHaveAccessibleDescription(/overfill Scout.*Cancel an incoming transfer first/)
+      await expect.element(cancel).toHaveAccessibleDescription("Not enough cargo space to cancel.")
       await expect.element(warehouse.getByRole("button", { name: /Cancel transfer from scout/ })).toBeDisabled()
       await warehouse.getByRole("button", { name: /Cancel transfer to scout/ }).click()
       await expect.element(cancel).toBeEnabled()
