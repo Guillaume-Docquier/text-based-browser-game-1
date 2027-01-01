@@ -197,7 +197,7 @@ describe("Transfer cargo", () => {
     })
   })
 
-  it.each([1024, 1600])("should align the Warehouse and ship transfer lists at %i px", async (width) => {
+  it.each([900, 1024, 1600])("should align the Warehouse and ship cargo actions and transfer lists at %i px", async (width) => {
     await page.viewport(width, 900)
     await BlockedCancellation.run()
     await page.mark("Compare both edges of the transfer lists", async () => {
@@ -209,6 +209,15 @@ describe("Transfer cargo", () => {
       const warehouseBounds = warehouseList.element().getBoundingClientRect()
       expect(warehouseBounds.left).toBeCloseTo(shipBounds.left, 0)
       expect(warehouseBounds.right).toBeCloseTo(shipBounds.right, 0)
+    })
+    await page.mark("Compare the Send cargo and Receive cargo buttons above each list", async () => {
+      for (const action of [send, receive]) {
+        const shipButton = details.getByRole("button", action).element().getBoundingClientRect()
+        const warehouseButton = warehouse.getByRole("button", action).element().getBoundingClientRect()
+        expect(warehouseButton.left).toBeCloseTo(shipButton.left, 0)
+        expect(warehouseButton.right).toBeCloseTo(shipButton.right, 0)
+        expect(warehouseButton.height).toBe(shipButton.height)
+      }
     })
   })
 

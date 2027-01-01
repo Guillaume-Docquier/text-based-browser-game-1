@@ -17,6 +17,8 @@ import { CargoGrid } from "./CargoGrid.tsx"
 import { resourceQuantity } from "./resourcePresentation.tsx"
 import { formatTurns, travelTurns, useInventories, type CargoInventory } from "./useCargo.ts"
 
+const cargoButtonClass = "px-2 @max-[16rem]:px-1 @max-[16rem]:text-xs @max-[13.5rem]:h-11 @max-[13.5rem]:flex-col @max-[13.5rem]:gap-0"
+
 type TransferField = "from" | "to"
 type TransferProps = { planetId: PlanetId; initial: InventoryRef; action: SubmitOrderAction }
 
@@ -35,12 +37,16 @@ export function TransferCargo(props: TransferProps): ReactElement {
     >
       {({ payload }) => (
         <>
-          <div className="grid grid-cols-2 gap-2">
-            <Dialog.Trigger payload="from" render={<Button variant="secondary" size="sm" className="px-2" />} disabled={disabled}>
+          <div className="@container grid grid-cols-2 gap-2">
+            <Dialog.Trigger
+              payload="from"
+              render={<Button variant="secondary" size="sm" className={cargoButtonClass} />}
+              disabled={disabled}
+            >
               <ArrowUpRight aria-hidden strokeWidth={2.5} />
               Send cargo
             </Dialog.Trigger>
-            <Dialog.Trigger payload="to" render={<Button variant="secondary" size="sm" className="px-2" />} disabled={disabled}>
+            <Dialog.Trigger payload="to" render={<Button variant="secondary" size="sm" className={cargoButtonClass} />} disabled={disabled}>
               <ArrowDownLeft aria-hidden strokeWidth={2.5} />
               Receive cargo
             </Dialog.Trigger>

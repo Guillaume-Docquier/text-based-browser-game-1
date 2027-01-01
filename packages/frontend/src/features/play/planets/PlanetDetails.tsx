@@ -164,7 +164,9 @@ function PlanetInspector({
     return (
       <section aria-label="Ship details" className="h-full rounded-xl border bg-card text-card-foreground">
         <ScrollArea className="h-full @max-3xl:max-h-[55dvh] @max-3xl:[&>[data-slot=scroll-area-viewport]]:max-h-[55dvh]">
-          <div className="p-5">{entry !== undefined && <ShipDetails key={entry.ship.id} entry={entry} actions={actions} />}</div>
+          <div className="p-5 [contain:inline-size]">
+            {entry !== undefined && <ShipDetails key={entry.ship.id} entry={entry} actions={actions} />}
+          </div>
         </ScrollArea>
       </section>
     )

@@ -72,8 +72,8 @@ function TransferRow({
   const ids = new Set(order.resourceIds)
   const resources = from.plan.outgoing.filter((item) => ids.has(item.id))
   return (
-    <li className="border-t py-1">
-      <div className="flex items-center gap-2">
+    <li className="@container border-t py-1">
+      <div className="flex items-center gap-2 @max-[13rem]:gap-0.5">
         <DirectionIcon aria-hidden className="size-5 shrink-0" strokeWidth={2.5} color={orderStyle.committed.color} />
         <span className="flex-1 truncate font-semibold">{direction}</span>
         {blocked && <CancellationWarning description={description} />}
