@@ -36,6 +36,10 @@ Tests for different requirements often repeat the same setup so each test can be
 | `function_cyclomatic_complexity_warning`        |       9 |         15 | A `create*Router` function contains multiple route definitions, so CodeScene scores the whole router factory instead of each route individually. |
 | `function_lines_of_code_warning`                |      70 |        200 | A `create*Router` function contains multiple route definitions, so CodeScene scores the whole router factory instead of each route individually. |
 
+## `packages/shared/src/game-rules/orders/submission-finalizers/finalize*OrderSubmission.ts`
+
+We raise `function_cyclomatic_complexity_warning` from 9 to 15 so each submission finalizer can keep its validation checks and their specific errors together. The checks can be numerous, but are kept simple.
+
 ## `**/*`
 
 | Threshold                                       | Default | Configured | Justification           |
