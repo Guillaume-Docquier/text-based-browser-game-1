@@ -3,6 +3,7 @@ import { Flag } from "lucide-react"
 import type { ReactElement } from "react"
 import { ObservationState } from "shared/domain/observations/ObservationState.ts"
 import type { ShipId } from "shared/domain/world/ships/ShipId.ts"
+import { ShipTraits } from "shared/game-rules/ships/ShipTraits.ts"
 import { ScrollArea } from "@/components/scroll-area.tsx"
 import { CargoCells } from "../cargo/CargoGrid.tsx"
 import { inventoryName } from "../cargo/useCargo.ts"
@@ -85,7 +86,7 @@ export function Hangar({
                   >
                     {ownerName}
                   </span>
-                  <CargoCells ship={ship} />
+                  {ShipTraits[ship.type].cargoSlots > 0 && <CargoCells ship={ship} />}
                   <OrderPill order={order} />
                 </span>
               </button>

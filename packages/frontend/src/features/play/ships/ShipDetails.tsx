@@ -87,12 +87,16 @@ function ShipCargo({ entry, actions }: { entry: ShipEntry; actions: OrderActions
           </dd>
         </div>
       </dl>
-      {cargoSlots > 0 && <CargoGrid plan={cargo} />}
-      {actions !== undefined && location?.type === BodyRefType.PLANET && (
+      {cargoSlots > 0 && (
         <>
-          <TransferCargo initial={ref} planetId={location.planetId} action={actions.submit} />
-          {cargo.transfers.length > 0 && (
-            <TransferList planetId={location.planetId} current={ref} transfers={cargo.transfers} action={actions.cancel} />
+          <CargoGrid plan={cargo} />
+          {actions !== undefined && location?.type === BodyRefType.PLANET && (
+            <>
+              <TransferCargo initial={ref} planetId={location.planetId} action={actions.submit} />
+              {cargo.transfers.length > 0 && (
+                <TransferList planetId={location.planetId} current={ref} transfers={cargo.transfers} action={actions.cancel} />
+              )}
+            </>
           )}
         </>
       )}

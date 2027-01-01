@@ -222,6 +222,17 @@ describe("Transfer cargo", () => {
     })
   })
 
+  it("should show zero capacity without cargo actions on a Colony ship", async () => {
+    await page.viewport(1280, 850)
+    await CargoTransfers.run()
+    await page.mark("Inspect a ship with no cargo slots", async () => {
+      await page.getByRole("button", { name: /Colony ship Mira/ }).click()
+      await expect.poll(() => details.element().textContent).toContain("Cargo0 / 0")
+      await expect.element(details.getByRole("button", transfer)).not.toBeInTheDocument()
+      await expect.element(details.getByRole("img", { name: "Empty cargo slot" })).not.toBeInTheDocument()
+    })
+  })
+
   it("should restrict transfers at a foreign planet to the player's ships and discard the draft", async () => {
     await page.viewport(1280, 850)
     await ForeignWarehouse.run()
