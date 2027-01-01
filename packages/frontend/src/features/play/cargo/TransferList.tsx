@@ -24,11 +24,13 @@ export function TransferList({
   action: CancelOrderAction
 }): ReactElement {
   const choices = useInventories(planetId)
+  const outgoing = transfers.filter((order) => InventoryRef.equals(order.from, current))
+  const incoming = transfers.filter((order) => InventoryRef.equals(order.to, current))
   return (
     <div className="text-sm">
       <h3 className="mb-1 font-heading text-base font-semibold">Transfers</h3>
       <ul>
-        {transfers.map((order) => (
+        {[...outgoing, ...incoming].map((order) => (
           <TransferRow key={order.id} current={current} order={order} choices={choices} action={action} />
         ))}
       </ul>
