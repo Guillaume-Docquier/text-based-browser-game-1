@@ -47,8 +47,8 @@ export function PlanetDetails({
         )}
         style={{ background: planetGlow(planet) }}
       >
-        <div className="@container flex min-h-0 flex-1 flex-col overflow-auto">
-          <div className="relative grid grow gap-5 p-5 @3xl:min-h-88 @3xl:basis-0 @3xl:grid-cols-[clamp(14rem,27%,24rem)_minmax(0,1fr)_clamp(14rem,27%,24rem)] @3xl:grid-rows-1">
+        <div className="@container flex min-h-0 flex-1 flex-col overflow-auto [--side-column:clamp(14rem,calc((100cqw-2.5rem)*0.27),24rem)] [--inspector-width:min(var(--side-column),21rem)]">
+          <div className="relative grid grow gap-5 p-5 @3xl:min-h-88 @3xl:basis-0 @3xl:grid-cols-[var(--side-column)_minmax(0,1fr)_var(--side-column)] @3xl:grid-rows-1">
             <MapControls back={{ label: "System", onClick: onBack }} />
             <div className="ml-[var(--dock,0px)] flex min-h-0 min-w-0 flex-col pt-11">
               <PlanetAttributes
@@ -67,7 +67,7 @@ export function PlanetDetails({
             />
             <div
               className={cn(
-                "ml-[var(--dock,0px)] min-h-0 min-w-0 rounded-xl shadow-xl @3xl:ml-0 @3xl:w-full @3xl:max-w-84 @3xl:justify-self-end",
+                "ml-[var(--dock,0px)] min-h-0 min-w-0 rounded-xl shadow-xl @3xl:ml-0 @3xl:w-(--inspector-width) @3xl:justify-self-end",
                 !selection.pinned &&
                   (selection.displayed?.kind === "ship" || selection.displayed?.kind === "resource") &&
                   "@max-3xl:pointer-events-none @max-3xl:absolute @max-3xl:inset-x-5 @max-3xl:bottom-5",

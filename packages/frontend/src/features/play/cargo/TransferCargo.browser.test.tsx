@@ -21,7 +21,7 @@ import * as stories from "../planets/PlanetDetails.stories.tsx"
 import { createPlayGameContextStub, visiblePlanet, visibleStar } from "../PlayContext.stub.ts"
 import { PlayGameContextProvider } from "../PlayContext.tsx"
 
-const { CargoTransfers, ForeignWarehouse, SixteenResourceTransfer } = composeStories(stories)
+const { BlockedCancellation, CargoTransfers, ForeignWarehouse, SixteenResourceTransfer } = composeStories(stories)
 const warehouse = page.getByRole("region", { name: "Warehouse" })
 const details = page.getByRole("region", { name: "Ship details" })
 const dialog = page.getByRole("dialog", { name: "Transfer cargo" })
@@ -194,6 +194,21 @@ describe("Transfer cargo", () => {
       await expect.poll(() => details.element().textContent).toContain("Mass5Thrust64Cargo1 / 4")
       await expect.element(warehouse.getByText("Transfers")).not.toBeInTheDocument()
       expect(warehouse.getByRole("button", { name: "Metal", exact: true }).all()).toHaveLength(5)
+    })
+  })
+
+  it.each([1024, 1600])("should align the Warehouse and ship transfer lists at %i px", async (width) => {
+    await page.viewport(width, 900)
+    await BlockedCancellation.run()
+    await page.mark("Compare both edges of the transfer lists", async () => {
+      const shipList = details.getByRole("list")
+      const warehouseList = warehouse.getByRole("list")
+      await expect.element(shipList).toBeVisible()
+      await expect.element(warehouseList).toBeVisible()
+      const shipBounds = shipList.element().getBoundingClientRect()
+      const warehouseBounds = warehouseList.element().getBoundingClientRect()
+      expect(warehouseBounds.left).toBeCloseTo(shipBounds.left, 0)
+      expect(warehouseBounds.right).toBeCloseTo(shipBounds.right, 0)
     })
   })
 
