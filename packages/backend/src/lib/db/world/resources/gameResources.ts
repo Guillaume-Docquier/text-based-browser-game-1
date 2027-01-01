@@ -43,12 +43,16 @@ export async function insertGameResources(gameId: GameId, resources: readonly Re
 }
 
 export async function updateGameResources(gameId: GameId, deltas: Iterable<ResourceDelta>, tx: Transaction): Promise<void> {
-  for (const { id, location } of deltas) {
+  for (const delta of deltas) {
     const updated = await tx
       .update(resourcesTable)
-      .set(locationColumns(location))
-      .where(and(eq(resourcesTable.gameId, gameId), eq(resourcesTable.id, id)))
+      .set(deltaToRow(delta))
+      .where(and(eq(resourcesTable.gameId, gameId), eq(resourcesTable.id, delta.id)))
       .returning({ id: resourcesTable.id })
     Assert.isTrue(updated.length === 1)
   }
+}
+
+function deltaToRow({ id: _id, location, ...changes }: ResourceDelta): Partial<typeof resourcesTable.$inferSelect> {
+  return { ...changes, ...locationColumns(location) }
 }
