@@ -32,7 +32,7 @@ export function Warehouse({
       </div>
       <div className="flex min-h-0 flex-1 gap-3 max-md:flex-col">
         <ScrollArea className="min-h-0 min-w-0 flex-1">
-          <div className="pr-3">
+          <div className="py-0.5 pr-3 pl-0.5">
             <CargoGrid warehouse plan={plan} inspect={inspect} />
           </div>
         </ScrollArea>
