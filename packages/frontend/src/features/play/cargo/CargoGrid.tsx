@@ -1,5 +1,6 @@
 import type { ResourceView, ShipView } from "@api-types"
 import { cn } from "cn"
+import { ArrowDownLeft, ArrowUpRight } from "lucide-react"
 import type { ReactElement } from "react"
 import type { ResourceId } from "shared/domain/world/resources/ResourceId.ts"
 import type { InventoryPlan } from "shared/game-rules/resources/InventoryRules.ts"
@@ -69,7 +70,7 @@ export function CargoGrid({ plan, warehouse = false, inspect, source, receiving 
               receiving.toggle(item)
             }}
           >
-            <CargoTile item={item} direction="↙" draft />
+            <CargoTile item={item} direction="incoming" draft />
           </button>
         ))}
         <EmptySlots count={free} size={size} />
@@ -103,7 +104,7 @@ function InventoryItem({
     return <SourceItem item={item} size={size} outgoing={outgoing} source={source} />
   }
   const { name } = RESOURCE_PRESENTATION[item.type]
-  const tile = <CargoTile item={item} direction={outgoing ? "↗" : undefined} />
+  const tile = <CargoTile item={item} direction={outgoing ? "outgoing" : undefined} />
   if (inspect !== undefined) {
     return (
       <button
@@ -148,7 +149,7 @@ function IncomingCargo({ items, size }: { items: readonly ResourceView[]; size: 
     <>
       {items.map((item) => (
         <div className={size} key={item.id}>
-          <CargoTile item={item} direction="↙" />
+          <CargoTile item={item} direction="incoming" />
         </div>
       ))}
     </>
@@ -163,7 +164,7 @@ function OutgoingCargo({ items, editor }: { items: ResourceView[]; editor: boole
     <div className="flex flex-wrap gap-1.5 border-t pt-2.5">
       {items.map((item) => (
         <div key={item.id} className={editor ? "size-11" : "size-8"}>
-          <CargoTile item={item} direction="↗" />
+          <CargoTile item={item} direction="outgoing" />
         </div>
       ))}
     </div>
@@ -193,13 +194,13 @@ function SourceItem({
       }}
       className={cn(size, "cursor-pointer rounded-md enabled:hover:ring-1 disabled:cursor-default", !outgoing && "disabled:opacity-50")}
     >
-      <CargoTile item={item} direction={outgoing || selected ? "↗" : undefined} draft={selected} />
+      <CargoTile item={item} direction={outgoing || selected ? "outgoing" : undefined} draft={selected} />
     </button>
   )
 }
 
 const tileClass = "relative grid size-full place-items-center rounded-md border bg-white/5"
-const directionNames = { "↗": "outgoing", "↙": "incoming" }
+const directionIcons = { outgoing: ArrowUpRight, incoming: ArrowDownLeft }
 
 function CargoTile({
   item,
@@ -207,7 +208,7 @@ function CargoTile({
   draft = false,
 }: {
   item: ResourceView
-  direction?: keyof typeof directionNames | undefined
+  direction?: keyof typeof directionIcons | undefined
   draft?: boolean
 }): ReactElement {
   const { name, Icon } = RESOURCE_PRESENTATION[item.type]
@@ -219,28 +220,29 @@ function CargoTile({
     )
   }
 
+  const DirectionIcon = directionIcons[direction]
   const status = draft ? "draft" : "committed"
   const color = orderStyle[status].color
   return (
     <span
       role="img"
-      aria-label={`${name} ${status} ${directionNames[direction]}`}
+      aria-label={`${name} ${status} ${direction}`}
       className={cn(
         tileClass,
         draft
           ? "border-dashed bg-sky-400/15"
           : "bg-[repeating-linear-gradient(135deg,#fde04712_0_2px,transparent_2px_6px)] bg-yellow-400/10",
-        direction === "↗" && !draft && "[&_svg]:opacity-55",
+        direction === "outgoing" && !draft && "[&>svg]:opacity-55",
       )}
       style={{ borderColor: color }}
     >
       <Icon />
       <span
         aria-hidden
-        className="absolute -top-0.5 -right-0.5 grid size-[34%] min-h-3 min-w-3 place-items-center rounded-[3px] font-sans text-xs leading-none font-bold text-black"
+        className="absolute -top-0.5 -right-0.5 size-[36%] min-h-4 min-w-4 rounded-[3px] text-black"
         style={{ backgroundColor: color }}
       >
-        {direction}
+        <DirectionIcon className="size-full" strokeWidth={3} />
       </span>
     </span>
   )

@@ -1,5 +1,5 @@
 import { Result } from "@guillaume-docquier/tools-ts"
-import { X } from "lucide-react"
+import { ArrowDownLeft, ArrowUpRight, X } from "lucide-react"
 import { type ReactElement, useId } from "react"
 import { InventoryRef } from "shared/domain/world/InventoryRef.ts"
 import type { PlanetId } from "shared/domain/world/planets/PlanetId.ts"
@@ -63,15 +63,14 @@ function TransferRow({
   const blocked = Result.isFailure(
     validateTransferCargoOrderCancellation(order, { sourceCapacity: from.capacity, inventory: worldView.inventory, committedOrders }),
   )
+  const DirectionIcon = outgoing ? ArrowUpRight : ArrowDownLeft
   const direction = outgoing ? `To ${to.name}` : `From ${from.name}`
   const ids = new Set(order.resourceIds)
   const quantity = resourceQuantity(from.plan.outgoing.filter((item) => ids.has(item.id)))
   return (
     <li className="border-t py-1.5">
       <div className="flex items-center gap-2">
-        <span aria-hidden style={{ color: orderStyle.committed.color }}>
-          {outgoing ? "↗" : "↙"}
-        </span>
+        <DirectionIcon aria-hidden className="size-5 shrink-0" strokeWidth={2.5} color={orderStyle.committed.color} />
         <span className="flex-1 font-semibold">{direction}</span>
         <span className="text-muted-foreground">{quantity}</span>
         <Button
