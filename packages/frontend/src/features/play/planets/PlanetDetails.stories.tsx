@@ -445,6 +445,26 @@ export const TransferPreview: Story = {
   },
 }
 
+const warehouseInventory = InventoryRef.planet({ planetId: terra.id })
+const fullShipment = Array.from({ length: 16 }, () => createResourceStub({ location: warehouseInventory }))
+
+export const SixteenResourceTransfer: Story = {
+  name: "16 resources in one transfer",
+  args: {
+    ships: [freighter],
+    cargo: fullShipment,
+    existingOrders: [
+      createTransferCargoOrderStub({
+        turn,
+        playerId: ownerPlayerId,
+        from: warehouseInventory,
+        to: InventoryRef.ship({ shipId: freighter.id }),
+        resourceIds: fullShipment.map((item) => item.id),
+      }),
+    ],
+  },
+}
+
 export const BlockedCancellation: Story = {
   args: {
     ...CargoTransfers.args,

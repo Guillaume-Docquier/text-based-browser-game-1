@@ -21,7 +21,7 @@ import * as stories from "../planets/PlanetDetails.stories.tsx"
 import { createPlayGameContextStub, visiblePlanet, visibleStar } from "../PlayContext.stub.ts"
 import { PlayGameContextProvider } from "../PlayContext.tsx"
 
-const { CargoTransfers, ForeignWarehouse } = composeStories(stories)
+const { CargoTransfers, ForeignWarehouse, SixteenResourceTransfer } = composeStories(stories)
 const warehouse = page.getByRole("region", { name: "Warehouse" })
 const details = page.getByRole("region", { name: "Ship details" })
 const dialog = page.getByRole("dialog", { name: "Transfer cargo" })
@@ -184,7 +184,9 @@ describe("Transfer cargo", () => {
     })
     await page.mark("Cancel from the ship and release the Warehouse resources", async () => {
       await expect.element(dialog).not.toBeInTheDocument()
-      await expect.element(warehouse.getByText("2 metal")).toBeVisible()
+      const transfer = warehouse.getByRole("listitem")
+      await expect.element(transfer.getByRole("button", { name: "Cancel transfer to transport, 2 metal" })).toBeVisible()
+      expect(transfer.getByRole("img", { name: "Metal" }).all()).toHaveLength(2)
       await page.getByRole("button", { name: /Transport Mira/ }).click()
       await expect.poll(() => details.element().textContent).toContain("Mass7Thrust64Cargo3 / 4")
       expect(getComputedStyle(details.getByText("2 turns").element()).color).toBe(getComputedStyle(details.getByText("64").element()).color)
@@ -192,6 +194,31 @@ describe("Transfer cargo", () => {
       await expect.poll(() => details.element().textContent).toContain("Mass5Thrust64Cargo1 / 4")
       await expect.element(warehouse.getByText("Transfers")).not.toBeInTheDocument()
       expect(warehouse.getByRole("button", { name: "Metal", exact: true }).all()).toHaveLength(5)
+    })
+  })
+
+  it("should fit all 16 resources on one line below the transfer direction", async () => {
+    await page.viewport(1280, 800)
+    await SixteenResourceTransfer.run()
+    await page.mark("Inspect one full transfer in the Warehouse", async () => {
+      const row = warehouse.getByRole("listitem")
+      const direction = row.getByText("To Transport")
+      await expect.element(direction).toBeVisible()
+      const icons = row.getByRole("img", { name: "Metal" }).all()
+      expect(icons).toHaveLength(16)
+      const bounds = row.element().getBoundingClientRect()
+      const cancel = row.getByRole("button", { name: "Cancel transfer to transport, 16 metal" })
+      expect(cancel.element().getBoundingClientRect().right).toBeLessThanOrEqual(warehouse.element().getBoundingClientRect().right)
+      const first = icons[0]
+      Assert.isDefined(first)
+      const top = first.element().getBoundingClientRect().top
+      expect(top).toBeGreaterThanOrEqual(direction.element().getBoundingClientRect().bottom)
+      for (const icon of icons) {
+        const rect = icon.element().getBoundingClientRect()
+        expect(rect.top).toBe(top)
+        expect(rect.width).toBeGreaterThan(0)
+        expect(rect.right).toBeLessThanOrEqual(bounds.right)
+      }
     })
   })
 
@@ -226,12 +253,16 @@ describe("Transfer cargo", () => {
       const cancel = details.getByRole("button", { name: /Cancel transfer to warehouse/ })
       await expect.element(cancel).toBeDisabled()
       await expect.element(cancel).toHaveAccessibleDescription("Not enough cargo space to cancel.")
+      const warning = details.getByRole("button", { name: "Why can't I cancel this transfer?" })
+      await warning.hover()
+      await expect.element(page.getByRole("tooltip")).toHaveTextContent("Not enough cargo space to cancel.")
       const transfers = warehouse.getByRole("button", { name: /Cancel transfer/ })
       await expect.element(transfers.nth(0)).toHaveAccessibleName("Cancel transfer to scout, 1 metal")
       await expect.element(transfers.nth(1)).toHaveAccessibleName("Cancel transfer from scout, 1 metal")
       await expect.element(transfers.nth(1)).toBeDisabled()
       await warehouse.getByRole("button", { name: /Cancel transfer to scout/ }).click()
       await expect.element(cancel).toBeEnabled()
+      await expect.element(warning).not.toBeInTheDocument()
       await cancel.click()
       await expect.element(details.getByText("Transfers")).not.toBeInTheDocument()
     })
