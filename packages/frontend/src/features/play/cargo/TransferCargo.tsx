@@ -140,7 +140,7 @@ function TransferEditor({ planetId, initial, action, close }: TransferProps & { 
           {recipient !== undefined && (
             <>
               <PreviewFacts item={recipient} selected={selected} incoming />
-              <CargoGrid plan={recipient.plan} warehouse={recipient.entry === undefined} receiving={selected} />
+              <CargoGrid plan={recipient.plan} warehouse={recipient.entry === undefined} receiving={{ selected, toggle }} />
             </>
           )}
         </section>

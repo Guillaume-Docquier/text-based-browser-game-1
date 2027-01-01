@@ -40,13 +40,13 @@ type GridProps = {
   warehouse?: boolean
   inspect?: SelectionControls<ResourceId>
   source?: DraftSelection
-  receiving?: readonly ResourceView[]
+  receiving?: Pick<DraftSelection, "selected" | "toggle">
 }
 
 export function CargoGrid({ plan, warehouse = false, inspect, source, receiving }: GridProps): ReactElement {
   const editor = source !== undefined || receiving !== undefined
   const retained = warehouse ? plan.actual : plan.retained
-  const free = warehouse ? 0 : Math.max(0, plan.free - (receiving?.length ?? 0))
+  const free = warehouse ? 0 : Math.max(0, plan.free - (receiving?.selected.length ?? 0))
   const size = tileSize(editor, warehouse)
   return (
     <div className="space-y-2.5">
@@ -60,7 +60,18 @@ export function CargoGrid({ plan, warehouse = false, inspect, source, receiving 
           <InventoryItem key={item.id} item={item} size={size} outgoing={plan.outgoing.includes(item)} inspect={inspect} source={source} />
         ))}
         <IncomingCargo items={plan.incoming} size={size} />
-        <IncomingCargo items={receiving ?? []} size={size} draft />
+        {receiving?.selected.map((item) => (
+          <button
+            key={item.id}
+            aria-label={`Remove ${RESOURCE_PRESENTATION[item.type].name} from transfer`}
+            className={cn(size, "cursor-pointer rounded-md enabled:hover:ring-1")}
+            onClick={() => {
+              receiving.toggle(item)
+            }}
+          >
+            <CargoTile item={item} direction="↙" draft />
+          </button>
+        ))}
         <EmptySlots count={free} size={size} />
       </div>
       {!warehouse && <OutgoingCargo items={plan.outgoing} editor={editor} />}
@@ -132,12 +143,12 @@ function EmptySlots({ count, size }: { count: number; size: string }): ReactElem
   )
 }
 
-function IncomingCargo({ items, size, draft = false }: { items: readonly ResourceView[]; size: string; draft?: boolean }): ReactElement {
+function IncomingCargo({ items, size }: { items: readonly ResourceView[]; size: string }): ReactElement {
   return (
     <>
       {items.map((item) => (
         <div className={size} key={item.id}>
-          <CargoTile item={item} direction="↙" draft={draft} />
+          <CargoTile item={item} direction="↙" />
         </div>
       ))}
     </>
