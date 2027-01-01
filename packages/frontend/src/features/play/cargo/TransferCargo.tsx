@@ -38,11 +38,11 @@ export function TransferCargo(props: TransferProps): ReactElement {
           <div className="grid grid-cols-2 gap-2">
             <Dialog.Trigger payload="from" render={<Button variant="secondary" size="sm" className="px-2" />} disabled={disabled}>
               <ArrowUpRight aria-hidden strokeWidth={2.5} />
-              Send
+              Send cargo
             </Dialog.Trigger>
             <Dialog.Trigger payload="to" render={<Button variant="secondary" size="sm" className="px-2" />} disabled={disabled}>
               <ArrowDownLeft aria-hidden strokeWidth={2.5} />
-              Receive
+              Receive cargo
             </Dialog.Trigger>
           </div>
           {open && payload !== undefined && (

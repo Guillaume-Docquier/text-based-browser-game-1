@@ -29,9 +29,9 @@ const source = dialog.getByRole("region", { name: "Source inventory" })
 const recipient = dialog.getByRole("region", { name: "Destination inventory" })
 const metals = source.getByRole("button", { name: "Metal", exact: true })
 const submit = dialog.getByRole("button", { name: "Submit transfer" })
-const send = { name: "Send", exact: true }
-const receive = { name: "Receive", exact: true }
-const cargoAction = { name: /^(Send|Receive)$/ }
+const send = { name: "Send cargo", exact: true }
+const receive = { name: "Receive cargo", exact: true }
+const cargoAction = { name: /^(Send|Receive) cargo$/ }
 
 describe("Transfer cargo submission", () => {
   const worker = setupBrowserApiWorker()

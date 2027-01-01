@@ -436,7 +436,7 @@ export const TransferPreview: Story = {
   play: async ({ canvas, canvasElement, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: /Scout Mira/ }))
     const details = within(canvas.getByRole("region", { name: "Ship details" }))
-    await userEvent.click(details.getByRole("button", { name: "Send" }))
+    await userEvent.click(details.getByRole("button", { name: "Send cargo" }))
     const body = within(canvasElement.ownerDocument.body)
     const dialog = within(await body.findByRole("dialog", { name: "Transfer cargo" }))
     await userEvent.click(dialog.getByRole("combobox", { name: "To" }))
