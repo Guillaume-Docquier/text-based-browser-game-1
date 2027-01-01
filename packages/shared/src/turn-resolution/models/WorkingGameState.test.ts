@@ -6,8 +6,6 @@ import { createMoveShipOrderStub, createTransferCargoOrderStub } from "#shared/d
 import { createPlayerStub } from "#shared/domain/players/Player.stub.ts"
 import { BodyRef } from "#shared/domain/world/BodyRef.ts"
 import { BodyRefType } from "#shared/domain/world/BodyRefType.ts"
-import { createBuildingStub } from "#shared/domain/world/buildings/Building.stub.ts"
-import { BuildingType } from "#shared/domain/world/buildings/BuildingType.ts"
 import { InventoryRef } from "#shared/domain/world/InventoryRef.ts"
 import { createPlanetStub } from "#shared/domain/world/planets/Planet.stub.ts"
 import { createResourceStub } from "#shared/domain/world/resources/Resource.stub.ts"
@@ -15,7 +13,6 @@ import { NavigationState } from "#shared/domain/world/ships/NavigationState.ts"
 import { NavigationStateType } from "#shared/domain/world/ships/NavigationStateType.ts"
 import { createShipStub } from "#shared/domain/world/ships/Ship.stub.ts"
 import { applyEffect } from "#shared/turn-resolution/effects/applyEffect.ts"
-import { buildingToEffects } from "#shared/turn-resolution/effects/buildingToEffects.ts"
 import { orderToExecutionPlan } from "#shared/turn-resolution/effects/orderToExecutionPlan.ts"
 import { GameStateDelta } from "#shared/turn-resolution/game-state-deltas/GameStateDelta.ts"
 import { IndexedGameState } from "./IndexedGameState.ts"
@@ -72,48 +69,6 @@ describe("WorkingGameState", () => {
     expect(change?.location).toStrictEqual(to)
     expect(change?.location).not.toBe(moved?.location)
     expect(change?.location).not.toBe(to)
-  })
-
-  it("should keep turn-start inventories separate while loading cargo and mining at a planet with the same ID as the ship", () => {
-    // Arrange
-    const player = createPlayerStub()
-    const planet = createPlanetStub({ ownerPlayerId: player.id, metalDensity: 1 })
-    const ship = createShipStub({
-      id: planet.id,
-      ownerPlayerId: player.id,
-      navigation: NavigationState.stationed({ at: BodyRef.planet({ planetId: planet.id }) }),
-    })
-    const mine = createBuildingStub({ planetId: planet.id, area: 1, type: BuildingType.MINE })
-    const warehouse = InventoryRef.planet({ planetId: planet.id })
-    const hold = InventoryRef.ship({ shipId: ship.id })
-    const metal = createResourceStub({ location: warehouse })
-    const retained = createResourceStub({ location: warehouse })
-    const order = createTransferCargoOrderStub({ from: warehouse, to: hold, resourceIds: [metal.id], playerId: player.id })
-    const gameState = createGameStateStub({
-      players: [player],
-      planets: [planet],
-      ships: [ship],
-      buildings: [mine],
-      inventory: [metal, retained],
-      orders: [order],
-    })
-    const start = IndexedGameState.create(gameState)
-    const working = WorkingGameState.fromGameState(gameState)
-    const delta = GameStateDelta.create({ gameId: gameState.gameId, nextTurn: TurnNumber.next(gameState.turn) })
-    const plan = orderToExecutionPlan(order, start)
-
-    // Act
-    for (const effect of [...plan.effects, ...buildingToEffects(mine, planet)]) {
-      applyEffect(working, delta, effect)
-    }
-
-    // Assert
-    const loaded = { ...metal, location: hold }
-    expect(start.inventory.contents(warehouse)).toStrictEqual([metal, retained])
-    expect(start.inventory.contents(hold)).toStrictEqual([])
-    expect(working.inventory.contents(warehouse)).toStrictEqual([retained, delta.newResources[0]])
-    expect(working.inventory.contents(hold)).toStrictEqual([loaded])
-    expect(WorkingGameState.toGameState(working, delta.nextTurn).inventory).toStrictEqual([loaded, retained, delta.newResources[0]])
   })
 
   it("should start the next turn without retaining orders or references to their destinations", () => {

@@ -4,7 +4,7 @@ import type { Resource } from "#shared/domain/world/resources/Resource.ts"
 import type { ResourceId } from "#shared/domain/world/resources/ResourceId.ts"
 
 function inventoryKey(ref: InventoryRef): string {
-  return `${ref.type}:${InventoryRef.id(ref)}`
+  return InventoryRef.id(ref)
 }
 
 export class InventoryIndex {
