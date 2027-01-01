@@ -28,11 +28,7 @@ export function Warehouse({
     <section aria-label="Warehouse" className="flex min-h-0 min-w-0 flex-col gap-2 p-5 max-sm:p-2">
       <div className="flex flex-wrap items-center justify-between gap-1">
         <h2 className="font-heading text-lg font-semibold">Warehouse</h2>
-        {actions !== undefined && (
-          <div>
-            <TransferCargo planetId={planetId} initial={ref} action={actions.submit} />
-          </div>
-        )}
+        {actions !== undefined && <TransferCargo planetId={planetId} initial={ref} action={actions.submit} />}
       </div>
       <div className="flex min-h-0 flex-1 gap-3 max-md:flex-col">
         <ScrollArea className="min-h-0 min-w-0 flex-1">

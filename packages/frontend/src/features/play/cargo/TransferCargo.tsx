@@ -1,6 +1,6 @@
 import type { ResourceView } from "@api-types"
 import { Dialog } from "@base-ui/react/dialog"
-import { ArrowLeftRight, ArrowRightLeft, MoveRight } from "lucide-react"
+import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, MoveRight } from "lucide-react"
 import { type ReactElement, type ReactNode, useState } from "react"
 import { OrderType } from "shared/domain/orders/OrderType.ts"
 import { InventoryRef } from "shared/domain/world/InventoryRef.ts"
@@ -17,13 +17,15 @@ import { CargoGrid } from "./CargoGrid.tsx"
 import { resourceQuantity } from "./resourcePresentation.tsx"
 import { formatTurns, travelTurns, useInventories, type CargoInventory } from "./useCargo.ts"
 
+type TransferField = "from" | "to"
 type TransferProps = { planetId: PlanetId; initial: InventoryRef; action: SubmitOrderAction }
 
 export function TransferCargo(props: TransferProps): ReactElement {
   const { canChangeOrders, worldView } = usePlayGameContext()
   const [open, setOpen] = useState(false)
+  const disabled = !canChangeOrders || props.action.isPending
   return (
-    <Dialog.Root
+    <Dialog.Root<TransferField>
       open={open}
       onOpenChange={(next) => {
         if (!props.action.isPending) {
@@ -31,31 +33,45 @@ export function TransferCargo(props: TransferProps): ReactElement {
         }
       }}
     >
-      <Dialog.Trigger
-        render={<Button variant="secondary" size="sm" className="w-full" />}
-        disabled={!canChangeOrders || props.action.isPending}
-      >
-        <ArrowRightLeft />
-        Transfer cargo
-      </Dialog.Trigger>
-      {open && (
-        <TransferEditor
-          key={worldView.turn}
-          {...props}
-          close={() => {
-            setOpen(false)
-          }}
-        />
+      {({ payload }) => (
+        <>
+          <div className="grid grid-cols-2 gap-2">
+            <Dialog.Trigger payload="from" render={<Button variant="secondary" size="sm" className="px-2" />} disabled={disabled}>
+              <ArrowUpRight aria-hidden strokeWidth={2.5} />
+              Send
+            </Dialog.Trigger>
+            <Dialog.Trigger payload="to" render={<Button variant="secondary" size="sm" className="px-2" />} disabled={disabled}>
+              <ArrowDownLeft aria-hidden strokeWidth={2.5} />
+              Receive
+            </Dialog.Trigger>
+          </div>
+          {open && payload !== undefined && (
+            <TransferEditor
+              key={`${worldView.turn}-${payload}`}
+              {...props}
+              initialField={payload}
+              close={() => {
+                setOpen(false)
+              }}
+            />
+          )}
+        </>
       )}
     </Dialog.Root>
   )
 }
 
-function TransferEditor({ planetId, initial, action, close }: TransferProps & { close: () => void }): ReactElement | null {
+function TransferEditor({
+  planetId,
+  initial,
+  initialField,
+  action,
+  close,
+}: TransferProps & { initialField: TransferField; close: () => void }): ReactElement {
   const { canChangeOrders } = usePlayGameContext()
   const inventories = useInventories(planetId)
-  const [from, setFrom] = useState<InventoryRef | undefined>(initial)
-  const [to, setTo] = useState<InventoryRef>()
+  const [from, setFrom] = useState(initialField === "from" ? initial : undefined)
+  const [to, setTo] = useState(initialField === "to" ? initial : undefined)
   const [ids, setIds] = useState<ResourceId[]>([])
   const [error, setError] = useState<string>()
   const source = selectedInventory(inventories, from)

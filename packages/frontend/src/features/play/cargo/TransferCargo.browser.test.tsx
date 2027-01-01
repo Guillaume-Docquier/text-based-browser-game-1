@@ -29,7 +29,9 @@ const source = dialog.getByRole("region", { name: "Source inventory" })
 const recipient = dialog.getByRole("region", { name: "Destination inventory" })
 const metals = source.getByRole("button", { name: "Metal", exact: true })
 const submit = dialog.getByRole("button", { name: "Submit transfer" })
-const transfer = { name: "Transfer cargo" }
+const send = { name: "Send", exact: true }
+const receive = { name: "Receive", exact: true }
+const cargoAction = { name: /^(Send|Receive)$/ }
 
 describe("Transfer cargo submission", () => {
   const worker = setupBrowserApiWorker()
@@ -73,7 +75,7 @@ describe("Transfer cargo submission", () => {
     await page.mark("Submit a transfer from a ship with a move order", async () => {
       await page.getByRole("button", { name: /Scout Alice/ }).click()
       await expect.element(details.getByRole("heading", { name: "Move order" })).toBeVisible()
-      await details.getByRole("button", transfer).click()
+      await details.getByRole("button", send).click()
       await dialog.getByRole("combobox", { name: "To" }).click()
       await page.getByRole("option", { name: /Transport/ }).click()
       await metals.first().click()
@@ -114,7 +116,7 @@ describe("Transfer cargo", () => {
     const to = dialog.getByRole("combobox", { name: "To" })
 
     await page.mark("Switch the Warehouse to the destination before choosing a ship", async () => {
-      await warehouse.getByRole("button", transfer).click()
+      await warehouse.getByRole("button", send).click()
       await swap.click()
       await expect.element(to.getByText("Warehouse")).toBeVisible()
       await expect.element(to.getByText("5/∞")).toBeVisible()
@@ -136,11 +138,22 @@ describe("Transfer cargo", () => {
     })
   })
 
+  it("should preselect only the destination when receiving cargo at the Warehouse", async () => {
+    await page.viewport(1280, 850)
+    await CargoTransfers.run()
+    await page.mark("Receive cargo at the Warehouse", async () => {
+      await warehouse.getByRole("button", receive).click()
+      await expect.element(recipient.getByText("Warehouse")).toBeVisible()
+      await expect.element(source.getByText("Choose inventory")).toBeVisible()
+      await expect.element(submit).toBeDisabled()
+    })
+  })
+
   it("should cap the draft at the remaining slots and submit or cancel the entire batch", async () => {
     await page.viewport(1440, 900)
     await CargoTransfers.run()
     await page.mark("Load a Transport with three empty slots", async () => {
-      await warehouse.getByRole("button", transfer).click()
+      await warehouse.getByRole("button", send).click()
       await expect.poll(() => dialog.getByRole("combobox", { name: "From" }).element().textContent).toContain("Warehouse")
       await expect.element(submit).toBeDisabled()
       await dialog.getByRole("combobox", { name: "To" }).click()
@@ -187,7 +200,7 @@ describe("Transfer cargo", () => {
     await CargoTransfers.run()
     await page.mark("Unload the Scout and compare travel times", async () => {
       await page.getByRole("button", { name: /Scout Mira/ }).click()
-      await details.getByRole("button", transfer).click()
+      await details.getByRole("button", send).click()
       await dialog.getByRole("combobox", { name: "To" }).click()
       await page.getByRole("option", { name: /Warehouse/ }).click()
       await metals.first().click()
@@ -198,9 +211,11 @@ describe("Transfer cargo", () => {
       await expect.element(details.getByRole("img", { name: "Empty cargo slot" })).toBeVisible()
     })
     await page.mark("Replace the metal without forwarding an incoming item", async () => {
-      await warehouse.getByRole("button", transfer).click()
-      await dialog.getByRole("combobox", { name: "To" }).click()
-      await page.getByRole("option", { name: /Scout.*0[/]1/ }).click()
+      await details.getByRole("button", receive).click()
+      await expect.element(dialog.getByRole("combobox", { name: "To" }).getByText("Scout")).toBeVisible()
+      await expect.element(recipient.getByText("0/1")).toBeVisible()
+      await dialog.getByRole("combobox", { name: "From" }).click()
+      await page.getByRole("option", { name: /Warehouse/ }).click()
       await expect.element(source.getByRole("img", { name: "Metal committed incoming" })).toBeVisible()
       await metals.first().click()
       await expect.poll(() => recipient.element().textContent).toContain("1 turn → 2 turns")
@@ -228,7 +243,7 @@ describe("Transfer cargo", () => {
     await page.mark("Inspect a ship with no cargo slots", async () => {
       await page.getByRole("button", { name: /Colony ship Mira/ }).click()
       await expect.poll(() => details.element().textContent).toContain("Cargo0 / 0")
-      await expect.element(details.getByRole("button", transfer)).not.toBeInTheDocument()
+      await expect.element(details.getByRole("button", cargoAction)).not.toBeInTheDocument()
       await expect.element(details.getByRole("img", { name: "Empty cargo slot" })).not.toBeInTheDocument()
     })
   })
@@ -237,13 +252,13 @@ describe("Transfer cargo", () => {
     await page.viewport(1280, 850)
     await ForeignWarehouse.run()
     await page.mark("Inspect foreign inventories without controls", async () => {
-      await expect.element(warehouse.getByRole("button", transfer)).not.toBeInTheDocument()
+      await expect.element(warehouse.getByRole("button", cargoAction)).not.toBeInTheDocument()
       await page.getByRole("button", { name: /Transport Nova/ }).click()
-      await expect.element(details.getByRole("button", transfer)).not.toBeInTheDocument()
+      await expect.element(details.getByRole("button", cargoAction)).not.toBeInTheDocument()
     })
     await page.mark("Move cargo between owned ships only", async () => {
       await page.getByRole("button", { name: /Scout Mira/ }).click()
-      await details.getByRole("button", transfer).click()
+      await details.getByRole("button", send).click()
       await dialog.getByRole("combobox", { name: "To" }).click()
       expect(page.getByRole("option").all()).toHaveLength(1)
       await page.getByRole("option", { name: /Transport/ }).click()
