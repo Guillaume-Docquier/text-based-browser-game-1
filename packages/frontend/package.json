@@ -21,7 +21,7 @@
     "@base-ui/react": "^1.10.0",
     "@clerk/react": "^6.22.4",
     "@clerk/ui": "^1.48.0",
-    "@fontsource-variable/oxanium": "^5.3.1",
+    "@fontsource-variable/oxanium": "^6.0.0",
     "@guillaume-docquier/tools-ts": "catalog:",
     "@tanstack/react-query": "^5.108.11",
     "@tanstack/react-router": "^1.172.1",
