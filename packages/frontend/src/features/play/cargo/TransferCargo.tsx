@@ -1,6 +1,6 @@
 import type { ResourceView } from "@api-types"
 import { Dialog } from "@base-ui/react/dialog"
-import { ArrowRightLeft, MoveRight } from "lucide-react"
+import { ArrowLeftRight, ArrowRightLeft, MoveRight } from "lucide-react"
 import { type ReactElement, type ReactNode, useState } from "react"
 import { OrderType } from "shared/domain/orders/OrderType.ts"
 import { InventoryRef } from "shared/domain/world/InventoryRef.ts"
@@ -55,30 +55,32 @@ export function TransferCargo(props: TransferProps): ReactElement {
 function TransferEditor({ planetId, initial, action, close }: TransferProps & { close: () => void }): ReactElement | null {
   const { canChangeOrders } = usePlayGameContext()
   const inventories = useInventories(planetId)
-  const [from, setFrom] = useState(initial)
+  const [from, setFrom] = useState<InventoryRef | undefined>(initial)
   const [to, setTo] = useState<InventoryRef>()
   const [ids, setIds] = useState<ResourceId[]>([])
   const [error, setError] = useState<string>()
   const source = selectedInventory(inventories, from)
-  const targets = inventories.filter((item) => !InventoryRef.equals(item.ref, from))
-  const recipient = selectedInventory(targets, to)
-  if (source === undefined) {
-    return null
-  }
-  const selected = source.plan.available.filter((item) => ids.includes(item.id))
+  const recipient = selectedInventory(inventories, to)
+  const selected = source?.plan.available.filter((item) => ids.includes(item.id)) ?? []
   const limit = recipient?.plan.free ?? 0
   const valid = canChangeOrders && !action.isPending && fitsSelection(selected, limit)
+  function changeInventories(nextFrom: InventoryRef | undefined, nextTo: InventoryRef | undefined): void {
+    setFrom(nextFrom)
+    setTo(nextTo)
+    setIds([])
+    setError(undefined)
+  }
   function toggle(item: ResourceView): void {
     setError(undefined)
     setIds(ids.includes(item.id) ? ids.filter((id) => id !== item.id) : [...ids, item.id])
   }
   function submit(): void {
-    if (!valid || recipient === undefined) {
+    if (!valid || source === undefined || recipient === undefined) {
       return
     }
     setError(undefined)
     action.submit(
-      { type: OrderType.TRANSFER_CARGO, from, to: recipient.ref, resourceIds: selected.map((item) => item.id) },
+      { type: OrderType.TRANSFER_CARGO, from: source.ref, to: recipient.ref, resourceIds: selected.map((item) => item.id) },
       {
         onSuccess: close,
         onError: ({ message }) => {
@@ -96,32 +98,44 @@ function TransferEditor({ planetId, initial, action, close }: TransferProps & { 
         <section aria-label="Source inventory" className="min-w-0">
           <InventoryPicker
             label="From"
-            choices={inventories}
+            choices={inventories.filter((item) => to === undefined || !InventoryRef.equals(item.ref, to))}
             value={source}
             choose={(ref) => {
-              setFrom(ref)
-              setTo(undefined)
-              setIds([])
-              setError(undefined)
+              changeInventories(ref, to)
             }}
           />
-          <PreviewFacts item={source} selected={selected} incoming={false} />
-          <CargoGrid
-            plan={source.plan}
-            warehouse={source.entry === undefined}
-            source={{ available: source.plan.available, selected, toggle, full: selected.length >= limit }}
-          />
+          {source !== undefined && (
+            <>
+              <PreviewFacts item={source} selected={selected} incoming={false} />
+              <CargoGrid
+                plan={source.plan}
+                warehouse={source.entry === undefined}
+                source={{ available: source.plan.available, selected, toggle, full: selected.length >= limit }}
+              />
+            </>
+          )}
         </section>
-        <TransferQuantity selected={selected} />
+        <div className="flex flex-col items-center">
+          <Button
+            variant="outline"
+            size="icon"
+            className="mt-9.5"
+            aria-label="Swap inventories"
+            onClick={() => {
+              changeInventories(to, from)
+            }}
+          >
+            <ArrowLeftRight />
+          </Button>
+          <TransferQuantity selected={selected} />
+        </div>
         <section aria-label="Destination inventory" className="min-w-0">
           <InventoryPicker
             label="To"
-            choices={targets}
+            choices={inventories.filter((item) => from === undefined || !InventoryRef.equals(item.ref, from))}
             value={recipient}
             choose={(ref) => {
-              setTo(ref)
-              setIds([])
-              setError(undefined)
+              changeInventories(from, ref)
             }}
           />
           {recipient !== undefined && (
@@ -152,10 +166,7 @@ function TransferDialog({ children }: { children: ReactNode }): ReactElement {
     <Dialog.Portal>
       <Dialog.Backdrop className="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs" />
       <Dialog.Popup className="fixed left-1/2 top-1/2 z-50 max-h-[92dvh] w-[calc(100%-1rem)] max-w-3xl -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-xl border bg-card p-3 text-card-foreground shadow-2xl sm:px-8 sm:py-6">
-        <Dialog.Title className="mb-6 flex items-center gap-2 font-heading text-2xl font-semibold">
-          <ArrowRightLeft className="size-5" />
-          Transfer cargo
-        </Dialog.Title>
+        <Dialog.Title className="mb-6 font-heading text-2xl font-semibold">Transfer cargo</Dialog.Title>
         {children}
       </Dialog.Popup>
     </Dialog.Portal>
@@ -164,10 +175,7 @@ function TransferDialog({ children }: { children: ReactNode }): ReactElement {
 
 function TransferQuantity({ selected }: { selected: readonly ResourceView[] }): ReactElement {
   return (
-    <output
-      className="mt-28 flex flex-col items-center justify-center gap-2 self-center text-center text-sm font-semibold"
-      style={{ color: orderStyle.draft.color }}
-    >
+    <output className="mt-12 flex flex-col items-center gap-2 text-center text-sm font-semibold" style={{ color: orderStyle.draft.color }}>
       <MoveRight className="size-7" />
       {resourceQuantity(selected)}
     </output>

@@ -106,6 +106,34 @@ describe("Transfer cargo submission", () => {
 })
 
 describe("Transfer cargo", () => {
+  it("should swap inventories and clear the draft even when one side is empty", async () => {
+    await page.viewport(1280, 850)
+    await CargoTransfers.run()
+    const swap = dialog.getByRole("button", { name: "Swap inventories" })
+    const from = dialog.getByRole("combobox", { name: "From" })
+    const to = dialog.getByRole("combobox", { name: "To" })
+
+    await page.mark("Switch the Warehouse to the destination before choosing a ship", async () => {
+      await warehouse.getByRole("button", transfer).click()
+      await swap.click()
+      await expect.element(to.getByText("Warehouse")).toBeVisible()
+      await from.click()
+      await page.getByRole("option", { name: /Transport/ }).click()
+      await metals.first().click()
+      await expect.element(submit).toBeEnabled()
+    })
+
+    await page.mark("Reverse the draft and start with an empty selection", async () => {
+      await swap.click()
+      await expect.element(from.getByText("Warehouse")).toBeVisible()
+      await expect.element(to.getByText("Transport")).toBeVisible()
+      await expect.element(dialog.getByText("0 selected")).toBeVisible()
+      await expect.element(submit).toBeDisabled()
+      await swap.click()
+      await expect.element(metals.first()).toHaveAttribute("aria-pressed", "false")
+    })
+  })
+
   it("should cap the draft at the remaining slots and submit or cancel the entire batch", async () => {
     await page.viewport(1440, 900)
     await CargoTransfers.run()
