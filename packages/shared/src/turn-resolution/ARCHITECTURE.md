@@ -10,11 +10,11 @@ The caller must supply a consistent game state and validate orders against the g
 
 ## How effects work
 
-Turn Resolution uses [Game Rules](../game-rules/ARCHITECTURE.md) to convert orders, ships and buildings into [effects](effects/).
+Turn Resolution uses [Game Rules](../game-rules/ARCHITECTURE.md) to compute [effects](effects/) from submitted orders and the state of the world at the start of the turn. It computes all effects before applying any of them.
 
-Turn Resolution computes all effects from the same turn-start state before applying any of them. A Trade Center built this turn starts generating income next turn. A ship that departs this turn moves only through its order. Automatic movement applies to ships already in transit at turn start.
+The [effect dependency graph](effects/byEffectDependencies.ts) defines which effect types must precede others. After resolving contests, Turn Resolution applies effects in an order that respects all direct and transitive dependencies.
 
-After contests, [effect prerequisites](effects/effectPrerequisites.ts) determine the order of application. Resource transfers precede departures and ship removal. Each turn, movement calculates ship speed from thrust and total mass after transfers. Cargo cannot change in transit, so the ship travels at the same speed until arrival.
+Turn Resolution treats two effects as independent if neither depends on the other, directly or indirectly. Their relative order must not affect the outcome of the turn.
 
 Each effect handler updates a working copy of the world and records the same change in the delta.
 
