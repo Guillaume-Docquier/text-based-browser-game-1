@@ -89,7 +89,10 @@ function TransferEditor({ planetId, initial, action, close }: TransferProps & { 
   }
   return (
     <TransferDialog>
-      <fieldset disabled={action.isPending} className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] gap-2 sm:gap-4">
+      <fieldset
+        disabled={action.isPending}
+        className="grid min-w-0 grid-cols-[minmax(0,1fr)_4.5rem_minmax(0,1fr)] gap-2 sm:grid-cols-[minmax(0,1fr)_6rem_minmax(0,1fr)] sm:gap-4"
+      >
         <section aria-label="Source inventory" className="min-w-0">
           <InventoryPicker
             label="From"
