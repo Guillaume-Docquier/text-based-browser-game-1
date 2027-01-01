@@ -14,7 +14,6 @@ import { orderStyle } from "../orders/orderStyle.ts"
 import { usePlayGameContext } from "../PlayContext.tsx"
 import { ShipMarker } from "../ships/ShipMarker.tsx"
 import { CargoGrid } from "./CargoGrid.tsx"
-import { resourceQuantity } from "./resourcePresentation.tsx"
 import { formatTurns, travelTurns, useInventories, type CargoInventory } from "./useCargo.ts"
 
 const cargoButtonClass = "px-2 @max-[16rem]:px-1 @max-[16rem]:text-xs @max-[13.5rem]:h-11 @max-[13.5rem]:flex-col @max-[13.5rem]:gap-0"
@@ -114,9 +113,9 @@ function TransferEditor({
     <TransferDialog>
       <fieldset
         disabled={action.isPending}
-        className="grid min-w-0 grid-cols-[minmax(0,1fr)_4.5rem_minmax(0,1fr)] gap-2 sm:grid-cols-[minmax(0,1fr)_6rem_minmax(0,1fr)] sm:gap-4"
+        className="grid min-w-0 grid-cols-[minmax(0,1fr)_4.5rem_minmax(0,1fr)] grid-rows-[auto_auto_auto] gap-x-2 sm:grid-cols-[minmax(0,1fr)_6rem_minmax(0,1fr)] sm:gap-x-4"
       >
-        <section aria-label="Source inventory" className="min-w-0">
+        <section aria-label="Source inventory" className="row-span-3 grid min-w-0 grid-rows-subgrid">
           <InventoryPicker
             label="From"
             choices={inventories.filter((item) => to === undefined || !InventoryRef.equals(item.ref, to))}
@@ -136,11 +135,11 @@ function TransferEditor({
             </>
           )}
         </section>
-        <div className="flex flex-col items-center">
+        <div className="row-span-3 grid grid-rows-subgrid justify-items-center">
           <Button
             variant="outline"
             size="icon"
-            className="mt-9.5"
+            className="mt-9.5 self-start"
             aria-label="Swap inventories"
             onClick={() => {
               changeInventories(to, from)
@@ -148,9 +147,14 @@ function TransferEditor({
           >
             <ArrowLeftRight />
           </Button>
-          <TransferQuantity selected={selected} />
+          <MoveRight
+            role="img"
+            aria-label="Transfer direction"
+            className="row-start-3 size-7 self-center"
+            style={{ color: orderStyle.draft.color }}
+          />
         </div>
-        <section aria-label="Destination inventory" className="min-w-0">
+        <section aria-label="Destination inventory" className="row-span-3 grid min-w-0 grid-rows-subgrid">
           <InventoryPicker
             label="To"
             choices={inventories.filter((item) => from === undefined || !InventoryRef.equals(item.ref, from))}
@@ -191,15 +195,6 @@ function TransferDialog({ children }: { children: ReactNode }): ReactElement {
         {children}
       </Dialog.Popup>
     </Dialog.Portal>
-  )
-}
-
-function TransferQuantity({ selected }: { selected: readonly ResourceView[] }): ReactElement {
-  return (
-    <output className="mt-12 flex flex-col items-center gap-2 text-center text-sm font-semibold" style={{ color: orderStyle.draft.color }}>
-      <MoveRight className="size-7" />
-      {resourceQuantity(selected)}
-    </output>
   )
 }
 

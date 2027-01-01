@@ -131,7 +131,6 @@ describe("Transfer cargo", () => {
       await swap.click()
       await expect.element(from.getByText("Warehouse")).toBeVisible()
       await expect.element(to.getByText("Transport")).toBeVisible()
-      await expect.element(dialog.getByText("0 selected")).toBeVisible()
       await expect.element(submit).toBeDisabled()
       await swap.click()
       await expect.element(metals.first()).toHaveAttribute("aria-pressed", "false")
@@ -149,6 +148,28 @@ describe("Transfer cargo", () => {
     })
   })
 
+  it.each([600, 1280])("should center the direction arrow on the taller inventory at %i px", async (width) => {
+    await page.viewport(width, 850)
+    await CargoTransfers.run()
+    await page.mark("Compare the arrow with the two-row Warehouse on either side of the Transport", async () => {
+      await warehouse.getByRole("button", send).click()
+      await dialog.getByRole("combobox", { name: "To" }).click()
+      await page.getByRole("option", { name: /Transport/ }).click()
+
+      const expectCenteredArrow = (inventory: typeof source): void => {
+        const tiles = inventory.getByRole("img", { name: "Metal", exact: true })
+        const top = tiles.first().element().getBoundingClientRect().top
+        const bottom = tiles.last().element().getBoundingClientRect().bottom
+        const arrow = dialog.getByRole("img", { name: "Transfer direction" }).element().getBoundingClientRect()
+        expect(arrow.top + arrow.height / 2).toBeCloseTo((top + bottom) / 2, 0)
+      }
+
+      expectCenteredArrow(source)
+      await dialog.getByRole("button", { name: "Swap inventories" }).click()
+      expectCenteredArrow(recipient)
+    })
+  })
+
   it("should cap the draft at the remaining slots and submit or cancel the entire batch", async () => {
     await page.viewport(1440, 900)
     await CargoTransfers.run()
@@ -159,11 +180,10 @@ describe("Transfer cargo", () => {
       await dialog.getByRole("combobox", { name: "To" }).click()
       await expect.element(page.getByRole("option", { name: /Colony ship/ })).not.toBeInTheDocument()
       await page.getByRole("option", { name: /Transport.*1[/]4/ }).click()
-      await expect.element(dialog.getByText("0 selected")).toBeVisible()
       const sourceWidth = source.element().getBoundingClientRect().width
       const destinationWidth = recipient.element().getBoundingClientRect().width
       await metals.nth(0).click()
-      await expect.element(dialog.getByText("1 metal")).toBeVisible()
+      await expect.element(metals.first()).toHaveAttribute("aria-pressed", "true")
       expect(source.element().getBoundingClientRect().width).toBe(sourceWidth)
       expect(recipient.element().getBoundingClientRect().width).toBe(destinationWidth)
       await metals.nth(1).click()
@@ -171,7 +191,6 @@ describe("Transfer cargo", () => {
       await expect.element(metals.nth(3)).toBeDisabled()
       await expect.poll(() => recipient.element().textContent).toContain("Mass 8")
       await expect.poll(() => recipient.element().textContent).not.toContain("Travel time")
-      await expect.element(dialog.getByText("3 metal")).toBeVisible()
       expect(recipient.getByRole("img", { name: "Metal draft incoming" }).all()).toHaveLength(3)
       await recipient.getByRole("button", { name: "Remove Metal from transfer" }).nth(1).click()
       await expect.element(metals.nth(1)).toHaveAttribute("aria-pressed", "false")

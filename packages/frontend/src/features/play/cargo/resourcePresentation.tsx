@@ -12,9 +12,6 @@ export const RESOURCE_PRESENTATION: Record<ResourceType, ResourcePresentation> =
 }
 
 export function resourceQuantity(resources: readonly ResourceView[]): string {
-  if (resources.length === 0) {
-    return "0 selected"
-  }
   const groups = Map.groupBy(resources, (resource) => resource.type)
   return Array.from(groups, ([type, items]) => `${items.length} ${RESOURCE_PRESENTATION[type].name.toLowerCase()}`).join(", ")
 }
