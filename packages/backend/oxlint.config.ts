@@ -71,7 +71,10 @@ export default defineConfig({
       files: ["src/**/*.ts"],
       excludeFiles: ["src/**/*.test.ts"],
       rules: {
-        "no-restricted-globals": ["error", { name: "Date", message: "Use an injected clock instead." }],
+        "no-restricted-globals": [
+          ...baseConfig.rules["no-restricted-globals"],
+          { name: "Date", message: "Use an injected clock instead." },
+        ],
       },
     },
   ],

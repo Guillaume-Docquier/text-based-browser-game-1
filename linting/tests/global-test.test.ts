@@ -46,6 +46,24 @@ describe("global lint rules in test files", () => {
     expect(diagnostics).toStrictEqual(["eslint-js(no-restricted-syntax)"])
   })
 
+  it.each(["fixture.test.ts", "packages/frontend/playwright/specs/fixture.spec.ts"])("should reject Object.hasOwn in %s", async (path) => {
+    // Arrange
+    const fixture = {
+      path,
+      code: `
+        export function hasKey(value: object, key: string): boolean {
+          return Object.hasOwn(value, key)
+        }
+      `,
+    }
+
+    // Act
+    const diagnostics = await session.lint(fixture)
+
+    // Assert
+    expect(diagnostics).toStrictEqual(["eslint(no-restricted-properties)"])
+  })
+
   it("should allow a Vitest test to catch an error without a finally block", async () => {
     // Arrange
     const fixture = {
@@ -137,6 +155,24 @@ describe("global lint rules in test files", () => {
     ["frontend TSX", "packages/frontend/src/fixture.test.tsx"],
     ["shared", "packages/shared/src/fixture.test.ts"],
   ])("%s test files", (_scope, path) => {
+    it("should reject the 'in' operator with a variable key", async () => {
+      // Arrange
+      const fixture = {
+        path,
+        code: `
+          export function hasKey(value: object, key: string): boolean {
+            return key in value
+          }
+        `,
+      }
+
+      // Act
+      const diagnostics = await session.lint(fixture)
+
+      // Assert
+      expect(diagnostics).toStrictEqual(["eslint-js(no-restricted-syntax)"])
+    })
+
     describe("strict comments", () => {
       it("should allow an INTENT comment", async () => {
         // Arrange
