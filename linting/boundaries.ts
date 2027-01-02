@@ -25,7 +25,7 @@ const Aliases = {
 type Project = (typeof Projects)[keyof typeof Projects]
 type Area = (typeof Areas)[keyof typeof Areas]
 type Alias = (typeof Aliases)[keyof typeof Aliases]
-type Target = Project | Extract<Area, { source: string }>
+type Target = (Project & { readonly source?: string }) | Extract<Area, { source: string }>
 type Element = { readonly type: string }
 type Policy = Required<Pick<DependenciesPolicy, "from" | "allow" | "disallow">>
 
@@ -122,7 +122,7 @@ export function extendWorkspaceRules(packagePolicies: readonly DependenciesPolic
 }
 
 function targets(definition: Target): [{ to: ReturnType<typeof fileCategory> }, { dependency: { source: string[] } }] {
-  const source = "source" in definition ? definition.source : definition.category
+  const source = definition.source ?? definition.category
   return [{ to: fileCategory(definition) }, { dependency: { source: [source, `${source}/**`] } }]
 }
 

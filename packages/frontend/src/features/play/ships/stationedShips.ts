@@ -14,11 +14,12 @@ import { usePlayGameContext } from "../PlayContext.tsx"
 import { destinations, type Destination } from "./destinations.ts"
 import { arrivalTime, SHIP_PRESENTATION } from "./shipPresentation.ts"
 
-export type Departure = { destination: Destination } & (
+type OrderPreview<T extends typeof OrderType.MOVE_SHIP | typeof OrderType.CLAIM_PLANET> = { type: T } & (
   | { state: "draft" }
-  | { state: "committed"; order: OrderOfType<typeof OrderType.MOVE_SHIP> }
+  | { state: "committed"; order: OrderOfType<T> }
 )
-export type Claim = { state: "draft" } | { state: "committed"; order: OrderOfType<typeof OrderType.CLAIM_PLANET> }
+export type Departure = OrderPreview<typeof OrderType.MOVE_SHIP> & { destination: Destination }
+export type Claim = OrderPreview<typeof OrderType.CLAIM_PLANET>
 type ShipPreview = Departure | Claim
 type ShipIdentity = {
   name: string
@@ -38,7 +39,10 @@ export type Flight = ShipIdentity & {
   station?: never
   departure?: never
   claim?: never
-} & ({ orientationDegrees: number } | { origin: Destination; destination: Destination; arrival: string })
+} & (
+    | { visibility: "limited"; orientationDegrees: number }
+    | { visibility: "full"; origin: Destination; destination: Destination; arrival: string }
+  )
 
 export type ShipEntry = StationEntry | Flight
 
@@ -64,10 +68,10 @@ export function useStations(): Stations {
   const previews = new Map<string, ShipPreview>()
   if (draft?.type === OrderType.MOVE_SHIP) {
     const destination = bodyAt(bodies, draft.destination)
-    previews.set(draft.shipId, { state: "draft", destination })
+    previews.set(draft.shipId, { type: draft.type, state: "draft", destination })
   }
   if (draft?.type === OrderType.CLAIM_PLANET) {
-    previews.set(draft.shipId, { state: "draft" })
+    previews.set(draft.shipId, { type: draft.type, state: "draft" })
   }
   for (const order of committedOrders ?? []) {
     const preview = committedPreview(order, bodies)
@@ -84,10 +88,10 @@ function committedPreview(
 ): Extract<ShipPreview, { state: "committed" }> | undefined {
   if (order.type === OrderType.MOVE_SHIP) {
     const destination = bodyAt(bodies, order.destination)
-    return { state: "committed", destination, order }
+    return { type: order.type, state: "committed", destination, order }
   }
   if (order.type === OrderType.CLAIM_PLANET) {
-    return { state: "committed", order }
+    return { type: order.type, state: "committed", order }
   }
   return undefined
 }
@@ -100,11 +104,14 @@ function bodyAt(bodies: ReadonlyMap<string, Destination>, ref: BodyRef): Destina
 
 function addStationedShip(stations: Stations, entry: StationEntry, preview: ShipPreview | undefined): void {
   const { at } = entry.ship.navigation
-  if (preview !== undefined && "destination" in preview) {
-    entry.departure = preview
-    stations.departures.push({ entry, origin: entry.station, destination: preview.destination })
-  } else if (preview !== undefined) {
-    entry.claim = preview
+  switch (preview?.type) {
+    case OrderType.MOVE_SHIP:
+      entry.departure = preview
+      stations.departures.push({ entry, origin: entry.station, destination: preview.destination })
+      break
+    case OrderType.CLAIM_PLANET:
+      entry.claim = preview
+      break
   }
   if (at.type === BodyRefType.PLANET) {
     stations.planets.getOrInsert(at.planetId, []).push(entry)
@@ -134,12 +141,13 @@ export function stationedShips(
     if (navigation.type === NavigationStateType.STATIONED) {
       const entry = { ...identity, ship: { ...ship, navigation }, station: bodyAt(bodies, navigation.at) }
       addStationedShip(stations, entry, identity.own ? previews.get(ship.id) : undefined)
-    } else if ("orientationDegrees" in navigation) {
-      stations.flights.push({ ...identity, ship, orientationDegrees: navigation.orientationDegrees })
+    } else if (navigation.visibility === "limited") {
+      stations.flights.push({ ...identity, ship, visibility: navigation.visibility, orientationDegrees: navigation.orientationDegrees })
     } else {
       stations.flights.push({
         ...identity,
         ship,
+        visibility: navigation.visibility,
         origin: bodyAt(bodies, navigation.origin),
         destination: bodyAt(bodies, navigation.destination),
         arrival: arrivalTime(navigation),

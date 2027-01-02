@@ -3,6 +3,14 @@ import { typescript, vitest } from "@guillaume-docquier/oxlint"
 import { defineConfig, type OxlintConfig } from "oxlint"
 import { WorkspaceBoundaries } from "./linting/boundaries.ts"
 
+const propertyCheckMessage = "Use a switch on the data type's discriminant."
+const restrictedProperties = [
+  "error",
+  { object: "Object", property: "hasOwn", message: propertyCheckMessage },
+  { property: "hasOwnProperty", message: propertyCheckMessage },
+  { object: "Reflect", property: "has", message: propertyCheckMessage },
+] satisfies NonNullable<OxlintConfig["rules"]>[string]
+
 const noVitestFixtures = {
   property: "extend",
   message: "Do not use Vitest custom fixtures because oxlint vitest rules don't support them (see ADR-035).",
@@ -15,6 +23,7 @@ const allowedComments = {
 
 const restrictedSyntax = [
   ...typescript.rules["eslint-js/no-restricted-syntax"],
+  { selector: "BinaryExpression[operator='in']", message: "Do not use the 'in' operator, discriminate your data type with a switch case." },
   {
     selector: "ObjectExpression > SpreadElement > LogicalExpression[operator='&&']",
     message: "Use an if statement to set optional properties on a typed object.",
@@ -37,6 +46,8 @@ export default defineConfig({
     "cosmic-empires/no-renamed-imports": "error",
     "eslint-js/no-restricted-syntax": restrictedSyntax,
     "import/no-default-export": "error",
+    "no-restricted-globals": ["error", { name: "hasOwnProperty", message: propertyCheckMessage }],
+    "no-restricted-properties": restrictedProperties,
   },
   overrides: [
     {
@@ -47,7 +58,11 @@ export default defineConfig({
       files: ["**/*"],
       excludeFiles: ["**/playwright/**/*"],
       rules: {
-        "no-restricted-properties": ["error", { object: "test", ...noVitestFixtures }, { object: "it", ...noVitestFixtures }],
+        "no-restricted-properties": [
+          ...restrictedProperties,
+          { object: "test", ...noVitestFixtures },
+          { object: "it", ...noVitestFixtures },
+        ],
       },
     },
     {

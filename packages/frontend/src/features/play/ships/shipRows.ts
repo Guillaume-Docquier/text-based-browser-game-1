@@ -17,7 +17,7 @@ export function shipRows(stations: Stations): ShipRow[] {
   }
   for (const entry of stations.flights) {
     rows.push(
-      "orientationDegrees" in entry
+      entry.visibility === "limited"
         ? { entry, arrival: "Unknown" }
         : { entry, origin: entry.origin, destination: entry.destination, arrival: entry.arrival },
     )
@@ -33,7 +33,7 @@ function stationRow(entry: StationEntry): ShipRow {
   return {
     entry,
     origin: entry.station,
-    order: preview.order.type,
-    destination: "destination" in preview ? preview.destination : undefined,
+    order: preview.type,
+    destination: entry.departure?.destination,
   }
 }

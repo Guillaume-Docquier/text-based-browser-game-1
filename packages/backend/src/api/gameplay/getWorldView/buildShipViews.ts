@@ -22,15 +22,18 @@ export function buildShipViews({
   const planetsById = new Map(planets.map(({ planet }) => [planet.id, planet]))
 
   return ships.map((ship) => {
-    if (ship.ownerPlayerId === playerId || ship.navigation.type === NavigationStateType.STATIONED) {
-      return ship
+    const { navigation } = ship
+    if (navigation.type === NavigationStateType.STATIONED) {
+      return { ...ship, navigation }
     }
-
-    const target = ship.navigation.destination
+    if (ship.ownerPlayerId === playerId) {
+      return { ...ship, navigation: { ...navigation, visibility: "full" } }
+    }
+    const target = navigation.destination
     const destination = target.type === BodyRefType.STAR ? starsById.get(target.starId) : planetsById.get(target.planetId)
     Assert.isDefined(destination)
     const orientationDegrees = calculateShipOrientation(ship, destination)
-    return { ...ship, navigation: { type: NavigationStateType.IN_TRANSIT, orientationDegrees } }
+    return { ...ship, navigation: { type: NavigationStateType.IN_TRANSIT, visibility: "limited", orientationDegrees } }
   })
 }
 
