@@ -4,53 +4,18 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/alert.tsx"
 import { Button } from "@/components/button.tsx"
 import type { useUpdateReadinessAction } from "@/features/play/actions/useUpdateReadinessAction.ts"
 import { CreditBalance } from "@/features/play/components/CreditBalance.tsx"
-import { TurnButton } from "@/features/play/components/TurnButton.tsx"
+import { TurnButton, TurnTimer } from "@/features/play/components/TurnButton.tsx"
 import { useCreditBalance } from "@/features/play/orders/useCreditBalance.ts"
 import { usePlayGameContext } from "@/features/play/PlayContext.tsx"
 import { useRefreshClientData } from "@/lib/api/useRefreshClientData.ts"
 import { useLogger } from "@/lib/LoggerContext.tsx"
 
-type TurnControlProps = { updateReadiness: ReturnType<typeof useUpdateReadinessAction> }
+type GameTopBarProps = { updateReadiness: ReturnType<typeof useUpdateReadinessAction> }
 
-export function GameTopBar({ updateReadiness }: TurnControlProps): ReactElement {
+export function GameTopBar({ updateReadiness }: GameTopBarProps): ReactElement {
   const balance = useCreditBalance()
-  return (
-    <header className="absolute inset-x-0 top-0 z-20 flex h-(--hud) cursor-default justify-between text-card-foreground select-none max-[1100px]:pb-15">
-      <div className="relative isolate flex w-(--panel) items-center pr-[min(7%,65px)] pl-7 max-sm:pl-2">
-        <PanelBackground />
-        {balance === undefined ? (
-          <span className="text-sm text-muted-foreground">Updating credits...</span>
-        ) : (
-          <CreditBalance {...balance} />
-        )}
-      </div>
-      <div className="relative isolate flex w-(--panel) items-center justify-end pr-7 max-[1250px]:pr-2">
-        <PanelBackground mirrored />
-        <TurnControl updateReadiness={updateReadiness} />
-      </div>
-    </header>
-  )
-}
-
-function PanelBackground({ mirrored = false }: { mirrored?: boolean }): ReactElement {
-  return (
-    <div aria-hidden className={`absolute inset-0 -z-10 flex ${mirrored ? "-scale-x-100" : ""}`}>
-      <div className="flex grow items-end bg-card">
-        <div className="h-px w-full bg-linear-to-r from-border to-muted-foreground/85" />
-      </div>
-      <div className="-ml-px flex w-[76px] flex-col max-[820px]:w-8">
-        <div className="grow bg-card" />
-        <svg viewBox="0 0 76 76" className="aspect-square w-full fill-card">
-          <path d="M0 0 H76 L0 76 Z" />
-          <path d="M0 75 L75 0" className="stroke-muted-foreground/85" vectorEffect="non-scaling-stroke" />
-        </svg>
-      </div>
-    </div>
-  )
-}
-
-function TurnControl({ updateReadiness }: TurnControlProps): ReactElement {
   const { gameDetails, turnState, canTakeAction, isCurrentPlayerReady } = usePlayGameContext()
+
   const [currentTime, setCurrentTime] = useState(() => new Date())
   const turnEndsAt = new Date(turnState.turnEndsAt)
   const timeLeft = calculateTimeLeft({ past: currentTime, future: turnEndsAt })
@@ -74,29 +39,64 @@ function TurnControl({ updateReadiness }: TurnControlProps): ReactElement {
   const players = gameDetails.players
   const ready = players.filter(({ id }) => turnState.readinessByPlayerId[id]).length
   return (
-    <>
-      <TurnButton
-        turn={turnState.turn}
-        status={turnState.turnStatus}
-        ready={ready}
-        participants={players.length}
-        refresh={timeLeft.noTimeLeft ? <NextTurnRefreshButton detail={turnEndsAtLabel} /> : null}
-        countdown={timeLeft.duration}
-        deadline={turnEndsAtLabel}
-        isLockedIn={isCurrentPlayerReady}
-        isPending={updateReadiness.isPending}
-        disabled={!canTakeAction}
-        onToggle={() => {
-          updateReadiness.submit({ isReady: !isCurrentPlayerReady })
-        }}
-      />
-      {updateReadiness.error === null ? null : (
-        <Alert variant="destructive" className="absolute top-full right-2 z-20 mt-2 w-72 bg-card">
-          <AlertTitle className="font-normal">Could not change lock-in status</AlertTitle>
-          <AlertDescription>{updateReadiness.error.message}</AlertDescription>
-        </Alert>
-      )}
-    </>
+    <header className="absolute inset-x-0 top-0 z-20 flex h-(--hud) cursor-default justify-between text-card-foreground select-none max-[1100px]:pb-15">
+      <div className="relative isolate flex w-(--panel) items-center pr-[min(7%,65px)] pl-7 max-sm:pl-2">
+        <PanelBackground />
+        <TurnTimer
+          turn={turnState.turn}
+          status={turnState.turnStatus}
+          countdown={timeLeft.duration}
+          deadline={turnEndsAtLabel}
+          isLockedIn={isCurrentPlayerReady}
+        />
+      </div>
+      <div className="relative isolate flex w-(--panel) items-center justify-end gap-3 pr-7 pl-20 max-[1250px]:pr-2 max-[820px]:flex-col max-[820px]:justify-center max-[820px]:gap-1 max-[820px]:pl-6 min-[1250px]:gap-6">
+        <PanelBackground mirrored />
+        <div className="@container w-[226px] min-w-0 max-w-full">
+          {balance === undefined ? (
+            <span className="text-sm text-muted-foreground">Updating credits...</span>
+          ) : (
+            <CreditBalance {...balance} />
+          )}
+        </div>
+        <div className="h-10 w-px shrink-0 bg-muted-foreground/65 max-[820px]:hidden" />
+        <TurnButton
+          status={turnState.turnStatus}
+          ready={ready}
+          participants={players.length}
+          refresh={timeLeft.noTimeLeft ? <NextTurnRefreshButton detail={turnEndsAtLabel} /> : null}
+          isLockedIn={isCurrentPlayerReady}
+          isPending={updateReadiness.isPending}
+          disabled={!canTakeAction}
+          onToggle={() => {
+            updateReadiness.submit({ isReady: !isCurrentPlayerReady })
+          }}
+        />
+        {updateReadiness.error === null ? null : (
+          <Alert variant="destructive" className="absolute top-full right-2 z-20 mt-2 w-72 bg-card">
+            <AlertTitle className="font-normal">Could not change lock-in status</AlertTitle>
+            <AlertDescription>{updateReadiness.error.message}</AlertDescription>
+          </Alert>
+        )}
+      </div>
+    </header>
+  )
+}
+
+function PanelBackground({ mirrored = false }: { mirrored?: boolean }): ReactElement {
+  return (
+    <div aria-hidden className={`absolute inset-0 -z-10 flex ${mirrored ? "-scale-x-100" : ""}`}>
+      <div className="flex grow items-end bg-card">
+        <div className="h-px w-full bg-linear-to-r from-border to-muted-foreground/85" />
+      </div>
+      <div className="-ml-px flex w-[76px] flex-col max-[820px]:w-8">
+        <div className="grow bg-card" />
+        <svg viewBox="0 0 76 76" className="aspect-square w-full fill-card">
+          <path d="M0 0 H76 L0 76 Z" />
+          <path d="M0 75 L75 0" className="stroke-muted-foreground/85" vectorEffect="non-scaling-stroke" />
+        </svg>
+      </div>
+    </div>
   )
 }
 

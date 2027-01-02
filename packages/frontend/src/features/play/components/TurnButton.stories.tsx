@@ -2,14 +2,24 @@ import { noop } from "@guillaume-docquier/tools-ts"
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { type ComponentProps, type ReactElement, useEffect, useState } from "react"
 import { TurnStatus } from "shared/domain/turns/TurnStatus.ts"
-import { TurnButton } from "./TurnButton.tsx"
+import { TurnButton, TurnTimer } from "./TurnButton.tsx"
 
-type TurnButtonStoryArgs = Omit<ComponentProps<typeof TurnButton>, "countdown"> & {
+type TurnControlsProps = ComponentProps<typeof TurnButton> & ComponentProps<typeof TurnTimer>
+type TurnButtonStoryArgs = Omit<TurnControlsProps, "countdown"> & {
   countdownSeconds: number
 }
 
 type TurnButtonMeta = Omit<Meta<TurnButtonStoryArgs>, "component"> & {
   component: typeof TurnButton
+}
+
+function TurnControls(props: TurnControlsProps): ReactElement {
+  return (
+    <div className="flex items-center gap-6 max-[820px]:flex-col max-[820px]:gap-1">
+      <TurnTimer {...props} />
+      <TurnButton {...props} />
+    </div>
+  )
 }
 
 const meta = {
@@ -28,7 +38,7 @@ const meta = {
     onToggle: noop,
   },
   render: ({ countdownSeconds, ...args }): ReactElement => (
-    <TurnButton {...args} countdown={Temporal.Duration.from({ seconds: countdownSeconds })} />
+    <TurnControls {...args} countdown={Temporal.Duration.from({ seconds: countdownSeconds })} />
   ),
 } satisfies TurnButtonMeta
 
@@ -56,7 +66,7 @@ export const Interactive: Story = {
     }, [])
 
     return (
-      <TurnButton
+      <TurnControls
         key={args.countdownSeconds}
         {...args}
         isLockedIn={isLockedIn}

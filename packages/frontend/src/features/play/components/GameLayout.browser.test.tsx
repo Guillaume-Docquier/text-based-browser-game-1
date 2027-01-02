@@ -5,6 +5,20 @@ import * as stories from "./GameLayout.stories.tsx"
 
 const { Interactive } = composeStories(stories)
 describe("Play HUD", () => {
+  it("should keep the timer on the left and credits beside Lock in on the right", async () => {
+    await page.viewport(1440, 900)
+    await Interactive.run()
+    await page.mark("Check the positions of the three HUD controls", async () => {
+      const timer = page.getByRole("timer").element().getBoundingClientRect()
+      const credits = page.getByRole("meter", { name: "Available credits" }).element().getBoundingClientRect()
+      const lockIn = page.getByRole("button", { name: "Lock in" }).element().getBoundingClientRect()
+
+      expect(timer.right).toBeLessThan(window.innerWidth / 2)
+      expect(credits.left).toBeGreaterThan(window.innerWidth / 2)
+      expect(credits.right).toBeLessThan(lockIn.left)
+    })
+  })
+
   it("should expand a dock link without moving the map and open it from the keyboard", async () => {
     await page.viewport(1280, 688)
     await Interactive.run()
@@ -53,7 +67,10 @@ describe("Play HUD", () => {
     expect(hangarBounds.width).toBe(warehouseBounds.width)
     expect(hangarBounds.top).toBeGreaterThan(dock.bottom)
     expect(hangar.getByRole("heading").element().getBoundingClientRect().left).toBe(
-      page.getByRole("meter").element().getBoundingClientRect().left,
+      page
+        .getByText(/^Turn \d+$/)
+        .element()
+        .getBoundingClientRect().left,
     )
   })
 

@@ -4,7 +4,7 @@ import { createContext, type PropsWithChildren, type ReactElement, useContext, u
 import { GameStatus } from "shared/domain/games/GameStatus.ts"
 import type { Order } from "shared/domain/orders/Order.ts"
 import { TurnStatus } from "shared/domain/turns/TurnStatus.ts"
-import { OrderDraftProvider } from "./orders/OrderDraftContext.tsx"
+import { OrderPreviewProvider } from "./orders/OrderPreviewContext.tsx"
 
 export type PlayGameData = {
   gameDetails: GameDetails
@@ -53,7 +53,7 @@ export function PlayGameContextProvider({
   const value = { gameDetails, turnState, worldView, canTakeAction, isCurrentPlayerReady, committedOrders, canChangeOrders }
   return (
     <PlayContext.Provider value={value}>
-      <OrderDraftProvider>{children}</OrderDraftProvider>
+      <OrderPreviewProvider>{children}</OrderPreviewProvider>
     </PlayContext.Provider>
   )
 }
