@@ -5,7 +5,7 @@ import { Alert, AlertDescription } from "@/components/alert.tsx"
 import { Button } from "@/components/button.tsx"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/select.tsx"
 import type { SubmitOrderAction } from "../../actions/useSubmitOrderAction.ts"
-import { usePreviewOrder } from "../../orders/OrderDraftContext.tsx"
+import { usePreviewOrder } from "../../orders/OrderPreviewContext.tsx"
 import { useCreditBalance } from "../../orders/useCreditBalance.ts"
 import { usePlayGameContext } from "../../PlayContext.tsx"
 

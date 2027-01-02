@@ -3,7 +3,7 @@ import { cn } from "cn"
 import { ArrowRight, Flag, type LucideIcon } from "lucide-react"
 import { type ReactElement, type ReactNode, useId, useState } from "react"
 import type { ClaimPlanetOrderDetails } from "shared/domain/orders/details/ClaimPlanetOrderDetails.ts"
-import type { OrderId } from "shared/domain/orders/OrderId.ts"
+import type { Order } from "shared/domain/orders/Order.ts"
 import { OrderType } from "shared/domain/orders/OrderType.ts"
 import { Credits } from "shared/domain/players/Credits.ts"
 import { BodyRef } from "shared/domain/world/BodyRef.ts"
@@ -13,7 +13,8 @@ import { ShipRules } from "shared/game-rules/ships/ShipRules.ts"
 import { Button } from "@/components/button.tsx"
 import type { CancelOrderAction } from "../actions/useCancelOrderAction.ts"
 import type { SubmitOrderAction } from "../actions/useSubmitOrderAction.ts"
-import { usePreviewOrder } from "../orders/OrderDraftContext.tsx"
+import { CancelOrderButton } from "../orders/CancelOrderButton.tsx"
+import { usePreviewOrder } from "../orders/OrderPreviewContext.tsx"
 import { orderStyle } from "../orders/orderStyle.ts"
 import { usePlayGameContext } from "../PlayContext.tsx"
 import { destinations, type Destination } from "./destinations.ts"
@@ -39,7 +40,7 @@ export function ShipOrders({
   const cancel = actions?.cancel
   if (departure?.state === "committed") {
     return (
-      <OrderSummary title="Move order" Icon={ArrowRight} cancelLabel="Cancel move" orderId={departure.order.id} action={cancel}>
+      <OrderSummary title="Move order" Icon={ArrowRight} cancelLabel="Cancel move" order={departure.order} action={cancel}>
         <div className="mb-2 border-b pb-2">
           {map === undefined ? (
             <>
@@ -56,7 +57,7 @@ export function ShipOrders({
   }
   if (claim?.state === "committed") {
     return (
-      <OrderSummary title="Claim order" Icon={Flag} cancelLabel="Cancel claim" orderId={claim.order.id} action={cancel}>
+      <OrderSummary title="Claim order" Icon={Flag} cancelLabel="Cancel claim" order={claim.order} action={cancel}>
         {claimDescription}
       </OrderSummary>
     )
@@ -202,14 +203,14 @@ function OrderSummary({
   title,
   Icon,
   cancelLabel,
-  orderId,
+  order,
   action,
   children,
 }: {
   title: string
   Icon: LucideIcon
   cancelLabel: string
-  orderId: OrderId
+  order: Order
   action: CancelOrderAction | undefined
   children: ReactNode
 }): ReactElement {
@@ -222,26 +223,14 @@ function OrderSummary({
       <div className="border-l-2 pl-3" style={{ borderColor: orderStyle.committed.color }}>
         {children}
       </div>
-      {action !== undefined && <CancelOrder action={action} orderId={orderId} cancelLabel={cancelLabel} />}
+      {action !== undefined && (
+        <>
+          <CancelOrderButton action={action} order={order}>
+            {cancelLabel}
+          </CancelOrderButton>
+          <OrderError error={action.error} />
+        </>
+      )}
     </div>
-  )
-}
-
-function CancelOrder({ action, orderId, cancelLabel }: { action: CancelOrderAction; orderId: OrderId; cancelLabel: string }): ReactElement {
-  const { canChangeOrders } = usePlayGameContext()
-  return (
-    <>
-      <Button
-        variant="outline"
-        className="w-full"
-        disabled={!canChangeOrders || action.isPending}
-        onClick={() => {
-          action.cancel(orderId)
-        }}
-      >
-        {cancelLabel}
-      </Button>
-      <OrderError error={action.error} />
-    </>
   )
 }

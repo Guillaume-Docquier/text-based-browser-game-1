@@ -5,7 +5,7 @@ import type { OrderDetails } from "shared/domain/orders/OrderDetails.ts"
 import { OrderType } from "shared/domain/orders/OrderType.ts"
 import type { BuildingId } from "shared/domain/world/buildings/BuildingId.ts"
 import { constructionCapacity } from "shared/game-rules/buildings/constructionCapacity.ts"
-import { useOrderDraft } from "../../orders/OrderDraftContext.tsx"
+import { useOrderDraft } from "../../orders/OrderPreviewContext.tsx"
 import { usePlayGameContext } from "../../PlayContext.tsx"
 import type { PlanetHexContent, ShipBuild } from "../PlanetHex.tsx"
 

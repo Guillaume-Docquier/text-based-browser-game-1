@@ -4,7 +4,7 @@ import { CreditBalance } from "./CreditBalance.tsx"
 const meta = {
   title: "Application/Credit Balance",
   component: CreditBalance,
-  args: { total: 1000, committed: 0, drafted: 0 },
+  args: { total: 1000, committed: 0, preview: 0 },
 } satisfies Meta<typeof CreditBalance>
 
 export default meta
@@ -17,5 +17,9 @@ export const PartiallyCommitted: Story = {
 }
 
 export const DraftedCost: Story = {
-  args: { committed: 250, drafted: 150 },
+  args: { committed: 250, preview: -150 },
+}
+
+export const Refund: Story = {
+  args: { committed: 250, preview: 150 },
 }
