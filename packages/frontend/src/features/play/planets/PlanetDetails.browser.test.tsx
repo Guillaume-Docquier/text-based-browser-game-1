@@ -23,6 +23,7 @@ const {
   Shipyard,
   Mine,
   LockedIn,
+  CommittedConstruction,
 } = composeStories(stories)
 const terraId = stories.default.args.planet.id
 const area = (number: number): Locator => page.getByRole("button", { name: `Area ${number}`, exact: true })
@@ -298,7 +299,10 @@ describe("Planet details", () => {
       await expect.element(select).not.toBeInTheDocument()
     })
     await page.mark("Cancel and use the Shipyard again", async () => {
-      await page.getByRole("button", { name: "Cancel build order" }).click()
+      const cancel = page.getByRole("button", { name: "Cancel build order" })
+      await cancel.hover()
+      await expect.element(balance).toHaveAttribute("aria-valuetext", `0 of ${cost} credits available, ${cost} refunded`)
+      await cancel.click()
       await expect.element(area(2).getByText(name)).not.toBeInTheDocument()
       await expect.element(area(2)).toHaveAccessibleDescription("Shipyard")
       await expect.element(balance).toHaveAttribute("aria-valuetext", `${cost} of ${cost} credits available`)
@@ -493,6 +497,32 @@ describe("Planet details", () => {
       await expect.element(area(4)).toHaveAccessibleDescription("Empty area")
       await expect.element(balance).toHaveAttribute("aria-valuetext", "7 of 12 credits available")
       await expect.element(submit).toBeDisabled()
+    })
+  })
+
+  it("should preview the committed construction refund only while hovering or focusing Cancel", async () => {
+    await CommittedConstruction.run()
+    const balance = page.getByRole("meter", { name: "Available credits" })
+    const cancel = page.getByRole("button", { name: "Cancel construction" })
+    const refund = page.getByText("+5", { exact: true })
+    await page.mark("Hover without releasing the committed credits", async () => {
+      await balance.hover()
+      await expect.element(refund).not.toBeInTheDocument()
+      await cancel.hover()
+      await expect.element(refund).toBeVisible()
+      await expect.element(balance).toHaveAttribute("aria-valuetext", "95 of 100 credits available, 5 refunded")
+    })
+    await page.mark("Leave the button without canceling", async () => {
+      await balance.hover()
+      await expect.element(refund).not.toBeInTheDocument()
+      await expect.element(balance).toHaveAttribute("aria-valuetext", "95 of 100 credits available")
+    })
+    await page.mark("Focus the button and cancel with the keyboard", async () => {
+      cancel.element().focus()
+      await expect.element(refund).toBeVisible()
+      await userEvent.keyboard("{Enter}")
+      await expect.element(refund).not.toBeInTheDocument()
+      await expect.element(balance).toHaveAttribute("aria-valuetext", "100 of 100 credits available")
     })
   })
 
@@ -693,6 +723,7 @@ describe("Planet details", () => {
       await expect.element(page.getByText("13 credits")).toBeVisible()
       await expect.element(ship.getByText("→ Juno")).toBeVisible()
       await submit.click()
+      await balance.hover()
       await expect.element(balance).toHaveAttribute("aria-valuetext", "87 of 100 credits available")
       await ship.click()
       await expect.element(ship.getByText("→ Juno")).toBeVisible()
@@ -700,7 +731,10 @@ describe("Planet details", () => {
     })
     await page.mark("Reopen and cancel the committed move", async () => {
       await ship.click()
-      await page.getByRole("button", { name: "Cancel move" }).click()
+      const cancel = page.getByRole("button", { name: "Cancel move" })
+      await cancel.hover()
+      await expect.element(balance).toHaveAttribute("aria-valuetext", "87 of 100 credits available, 13 refunded")
+      await cancel.click()
       await page.getByRole("radio", { name: "Move" }).click()
       await expect.element(field).toHaveValue("")
       await expect.element(balance).toHaveAttribute("aria-valuetext", "100 of 100 credits available")
