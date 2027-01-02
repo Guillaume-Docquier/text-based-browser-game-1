@@ -35,7 +35,7 @@ export function CreditBalance({ total, committed, preview }: CreditBalanceProps)
         aria-valuemax={total}
         aria-valuenow={available}
         aria-valuetext={preview === 0 ? balanceText : `${balanceText}, ${changeText}`}
-        className="mt-1 flex h-1 overflow-hidden rounded-full bg-muted"
+        className="mt-1 flex h-1 overflow-hidden rounded-full bg-[#596d83]"
       >
         {total > 0 && (
           <>
