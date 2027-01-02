@@ -8,14 +8,14 @@ import { createBuildingStub } from "#shared/domain/world/buildings/Building.stub
 import { BuildingType } from "#shared/domain/world/buildings/BuildingType.ts"
 import { createPlanetStub } from "#shared/domain/world/planets/Planet.stub.ts"
 import {
-  type BuildStructureOrderFinalizationContext,
-  BuildStructureOrderValidationError,
-  finalizeBuildStructureOrder,
-} from "./finalizeBuildStructureOrder.ts"
+  type BuildStructureOrderSubmissionContext,
+  BuildStructureOrderSubmissionError,
+  finalizeBuildStructureOrderSubmission,
+} from "./finalizeBuildStructureOrderSubmission.ts"
 
 function createBuildScenario(
   credits = 100,
-): BuildStructureOrderFinalizationContext & { draft: ReturnType<typeof createBuildStructureDraftOrderStub> } {
+): BuildStructureOrderSubmissionContext & { draft: ReturnType<typeof createBuildStructureDraftOrderStub> } {
   const player = createPlayerStub({ credits })
   const planet = createPlanetStub({ ownerPlayerId: player.id, area: 9 })
   const commandCenter = createBuildingStub({ planetId: planet.id, area: 1, type: BuildingType.COMMAND_CENTER })
@@ -28,13 +28,13 @@ function createBuildScenario(
   return { draft, player, planet, planetBuildings: [commandCenter], committedOrders: [] }
 }
 
-describe("finalizeBuildStructureOrder", () => {
+describe("finalizeBuildStructureOrderSubmission", () => {
   it("should assign an order ID and the current price to a valid draft", () => {
     // Arrange
     const context = createBuildScenario(7)
 
     // Act
-    const result = finalizeBuildStructureOrder(context.draft, context)
+    const result = finalizeBuildStructureOrderSubmission(context.draft, context)
 
     // Assert
     expect(result).toStrictEqual(Result.Success({ ...context.draft, cost: Credits.create(7), id: expect.any(String) }))
@@ -49,10 +49,10 @@ describe("finalizeBuildStructureOrder", () => {
     ]
 
     // Act
-    const result = finalizeBuildStructureOrder(context.draft, { ...context, committedOrders })
+    const result = finalizeBuildStructureOrderSubmission(context.draft, { ...context, committedOrders })
 
     // Assert
-    expect(result).toStrictEqual(Result.Failure(BuildStructureOrderValidationError.INSUFFICIENT_CREDITS))
+    expect(result).toStrictEqual(Result.Failure(BuildStructureOrderSubmissionError.INSUFFICIENT_CREDITS))
   })
 
   it("should allow a second build when two completed Command Centers provide capacity", () => {
@@ -62,7 +62,7 @@ describe("finalizeBuildStructureOrder", () => {
     const committed = createBuildStructureOrderStub({ ...context.draft, area: 3, cost: 7 })
 
     // Act
-    const result = finalizeBuildStructureOrder(context.draft, {
+    const result = finalizeBuildStructureOrderSubmission(context.draft, {
       ...context,
       planetBuildings: [...context.planetBuildings, secondCenter],
       committedOrders: [committed],
@@ -83,7 +83,7 @@ describe("finalizeBuildStructureOrder", () => {
     })
 
     // Act
-    const result = finalizeBuildStructureOrder(context.draft, { ...context, committedOrders: [otherBuild] })
+    const result = finalizeBuildStructureOrderSubmission(context.draft, { ...context, committedOrders: [otherBuild] })
 
     // Assert
     expect(result).toStrictEqual(Result.Success({ ...context.draft, cost: Credits.create(7), id: expect.any(String) }))
@@ -95,10 +95,10 @@ describe("finalizeBuildStructureOrder", () => {
     const otherBuild = createBuildStructureOrderStub({ playerId: context.player.id, buildingType: BuildingType.TRADE_CENTER, cost: 5 })
 
     // Act
-    const result = finalizeBuildStructureOrder(context.draft, { ...context, committedOrders: [otherBuild] })
+    const result = finalizeBuildStructureOrderSubmission(context.draft, { ...context, committedOrders: [otherBuild] })
 
     // Assert
-    expect(result).toStrictEqual(Result.Failure(BuildStructureOrderValidationError.INSUFFICIENT_CREDITS))
+    expect(result).toStrictEqual(Result.Failure(BuildStructureOrderSubmissionError.INSUFFICIENT_CREDITS))
   })
 
   it("should reserve the stored cost of other order types without consuming construction capacity", () => {
@@ -107,10 +107,10 @@ describe("finalizeBuildStructureOrder", () => {
     const claim = createClaimPlanetOrderStub({ playerId: context.player.id, cost: 6 })
 
     // Act
-    const result = finalizeBuildStructureOrder(context.draft, { ...context, committedOrders: [claim] })
+    const result = finalizeBuildStructureOrderSubmission(context.draft, { ...context, committedOrders: [claim] })
 
     // Assert
-    expect(result).toStrictEqual(Result.Failure(BuildStructureOrderValidationError.INSUFFICIENT_CREDITS))
+    expect(result).toStrictEqual(Result.Failure(BuildStructureOrderSubmissionError.INSUFFICIENT_CREDITS))
   })
 
   it("should reject a build on an unowned planet", () => {
@@ -119,10 +119,10 @@ describe("finalizeBuildStructureOrder", () => {
     const planet = { ...context.planet, ownerPlayerId: null }
 
     // Act
-    const result = finalizeBuildStructureOrder(context.draft, { ...context, planet })
+    const result = finalizeBuildStructureOrderSubmission(context.draft, { ...context, planet })
 
     // Assert
-    expect(result).toStrictEqual(Result.Failure(BuildStructureOrderValidationError.PLANET_NOT_OWNED))
+    expect(result).toStrictEqual(Result.Failure(BuildStructureOrderSubmissionError.PLANET_NOT_OWNED))
   })
 
   it("should reject an area beyond the planet's surface", () => {
@@ -131,10 +131,10 @@ describe("finalizeBuildStructureOrder", () => {
     const draft = createBuildStructureDraftOrderStub({ ...context.draft, area: 10 })
 
     // Act
-    const result = finalizeBuildStructureOrder(draft, context)
+    const result = finalizeBuildStructureOrderSubmission(draft, context)
 
     // Assert
-    expect(result).toStrictEqual(Result.Failure(BuildStructureOrderValidationError.AREA_DOES_NOT_EXIST))
+    expect(result).toStrictEqual(Result.Failure(BuildStructureOrderSubmissionError.AREA_DOES_NOT_EXIST))
   })
 
   it("should reject a reserved area even when the planet has capacity for another build", () => {
@@ -144,14 +144,14 @@ describe("finalizeBuildStructureOrder", () => {
     const committed = createBuildStructureOrderStub({ playerId: context.player.id, planetId: context.planet.id, area: 9, cost: 9 })
 
     // Act
-    const result = finalizeBuildStructureOrder(context.draft, {
+    const result = finalizeBuildStructureOrderSubmission(context.draft, {
       ...context,
       planetBuildings: [...context.planetBuildings, secondCenter],
       committedOrders: [committed],
     })
 
     // Assert
-    expect(result).toStrictEqual(Result.Failure(BuildStructureOrderValidationError.AREA_ALREADY_IN_USE))
+    expect(result).toStrictEqual(Result.Failure(BuildStructureOrderSubmissionError.AREA_ALREADY_IN_USE))
   })
 
   it("should only count capacity from completed buildings on the target planet", () => {
@@ -167,13 +167,13 @@ describe("finalizeBuildStructureOrder", () => {
     const otherCenter = createBuildingStub({ planetId: createPlanetStub().id, area: 1, type: BuildingType.COMMAND_CENTER })
 
     // Act
-    const result = finalizeBuildStructureOrder(context.draft, {
+    const result = finalizeBuildStructureOrderSubmission(context.draft, {
       ...context,
       planetBuildings: [...context.planetBuildings, otherCenter],
       committedOrders: [pendingCenter],
     })
 
     // Assert
-    expect(result).toStrictEqual(Result.Failure(BuildStructureOrderValidationError.INSUFFICIENT_CONSTRUCTION_CAPACITY))
+    expect(result).toStrictEqual(Result.Failure(BuildStructureOrderSubmissionError.INSUFFICIENT_CONSTRUCTION_CAPACITY))
   })
 })

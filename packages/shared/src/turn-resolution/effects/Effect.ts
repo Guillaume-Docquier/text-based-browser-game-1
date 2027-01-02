@@ -5,6 +5,7 @@ import type { MoveShipEffect } from "#shared/turn-resolution/effects/variants/Mo
 import type { RemoveShipEffect } from "#shared/turn-resolution/effects/variants/RemoveShipEffect.ts"
 import type { SetPlanetOwnerEffect } from "#shared/turn-resolution/effects/variants/SetPlanetOwnerEffect.ts"
 import type { ExtractMetalEffect } from "./variants/ExtractMetalEffect.ts"
+import type { TransferResourceEffect } from "./variants/TransferResourceEffect.ts"
 
 export type Effect =
   | CreditTransactionEffect
@@ -14,3 +15,4 @@ export type Effect =
   | RemoveShipEffect
   | SetPlanetOwnerEffect
   | ExtractMetalEffect
+  | TransferResourceEffect

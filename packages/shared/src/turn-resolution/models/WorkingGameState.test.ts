@@ -2,10 +2,11 @@ import { Assert } from "@guillaume-docquier/tools-ts"
 import { describe, expect, it } from "vitest"
 import { createGameStateStub } from "#shared/domain/games/GameState.stub.ts"
 import { TurnNumber } from "#shared/domain/games/TurnNumber.ts"
-import { createMoveShipOrderStub } from "#shared/domain/orders/Order.stub.ts"
+import { createMoveShipOrderStub, createTransferCargoOrderStub } from "#shared/domain/orders/Order.stub.ts"
 import { createPlayerStub } from "#shared/domain/players/Player.stub.ts"
 import { BodyRef } from "#shared/domain/world/BodyRef.ts"
 import { BodyRefType } from "#shared/domain/world/BodyRefType.ts"
+import { InventoryRef } from "#shared/domain/world/InventoryRef.ts"
 import { createPlanetStub } from "#shared/domain/world/planets/Planet.stub.ts"
 import { createResourceStub } from "#shared/domain/world/resources/Resource.stub.ts"
 import { NavigationState } from "#shared/domain/world/ships/NavigationState.ts"
@@ -23,26 +24,51 @@ describe("WorkingGameState", () => {
     const origin = createPlanetStub()
     const destination = createPlanetStub()
     const ship = createShipStub({ navigation: NavigationState.stationed({ at: BodyRef.planet({ planetId: origin.id }) }) })
-    const resource = createResourceStub({ planetId: origin.id })
+    const resource = createResourceStub({ location: InventoryRef.planet({ planetId: origin.id }) })
     const gameState = createGameStateStub({ planets: [origin, destination], ships: [ship], inventory: [resource] })
     const original = structuredClone(gameState)
     const workingGameState = WorkingGameState.fromGameState(gameState)
     const navigation = workingGameState.ships.get(ship.id)?.navigation
-    const metal = workingGameState.inventory[0]
     Assert.isTrue(navigation?.type === NavigationStateType.STATIONED)
     Assert.isTrue(navigation.at.type === BodyRefType.PLANET)
-    Assert.isDefined(metal)
 
     // Act
     navigation.at.planetId = destination.id
-    metal.planetId = destination.id
+    workingGameState.inventory.transfer(resource.id, InventoryRef.planet({ planetId: destination.id }))
 
     // Assert
     expect(gameState).toStrictEqual(original)
     expect(WorkingGameState.toGameState(workingGameState, TurnNumber.next(gameState.turn))).toMatchObject({
       ships: [{ navigation: { at: { planetId: destination.id } } }],
-      inventory: [{ planetId: destination.id }],
+      inventory: [{ location: InventoryRef.planet({ planetId: destination.id }) }],
     })
+  })
+
+  it("should keep transferred resource locations independent of the order and delta", () => {
+    // Arrange
+    const planet = createPlanetStub()
+    const ship = createShipStub({ navigation: NavigationState.stationed({ at: BodyRef.planet({ planetId: planet.id }) }) })
+    const resource = createResourceStub({ location: InventoryRef.planet({ planetId: planet.id }) })
+    const to = InventoryRef.ship({ shipId: ship.id })
+    const order = createTransferCargoOrderStub({ from: resource.location, to, resourceIds: [resource.id] })
+    const gameState = createGameStateStub({ planets: [planet], ships: [ship], inventory: [resource], orders: [order] })
+    const working = WorkingGameState.fromGameState(gameState)
+    const delta = GameStateDelta.create({ gameId: gameState.gameId, nextTurn: TurnNumber.next(gameState.turn) })
+    const plan = orderToExecutionPlan(order, IndexedGameState.create(gameState))
+
+    // Act
+    for (const effect of plan.effects) {
+      applyEffect(working, delta, effect)
+    }
+
+    // Assert
+    const [moved] = working.inventory.contents(to)
+    const change = delta.resources.get(resource.id)
+    expect(moved?.location).toStrictEqual(to)
+    expect(moved?.location).not.toBe(to)
+    expect(change?.location).toStrictEqual(to)
+    expect(change?.location).not.toBe(moved?.location)
+    expect(change?.location).not.toBe(to)
   })
 
   it("should start the next turn without retaining orders or references to their destinations", () => {

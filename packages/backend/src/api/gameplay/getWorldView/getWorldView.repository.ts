@@ -1,5 +1,5 @@
 import { Assert } from "@guillaume-docquier/tools-ts"
-import { and, desc, eq, inArray, ne } from "drizzle-orm"
+import { and, desc, eq, ne } from "drizzle-orm"
 import type { GameId } from "shared/domain/games/GameId.ts"
 import type { TurnNumber } from "shared/domain/games/TurnNumber.ts"
 import { ObservationState } from "shared/domain/observations/ObservationState.ts"
@@ -12,7 +12,6 @@ import type { StarId } from "shared/domain/world/stars/StarId.ts"
 import { ObservationRules } from "shared/game-rules/observations/ObservationRules.ts"
 import type { Transaction } from "#lib/db/createDb.ts"
 import {
-  resourcesTable,
   planetsTable,
   playerPlanetObservationsTable,
   playersTable,
@@ -20,6 +19,7 @@ import {
   starsTable,
   turnsTable,
 } from "#lib/db/schema.ts"
+import { getGameResources } from "#lib/db/world/resources/gameResources.ts"
 import { getManyShipsById } from "#lib/db/world/ships/gameShips.ts"
 import type { BuildingView } from "./BuildingView.ts"
 import type { PlanetView } from "./PlanetView.ts"
@@ -159,12 +159,8 @@ export class GetWorldViewRepository {
     })
   }
 
-  public async getInventory(gameId: GameId, visiblePlanets: PlanetId[], tx: Transaction): Promise<Resource[]> {
-    return await tx
-      .select({ id: resourcesTable.id, type: resourcesTable.type, planetId: resourcesTable.planetId })
-      .from(resourcesTable)
-      .where(and(eq(resourcesTable.gameId, gameId), inArray(resourcesTable.planetId, visiblePlanets)))
-      .orderBy(resourcesTable.id)
+  public async getInventory(gameId: GameId, planetIds: PlanetId[], shipIds: readonly ShipId[], tx: Transaction): Promise<Resource[]> {
+    return await getGameResources(gameId, tx, { planetIds, shipIds })
   }
 
   public async getShips({ gameId, shipIds }: { gameId: GameId; shipIds: readonly ShipId[] }, tx: Transaction): Promise<Ship[]> {

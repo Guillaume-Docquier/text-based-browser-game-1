@@ -1,6 +1,5 @@
 import { Assert, branded } from "@guillaume-docquier/tools-ts"
 import { createGameConfigurationStub } from "shared/domain/games/GameConfiguration.stub.ts"
-import type { GameId } from "shared/domain/games/GameId.ts"
 import { TurnNumber } from "shared/domain/games/TurnNumber.ts"
 import { ObservationState } from "shared/domain/observations/ObservationState.ts"
 import { OrderType } from "shared/domain/orders/OrderType.ts"
@@ -13,8 +12,6 @@ import { ShipType } from "shared/domain/world/ships/ShipType.ts"
 import { describe, expect, it } from "vitest"
 import { createApiStub } from "#api/createApi.stub.ts"
 import type { PlanetView, WorldView, StarSystemView } from "#api/types.ts"
-import type { Database } from "#lib/db/createDb.ts"
-import type { AuthenticatedApiClient } from "#testing/ApiClient.ts"
 import { ApiServer } from "#testing/ApiServer.ts"
 import { createIntegrationTestDb } from "#testing/createIntegrationTestDb.ts"
 import { readOrders } from "#testing/subscribeToTrpc.ts"
@@ -22,7 +19,8 @@ import { createTurnProcessorStub } from "#turn-processing/TurnProcessor.stub.ts"
 import { GetWorldViewError, GetWorldViewErrorResponses } from "./getWorldView/getWorldView.error.ts"
 import { createGameWithNonPlayer } from "./testing/createGameWithNonPlayer.ts"
 import { homePlanet } from "./testing/homePlanet.ts"
-import { startGame } from "./testing/startGame.ts"
+import { startCargoGame } from "./testing/startCargoGame.ts"
+import { startGame, startGameWithTurnProcessor } from "./testing/startGame.ts"
 
 function systemAt(view: WorldView, coordinates: string): StarSystemView {
   const system = view.galaxy.systems.find(({ star }) => star.coordinates === coordinates)
@@ -34,28 +32,6 @@ function planetById(view: WorldView, id: PlanetView["id"]): PlanetView {
   const planet = view.galaxy.systems.flatMap(({ planets }) => planets).find((body) => body.id === id)
   Assert.isDefined(planet)
   return planet
-}
-
-async function startGameWithTurnProcessor(
-  db: Database,
-  mapGenerationSeed: number,
-  player: AuthenticatedApiClient,
-  opponent?: AuthenticatedApiClient,
-): Promise<{ gameId: GameId; advanceToTurn: (nextTurn: number) => Promise<void> }> {
-  const gameId = await startGame(player, opponent, mapGenerationSeed)
-  const { turnProcessor } = await createTurnProcessorStub({ db })
-
-  let turn = 1
-  async function advanceToTurn(nextTurn: number): Promise<void> {
-    while (turn < nextTurn) {
-      await player.client.gameplay.updateReadiness.mutate({ gameId, turn, isReady: true })
-      await opponent?.client.gameplay.updateReadiness.mutate({ gameId, turn, isReady: true })
-      expect(await turnProcessor.processNextDueTurn()).toBe("processed")
-      turn++
-    }
-  }
-
-  return { gameId, advanceToTurn }
 }
 
 describe("gameplay.router.getWorldView", () => {
@@ -405,6 +381,25 @@ describe("gameplay.router.getWorldView", () => {
       [...initial.buildings, ...built.buildings].toSorted((a, b) => a.planetId.localeCompare(b.planetId)),
     )
     expect(revisited.ships).toMatchObject(visibleShips)
+  })
+
+  it("should update cargo locations for the owner and a visitor when the transfer resolves", async () => {
+    // Arrange
+    await using db = await createIntegrationTestDb()
+    using server = new ApiServer(await createApiStub({ db }))
+    const { owner, visitor, gameId, loadScout, inventory, first, advanceToTurn } = await startCargoGame(server, db)
+    await owner.client.gameplay.submitOrder.mutate(loadScout)
+
+    // Act
+    const pending = await visitor.client.gameplay.getWorldView.query({ gameId })
+    await advanceToTurn(8)
+    const loaded = await owner.client.gameplay.getWorldView.query({ gameId })
+    const observed = await visitor.client.gameplay.getWorldView.query({ gameId })
+
+    // Assert
+    expect(pending.inventory).toStrictEqual(inventory)
+    expect(loaded.inventory.filter((item) => item.id === first.id)).toStrictEqual([{ ...first, location: loadScout.to }])
+    expect(observed.inventory).toStrictEqual(loaded.inventory)
   })
 
   it("should reject invalid game ids", async () => {

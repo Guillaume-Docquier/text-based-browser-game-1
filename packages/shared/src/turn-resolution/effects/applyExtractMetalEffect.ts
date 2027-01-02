@@ -1,5 +1,6 @@
 import { Assert } from "@guillaume-docquier/tools-ts"
 import { NonNegativeInteger } from "#shared/domain/NonNegativeInteger.ts"
+import { InventoryRef } from "#shared/domain/world/InventoryRef.ts"
 import type { Resource } from "#shared/domain/world/resources/Resource.ts"
 import { ResourceId } from "#shared/domain/world/resources/ResourceId.ts"
 import { ResourceType } from "#shared/domain/world/resources/ResourceType.ts"
@@ -23,10 +24,10 @@ export function applyExtractMetalEffect(state: WorkingGameState, delta: GameStat
   for (let index = 0; index < amount; index++) {
     const resource: Resource = {
       id: ResourceId.create(makeDeterministicId(`resource-${effect.sourceRef}-${state.turn}-${index}`)),
-      planetId: planet.id,
+      location: InventoryRef.planet({ planetId: planet.id }),
       type: ResourceType.METAL,
     }
-    state.inventory.push(resource)
+    state.inventory.add(resource)
     delta.newResources.push(resource)
   }
 }

@@ -6,24 +6,29 @@ import { TurnNumber } from "#shared/domain/games/TurnNumber.ts"
 import {
   createBuildShipDraftOrderStub,
   createBuildStructureDraftOrderStub,
+  createTransferCargoDraftOrderStub,
   createClaimPlanetDraftOrderStub,
 } from "#shared/domain/orders/DraftOrder.stub.ts"
 import {
   createBuildShipOrderStub,
   createMoveShipOrderStub,
   createBuildStructureOrderStub,
+  createTransferCargoOrderStub,
   createClaimPlanetOrderStub,
 } from "#shared/domain/orders/Order.stub.ts"
 import type { OrderOfType } from "#shared/domain/orders/Order.ts"
 import type { OrderType } from "#shared/domain/orders/OrderType.ts"
+import { Credits } from "#shared/domain/players/Credits.ts"
 import { createPlayerStub } from "#shared/domain/players/Player.stub.ts"
 import type { PlayerId } from "#shared/domain/players/PlayerId.ts"
 import { BodyRef } from "#shared/domain/world/BodyRef.ts"
 import { createBuildingStub } from "#shared/domain/world/buildings/Building.stub.ts"
 import type { Building } from "#shared/domain/world/buildings/Building.ts"
 import { BuildingType } from "#shared/domain/world/buildings/BuildingType.ts"
+import { InventoryRef } from "#shared/domain/world/InventoryRef.ts"
 import { createPlanetStub } from "#shared/domain/world/planets/Planet.stub.ts"
 import type { Planet } from "#shared/domain/world/planets/Planet.ts"
+import { createResourceStub } from "#shared/domain/world/resources/Resource.stub.ts"
 import { ResourceType } from "#shared/domain/world/resources/ResourceType.ts"
 import { NavigationState } from "#shared/domain/world/ships/NavigationState.ts"
 import { NavigationStateType } from "#shared/domain/world/ships/NavigationStateType.ts"
@@ -32,12 +37,13 @@ import { ShipType } from "#shared/domain/world/ships/ShipType.ts"
 import { createStarStub } from "#shared/domain/world/stars/Star.stub.ts"
 import { calculateBuildShipOrderCost } from "#shared/game-rules/orders/cost-calculators/calculateBuildShipOrderCost.ts"
 import { calculateBuildStructureOrderCost } from "#shared/game-rules/orders/cost-calculators/calculateBuildStructureOrderCost.ts"
-import { finalizeClaimPlanetOrder } from "#shared/game-rules/orders/finalizers/finalizeClaimPlanetOrder.ts"
+import { finalizeClaimPlanetOrderSubmission } from "#shared/game-rules/orders/submission-finalizers/finalizeClaimPlanetOrderSubmission.ts"
+import { finalizeTransferCargoOrderSubmission } from "#shared/game-rules/orders/submission-finalizers/finalizeTransferCargoOrderSubmission.ts"
 import { PlanetRules } from "#shared/game-rules/planets/PlanetRules.ts"
+import { ResourceTraits } from "#shared/game-rules/resources/ResourceTraits.ts"
 import { ShipRules } from "#shared/game-rules/ships/ShipRules.ts"
 import { ShipTraits } from "#shared/game-rules/ships/ShipTraits.ts"
 import { createSeededRng } from "#shared/testing/createSeededRng.ts"
-import { CreditsDelta } from "#shared/turn-resolution/game-state-deltas/CreditsDelta.ts"
 import type { GameStateDelta } from "#shared/turn-resolution/game-state-deltas/GameStateDelta.ts"
 import { resolveTurn } from "#shared/turn-resolution/resolveTurn.ts"
 
@@ -145,9 +151,9 @@ describe("resolveTurn", () => {
 
     // Assert
     expect(gameStateDelta.newResources).toMatchObject([
-      { type: ResourceType.METAL, planetId: first.id },
-      { type: ResourceType.METAL, planetId: first.id },
-      { type: ResourceType.METAL, planetId: second.id },
+      { type: ResourceType.METAL, location: InventoryRef.planet({ planetId: first.id }) },
+      { type: ResourceType.METAL, location: InventoryRef.planet({ planetId: first.id }) },
+      { type: ResourceType.METAL, location: InventoryRef.planet({ planetId: second.id }) },
     ])
   })
 
@@ -253,8 +259,8 @@ describe("resolveTurn", () => {
 
   it("TR-TC-0001 Every Trade Center gives its owner 5 credits.", () => {
     // Arrange
-    const alice = createPlayerStub()
-    const bob = createPlayerStub()
+    const alice = createPlayerStub({ credits: 10 })
+    const bob = createPlayerStub({ credits: 0 })
     const carol = createPlayerStub()
     const dave = createPlayerStub()
     const planets = [
@@ -278,8 +284,8 @@ describe("resolveTurn", () => {
     // Assert
     expect(gameStateDelta.players).toStrictEqual<typeof gameStateDelta.players>(
       new Map([
-        [alice.id, { id: alice.id, creditsDelta: CreditsDelta.create(15) }],
-        [bob.id, { id: bob.id, creditsDelta: CreditsDelta.create(5) }],
+        [alice.id, { id: alice.id, credits: Credits.create(25) }],
+        [bob.id, { id: bob.id, credits: Credits.create(5) }],
       ]),
     )
   })
@@ -341,8 +347,8 @@ describe("resolveTurn", () => {
     // Assert
     expect(gameStateDelta.players).toStrictEqual<typeof gameStateDelta.players>(
       new Map([
-        [alice.id, { id: alice.id, creditsDelta: CreditsDelta.create(-6) }],
-        [bob.id, { id: bob.id, creditsDelta: CreditsDelta.create(-14) }],
+        [alice.id, { id: alice.id, credits: Credits.create(1) }],
+        [bob.id, { id: bob.id, credits: Credits.create(86) }],
       ]),
     )
   })
@@ -371,7 +377,7 @@ describe("resolveTurn", () => {
 
     // Assert
     expect(gameStateDelta.players).toStrictEqual<typeof gameStateDelta.players>(
-      new Map([[player.id, { id: player.id, creditsDelta: CreditsDelta.create(5 - 7 - 12) }]]),
+      new Map([[player.id, { id: player.id, credits: Credits.create(5) }]]),
     )
   })
 
@@ -508,8 +514,8 @@ describe("resolveTurn", () => {
     // Assert
     expect(gameStateDelta.players).toStrictEqual<typeof gameStateDelta.players>(
       new Map([
-        [alice.id, { id: alice.id, creditsDelta: CreditsDelta.create(-8) }],
-        [bob.id, { id: bob.id, creditsDelta: CreditsDelta.create(-12) }],
+        [alice.id, { id: alice.id, credits: Credits.create(92) }],
+        [bob.id, { id: bob.id, credits: Credits.create(88) }],
       ]),
     )
   })
@@ -541,7 +547,7 @@ describe("resolveTurn", () => {
 
     // Assert
     expect(gameStateDelta.players).toStrictEqual<typeof gameStateDelta.players>(
-      new Map([[player.id, { id: player.id, creditsDelta: CreditsDelta.create(5 - 20 - 7 - 50) }]]),
+      new Map([[player.id, { id: player.id, credits: Credits.create(15) }]]),
     )
   })
 
@@ -625,7 +631,7 @@ describe("resolveTurn", () => {
 
     // Assert
     expect(gameStateDelta.players).toStrictEqual<typeof gameStateDelta.players>(
-      new Map([[player.id, { id: player.id, creditsDelta: CreditsDelta.create(-20) }]]),
+      new Map([[player.id, { id: player.id, credits: Credits.create(80) }]]),
     )
   })
 
@@ -647,7 +653,7 @@ describe("resolveTurn", () => {
 
     // Assert
     expect(gameStateDelta.players).toStrictEqual<typeof gameStateDelta.players>(
-      new Map([[player.id, { id: player.id, creditsDelta: CreditsDelta.create(-10) }]]),
+      new Map([[player.id, { id: player.id, credits: Credits.create(90) }]]),
     )
   })
 
@@ -669,7 +675,7 @@ describe("resolveTurn", () => {
 
     // Assert
     expect(gameStateDelta.players).toStrictEqual<typeof gameStateDelta.players>(
-      new Map([[player.id, { id: player.id, creditsDelta: CreditsDelta.create(-50) }]]),
+      new Map([[player.id, { id: player.id, credits: Credits.create(50) }]]),
     )
   })
 
@@ -685,7 +691,7 @@ describe("resolveTurn", () => {
 
     // Assert
     expect(gameStateDelta.players).toStrictEqual<typeof gameStateDelta.players>(
-      new Map([[playerId, { id: playerId, creditsDelta: CreditsDelta.create(-5) }]]),
+      new Map([[playerId, { id: playerId, credits: Credits.create(95) }]]),
     )
   })
 
@@ -701,7 +707,7 @@ describe("resolveTurn", () => {
 
     // Assert
     expect(gameStateDelta.players).toStrictEqual<typeof gameStateDelta.players>(
-      new Map([[playerId, { id: playerId, creditsDelta: CreditsDelta.create(-10) }]]),
+      new Map([[playerId, { id: playerId, credits: Credits.create(90) }]]),
     )
   })
 
@@ -717,7 +723,7 @@ describe("resolveTurn", () => {
 
     // Assert
     expect(gameStateDelta.players).toStrictEqual<typeof gameStateDelta.players>(
-      new Map([[playerId, { id: playerId, creditsDelta: CreditsDelta.create(-7) }]]),
+      new Map([[playerId, { id: playerId, credits: Credits.create(93) }]]),
     )
   })
 
@@ -733,7 +739,7 @@ describe("resolveTurn", () => {
 
     // Assert
     expect(gameStateDelta.players).toStrictEqual<typeof gameStateDelta.players>(
-      new Map([[playerId, { id: playerId, creditsDelta: CreditsDelta.create(-12) }]]),
+      new Map([[playerId, { id: playerId, credits: Credits.create(88) }]]),
     )
   })
 
@@ -749,7 +755,7 @@ describe("resolveTurn", () => {
 
     // Assert
     expect(gameStateDelta.players).toStrictEqual<typeof gameStateDelta.players>(
-      new Map([[playerId, { id: playerId, creditsDelta: CreditsDelta.create(-9) }]]),
+      new Map([[playerId, { id: playerId, credits: Credits.create(91) }]]),
     )
   })
 
@@ -763,7 +769,7 @@ describe("resolveTurn", () => {
     const state = createGameStateStub({ players: [alice], planets: [planet], ships: [first] })
 
     // Act
-    const finalized = finalizeClaimPlanetOrder(draft, { ship: first, planet, committedOrders: [] })
+    const finalized = finalizeClaimPlanetOrderSubmission(draft, { ship: first, planet, committedOrders: [] })
     const result = Result.map(finalized, {
       success: (order) => {
         const { gameStateDelta } = resolveTurn({ ...state, orders: [order] }, createSeededRng())
@@ -911,20 +917,196 @@ describe("resolveTurn", () => {
     },
   )
 
-  it.each([ShipType.TRANSPORT, ShipType.COLONY, ShipType.SCOUT])(
-    "TR-MSHO-0012 A Move Ship order sets the ship's departure speed to 0.5 × √(thrust / mass) LY per turn. [%s]",
-    (type) => {
+  it.each(["load", "unload", "redistribute"] as const)(
+    "TR-TCO-0065 A Transfer Cargo order moves each selected resource from the source inventory to the destination inventory. [%s]",
+    (direction) => {
       // Arrange
-      const { thrust, mass } = ShipTraits[type]
-      const speed = 0.5 * Math.sqrt(thrust / mass)
-      const { world, playerId, planetRef, starRef } = createTravelWorld({ planet: { x: 10, y: 10 }, star: { x: 20, y: 10 } })
-      const ship = createShipStub({ type, ownerPlayerId: playerId, x: 10, y: 10, navigation: NavigationState.stationed({ at: planetRef }) })
-      const order = createMoveShipOrderStub({ playerId, shipId: ship.id, destination: starRef })
-      const idle = createShipStub({ type: ShipType.TRANSPORT, ownerPlayerId: playerId, navigation: ship.navigation, x: 10, y: 10 })
+      const player = createPlayerStub()
+      const planet = createPlanetStub({ ownerPlayerId: player.id })
+      const navigation = NavigationState.stationed({ at: BodyRef.planet({ planetId: planet.id }) })
+      const first = createShipStub({ type: ShipType.TRANSPORT, ownerPlayerId: player.id, navigation })
+      const second = createShipStub({ type: ShipType.TRANSPORT, ownerPlayerId: player.id, navigation })
+      const warehouse = InventoryRef.planet({ planetId: planet.id })
+      const firstHold = InventoryRef.ship({ shipId: first.id })
+      const from = { load: warehouse, unload: firstHold, redistribute: firstHold }[direction]
+      const secondHold = InventoryRef.ship({ shipId: second.id })
+      const to = { load: secondHold, unload: warehouse, redistribute: secondHold }[direction]
+      const left = createResourceStub({ location: from })
+      const retained = createResourceStub({ location: from })
+      const right = createResourceStub({ location: from })
+      const order = createTransferCargoOrderStub({ playerId: player.id, from, to, resourceIds: [left.id, right.id] })
+      const state = createGameStateStub({
+        players: [player],
+        ships: [first, second],
+        planets: [planet],
+        inventory: [left, retained, right],
+        orders: [order],
+      })
       // Act
-      const { gameStateDelta } = resolveTurn({ ...world, ships: [idle, ship], orders: [order] }, createSeededRng())
+      const { gameStateDelta } = resolveTurn(state, createSeededRng())
       // Assert
-      expect(gameStateDelta.ships.get(ship.id)).toMatchObject({ x: 10 + speed, y: 10 })
+      expect(gameStateDelta.resources).toStrictEqual(
+        new Map([
+          [left.id, { id: left.id, location: to }],
+          [right.id, { id: right.id, location: to }],
+        ]),
+      )
+      expect(gameStateDelta.newResources).toStrictEqual([])
+    },
+  )
+
+  it("TR-TCO-0066 A Transfer Cargo order costs zero credits.", () => {
+    // Arrange
+    const player = createPlayerStub({ credits: 0 })
+    const planet = createPlanetStub({ ownerPlayerId: player.id })
+    const ship = createShipStub({
+      type: ShipType.TRANSPORT,
+      ownerPlayerId: player.id,
+      navigation: NavigationState.stationed({ at: BodyRef.planet({ planetId: planet.id }) }),
+    })
+    const from = InventoryRef.planet({ planetId: planet.id })
+    const inventory = [createResourceStub({ location: from }), createResourceStub({ location: from })]
+    const draft = createTransferCargoDraftOrderStub({
+      playerId: player.id,
+      from,
+      to: InventoryRef.ship({ shipId: ship.id }),
+      resourceIds: inventory.map((item) => item.id),
+    })
+    const state = createGameStateStub({ players: [player], planets: [planet], ships: [ship], inventory })
+    // Act
+    const submission = finalizeTransferCargoOrderSubmission(draft, {
+      ships: [{ ...ship, cargoCount: 0 }],
+      planets: [planet],
+      selectedResources: inventory,
+      committedOrders: [],
+    })
+    const result = Result.map(submission, {
+      success: (order) => ({
+        cost: order.cost,
+        players: resolveTurn({ ...state, orders: [order] }, createSeededRng()).gameStateDelta.players,
+      }),
+    })
+    // Assert
+    expect(result).toStrictEqual(Result.Success({ cost: 0, players: new Map() }))
+  })
+
+  it.each([
+    { type: ShipType.SCOUT, count: 0, mass: 0.25 },
+    { type: ShipType.SCOUT, count: 1, mass: 1.25 },
+    { type: ShipType.TRANSPORT, count: 0, mass: 4 },
+    { type: ShipType.TRANSPORT, count: 2, mass: 6 },
+    { type: ShipType.TRANSPORT, count: 4, mass: 8 },
+    { type: ShipType.COLONY, count: 0, mass: 4 },
+  ])(
+    "TR-SHIP-0067 A ship's total mass equals its empty mass plus the mass of its cargo. [$type with $count metal]",
+    ({ type, count, mass }) => {
+      // Arrange
+      const { world, playerId, planetRef, starRef } = createTravelWorld({ planet: { x: 0, y: 0 }, star: { x: 20, y: 0 } })
+      const ship = createShipStub({ type, ownerPlayerId: playerId, navigation: NavigationState.stationed({ at: planetRef }) })
+      const move = createMoveShipOrderStub({ shipId: ship.id, playerId, destination: starRef })
+      const cargo = Array.from({ length: count }, () =>
+        createResourceStub({ type: ResourceType.METAL, location: InventoryRef.ship({ shipId: ship.id }) }),
+      )
+      // Act
+      const total = ShipRules.totalMass(ship, cargo)
+      const { gameStateDelta } = resolveTurn({ ...world, ships: [ship], inventory: cargo, orders: [move] }, createSeededRng())
+      // Assert
+      expect(total).toBe(mass)
+      expect(gameStateDelta.ships.get(ship.id)?.x).toBeCloseTo(0.5 * Math.sqrt(ShipTraits[type].thrust / mass), 12)
+    },
+  )
+
+  it("TR-RES-0068 Each unit of metal has a mass of 1.", () => {
+    // Arrange
+    const { world, playerId, planetRef, starRef } = createTravelWorld({ planet: { x: 0, y: 0 }, star: { x: 20, y: 0 } })
+    const ship = createShipStub({
+      type: ShipType.TRANSPORT,
+      ownerPlayerId: playerId,
+      navigation: NavigationState.stationed({ at: planetRef }),
+    })
+    const metal = createResourceStub({ type: ResourceType.METAL, location: InventoryRef.ship({ shipId: ship.id }) })
+    const move = createMoveShipOrderStub({ shipId: ship.id, playerId, destination: starRef })
+    // Act
+    const { gameStateDelta } = resolveTurn({ ...world, ships: [ship], inventory: [metal], orders: [move] }, createSeededRng())
+    // Assert
+    expect(ResourceTraits[metal.type].mass).toBe(1)
+    expect(gameStateDelta.ships.get(ship.id)?.x).toBeCloseTo(0.5 * Math.sqrt(64 / (4 + 1)), 12)
+  })
+
+  it("TR-CPO-0069 When winning the contest, a Claim Planet order moves all cargo from the claiming ship to the claimed planet's inventory before consuming the ship.", () => {
+    // Arrange
+    const player = createPlayerStub()
+    const planet = createPlanetStub({ ownerPlayerId: null })
+    const navigation = NavigationState.stationed({ at: BodyRef.planet({ planetId: planet.id }) })
+    const loser = createShipStub({ type: ShipType.COLONY, ownerPlayerId: player.id, navigation })
+    const winner = createShipStub({ type: ShipType.COLONY, ownerPlayerId: player.id, navigation })
+    const location = InventoryRef.ship({ shipId: winner.id })
+    const first = createResourceStub({ location })
+    const second = createResourceStub({ location })
+    const retained = createResourceStub({ location: InventoryRef.ship({ shipId: loser.id }) })
+    const ships = [loser, winner]
+    const orders = ships.map((ship) => createClaimPlanetOrderStub({ playerId: player.id, shipId: ship.id }))
+    const state = createGameStateStub({ players: [player], planets: [planet], ships, inventory: [first, retained, second], orders })
+    const warehouse = InventoryRef.planet({ planetId: planet.id })
+    // Act
+    const { gameStateDelta } = resolveTurn(state, createSeededRng(1))
+    // Assert
+    expect(gameStateDelta.removedShipIds).toStrictEqual([winner.id])
+    expect(gameStateDelta.resources).toStrictEqual(
+      new Map([
+        [first.id, { id: first.id, location: warehouse }],
+        [second.id, { id: second.id, location: warehouse }],
+      ]),
+    )
+  })
+
+  it.each(["moves first", "transfers first"] as const)(
+    "TR-MSHO-0012 A Move Ship order sets the ship's departure speed to 0.5 × √(thrust / total mass) LY per turn using the ship's cargo after all transfers for that turn. [%s]",
+    (sequence) => {
+      // Arrange
+      const player = createPlayerStub()
+      const planet = createPlanetStub({ x: 0, y: 0, ownerPlayerId: player.id })
+      const star = createStarStub({ x: 20, y: 0 })
+      const navigation = NavigationState.stationed({ at: BodyRef.planet({ planetId: planet.id }) })
+      const transport = createShipStub({ type: ShipType.TRANSPORT, ownerPlayerId: player.id, navigation, x: 0, y: 0 })
+      const scout = createShipStub({ type: ShipType.SCOUT, ownerPlayerId: player.id, navigation, x: 0, y: 0 })
+      const from = InventoryRef.ship({ shipId: transport.id })
+      const loaded = createResourceStub({ location: from })
+      const unloaded = createResourceStub({ location: from })
+      const transfers = [
+        createTransferCargoOrderStub({ from, to: InventoryRef.ship({ shipId: scout.id }), playerId: player.id, resourceIds: [loaded.id] }),
+        createTransferCargoOrderStub({
+          from,
+          to: InventoryRef.planet({ planetId: planet.id }),
+          playerId: player.id,
+          resourceIds: [unloaded.id],
+        }),
+      ]
+      const colony = createShipStub({ type: ShipType.COLONY, ownerPlayerId: player.id, navigation })
+      const laden = createShipStub({ type: ShipType.TRANSPORT, ownerPlayerId: player.id, navigation })
+      const retained = createResourceStub({ location: InventoryRef.ship({ shipId: laden.id }) })
+      const ships = [transport, scout, colony, laden]
+      const moves = ships.map((ship) =>
+        createMoveShipOrderStub({ shipId: ship.id, playerId: player.id, destination: BodyRef.star({ starId: star.id }) }),
+      )
+      const orders = { "moves first": [...moves, ...transfers], "transfers first": [...transfers, ...moves] }[sequence]
+      const state = createGameStateStub({
+        players: [player],
+        planets: [planet],
+        stars: [star],
+        ships,
+        inventory: [loaded, unloaded, retained],
+        orders,
+      })
+      const scoutSpeed = 0.5 * Math.sqrt(16 / 1.25)
+      const transportSpeed = 0.5 * Math.sqrt(64 / 4)
+      // Act
+      const { gameStateDelta } = resolveTurn(state, createSeededRng())
+      // Assert
+      expect(gameStateDelta.ships.get(scout.id)).toMatchObject({ x: expect.closeTo(scoutSpeed, 12), navigation: { turnsRequired: 12 } })
+      expect(gameStateDelta.ships.get(laden.id)?.x).toBeCloseTo(0.5 * Math.sqrt(64 / 5), 12)
+      expect(gameStateDelta.ships.get(colony.id)?.x).toBeCloseTo(0.5 * Math.sqrt(64 / 4), 12)
+      expect(gameStateDelta.ships.get(transport.id)).toMatchObject({ x: transportSpeed, navigation: { turnsRequired: 10 } })
     },
   )
 
@@ -1016,7 +1198,7 @@ describe("resolveTurn", () => {
         createSeededRng(),
       )
       // Assert
-      expect(gameStateDelta.players).toStrictEqual(new Map([[playerId, { id: playerId, creditsDelta: CreditsDelta.create(-cost) }]]))
+      expect(gameStateDelta.players).toStrictEqual(new Map([[playerId, { id: playerId, credits: Credits.create(100 - cost) }]]))
     },
   )
 
@@ -1052,7 +1234,7 @@ describe("resolveTurn", () => {
     // Act
     const { gameStateDelta } = resolveTurn(state, createSeededRng())
     // Assert
-    expect(gameStateDelta.players).toStrictEqual(new Map([[playerId, { id: playerId, creditsDelta: CreditsDelta.create(5 - 7 - 17) }]]))
+    expect(gameStateDelta.players).toStrictEqual(new Map([[playerId, { id: playerId, credits: Credits.create(81) }]]))
   })
 
   it("TR-SHIP-0019 A ship stationed at the start of the turn without a Move Ship or Claim Planet order remains stationed at the same body.", () => {
@@ -1118,9 +1300,24 @@ describe("resolveTurn", () => {
       ownerPlayerId: playerId,
       x: 12,
       y: 10,
-      navigation: NavigationState.inTransit({ origin: planetRef, destination: starRef, turnsTraveled: 1, turnsRequired: 6 }),
+      navigation: NavigationState.inTransit({
+        origin: planetRef,
+        destination: starRef,
+        turnsTraveled: 1,
+        turnsRequired: 6,
+      }),
     })
-    const state = { ...world, ships: [scout, transport], orders: [order] }
+    const loaded = createShipStub({
+      type: ShipType.TRANSPORT,
+      ownerPlayerId: playerId,
+      x: 10,
+      y: 10,
+      navigation: NavigationState.stationed({ at: planetRef }),
+    })
+    const cargo = Array.from({ length: 4 }, () => createResourceStub({ location: InventoryRef.ship({ shipId: loaded.id }) }))
+    const loadedOrder = createMoveShipOrderStub({ playerId, shipId: loaded.id, destination: starRef })
+    const loadedSpeed = 0.5 * Math.sqrt(64 / (4 + 4))
+    const state = { ...world, ships: [scout, transport, loaded], inventory: cargo, orders: [order, loadedOrder] }
     // Act
     const { gameStateDelta: first } = resolveTurn(state, createSeededRng())
     const secondTurn = nextTravelTurnWithoutOrders(state, first)
@@ -1133,6 +1330,9 @@ describe("resolveTurn", () => {
     expect(first.ships.get(transport.id), "Turn 1, transport at 2 LY/turn").toMatchObject({ x: 14, y: 10 })
     expect(second.ships.get(transport.id), "Turn 2, transport at 2 LY/turn").toMatchObject({ x: 16, y: 10 })
     expect(third.ships.get(transport.id), "Turn 3, transport at 2 LY/turn").toMatchObject({ x: 18, y: 10 })
+    expect(first.ships.get(loaded.id)?.x).toBeCloseTo(10 + loadedSpeed, 12)
+    expect(second.ships.get(loaded.id)?.x).toBeCloseTo(10 + 2 * loadedSpeed, 12)
+    expect(third.ships.get(loaded.id)?.x).toBeCloseTo(10 + 3 * loadedSpeed, 12)
   })
 
   it.each([
@@ -1304,7 +1504,7 @@ describe("resolveTurn", () => {
       navigation: NavigationState.stationed({ at: BodyRef.star({ starId: origin.id }) }),
     })
     const range = ShipRules.scanRange(alice.id, scout)
-    const endX = origin.x + ShipRules.shipSpeed(scout)
+    const endX = origin.x + ShipRules.shipSpeed(scout, [])
     const target = createStarStub({ x: endX + range, y: origin.y })
     const near = createPlanetStub({ x: endX, y: origin.y + range })
     const distant = createPlanetStub({ x: endX, y: origin.y + range + 0.001 })

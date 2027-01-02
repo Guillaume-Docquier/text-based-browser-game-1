@@ -1,6 +1,6 @@
 {
-  "id": "66e9e76d-f35c-41fd-921f-fa14c8f7d2f3",
-  "prevId": "101d3b88-4012-4ca4-8864-dfe18abb7ab0",
+  "id": "9f934092-22ee-4933-bad7-22f22db613f9",
+  "prevId": "a79863dc-f6d7-426a-b8a0-5f55fd98328b",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -934,7 +934,13 @@
           "name": "planet_id",
           "type": "uuid",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false
+        },
+        "ship_id": {
+          "name": "ship_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
         },
         "type": {
           "name": "type",
@@ -945,6 +951,27 @@
         }
       },
       "indexes": {
+        "resources_game_ship_idx": {
+          "name": "resources_game_ship_idx",
+          "columns": [
+            {
+              "expression": "game_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "ship_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        },
         "resources_game_planet_idx": {
           "name": "resources_game_planet_idx",
           "columns": [
@@ -982,6 +1009,21 @@
           ],
           "onUpdate": "no action",
           "onDelete": "cascade"
+        },
+        "resources_game_id_ship_id_ships_game_id_id_fk": {
+          "name": "resources_game_id_ship_id_ships_game_id_id_fk",
+          "tableFrom": "resources",
+          "columnsFrom": [
+            "game_id",
+            "ship_id"
+          ],
+          "tableTo": "ships",
+          "columnsTo": [
+            "game_id",
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -995,7 +1037,12 @@
       },
       "uniqueConstraints": {},
       "policies": {},
-      "checkConstraints": {},
+      "checkConstraints": {
+        "resources_inventory": {
+          "name": "resources_inventory",
+          "value": "num_nonnulls(\"resources\".\"planet_id\", \"resources\".\"ship_id\") = 1"
+        }
+      },
       "isRLSEnabled": false
     },
     "public.ships": {
@@ -1543,8 +1590,7 @@
         "BUILD_STRUCTURE",
         "BUILD_SHIP",
         "MOVE_SHIP",
-        "LOAD_CARGO",
-        "UNLOAD_CARGO",
+        "TRANSFER_CARGO",
         "DONATE_RESOURCE",
         "CLAIM_PLANET",
         "REFINE_RESOURCES"

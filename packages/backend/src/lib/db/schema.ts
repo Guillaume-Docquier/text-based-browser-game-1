@@ -316,7 +316,8 @@ export const resourcesTable = pgTable(
   {
     gameId: gameIdColumn("game_id").notNull(),
     id: resourceIdColumn("id").notNull(),
-    planetId: planetIdColumn("planet_id").notNull(),
+    planetId: planetIdColumn("planet_id"),
+    shipId: shipIdColumn("ship_id"),
     type: resourceTypeEnum("type").notNull(),
   },
   (table) => [
@@ -325,6 +326,9 @@ export const resourcesTable = pgTable(
       columns: [table.gameId, table.planetId],
       foreignColumns: [planetsTable.gameId, planetsTable.id],
     }).onDelete("cascade"),
+    foreignKey({ columns: [table.gameId, table.shipId], foreignColumns: [shipsTable.gameId, shipsTable.id] }),
+    check("resources_inventory", sql`num_nonnulls(${table.planetId}, ${table.shipId}) = 1`),
+    index("resources_game_ship_idx").on(table.gameId, table.shipId),
     index("resources_game_planet_idx").on(table.gameId, table.planetId),
   ],
 )

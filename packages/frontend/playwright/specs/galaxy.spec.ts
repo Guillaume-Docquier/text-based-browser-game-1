@@ -50,7 +50,7 @@ test("the galaxy view distinguishes systems with claimed planets and system view
     await expect(aliceGalaxyPage.planetDetails).toContainText(coordinates)
     await aliceGalaxyPage.selectTransportInHangar()
     await expect(aliceGalaxyPage.shipDetails).toContainText(alice.alias)
-    await expect(aliceGalaxyPage.shipDetails).toContainText("4 slots")
+    await expect(aliceGalaxyPage.shipDetails).toContainText("0 / 4")
     await aliceGalaxyPage.backToStarSystem()
     await expect(aliceGalaxyPage.starSystemMap).toBeVisible()
     await expect(aliceGalaxyPage.shipDetails).toHaveCount(0)

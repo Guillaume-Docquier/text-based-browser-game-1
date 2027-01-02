@@ -42,7 +42,7 @@ export class GetWorldViewUseCase {
         const stars = await this.repository.getStarViews({ gameId, playerId, turn }, tx)
         const planets = await this.repository.getPlanetViews({ gameId, playerId, turn }, tx)
         const visiblePlanets = planets.filter(({ planet }) => planet.state === ObservationState.VISIBLE).map(({ planet }) => planet.id)
-        const inventory = await this.repository.getInventory(gameId, visiblePlanets, tx)
+        const inventory = await this.repository.getInventory(gameId, visiblePlanets, visibleShipIds, tx)
         const ships = await this.repository.getShips({ gameId, shipIds: visibleShipIds }, tx)
 
         return { turn, player, opponents, stars, planets, ships, inventory }

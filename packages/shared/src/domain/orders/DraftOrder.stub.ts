@@ -7,8 +7,10 @@ import { PlayerId } from "#shared/domain/players/PlayerId.ts"
 import { BodyRef } from "#shared/domain/world/BodyRef.ts"
 import { BuildingId } from "#shared/domain/world/buildings/BuildingId.ts"
 import { BuildingType } from "#shared/domain/world/buildings/BuildingType.ts"
+import { InventoryRef } from "#shared/domain/world/InventoryRef.ts"
 import { AreaNumber } from "#shared/domain/world/planets/AreaNumber.ts"
 import { PlanetId } from "#shared/domain/world/planets/PlanetId.ts"
+import { ResourceId } from "#shared/domain/world/resources/ResourceId.ts"
 import { ShipId } from "#shared/domain/world/ships/ShipId.ts"
 import { ShipType } from "#shared/domain/world/ships/ShipType.ts"
 
@@ -63,5 +65,19 @@ export function createMoveShipDraftOrderStub(
     shipId: ShipId.create(order?.shipId),
     type: OrderType.MOVE_SHIP,
     destination: order?.destination ?? BodyRef.planet({ planetId: PlanetId.create() }),
+  }
+}
+
+export function createTransferCargoDraftOrderStub(
+  order?: DraftOrderStubOfType<typeof OrderType.TRANSFER_CARGO>,
+): DraftOrderOfType<typeof OrderType.TRANSFER_CARGO> {
+  return {
+    gameId: GameId.create(order?.gameId ?? 1),
+    turn: TurnNumber.create(order?.turn ?? 1),
+    playerId: PlayerId.create(order?.playerId),
+    type: OrderType.TRANSFER_CARGO,
+    from: order?.from ?? InventoryRef.planet({ planetId: PlanetId.create() }),
+    to: order?.to ?? InventoryRef.ship({ shipId: ShipId.create() }),
+    resourceIds: order?.resourceIds ?? [ResourceId.create()],
   }
 }

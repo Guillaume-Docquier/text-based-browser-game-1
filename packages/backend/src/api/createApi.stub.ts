@@ -4,9 +4,10 @@ import { AccountsRepository } from "#api/accounts/accounts.repository.ts"
 import { AuthService } from "#api/auth/auth.service.ts"
 import { TestHeaderAuthProvider } from "#api/auth/TestHeaderAuthProvider.ts"
 import { createApi } from "#api/createApi.ts"
+import { CancelOrderRepository } from "#api/gameplay/cancelOrder/cancelOrder.repository.ts"
 import { GameplayRepository } from "#api/gameplay/gameplay.repository.ts"
 import { GetWorldViewRepository } from "#api/gameplay/getWorldView/getWorldView.repository.ts"
-import { SubmitOrderRepository } from "#api/gameplay/submitOrder.repository.ts"
+import { SubmitOrderRepository } from "#api/gameplay/submitOrder/submitOrder.repository.ts"
 import { GamesRepository } from "#api/games/games.repository.ts"
 import { Clock } from "#lib/Clock.ts"
 import { createCreateTransaction, type Database } from "#lib/db/createDb.ts"
@@ -34,6 +35,7 @@ export async function createApiStub({
     createTransaction: createCreateTransaction(db),
     accountsRepository,
     gamesRepository: new GamesRepository({ db, logger }),
+    cancelOrderRepository: new CancelOrderRepository({ clock }),
     gameplayRepository: new GameplayRepository({ db, logger, clock }),
     getWorldViewRepository: new GetWorldViewRepository(),
     submitOrderRepository: new SubmitOrderRepository({ clock }),

@@ -1,18 +1,21 @@
 import { Assert, branded, type Branded, type Logger, Result, type RngState, Time, UnitOfTime } from "@guillaume-docquier/tools-ts"
-import { and, asc, eq, isNull, lte, sql } from "drizzle-orm"
+import { and, asc, eq, isNull, lte } from "drizzle-orm"
+import type { AnyPgColumn, PgTable, PgUpdateSetSource } from "drizzle-orm/pg-core"
 import type { GameId } from "shared/domain/games/GameId.ts"
 import type { GameState } from "shared/domain/games/GameState.ts"
 import type { TurnNumber } from "shared/domain/games/TurnNumber.ts"
 import { TurnStatus } from "shared/domain/turns/TurnStatus.ts"
 import type { PlayerFogOfWarUpdate } from "shared/fog-of-war/computeFogOfWarUpdates.ts"
 import type { GameStateDelta } from "shared/turn-resolution/game-state-deltas/GameStateDelta.ts"
+import type { PlanetDelta } from "shared/turn-resolution/game-state-deltas/PlanetDelta.ts"
 import type { PlayerDelta } from "shared/turn-resolution/game-state-deltas/PlayerDelta.ts"
+import type { ResourceDelta } from "shared/turn-resolution/game-state-deltas/ResourceDelta.ts"
+import type { ShipDelta } from "shared/turn-resolution/game-state-deltas/ShipDelta.ts"
 import type { Transaction } from "#lib/db/createDb.ts"
 import { persistFogOfWarUpdates } from "#lib/db/fog-of-war/persistFogOfWarUpdates.ts"
 import { getOrdersForTurn } from "#lib/db/orders/getOrders.ts"
 import { PostgresRepository } from "#lib/db/PostgresRepository.ts"
 import {
-  resourcesTable,
   accountsTable,
   gamesTable,
   starsTable,
@@ -20,12 +23,13 @@ import {
   playersTable,
   turnsProcessingTable,
   turnsTable,
+  shipsTable,
+  resourcesTable,
 } from "#lib/db/schema.ts"
 import { getGameBuildings } from "#lib/db/world/buildings/getGameBuildings.ts"
 import { insertGameBuildings } from "#lib/db/world/buildings/insertGameBuildings.ts"
-import { updateGamePlanets } from "#lib/db/world/planets/updateGamePlanets.ts"
-import { insertGameResources } from "#lib/db/world/resources/insertGameResources.ts"
-import { getGameShips, insertGameShips, removeGameShips, updateGameShips } from "#lib/db/world/ships/gameShips.ts"
+import { insertGameResources, getGameResources, resourceLocationColumns } from "#lib/db/world/resources/gameResources.ts"
+import { getGameShips, insertGameShips, removeGameShips, shipNavigationColumns } from "#lib/db/world/ships/gameShips.ts"
 import { couldNot } from "#lib/errors.ts"
 
 export type TurnForProcessing = Branded<
@@ -151,11 +155,7 @@ export class TurnsRepository extends PostgresRepository {
       players,
       planets,
       stars: await tx.select().from(starsTable).where(eq(starsTable.gameId, gameId)),
-      inventory: await tx
-        .select({ id: resourcesTable.id, type: resourcesTable.type, planetId: resourcesTable.planetId })
-        .from(resourcesTable)
-        .where(eq(resourcesTable.gameId, gameId))
-        .orderBy(asc(resourcesTable.id)),
+      inventory: await getGameResources(gameId, tx),
       ships: await getGameShips(gameId, tx),
       buildings,
       orders,
@@ -261,26 +261,48 @@ export class TurnsRepository extends PostgresRepository {
 }
 
 async function applyGameStateDelta(
-  { gameId, players, newBuildings, newResources, newShips, ships, removedShipIds, planets }: GameStateDelta,
+  { gameId, players, newBuildings, newResources, resources, newShips, ships, removedShipIds, planets }: GameStateDelta,
   tx: Transaction,
 ): Promise<void> {
   await insertGameShips(gameId, newShips, tx)
   await updateGameShips(gameId, ships.values(), tx)
   await removeGameShips(gameId, removedShipIds, tx)
-  await insertGameBuildings(gameId, newBuildings, tx)
-  await updateGamePlanets(gameId, planets.values(), tx)
+
   await insertGameResources(gameId, newResources, tx)
+  await updateGameResources(gameId, resources.values(), tx)
+
+  await insertGameBuildings(gameId, newBuildings, tx)
+
+  await updateGamePlanets(gameId, planets.values(), tx)
+
   await updateGamePlayers(gameId, players.values(), tx)
 }
 
-async function updateGamePlayers(gameId: GameId, deltas: Iterable<PlayerDelta>, tx: Transaction): Promise<void> {
-  for (const playerDelta of deltas) {
-    const updated = await tx
-      .update(playersTable)
-      .set({ credits: sql`${playersTable.credits} + ${playerDelta.creditsDelta}` })
-      .where(and(eq(playersTable.gameId, gameId), eq(playersTable.playerId, playerDelta.id)))
-      .returning({ id: playersTable.playerId })
-    Assert.isTrue(updated.length === 1)
+const updateGameShips = createDeltaUpdater(shipsTable, shipsTable.id, ({ navigation, ...changes }: ShipDelta) => {
+  return navigation === undefined ? changes : { ...changes, ...shipNavigationColumns(navigation) }
+})
+
+const updateGameResources = createDeltaUpdater(resourcesTable, resourcesTable.id, ({ location, ...changes }: ResourceDelta) => {
+  return location === undefined ? changes : { ...changes, ...resourceLocationColumns(location) }
+})
+
+const updateGamePlanets = createDeltaUpdater(planetsTable, planetsTable.id, (delta: PlanetDelta) => delta)
+const updateGamePlayers = createDeltaUpdater(playersTable, playersTable.playerId, (delta: PlayerDelta) => delta)
+
+function createDeltaUpdater<Table extends PgTable & { gameId: AnyPgColumn<{ data: GameId }> }, Delta extends { id: string }>(
+  table: Table,
+  idColumn: AnyPgColumn<{ tableName: Table["_"]["name"]; data: Delta["id"] }>,
+  deltaToRow: (delta: Delta) => PgUpdateSetSource<Table>,
+): (gameId: GameId, deltas: Iterable<Delta>, tx: Transaction) => Promise<void> {
+  return async (gameId, deltas, tx) => {
+    for (const delta of deltas) {
+      const updated = await tx
+        .update(table)
+        .set(deltaToRow(delta))
+        .where(and(eq(table.gameId, gameId), eq(idColumn, delta.id)))
+        .returning({ id: idColumn })
+      Assert.isTrue(updated.length === 1)
+    }
   }
 }
 

@@ -20,9 +20,13 @@ export const SubmitOrderError = {
   SHIP_IN_TRANSIT: "SHIP_IN_TRANSIT",
   SHIP_NOT_AT_PLANET: "SHIP_NOT_AT_PLANET",
   PLANET_ALREADY_CLAIMED: "PLANET_ALREADY_CLAIMED",
-  SHIP_ALREADY_ORDERED: "SHIP_ALREADY_ORDERED",
   INVALID_DESTINATION: "INVALID_DESTINATION",
   INSUFFICIENT_CREDITS: "INSUFFICIENT_CREDITS",
+  INVALID_INVENTORIES: "INVALID_INVENTORIES",
+  UNAVAILABLE_RESOURCES: "UNAVAILABLE_RESOURCES",
+  INSUFFICIENT_CARGO_SPACE: "INSUFFICIENT_CARGO_SPACE",
+  SHIP_IS_CLAIMING_PLANET: "SHIP_IS_CLAIMING_PLANET",
+  SHIP_IS_DEPARTING: "SHIP_IS_DEPARTING",
   UNKNOWN: "UNKNOWN",
 } as const
 
@@ -47,8 +51,15 @@ export const SubmitOrderErrorResponses: Record<SubmitOrderError, TrpcErrorRespon
   [SubmitOrderError.SHIP_IN_TRANSIT]: { code: "BAD_REQUEST", message: "This ship is in transit." },
   [SubmitOrderError.SHIP_NOT_AT_PLANET]: { code: "BAD_REQUEST", message: "This ship must be stationed at a planet." },
   [SubmitOrderError.PLANET_ALREADY_CLAIMED]: { code: "BAD_REQUEST", message: "This planet already belongs to a player." },
-  [SubmitOrderError.SHIP_ALREADY_ORDERED]: { code: "BAD_REQUEST", message: "This ship already has an order." },
   [SubmitOrderError.INVALID_DESTINATION]: { code: "BAD_REQUEST", message: "Choose another star or planet in this game." },
+  [SubmitOrderError.INVALID_INVENTORIES]: { code: "BAD_REQUEST", message: "Choose two different inventories you own at the same planet." },
+  [SubmitOrderError.UNAVAILABLE_RESOURCES]: {
+    code: "BAD_REQUEST",
+    message: "Select distinct available resources from the source inventory.",
+  },
+  [SubmitOrderError.INSUFFICIENT_CARGO_SPACE]: { code: "BAD_REQUEST", message: "The recipient has too few cargo slots." },
+  [SubmitOrderError.SHIP_IS_CLAIMING_PLANET]: { code: "BAD_REQUEST", message: "The ship is busy claiming a planet." },
+  [SubmitOrderError.SHIP_IS_DEPARTING]: { code: "BAD_REQUEST", message: "The ship is busy departing." },
   [SubmitOrderError.UNKNOWN]: { code: "INTERNAL_SERVER_ERROR", message: "Orders could not be changed." },
 }
 

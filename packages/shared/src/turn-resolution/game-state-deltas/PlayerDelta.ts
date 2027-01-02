@@ -1,10 +1,9 @@
+import type { Player } from "#shared/domain/players/Player.ts"
 import type { PlayerId } from "#shared/domain/players/PlayerId.ts"
-import { CreditsDelta } from "#shared/turn-resolution/game-state-deltas/CreditsDelta.ts"
+import type { EntityDelta } from "./EntityDelta.ts"
 
-export type PlayerDelta = {
-  id: PlayerId
-  creditsDelta: CreditsDelta
-}
+export type PlayerDelta = EntityDelta<Player, "credits">
+
 export const PlayerDelta = {
-  create: (id: PlayerId): PlayerDelta => ({ id, creditsDelta: CreditsDelta.create(0) }),
+  create: (id: PlayerId): PlayerDelta => ({ id }),
 }

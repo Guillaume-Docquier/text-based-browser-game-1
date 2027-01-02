@@ -10,6 +10,7 @@ import { shipToEffects } from "#shared/turn-resolution/effects/shipToEffects.ts"
 import { GameStateDelta } from "#shared/turn-resolution/game-state-deltas/GameStateDelta.ts"
 import { IndexedGameState } from "#shared/turn-resolution/models/IndexedGameState.ts"
 import { WorkingGameState } from "#shared/turn-resolution/models/WorkingGameState.ts"
+import { byEffectDependencies } from "./effects/byEffectDependencies.ts"
 
 export type TurnResolution = Readonly<{
   gameStateDelta: GameStateDelta
@@ -34,6 +35,8 @@ export function resolveTurn(gameState: GameState, rng: Rng): TurnResolution {
       rng,
     ),
   ]
+
+  effects.sort(byEffectDependencies)
 
   const nextTurn = TurnNumber.next(gameState.turn)
   const gameStateDelta = GameStateDelta.create({ gameId: gameState.gameId, nextTurn })

@@ -20,6 +20,7 @@ import type { SubmitOrderCommand } from "./submitOrder/submitOrder.command.ts"
 import { SubmitOrderError, SubmitOrderErrorResponses } from "./submitOrder/submitOrder.error.ts"
 import { buildMine } from "./testing/construction.ts"
 import { createGameWithNonPlayer } from "./testing/createGameWithNonPlayer.ts"
+import { startCargoGame } from "./testing/startCargoGame.ts"
 import { startGame } from "./testing/startGame.ts"
 
 function claimPlanet(gameId: GameId): Extract<SubmitOrderCommand, { type: typeof OrderType.CLAIM_PLANET }> {
@@ -150,6 +151,75 @@ describe("gameplay.router.submitOrder", () => {
     expect((await readOrders(alice.client, gameId)).orders).toHaveLength(2)
   })
 
+  it("should reject a cargo transfer from another player's warehouse to a visiting ship", async () => {
+    // Arrange
+    await using db = await createIntegrationTestDb()
+    using server = new ApiServer(await createApiStub({ db }))
+    const { gameId, visitor, visitingShip, loadScout } = await startCargoGame(server, db)
+
+    // Act
+    const result = visitor.client.gameplay.submitOrder.mutate({ ...loadScout, to: visitingShip })
+
+    // Assert
+    await expect(result).rejects.toMatchErrorResponse(SubmitOrderErrorResponses.INVALID_INVENTORIES)
+    expect((await readOrders(visitor.client, gameId)).orders).toStrictEqual([])
+  })
+
+  it("should reserve the metal and the Scout's cargo space when accepting a transfer", async () => {
+    // Arrange
+    await using db = await createIntegrationTestDb()
+    using server = new ApiServer(await createApiStub({ db }))
+    const { owner, gameId, loadScout, transport, second } = await startCargoGame(server, db)
+    const api = owner.client.gameplay
+
+    // Act & Assert
+    await api.submitOrder.mutate(loadScout)
+    await expect(api.submitOrder.mutate({ ...loadScout, to: transport })).rejects.toMatchErrorResponse(
+      SubmitOrderErrorResponses.UNAVAILABLE_RESOURCES,
+    )
+    await expect(api.submitOrder.mutate({ ...loadScout, from: loadScout.to, to: transport })).rejects.toMatchErrorResponse(
+      SubmitOrderErrorResponses.UNAVAILABLE_RESOURCES,
+    )
+    await expect(api.submitOrder.mutate({ ...loadScout, resourceIds: [second.id] })).rejects.toMatchErrorResponse(
+      SubmitOrderErrorResponses.INSUFFICIENT_CARGO_SPACE,
+    )
+    expect((await readOrders(owner.client, gameId)).orders).toMatchObject([loadScout])
+  })
+
+  it("should allow a loaded Transport to send one of its two items to an empty Scout", async () => {
+    // Arrange
+    await using db = await createIntegrationTestDb()
+    using server = new ApiServer(await createApiStub({ db }))
+    const { owner, gameId, loadScout, transport, first, second, advanceToTurn } = await startCargoGame(server, db)
+    const api = owner.client.gameplay
+    await api.submitOrder.mutate({ ...loadScout, to: transport, resourceIds: [first.id, second.id] })
+    await advanceToTurn(8)
+    const transfer = { ...loadScout, turn: 8, from: transport }
+
+    // Act
+    await api.submitOrder.mutate(transfer)
+
+    // Assert
+    expect((await readOrders(owner.client, gameId)).orders).toMatchObject([transfer])
+  })
+
+  it("should check the location of each selected resource and the Scout's occupied slot after a transfer resolves", async () => {
+    // Arrange
+    await using db = await createIntegrationTestDb()
+    using server = new ApiServer(await createApiStub({ db }))
+    const { owner, gameId, loadScout, transport, first, second, advanceToTurn } = await startCargoGame(server, db)
+    const api = owner.client.gameplay
+    await api.submitOrder.mutate(loadScout)
+    await advanceToTurn(8)
+
+    // Act & Assert
+    const mixedBatch = { ...loadScout, turn: 8, to: transport, resourceIds: [second.id, first.id] }
+    await expect(api.submitOrder.mutate(mixedBatch)).rejects.toMatchErrorResponse(SubmitOrderErrorResponses.UNAVAILABLE_RESOURCES)
+    const loadFullScout = { ...loadScout, turn: 8, resourceIds: [second.id] }
+    await expect(api.submitOrder.mutate(loadFullScout)).rejects.toMatchErrorResponse(SubmitOrderErrorResponses.INSUFFICIENT_CARGO_SPACE)
+    expect((await readOrders(owner.client, gameId)).orders).toStrictEqual([])
+  })
+
   it("should reject claims on missing, foreign and ineligible ships without reserving an action", async () => {
     // Arrange
     await using db = await createIntegrationTestDb()
@@ -222,7 +292,6 @@ describe("gameplay.router.submitOrder", () => {
     await expect(api.submitOrder.mutate(forged)).rejects.toMatchErrorResponse(SubmitOrderErrorResponses.PLANET_ALREADY_CLAIMED)
     await api.submitOrder.mutate({ ...construction, buildingType: BuildingType.COMMAND_CENTER, turn: 3, area: 4 })
     await api.submitOrder.mutate({ ...move, turn: 3, destination: BodyRef.planet({ planetId: planet.id }) })
-    await expect(api.submitOrder.mutate({ ...claim, turn: 3 })).rejects.toMatchErrorResponse(SubmitOrderErrorResponses.SHIP_ALREADY_ORDERED)
     await resolve(3)
     const arrived = await api.getWorldView.query({ gameId })
     const submission = { ...claim, cost: 99, planetId: construction.planetId }
@@ -230,13 +299,14 @@ describe("gameplay.router.submitOrder", () => {
     const committed = await readOrders(alice.client, gameId)
     expect(committed.orders).toStrictEqual([{ ...claim, id: expect.any(String), playerId: home.player.id, cost: 0 }])
     expect((await readOrders(bob.client, gameId)).orders).toStrictEqual([])
-    await expect(api.submitOrder.mutate(claim)).rejects.toMatchErrorResponse(SubmitOrderErrorResponses.SHIP_ALREADY_ORDERED)
-    await expect(api.submitOrder.mutate(move)).rejects.toMatchErrorResponse(SubmitOrderErrorResponses.SHIP_ALREADY_ORDERED)
+    await expect(api.submitOrder.mutate(claim)).rejects.toMatchErrorResponse(SubmitOrderErrorResponses.SHIP_IS_CLAIMING_PLANET)
+    await expect(api.submitOrder.mutate(move)).rejects.toMatchErrorResponse(SubmitOrderErrorResponses.SHIP_IS_CLAIMING_PLANET)
     expect(await readOrders(alice.client, gameId)).toStrictEqual(committed)
     expect(await api.getWorldView.query({ gameId })).toStrictEqual(arrived)
 
     await api.cancelOrder.mutate({ gameId, turn: 4, orderId: OrderIdSchema.parse(committed.orders[0]?.id) })
     await api.submitOrder.mutate(move)
+    await expect(api.submitOrder.mutate(claim)).rejects.toMatchErrorResponse(SubmitOrderErrorResponses.SHIP_IS_DEPARTING)
     const replacement = await readOrders(alice.client, gameId)
     expect(replacement.orders).toStrictEqual([{ ...move, id: expect.any(String), playerId: home.player.id, cost: 1 }])
     await api.cancelOrder.mutate({ gameId, turn: 4, orderId: OrderIdSchema.parse(replacement.orders[0]?.id) })
@@ -295,7 +365,7 @@ describe("gameplay.router.submitOrder", () => {
     expect(committed.orders).toStrictEqual([{ ...order, id: expect.any(String), playerId: view.player.id, cost: 1 }])
     expect((await readOrders(bob.client, gameId)).orders).toStrictEqual([])
     expect((await api.getWorldView.query({ gameId })).ships).toStrictEqual(view.ships)
-    await expect(api.submitOrder.mutate(order)).rejects.toMatchObject(badRequest)
+    await expect(api.submitOrder.mutate(order)).rejects.toMatchErrorResponse(SubmitOrderErrorResponses.SHIP_IS_DEPARTING)
     expect(await readOrders(alice.client, gameId)).toStrictEqual(committed)
     await api.cancelOrder.mutate({ gameId, turn: 1, orderId: OrderIdSchema.parse(committed.orders[0]?.id) })
     await api.submitOrder.mutate(order)

@@ -1,7 +1,7 @@
 import type { GalaxyView } from "@api-types"
 import { Assert, noop } from "@guillaume-docquier/tools-ts"
 import type { Meta, StoryObj } from "@storybook/react-vite"
-import { useState } from "react"
+import { type ReactElement, useState } from "react"
 import { TurnNumber } from "shared/domain/games/TurnNumber.ts"
 import { ObservationState } from "shared/domain/observations/ObservationState.ts"
 import { createMoveShipOrderStub } from "shared/domain/orders/Order.stub.ts"
@@ -16,7 +16,16 @@ import { createStarStub } from "shared/domain/world/stars/Star.stub.ts"
 import { StarPreset } from "shared/domain/world/stars/StarPreset.ts"
 import { createStarSystemStub } from "shared/domain/world/StarSystem.stub.ts"
 import { Button } from "@/components/button.tsx"
-import { passingShip, unknownStar, visibleGalaxy, visiblePlanet, visibleStar, visibleSystem } from "../PlayContext.stub.ts"
+import {
+  createPlayGameContextStub,
+  passingShip,
+  unknownStar,
+  visibleGalaxy,
+  visiblePlanet,
+  visibleStar,
+  visibleSystem,
+} from "../PlayContext.stub.ts"
+import { PlayGameContextProvider } from "../PlayContext.tsx"
 import { destinations } from "../ships/destinations.ts"
 import { stationedShips } from "../ships/stationedShips.ts"
 import { GalaxyMap } from "./GalaxyMap.tsx"
@@ -37,7 +46,15 @@ const home = visibleGalaxy(
     ],
   }),
 )
+const context = createPlayGameContextStub()
 const meta = {
+  decorators: [
+    (Story): ReactElement => (
+      <PlayGameContextProvider {...context}>
+        <Story />
+      </PlayGameContextProvider>
+    ),
+  ],
   title: "Application/Galaxy Map",
   component: GalaxyMap,
   args: {

@@ -1,31 +1,30 @@
-import { type Logger, Result } from "@guillaume-docquier/tools-ts"
+import { type Logger, NotImplementedError, Result } from "@guillaume-docquier/tools-ts"
+import type { Order } from "shared/domain/orders/Order.ts"
+import { OrderType } from "shared/domain/orders/OrderType.ts"
 import type { PlayerId } from "shared/domain/players/PlayerId.ts"
-import type { CreateTransaction } from "#lib/db/createDb.ts"
-import type { GameplayRepository } from "../gameplay.repository.ts"
-import type { SubmitOrderRepository } from "../submitOrder.repository.ts"
+import { noOrderCancellationValidationNeeded } from "shared/game-rules/orders/cancellation-validators/noOrderCancellationValidationNeeded.ts"
+import { validateTransferCargoOrderCancellation } from "shared/game-rules/orders/cancellation-validators/validateTransferCargoOrderCancellation.ts"
+import type { CreateTransaction, Transaction } from "#lib/db/createDb.ts"
 import type { CancelOrderCommand } from "./cancelOrder.command.ts"
 import { CancelOrderError, CancelOrderRollbackError } from "./cancelOrder.error.ts"
+import type { CancelOrderRepository } from "./cancelOrder.repository.ts"
 
 export class CancelOrderUseCase {
   private readonly logger: Logger
-  private readonly gameplayRepository: GameplayRepository
-  private readonly submitOrderRepository: SubmitOrderRepository
+  private readonly cancelOrderRepository: CancelOrderRepository
   private readonly createTransaction: CreateTransaction
 
   public constructor({
     logger,
-    gameplayRepository,
-    submitOrderRepository,
+    cancelOrderRepository,
     createTransaction,
   }: {
     logger: Logger
-    gameplayRepository: GameplayRepository
-    submitOrderRepository: SubmitOrderRepository
+    cancelOrderRepository: CancelOrderRepository
     createTransaction: CreateTransaction
   }) {
     this.logger = logger.child({ scope: "cancel-order" })
-    this.gameplayRepository = gameplayRepository
-    this.submitOrderRepository = submitOrderRepository
+    this.cancelOrderRepository = cancelOrderRepository
     this.createTransaction = createTransaction
   }
 
@@ -34,12 +33,23 @@ export class CancelOrderUseCase {
     { playerId }: { playerId: PlayerId },
   ): Promise<Result<void, CancelOrderError>> {
     const result = await this.createTransaction(async (tx) => {
-      const context = await this.submitOrderRepository.getOrdersForUpdate({ gameId, turn, playerId }, tx)
+      const context = await this.cancelOrderRepository.getOrdersForUpdate({ gameId, turn, playerId }, tx)
       if (Result.isFailure(context)) {
         throw new CancelOrderRollbackError(context.error)
       }
 
-      await this.gameplayRepository.cancelOrder({ context: context.value, orderId }, tx)
+      const committedOrders = await this.cancelOrderRepository.getCommittedOrders(context.value, tx)
+      const order = committedOrders.find((item) => item.id === orderId)
+      if (order === undefined) {
+        return
+      }
+
+      const validation = await this.validateOrderCancellation(order, committedOrders, tx)
+      if (Result.isFailure(validation)) {
+        throw new CancelOrderRollbackError(validation.error)
+      }
+
+      await this.cancelOrderRepository.cancelOrder({ context: context.value, orderId }, tx)
     })
 
     if (Result.isFailure(result)) {
@@ -52,5 +62,28 @@ export class CancelOrderUseCase {
     }
 
     return result
+  }
+
+  // CONSTRAINT: codescene flags this with high cyclomatic complexity, but the method is simple. @codescene(disable:"Complex Method")
+  private async validateOrderCancellation(
+    order: Order,
+    committedOrders: Order[],
+    tx: Transaction,
+  ): Promise<Result<void, CancelOrderError>> {
+    switch (order.type) {
+      case OrderType.TRANSFER_CARGO:
+        return validateTransferCargoOrderCancellation(
+          order,
+          await this.cancelOrderRepository.getTransferCargoOrderCancellationContext(order, committedOrders, tx),
+        )
+      case OrderType.BUILD_SHIP:
+      case OrderType.BUILD_STRUCTURE:
+      case OrderType.MOVE_SHIP:
+      case OrderType.CLAIM_PLANET:
+        return noOrderCancellationValidationNeeded()
+      case OrderType.DONATE_RESOURCE:
+      case OrderType.REFINE_RESOURCES:
+        throw new NotImplementedError({ trackedBy: "https://github.com/Guillaume-Docquier/text-based-browser-game-1/issues/723" })
+    }
   }
 }

@@ -3,6 +3,9 @@ import { cn } from "cn"
 import type { ReactElement, ReactNode } from "react"
 import { ObservationState } from "shared/domain/observations/ObservationState.ts"
 import { AreaNumber } from "shared/domain/world/planets/AreaNumber.ts"
+import { ScrollArea } from "@/components/scroll-area.tsx"
+import { planInventory, type InventoryPlan } from "../cargo/InventoryPlan.ts"
+import { RESOURCE_PRESENTATION } from "../cargo/resourcePresentation.tsx"
 import { MapControls } from "../components/MapControls.tsx"
 import { PlayHeading } from "../components/PlayHeading.tsx"
 import { PLANET_BIOME_COLORS } from "../galaxy/star-system/planetBiomeColors.ts"
@@ -17,7 +20,7 @@ import { PlanetAttributes } from "./PlanetAttributes.tsx"
 import { planetOutput } from "./planetOutput.ts"
 import { PlanetSurface } from "./PlanetSurface.tsx"
 import { usePlanetSelection, type PlanetSelection } from "./usePlanetSelection.ts"
-import { RESOURCE_NAMES, Warehouse } from "./Warehouse.tsx"
+import { Warehouse } from "./Warehouse.tsx"
 
 type PlanetDetailsProps = { planet: PlanetView; buildings: readonly BuildingView[]; ownerName: string | undefined; onBack: () => void }
 
@@ -29,8 +32,8 @@ export function PlanetDetails({
   actions,
 }: PlanetDetailsProps & { actions?: ConstructionActions | undefined }): ReactElement {
   const selection = usePlanetSelection()
-  const { visible, ships, inventory } = usePlanetInventory(planet)
   const construction = usePlanetConstruction(planet, buildings)
+  const { visible, ships, plan } = usePlanetInventory(planet, construction.ownsPlanet)
 
   return (
     <section aria-label="Planet details" className="relative flex min-h-0 min-w-0 flex-1 flex-col">
@@ -42,8 +45,8 @@ export function PlanetDetails({
         )}
         style={{ background: planetGlow(planet) }}
       >
-        <div className="@container flex min-h-0 flex-1 flex-col overflow-auto">
-          <div className="relative grid grow gap-5 p-5 @3xl:min-h-88 @3xl:basis-0 @3xl:grid-cols-[clamp(14rem,27%,24rem)_minmax(0,1fr)_clamp(14rem,27%,24rem)] @3xl:grid-rows-1">
+        <div className="@container flex min-h-0 flex-1 flex-col overflow-auto [--side-column:clamp(14rem,calc((100cqw-2.5rem)*0.27),24rem)] [--inspector-width:min(var(--side-column),21rem)]">
+          <div className="relative grid grow gap-5 p-5 @3xl:min-h-88 @3xl:basis-0 @3xl:grid-cols-[var(--side-column)_minmax(0,1fr)_var(--side-column)] @3xl:grid-rows-1">
             <MapControls back={{ label: "System", onClick: onBack }} />
             <div className="ml-[var(--dock,0px)] flex min-h-0 min-w-0 flex-col pt-11">
               <PlanetAttributes
@@ -62,7 +65,7 @@ export function PlanetDetails({
             />
             <div
               className={cn(
-                "ml-[var(--dock,0px)] min-h-0 min-w-0 rounded-xl shadow-xl @3xl:ml-0 @3xl:w-full @3xl:max-w-84 @3xl:justify-self-end",
+                "ml-[var(--dock,0px)] min-h-0 min-w-0 rounded-xl shadow-xl @3xl:ml-0 @3xl:w-(--inspector-width) @3xl:justify-self-end",
                 !selection.pinned &&
                   (selection.displayed?.kind === "ship" || selection.displayed?.kind === "resource") &&
                   "@max-3xl:pointer-events-none @max-3xl:absolute @max-3xl:inset-x-5 @max-3xl:bottom-5",
@@ -72,7 +75,7 @@ export function PlanetDetails({
                 planet={planet}
                 buildings={buildings}
                 ships={ships}
-                inventory={inventory}
+                inventory={[...plan.actual, ...plan.incoming]}
                 displayed={selection.displayed}
                 construction={construction}
                 actions={selection.pinned ? actions : undefined}
@@ -83,7 +86,7 @@ export function PlanetDetails({
             {visible ? (
               <>
                 <Hangar ships={ships} {...selection.hangar} />
-                <Warehouse inventory={inventory} {...selection.warehouse} />
+                <Warehouse planetId={planet.id} plan={plan} actions={actions} owned={construction.ownsPlanet} {...selection.warehouse} />
               </>
             ) : (
               <>
@@ -98,13 +101,13 @@ export function PlanetDetails({
   )
 }
 
-function usePlanetInventory(planet: PlanetView): { visible: boolean; ships: readonly StationEntry[]; inventory: readonly ResourceView[] } {
+function usePlanetInventory(planet: PlanetView, own: boolean): { visible: boolean; ships: readonly StationEntry[]; plan: InventoryPlan } {
   const visible = planet.state === ObservationState.VISIBLE
-  const { worldView } = usePlayGameContext()
-  const inventory = visible ? worldView.inventory.filter((resource) => resource.planetId === planet.id) : []
+  const { worldView, committedOrders } = usePlayGameContext()
+  const plan = planInventory({ planetId: planet.id }, worldView.inventory, own ? (committedOrders ?? []) : [])
   const stations = useStations()
   const ships = visible ? (stations.planets.get(planet.id) ?? []) : []
-  return { visible, ships, inventory }
+  return { visible, ships, plan }
 }
 
 function planetOwnerLabel(planet: PlanetView, ownerName: string | undefined): string {
@@ -151,13 +154,21 @@ function PlanetInspector({
   }
   if (displayed.kind === "ship") {
     const entry = ships.find(({ ship }) => ship.id === displayed.id)
-    return <InspectorPanel label="Ship details">{entry !== undefined && <ShipDetails entry={entry} actions={actions} />}</InspectorPanel>
+    return (
+      <section aria-label="Ship details" className="h-full rounded-xl border bg-card text-card-foreground">
+        <ScrollArea className="h-full @max-3xl:max-h-[55dvh] @max-3xl:[&>[data-slot=scroll-area-viewport]]:max-h-[55dvh]">
+          <div className="p-5 [contain:inline-size]">
+            {entry !== undefined && <ShipDetails key={entry.ship.id} entry={entry} actions={actions} />}
+          </div>
+        </ScrollArea>
+      </section>
+    )
   }
   if (displayed.kind === "resource") {
     const resource = inventory.find((item) => item.id === displayed.id)
     return (
       <InspectorPanel label="Resource details">
-        {resource !== undefined && <h2 className="font-heading text-xl font-semibold">{RESOURCE_NAMES[resource.type]}</h2>}
+        {resource !== undefined && <h2 className="font-heading text-xl font-semibold">{RESOURCE_PRESENTATION[resource.type].name}</h2>}
       </InspectorPanel>
     )
   }

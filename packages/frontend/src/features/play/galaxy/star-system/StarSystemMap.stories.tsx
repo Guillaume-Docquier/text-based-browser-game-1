@@ -1,6 +1,6 @@
 import { Assert, Distance, noop, UnitOfDistance } from "@guillaume-docquier/tools-ts"
 import type { Meta, StoryObj } from "@storybook/react-vite"
-import { useState } from "react"
+import { type ReactElement, useState } from "react"
 import { TurnNumber } from "shared/domain/games/TurnNumber.ts"
 import { ObservationState } from "shared/domain/observations/ObservationState.ts"
 import { createClaimPlanetOrderStub } from "shared/domain/orders/Order.stub.ts"
@@ -20,7 +20,16 @@ import { GalaxyCreationSettings } from "shared/galaxy-creation/GalaxyCreationSet
 import { createSeededRng } from "shared/testing/createSeededRng.ts"
 import { Button } from "@/components/button.tsx"
 import { starName } from "../../observationLabel.ts"
-import { passingShip, unknownPlanet, unknownStar, visiblePlanet, visibleStar, visibleSystem } from "../../PlayContext.stub.ts"
+import {
+  createPlayGameContextStub,
+  passingShip,
+  unknownPlanet,
+  unknownStar,
+  visiblePlanet,
+  visibleStar,
+  visibleSystem,
+} from "../../PlayContext.stub.ts"
+import { PlayGameContextProvider } from "../../PlayContext.tsx"
 import { destinations } from "../../ships/destinations.ts"
 import { stationedShips } from "../../ships/stationedShips.ts"
 import { StarSystemMap } from "./StarSystemMap.tsx"
@@ -45,7 +54,15 @@ const system = visibleSystem(
   }),
 )
 
+const context = createPlayGameContextStub()
 const meta = {
+  decorators: [
+    (Story): ReactElement => (
+      <PlayGameContextProvider {...context}>
+        <Story />
+      </PlayGameContextProvider>
+    ),
+  ],
   title: "Application/Star System Map",
   component: StarSystemMap,
   args: {

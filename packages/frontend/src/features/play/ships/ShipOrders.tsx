@@ -7,6 +7,7 @@ import type { OrderId } from "shared/domain/orders/OrderId.ts"
 import { OrderType } from "shared/domain/orders/OrderType.ts"
 import { Credits } from "shared/domain/players/Credits.ts"
 import { BodyRef } from "shared/domain/world/BodyRef.ts"
+import { AbilityType } from "shared/domain/world/ships/abilities/AbilityType.ts"
 import type { ShipId } from "shared/domain/world/ships/ShipId.ts"
 import { ShipRules } from "shared/game-rules/ships/ShipRules.ts"
 import { Button } from "@/components/button.tsx"
@@ -65,14 +66,14 @@ export function ShipOrders({
 
 function AvailableActions({ ship, action }: { ship: StationedShipView; action: SubmitOrderAction }): ReactElement | null {
   const { worldView, committedOrders, canChangeOrders } = usePlayGameContext()
-  if (committedOrders === undefined || ShipRules.hasOrder(ship.id, committedOrders)) {
+  if (committedOrders === undefined) {
     return null
   }
   return <ActionPicker key={`${ship.id}/${worldView.turn}/${canChangeOrders}`} ship={ship} action={action} />
 }
 
 function canClaimStation(ship: StationedShipView, bodies: ReadonlyMap<string, Destination>): boolean {
-  if (!ShipRules.canClaimPlanet(ship)) {
+  if (!ShipRules.hasAbility(ship, AbilityType.CLAIM_PLANET) || !BodyRef.isPlanet(ship.navigation.at)) {
     return false
   }
   const station = bodies.get(ship.navigation.at.planetId)?.body
@@ -80,7 +81,7 @@ function canClaimStation(ship: StationedShipView, bodies: ReadonlyMap<string, De
 }
 
 function moveOptions(ship: StationedShipView, bodies: ReadonlyMap<string, Destination>): Destination[] | undefined {
-  if (!ShipRules.canDepart(ship)) {
+  if (!ShipRules.hasAbility(ship, AbilityType.MOVE)) {
     return undefined
   }
   const stationId = BodyRef.id(ship.navigation.at)

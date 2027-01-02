@@ -1,6 +1,6 @@
 # `resolveTurn` requirements
 
-Next ID number: 0065
+Next ID number: 0070
 
 ## Prefixes
 
@@ -21,6 +21,7 @@ Next ID number: 0065
 | SS   | Scout Ship.                   |
 | SY   | Shipyard.                     |
 | TC   | Trade Center.                 |
+| TCO  | Transfer Cargo Order.         |
 | TR   | Turn Resolution, this module. |
 | TS   | Transport Ship.               |
 
@@ -45,6 +46,7 @@ Next ID number: 0065
 | TR-CPO-0039  | When winning the contest, a Claim Planet order transfers ownership of the target planet to the player.                                                                                                         |
 | TR-CPO-0040  | When winning the contest, a Claim Planet order adds a Command Center on area 1 of the target planet.                                                                                                           |
 | TR-CPO-0041  | When winning the contest, a Claim Planet order consumes the ship that claimed the planet.                                                                                                                      |
+| TR-CPO-0069  | When winning the contest, a Claim Planet order moves all cargo from the claiming ship to the claimed planet's inventory before consuming the ship.                                                             |
 | TR-CS-0035   | A Colony Ship costs 50 credits to build.                                                                                                                                                                       |
 | TR-CS-0052   | A Colony Ship has a scan range of 1.5 LY.                                                                                                                                                                      |
 | TR-FOW-0042  | Resolving turn N returns a Fog of War Update for every player for turn N+1, even when no orders were submitted.                                                                                                |
@@ -65,7 +67,7 @@ Next ID number: 0065
 | TR-MINE-0059 | When multiple Mines on a planet can extract more metal than the remaining deposit, their combined extraction equals the deposit at the start of the turn and the planet's metal deposit ends the turn at 0.    |
 | TR-MINE-0060 | Each unit of metal extracted adds one new metal resource to the inventory of the planet where it was extracted.                                                                                                |
 | TR-MINE-0064 | Mines on unowned planets do not extract metal.                                                                                                                                                                 |
-| TR-MSHO-0012 | A Move Ship order sets the ship's departure speed to 0.5 × √(thrust / mass) LY per turn.                                                                                                                       |
+| TR-MSHO-0012 | A Move Ship order sets the ship's departure speed to 0.5 × √(thrust / total mass) LY per turn using the ship's cargo after all transfers for that turn.                                                        |
 | TR-MSHO-0014 | If the distance to the destination is less than or equal to the ship's speed, the ship ends the departure turn stationed at the destination with x and y equal to the destination's exact coordinates.         |
 | TR-MSHO-0015 | If the distance to the destination exceeds the ship's speed, the ship moves at full speed in a straight line toward it on departure and enters transit from its original station to the ordered destination.   |
 | TR-MSHO-0016 | A Move Ship order deducts the credits cost from the submitting player's credits.                                                                                                                               |
@@ -74,15 +76,19 @@ Next ID number: 0065
 | TR-REF-0009  | A Refinery costs 12 credits to build.                                                                                                                                                                          |
 | TR-RES-0061  | A new resource id is unique for that game.                                                                                                                                                                     |
 | TR-RES-0062  | A new resource id is deterministic.                                                                                                                                                                            |
+| TR-RES-0068  | Each unit of metal has a mass of 1.                                                                                                                                                                            |
 | TR-SHIP-0019 | A ship stationed at the start of the turn without a Move Ship or Claim Planet order remains stationed at the same body.                                                                                        |
 | TR-SHIP-0021 | A ship in transit retains its departure speed until it reaches its destination.                                                                                                                                |
 | TR-SHIP-0023 | If a ship starts the turn in transit and the remaining distance is less than or equal to its speed, it ends the turn stationed at the destination with x and y equal to the destination's exact coordinates.   |
 | TR-SHIP-0024 | If a ship starts the turn in transit and the remaining distance exceeds its speed, it moves at full speed in a straight line toward the destination and stays in transit with the same origin and destination. |
 | TR-SHIP-0025 | A ship in transit at the start of the turn incurs no additional travel cost.                                                                                                                                   |
+| TR-SHIP-0067 | A ship's total mass equals its empty mass plus the mass of its cargo.                                                                                                                                          |
 | TR-SS-0034   | A Scout Ship costs 10 credits to build.                                                                                                                                                                        |
 | TR-SS-0053   | A Scout Ship has a scan range of 2.5 LY.                                                                                                                                                                       |
 | TR-SY-0010   | A Shipyard costs 10 credits to build.                                                                                                                                                                          |
 | TR-TC-0001   | Every Trade Center gives its owner 5 credits.                                                                                                                                                                  |
 | TR-TC-0011   | A Trade Center costs 5 credits to build.                                                                                                                                                                       |
+| TR-TCO-0065  | A Transfer Cargo order moves each selected resource from the source inventory to the destination inventory.                                                                                                    |
+| TR-TCO-0066  | A Transfer Cargo order costs zero credits.                                                                                                                                                                     |
 | TR-TS-0033   | A Transport Ship costs 20 credits to build.                                                                                                                                                                    |
 | TR-TS-0054   | A Transport Ship has a scan range of 1.5 LY.                                                                                                                                                                   |

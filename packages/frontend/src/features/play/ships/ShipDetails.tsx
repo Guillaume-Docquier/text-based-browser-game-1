@@ -1,6 +1,13 @@
 import { CircleDot, Navigation } from "lucide-react"
-import type { ReactElement } from "react"
+import type { ReactElement, ReactNode } from "react"
+import { BodyRefType } from "shared/domain/world/BodyRefType.ts"
+import { ShipRules } from "shared/game-rules/ships/ShipRules.ts"
 import { ShipTraits } from "shared/game-rules/ships/ShipTraits.ts"
+import { CargoGrid } from "../cargo/CargoGrid.tsx"
+import { TransferCargo } from "../cargo/TransferCargo.tsx"
+import { TransferList } from "../cargo/TransferList.tsx"
+import { useCargo } from "../cargo/useCargo.ts"
+import { orderStyle } from "../orders/orderStyle.ts"
 import { ShipMarker } from "./ShipMarker.tsx"
 import { ShipOrders, type OrderActions } from "./ShipOrders.tsx"
 import { MapBodyLink, ShipRoute, type MapNavigation } from "./ShipRoute.tsx"
@@ -18,11 +25,10 @@ export function ShipDetails({
   canStart?: boolean
 }): ReactElement {
   const { ship, own, color, name, ownerName } = entry
-  const { mass, thrust, cargoSlots } = ShipTraits[ship.type]
   const pinned = map?.pinned ?? actions !== undefined
   const showOrder = pinned && own && entry.station !== undefined
-  const content = (
-    <div className="space-y-3 text-sm">
+  return (
+    <ShipDetailsPanel map={map}>
       <div className="flex items-center gap-3">
         <ShipMarker size={38} type={ship.type} color={color} own={own} />
         <div className="min-w-0 wrap-anywhere">
@@ -30,10 +36,42 @@ export function ShipDetails({
           <p className="text-muted-foreground">{ownerName}</p>
         </div>
       </div>
+      <ShipCargo entry={entry} actions={showOrder ? actions : undefined} />
+      {map !== undefined && <ShipNavigation entry={entry} map={map} />}
+      {showOrder && <ShipOrders entry={entry} actions={actions} canStart={canStart} map={map} />}
+    </ShipDetailsPanel>
+  )
+}
+
+function ShipDetailsPanel({ map, children }: { map: MapNavigation | undefined; children: ReactNode }): ReactElement {
+  if (map === undefined) {
+    return <div className="space-y-3 text-sm">{children}</div>
+  }
+  return (
+    <section
+      aria-label="Ship details"
+      aria-live="polite"
+      className={`${map.pinned ? "" : "pointer-events-none"} absolute right-4 top-[calc(var(--hud,0px)+1rem)] max-h-[calc(100%-var(--hud,0px)-5rem)] w-80 max-w-[calc(100%-var(--dock,0px)-2rem)] overflow-y-auto rounded-lg border bg-card px-5 py-4 text-card-foreground shadow-xl max-sm:mt-12`}
+    >
+      <div className="space-y-2 text-sm">{children}</div>
+    </section>
+  )
+}
+
+function ShipCargo({ entry, actions }: { entry: ShipEntry; actions: OrderActions | undefined }): ReactElement {
+  const { ship } = entry
+  const { thrust } = ShipTraits[ship.type]
+  const cargo = useCargo(ship)
+  const mass = ShipRules.totalMass(ship, cargo.projected)
+  const changedMass = mass !== ShipRules.totalMass(ship, cargo.actual)
+  const location = entry.station?.ref
+
+  return (
+    <>
       <dl className="grid grid-cols-3 divide-x border-y py-2.5 font-medium tabular-nums">
         <div>
           <dt className="text-xs font-normal text-muted-foreground">Mass</dt>
-          <dd>{mass}</dd>
+          <dd style={{ color: changedMass ? orderStyle.committed.color : undefined }}>{mass}</dd>
         </div>
         <div className="text-center">
           <dt className="text-xs font-normal text-muted-foreground">Thrust</dt>
@@ -42,24 +80,25 @@ export function ShipDetails({
         <div className="text-right">
           <dt className="text-xs font-normal text-muted-foreground">Cargo</dt>
           <dd>
-            {cargoSlots} {cargoSlots === 1 ? "slot" : "slots"}
+            <span style={{ color: cargo.actual.length === cargo.occupied ? undefined : orderStyle.committed.color }}>{cargo.occupied}</span>{" "}
+            / {cargo.capacity}
           </dd>
         </div>
       </dl>
-      {map !== undefined && <ShipNavigation entry={entry} map={map} />}
-      {showOrder && <ShipOrders entry={entry} actions={actions} canStart={canStart} map={map} />}
-    </div>
-  )
-  return map === undefined ? (
-    content
-  ) : (
-    <section
-      aria-label="Ship details"
-      aria-live="polite"
-      className={`${map.pinned ? "" : "pointer-events-none"} absolute right-4 top-[calc(var(--hud,48px)+1rem)] max-h-[calc(100%-var(--hud,48px)-5rem)] w-80 max-w-[calc(100%-var(--dock,0px)-2rem)] overflow-y-auto rounded-lg border bg-card px-5 py-4 text-card-foreground shadow-xl max-sm:mt-12`}
-    >
-      {content}
-    </section>
+      {cargo.capacity > 0 && (
+        <>
+          <CargoGrid plan={cargo} />
+          {actions !== undefined && location?.type === BodyRefType.PLANET && (
+            <>
+              <TransferCargo initial={cargo.ref} planetId={location.planetId} action={actions.submit} />
+              {cargo.transfers.length > 0 && (
+                <TransferList planetId={location.planetId} current={cargo.ref} transfers={cargo.transfers} action={actions.cancel} />
+              )}
+            </>
+          )}
+        </>
+      )}
+    </>
   )
 }
 

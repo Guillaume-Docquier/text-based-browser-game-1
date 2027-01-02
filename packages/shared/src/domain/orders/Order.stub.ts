@@ -1,5 +1,6 @@
 import type { UnbrandedProperties } from "@guillaume-docquier/tools-ts"
 import {
+  createTransferCargoDraftOrderStub,
   createBuildShipDraftOrderStub,
   createMoveShipDraftOrderStub,
   createBuildStructureDraftOrderStub,
@@ -38,4 +39,10 @@ export function createClaimPlanetOrderStub(
 
 export function createMoveShipOrderStub(order?: OrderStubOfType<typeof OrderType.MOVE_SHIP>): OrderOfType<typeof OrderType.MOVE_SHIP> {
   return { ...createMoveShipDraftOrderStub(order), id: OrderId.create(order?.id), cost: Credits.create(order?.cost ?? 0) }
+}
+
+export function createTransferCargoOrderStub(
+  order?: OrderStubOfType<typeof OrderType.TRANSFER_CARGO>,
+): OrderOfType<typeof OrderType.TRANSFER_CARGO> {
+  return { ...createTransferCargoDraftOrderStub(order), id: OrderId.create(order?.id), cost: Credits.create(order?.cost ?? 0) }
 }

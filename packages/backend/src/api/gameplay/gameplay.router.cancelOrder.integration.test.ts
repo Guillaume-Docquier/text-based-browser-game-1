@@ -8,6 +8,7 @@ import { readOrders } from "#testing/subscribeToTrpc.ts"
 import { CancelOrderError, CancelOrderErrorResponses } from "./cancelOrder/cancelOrder.error.ts"
 import { buildMine, buildSecondCommandCenter } from "./testing/construction.ts"
 import { createGameWithNonPlayer } from "./testing/createGameWithNonPlayer.ts"
+import { startCargoGame } from "./testing/startCargoGame.ts"
 import { startGame } from "./testing/startGame.ts"
 
 describe("gameplay.router.cancelOrder", () => {
@@ -48,6 +49,44 @@ describe("gameplay.router.cancelOrder", () => {
       turn: 2,
       orders: [{ ...retained, cost: 7, playerId: player.account.id, id: expect.any(String) }],
     })
+  })
+
+  it("should require canceling the incoming cargo transfer first and release both reservations for reuse", async () => {
+    // Arrange
+    await using db = await createIntegrationTestDb()
+    using server = new ApiServer(await createApiStub({ db }))
+    const { owner, gameId, loadScout, transport, first, second, advanceToTurn } = await startCargoGame(server, db)
+    const api = owner.client.gameplay
+    await api.submitOrder.mutate(loadScout)
+    await advanceToTurn(8)
+    const unloadScout = { ...loadScout, turn: 8, from: loadScout.to, to: transport }
+    const refillScout = { ...loadScout, turn: 8, resourceIds: [second.id] }
+    await api.submitOrder.mutate(unloadScout)
+    const [outgoing] = (await readOrders(owner.client, gameId)).orders
+    Assert.isDefined(outgoing)
+    await api.submitOrder.mutate(refillScout)
+    const pending = await readOrders(owner.client, gameId)
+    const incoming = pending.orders.find((order) => order.id !== outgoing.id)
+    Assert.isDefined(incoming)
+    const cancelOutgoing = { gameId, turn: 8, orderId: outgoing.id }
+
+    // Act & Assert
+    await expect(api.cancelOrder.mutate(cancelOutgoing)).rejects.toMatchErrorResponse(CancelOrderErrorResponses.INSUFFICIENT_CARGO_SPACE)
+    expect(await readOrders(owner.client, gameId)).toStrictEqual(pending)
+
+    await api.cancelOrder.mutate({ gameId, turn: 8, orderId: incoming.id })
+    expect((await readOrders(owner.client, gameId)).orders).toStrictEqual([outgoing])
+    await api.cancelOrder.mutate(cancelOutgoing)
+    expect((await readOrders(owner.client, gameId)).orders).toStrictEqual([])
+
+    await api.submitOrder.mutate(unloadScout)
+    await api.submitOrder.mutate(refillScout)
+    await advanceToTurn(9)
+    const resolved = await api.getWorldView.query({ gameId })
+    expect(resolved.inventory.filter((item) => [first.id, second.id].includes(item.id))).toStrictEqual([
+      { ...first, location: transport },
+      { ...second, location: loadScout.to },
+    ])
   })
 
   it("should not cancel other players' orders", async () => {

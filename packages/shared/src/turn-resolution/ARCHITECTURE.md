@@ -10,13 +10,70 @@ The caller must supply a consistent game state and validate orders against the g
 
 ## How effects work
 
-Turn Resolution uses [Game Rules](../game-rules/ARCHITECTURE.md) to convert orders, ships and buildings into [effects](effects/).
+Turn Resolution uses [Game Rules](../game-rules/ARCHITECTURE.md) to compute [effects](effects/) from submitted orders and the state of the world at the start of the turn. It computes all effects before applying any of them.
 
-Turn Resolution computes all effects from the same turn-start state before applying any of them. A Trade Center built this turn starts generating income next turn. A ship that departs this turn moves only through its order. Automatic movement applies to ships already in transit at turn start.
+The [effect dependency graph](effects/byEffectDependencies.ts) defines which effect types must precede others. After resolving contests, Turn Resolution applies effects in an order that respects all direct and transitive dependencies.
+
+Turn Resolution treats two effects as independent if neither depends on the other, directly or indirectly. Their relative order must not affect the outcome of the turn.
 
 Each effect handler updates a working copy of the world and records the same change in the delta.
 
-Effects on the same entity accumulate. For example, construction costs and Trade Center income contribute to a single credit change for each player.
+## Game State Delta
+
+Organize [`GameStateDelta`](game-state-deltas/GameStateDelta.ts) by entity and persistence operation. Multiple effects can change the same entity during a turn. They must contribute to the same delta, regardless of which gameplay operation produced them.
+
+Each entity can have up to three collections.
+
+| Operation | Naming convention    | Example          | Contents                                   |
+| --------- | -------------------- | ---------------- | ------------------------------------------ |
+| Insert    | `new<Entities>`      | `newShips`       | Complete entities to insert.               |
+| Update    | `<entities>`         | `ships`          | A map of entity deltas keyed by entity ID. |
+| Delete    | `removed<Entity>Ids` | `removedShipIds` | IDs of entities to remove.                 |
+
+Introduce a collection only when the corresponding operation is needed.
+
+Never introduce collections specific to a gameplay operation. For example, moving a resource changes its location in `resources`. Do not introduce `movedResources`.
+
+### Defining entity deltas
+
+Use [`EntityDelta`](game-state-deltas/EntityDelta.ts) to derive each entity delta from its domain model. The helper preserves the mandatory entity ID and makes the selected properties optional and writable.
+
+```ts
+export type PlayerDelta = EntityDelta<Player, "credits">
+
+export type ResourceDelta = EntityDelta<Resource, "location">
+
+export type PlanetDelta = EntityDelta<Planet, "metalDeposit" | "ownerPlayerId">
+
+export type ShipDelta = EntityDelta<Ship, "x" | "y" | "navigation">
+```
+
+- Explicitly select only the properties that Turn Resolution can currently change. Reading the delta declaration should tell you exactly which properties Turn Resolution can modify.
+- Add a property when introducing the first effect that can change it.
+- Remove a property when removing the last effect that can change it.
+- Always use `EntityDelta`, even when only one property can change.
+- Define each delta in its own file under [`game-state-deltas/`](game-state-deltas/), with a `create` function that initializes the delta with only its ID.
+
+```ts
+export type ResourceDelta = EntityDelta<Resource, "location">
+
+export const ResourceDelta = {
+  create: (id: ResourceId): ResourceDelta => ({ id }),
+}
+```
+
+### Applying changes to entity deltas
+
+Use `getOrInsertComputed` with the delta's `create` function to accumulate changes to the same entity.
+
+```ts
+delta.resources.getOrInsertComputed(resourceId, ResourceDelta.create).location = { ...to }
+```
+
+- Update only the properties affected by the effect.
+- Preserve changes previously recorded for other properties. Never replace an existing entity delta.
+- Store the final value of each changed property. For example, `PlayerDelta.credits` contains the player's end-of-turn balance after construction costs and Trade Center income.
+- Keep deltas independent of the database schema. Turn Processing owns the conversion from entity deltas to database updates.
 
 ## Contests
 

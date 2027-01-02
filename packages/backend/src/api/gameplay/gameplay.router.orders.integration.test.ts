@@ -13,6 +13,7 @@ import { createTurnProcessorStub } from "#turn-processing/TurnProcessor.stub.ts"
 import { GetOrdersError, GetOrdersErrorResponses } from "./orders/getOrders.error.ts"
 import { buildMine, buildSecondCommandCenter } from "./testing/construction.ts"
 import { createGameWithNonPlayer } from "./testing/createGameWithNonPlayer.ts"
+import { startCargoGame } from "./testing/startCargoGame.ts"
 import { startGame } from "./testing/startGame.ts"
 
 describe("gameplay.router.orders", () => {
@@ -46,6 +47,25 @@ describe("gameplay.router.orders", () => {
 
     // Assert
     expect(initial).toStrictEqual({ turn: 1, orders: [{ ...order, cost: 7, playerId: player.account.id, id: expect.any(String) }] })
+  })
+
+  it("should show a pending cargo transfer only to its owner and clear it next turn", async () => {
+    // Arrange
+    await using db = await createIntegrationTestDb()
+    using server = new ApiServer(await createApiStub({ db }))
+    const { owner, visitor, gameId, loadScout, advanceToTurn } = await startCargoGame(server, db)
+    await owner.client.gameplay.submitOrder.mutate(loadScout)
+
+    // Act
+    const ownerOrders = await readOrders(owner.client, gameId)
+    const visitorOrders = await readOrders(visitor.client, gameId)
+    await advanceToTurn(8)
+    const nextTurn = await readOrders(owner.client, gameId)
+
+    // Assert
+    expect(ownerOrders).toMatchObject({ turn: 7, orders: [loadScout] })
+    expect(visitorOrders).toStrictEqual({ turn: 7, orders: [] })
+    expect(nextTurn).toStrictEqual({ turn: 8, orders: [] })
   })
 
   it("should send the updated list to a connected subscriber when the player submits an order", async () => {

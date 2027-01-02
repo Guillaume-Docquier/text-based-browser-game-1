@@ -5,11 +5,12 @@ import { OrderType } from "shared/domain/orders/OrderType.ts"
 import type { Credits } from "shared/domain/players/Credits.ts"
 import { BodyRef } from "shared/domain/world/BodyRef.ts"
 import { calculateMoveShipOrderCost } from "shared/game-rules/orders/cost-calculators/calculateMoveShipOrderCost.ts"
-import { ShipRules } from "shared/game-rules/ships/ShipRules.ts"
 import { Button } from "@/components/button.tsx"
 import { SearchSelect } from "@/components/search-select.tsx"
 import type { SubmitOrderAction } from "../actions/useSubmitOrderAction.ts"
+import { useCargo, travelTurns } from "../cargo/useCargo.ts"
 import { usePreviewOrder } from "../orders/OrderDraftContext.tsx"
+import { orderStyle } from "../orders/orderStyle.ts"
 import { useCreditBalance } from "../orders/useCreditBalance.ts"
 import { usePlayGameContext } from "../PlayContext.tsx"
 import type { Destination } from "./destinations.ts"
@@ -99,7 +100,9 @@ export function TripFacts({
   cost: Credits | undefined
 }): ReactElement {
   const distance = destination === undefined ? undefined : Math.hypot(destination.body.x - ship.x, destination.body.y - ship.y)
-  const turns = distance === undefined ? undefined : ShipRules.tripTurns({ distance, speed: ShipRules.shipSpeed(ship) })
+  const cargo = useCargo(ship)
+  const turns = travelTurns(ship, destination, cargo.projected)
+  const changed = turns !== travelTurns(ship, destination, cargo.actual)
   const rows = [
     ["Distance", `${distance?.toFixed(2) ?? "—"} LY`],
     ["Travel time", `${turns ?? "—"} ${turns === 1 ? "turn" : "turns"}`],
@@ -110,7 +113,12 @@ export function TripFacts({
       {rows.map(([label, value]) => (
         <div key={label} className="flex justify-between gap-2 py-1.5 first:pt-0 last:pb-0">
           <dt className="shrink-0 text-muted-foreground">{label}</dt>
-          <dd className="text-right font-medium wrap-anywhere tabular-nums">{value}</dd>
+          <dd
+            style={{ color: label === "Travel time" && changed ? orderStyle.committed.color : undefined }}
+            className="text-right font-medium wrap-anywhere tabular-nums"
+          >
+            {value}
+          </dd>
         </div>
       ))}
     </dl>

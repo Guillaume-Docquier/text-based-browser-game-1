@@ -6,6 +6,7 @@ import { OrderType } from "shared/domain/orders/OrderType.ts"
 import { Credits } from "shared/domain/players/Credits.ts"
 import { BodyRef } from "shared/domain/world/BodyRef.ts"
 import { BuildingType } from "shared/domain/world/buildings/BuildingType.ts"
+import { InventoryRef } from "shared/domain/world/InventoryRef.ts"
 import { ResourceType } from "shared/domain/world/resources/ResourceType.ts"
 import { NavigationState } from "shared/domain/world/ships/NavigationState.ts"
 import { ShipType } from "shared/domain/world/ships/ShipType.ts"
@@ -197,7 +198,7 @@ describe("TurnProcessor", () => {
 
       // Assert
       expect(built.inventory).toStrictEqual([])
-      const metal = { id: expect.any(String), type: ResourceType.METAL, planetId: target.id }
+      const metal = { id: expect.any(String), type: ResourceType.METAL, location: InventoryRef.planet({ planetId: target.id }) }
       expect(mined.inventory).toStrictEqual([metal, metal])
       expect(visiting.inventory).toStrictEqual(mined.inventory)
       expect(accumulated.inventory).toStrictEqual([metal, metal, metal, metal])

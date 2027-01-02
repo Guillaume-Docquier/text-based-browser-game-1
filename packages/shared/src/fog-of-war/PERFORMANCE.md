@@ -4,9 +4,9 @@ Milliseconds per call to `computeFogOfWarUpdates` for all 16 players. P95 uses t
 
 | Scenario    | Owned planets | Ships | Movements | Samples |   Min | Median | Average |   P95 |   Max |
 | :---------- | ------------: | ----: | --------: | ------: | ----: | -----: | ------: | ----: | ----: |
-| Early game  |            20 |    20 |        20 |      40 | 0.143 |  0.206 |   0.215 | 0.297 | 0.344 |
-| Late game   |           200 |   500 |       300 |      40 | 0.561 |  0.609 |   0.666 | 0.926 | 1.121 |
-| Stress test |          1000 |  5000 |      3000 |      40 | 3.096 |  3.356 |   3.501 | 4.015 | 5.356 |
+| Early game  |            20 |    20 |        20 |      40 | 0.152 |  0.207 |   0.219 | 0.282 | 0.364 |
+| Late game   |           200 |   500 |       300 |      40 | 0.521 |  0.615 |   0.668 | 0.899 | 0.917 |
+| Stress test |          1000 |  5000 |      3000 |      40 | 3.136 |  3.377 |   3.497 | 4.014 | 4.738 |
 
 ## Workload
 
