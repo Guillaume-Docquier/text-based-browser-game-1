@@ -1,6 +1,6 @@
 import { Result, type Enumify } from "@guillaume-docquier/tools-ts"
 import type { DraftOrderOfType } from "#shared/domain/orders/DraftOrder.ts"
-import type { Order } from "#shared/domain/orders/Order.ts"
+import type { Order, OrderOfType } from "#shared/domain/orders/Order.ts"
 import { OrderId } from "#shared/domain/orders/OrderId.ts"
 import type { OrderType } from "#shared/domain/orders/OrderType.ts"
 import type { PlayerId } from "#shared/domain/players/PlayerId.ts"
@@ -14,7 +14,7 @@ import { NavigationState } from "#shared/domain/world/ships/NavigationState.ts"
 import type { Ship } from "#shared/domain/world/ships/Ship.ts"
 import { CreditRules } from "#shared/game-rules/credits/CreditRules.ts"
 import { PlanetRules } from "#shared/game-rules/planets/PlanetRules.ts"
-import { planInventory, type TransferOrder } from "#shared/game-rules/resources/InventoryRules.ts"
+import { planInventory } from "#shared/game-rules/resources/InventoryRules.ts"
 import { ShipTraits } from "#shared/game-rules/ships/ShipTraits.ts"
 
 export type TransferCargoOrderSubmissionContext = {
@@ -56,7 +56,7 @@ function ownedInventory(
 export function finalizeTransferCargoOrderSubmission(
   draft: DraftOrderOfType<typeof OrderType.TRANSFER_CARGO>,
   context: TransferCargoOrderSubmissionContext,
-): Result<TransferOrder, TransferCargoOrderSubmissionError> {
+): Result<OrderOfType<typeof OrderType.TRANSFER_CARGO>, TransferCargoOrderSubmissionError> {
   const { from, to, resourceIds, playerId } = draft
   const source = ownedInventory(from, playerId, context)
   const destination = ownedInventory(to, playerId, context)

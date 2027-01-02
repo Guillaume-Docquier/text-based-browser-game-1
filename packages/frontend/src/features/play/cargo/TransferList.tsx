@@ -3,10 +3,11 @@ import { Tooltip } from "@base-ui/react/tooltip"
 import { Result } from "@guillaume-docquier/tools-ts"
 import { ArrowDownLeft, ArrowUpRight, TriangleAlert, X } from "lucide-react"
 import { type ReactElement, useId } from "react"
+import type { OrderOfType } from "shared/domain/orders/Order.ts"
+import type { OrderType } from "shared/domain/orders/OrderType.ts"
 import { InventoryRef } from "shared/domain/world/InventoryRef.ts"
 import type { PlanetId } from "shared/domain/world/planets/PlanetId.ts"
 import { validateTransferCargoOrderCancellation } from "shared/game-rules/orders/cancellation-validators/validateTransferCargoOrderCancellation.ts"
-import type { TransferOrder } from "shared/game-rules/resources/InventoryRules.ts"
 import { Button } from "@/components/button.tsx"
 import type { CancelOrderAction } from "../actions/useCancelOrderAction.ts"
 import { orderStyle } from "../orders/orderStyle.ts"
@@ -22,7 +23,7 @@ export function TransferList({
 }: {
   planetId: PlanetId
   current: InventoryRef
-  transfers: TransferOrder[]
+  transfers: Array<OrderOfType<typeof OrderType.TRANSFER_CARGO>>
   action: CancelOrderAction
 }): ReactElement {
   const choices = useInventories(planetId)
@@ -52,7 +53,7 @@ function TransferRow({
   action,
 }: {
   current: InventoryRef
-  order: TransferOrder
+  order: OrderOfType<typeof OrderType.TRANSFER_CARGO>
   choices: CargoInventory[]
   action: CancelOrderAction
 }): ReactElement | null {

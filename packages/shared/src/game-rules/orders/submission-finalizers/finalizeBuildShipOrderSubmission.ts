@@ -1,6 +1,6 @@
 import { type Enumify, Result } from "@guillaume-docquier/tools-ts"
 import type { DraftOrderOfType } from "#shared/domain/orders/DraftOrder.ts"
-import type { Order } from "#shared/domain/orders/Order.ts"
+import type { Order, OrderOfType } from "#shared/domain/orders/Order.ts"
 import { OrderId } from "#shared/domain/orders/OrderId.ts"
 import { OrderType } from "#shared/domain/orders/OrderType.ts"
 import type { Credits } from "#shared/domain/players/Credits.ts"
@@ -28,7 +28,7 @@ export const BuildShipOrderSubmissionError = {
 export function finalizeBuildShipOrderSubmission(
   draft: DraftOrderOfType<typeof OrderType.BUILD_SHIP>,
   { buildingType, ownerPlayerId, credits, committedOrders }: BuildShipOrderSubmissionContext,
-): Result<Order, BuildShipOrderSubmissionError> {
+): Result<OrderOfType<typeof OrderType.BUILD_SHIP>, BuildShipOrderSubmissionError> {
   if (ownerPlayerId !== draft.playerId) {
     return Result.Failure(BuildShipOrderSubmissionError.PLANET_NOT_OWNED)
   }

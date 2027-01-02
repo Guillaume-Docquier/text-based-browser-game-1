@@ -1,6 +1,6 @@
 import { type Enumify, Result } from "@guillaume-docquier/tools-ts"
 import type { DraftOrderOfType } from "#shared/domain/orders/DraftOrder.ts"
-import type { Order } from "#shared/domain/orders/Order.ts"
+import type { Order, OrderOfType } from "#shared/domain/orders/Order.ts"
 import { OrderId } from "#shared/domain/orders/OrderId.ts"
 import { OrderType } from "#shared/domain/orders/OrderType.ts"
 import type { Player } from "#shared/domain/players/Player.ts"
@@ -8,8 +8,6 @@ import type { Building } from "#shared/domain/world/buildings/Building.ts"
 import type { Planet } from "#shared/domain/world/planets/Planet.ts"
 import { constructionCapacity } from "#shared/game-rules/buildings/constructionCapacity.ts"
 import { calculateBuildStructureOrderCost } from "#shared/game-rules/orders/cost-calculators/calculateBuildStructureOrderCost.ts"
-
-type BuildStructureDraftOrder = DraftOrderOfType<typeof OrderType.BUILD_STRUCTURE>
 
 export type BuildStructureOrderSubmissionContext = {
   player: Pick<Player, "id" | "credits">
@@ -28,9 +26,9 @@ export const BuildStructureOrderSubmissionError = {
 } as const
 
 export function finalizeBuildStructureOrderSubmission(
-  draftOrder: BuildStructureDraftOrder,
+  draftOrder: DraftOrderOfType<typeof OrderType.BUILD_STRUCTURE>,
   { player, planet, planetBuildings, committedOrders }: BuildStructureOrderSubmissionContext,
-): Result<Order, BuildStructureOrderSubmissionError> {
+): Result<OrderOfType<typeof OrderType.BUILD_STRUCTURE>, BuildStructureOrderSubmissionError> {
   if (draftOrder.playerId !== planet.ownerPlayerId) {
     return Result.Failure(BuildStructureOrderSubmissionError.PLANET_NOT_OWNED)
   }

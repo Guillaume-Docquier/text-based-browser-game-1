@@ -1,6 +1,6 @@
 import { type Enumify, Result, type XY } from "@guillaume-docquier/tools-ts"
 import type { DraftOrderOfType } from "#shared/domain/orders/DraftOrder.ts"
-import type { Order } from "#shared/domain/orders/Order.ts"
+import type { Order, OrderOfType } from "#shared/domain/orders/Order.ts"
 import { OrderId } from "#shared/domain/orders/OrderId.ts"
 import type { OrderType } from "#shared/domain/orders/OrderType.ts"
 import type { Credits } from "#shared/domain/players/Credits.ts"
@@ -33,7 +33,7 @@ export const MoveShipOrderSubmissionError = {
 export function finalizeMoveShipOrderSubmission(
   draft: DraftOrderOfType<typeof OrderType.MOVE_SHIP>,
   context: MoveShipOrderSubmissionContext,
-): Result<Order, MoveShipOrderSubmissionError> {
+): Result<OrderOfType<typeof OrderType.MOVE_SHIP>, MoveShipOrderSubmissionError> {
   if (context.ship?.id !== draft.shipId) {
     return Result.Failure(MoveShipOrderSubmissionError.SHIP_NOT_FOUND)
   }

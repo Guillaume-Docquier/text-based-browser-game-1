@@ -4,7 +4,6 @@ import { InventoryRef } from "#shared/domain/world/InventoryRef.ts"
 import type { Resource } from "#shared/domain/world/resources/Resource.ts"
 import type { ResourceId } from "#shared/domain/world/resources/ResourceId.ts"
 
-export type TransferOrder = OrderOfType<typeof OrderType.TRANSFER_CARGO>
 export type InventoryPlan = {
   actual: Resource[]
   retained: Resource[]
@@ -12,7 +11,7 @@ export type InventoryPlan = {
   available: Resource[]
   incoming: Resource[]
   outgoing: Resource[]
-  transfers: TransferOrder[]
+  transfers: Array<OrderOfType<typeof OrderType.TRANSFER_CARGO>>
   occupied: number
   free: number
 }
@@ -30,7 +29,7 @@ export function planInventory(
   orders: readonly Order[],
 ): InventoryPlan {
   const transfers = orders.filter(
-    (order): order is TransferOrder =>
+    (order): order is OrderOfType<typeof OrderType.TRANSFER_CARGO> =>
       order.type === OrderType.TRANSFER_CARGO && (InventoryRef.equals(ref, order.from) || InventoryRef.equals(ref, order.to)),
   )
   const incomingIds = new Set(transfers.filter((order) => InventoryRef.equals(ref, order.to)).flatMap((order) => order.resourceIds))

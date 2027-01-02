@@ -1,11 +1,11 @@
 import { Assert } from "@guillaume-docquier/tools-ts"
 import { and, eq } from "drizzle-orm"
-import type { Order } from "shared/domain/orders/Order.ts"
+import type { Order, OrderOfType } from "shared/domain/orders/Order.ts"
 import type { OrderId } from "shared/domain/orders/OrderId.ts"
+import type { OrderType } from "shared/domain/orders/OrderType.ts"
 import { InventoryRefType } from "shared/domain/world/InventoryRefType.ts"
 import type { TransferCargoOrderCancellationContext } from "shared/game-rules/orders/cancellation-validators/validateTransferCargoOrderCancellation.ts"
 import { PlanetRules } from "shared/game-rules/planets/PlanetRules.ts"
-import type { TransferOrder } from "shared/game-rules/resources/InventoryRules.ts"
 import { ShipTraits } from "shared/game-rules/ships/ShipTraits.ts"
 import type { Clock } from "#lib/Clock.ts"
 import type { Transaction } from "#lib/db/createDb.ts"
@@ -49,7 +49,7 @@ export class CancelOrderRepository {
   }
 
   public async getTransferCargoOrderCancellationContext(
-    { gameId, from }: TransferOrder,
+    { gameId, from }: OrderOfType<typeof OrderType.TRANSFER_CARGO>,
     committedOrders: Order[],
     tx: Transaction,
   ): Promise<TransferCargoOrderCancellationContext> {
