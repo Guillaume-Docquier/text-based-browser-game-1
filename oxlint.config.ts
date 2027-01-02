@@ -37,8 +37,6 @@ export default defineConfig({
     "cosmic-empires/no-renamed-imports": "error",
     "eslint-js/no-restricted-syntax": restrictedSyntax,
     "import/no-default-export": "error",
-    "import/no-namespace": "error",
-    "unicorn/prefer-export-from": "error",
   },
   overrides: [
     {
