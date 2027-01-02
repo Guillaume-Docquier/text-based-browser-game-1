@@ -43,6 +43,82 @@ describe("global lint rules in source files", () => {
     ["frontend", "packages/frontend/src/fixture.ts"],
     ["shared", "packages/shared/src/fixture.ts"],
   ])("%s source files", (_scope, path) => {
+    describe("in operator", () => {
+      it.each([
+        {
+          name: "reject the 'in' operator with a string literal key",
+          code: `
+            export function hasId(value: object): boolean {
+              return "id" in value
+            }
+          `,
+          expected: ["eslint-js(no-restricted-syntax)"],
+        },
+        {
+          name: "allow 'in' in a mapped type",
+          code: `
+            export type Flags<T> = { [Key in keyof T]: boolean }
+          `,
+          expected: [],
+        },
+      ])("should $name", async ({ code, expected }) => {
+        // Arrange
+        const fixture = { path, code }
+
+        // Act
+        const diagnostics = await session.lint(fixture)
+
+        // Assert
+        expect(diagnostics).toStrictEqual(expected)
+      })
+    })
+
+    describe("property checks", () => {
+      const restrictedProperty = "eslint(no-restricted-properties)"
+
+      it.each([
+        ["Object.hasOwn(value, key)", [restrictedProperty]],
+        ["Reflect.has(value, key)", [restrictedProperty]],
+        ["value.hasOwnProperty(key)", ["eslint(no-prototype-builtins)", restrictedProperty]],
+        ["Object.prototype.hasOwnProperty.call(value, key)", [restrictedProperty]],
+        ["hasOwnProperty.call(value, key)", ["eslint(no-restricted-globals)"]],
+      ])("should reject %s", async (expression, expected) => {
+        // Arrange
+        const fixture = {
+          path,
+          code: `
+            export function hasKey(value: object, key: string): boolean {
+              return ${expression}
+            }
+          `,
+        }
+
+        // Act
+        const diagnostics = await session.lint(fixture)
+
+        // Assert
+        expect(diagnostics).toStrictEqual(expected)
+      })
+
+      it("should allow Map.has", async () => {
+        // Arrange
+        const fixture = {
+          path,
+          code: `
+            export function hasKey(values: ReadonlyMap<string, number>, key: string): boolean {
+              return values.has(key)
+            }
+          `,
+        }
+
+        // Act
+        const diagnostics = await session.lint(fixture)
+
+        // Assert
+        expect(diagnostics).toStrictEqual([])
+      })
+    })
+
     describe("conditional object spreads", () => {
       it.each([
         {

@@ -2,6 +2,7 @@ import { cn } from "cn"
 import { Flag } from "lucide-react"
 import type { ReactElement } from "react"
 import { ObservationState } from "shared/domain/observations/ObservationState.ts"
+import { OrderType } from "shared/domain/orders/OrderType.ts"
 import type { ShipId } from "shared/domain/world/ships/ShipId.ts"
 import { ShipTraits } from "shared/game-rules/ships/ShipTraits.ts"
 import { ScrollArea } from "@/components/scroll-area.tsx"
@@ -72,7 +73,7 @@ export function Hangar({
                     </svg>
                   )}
                 </span>
-                <ShipMarker size={50} type={ship.type} color={color} own={own} />
+                <ShipMarker kind="ship" size={50} shipType={ship.type} color={color} own={own} />
                 <span className="min-w-0">
                   <span className="block font-semibold">
                     {name}
@@ -102,7 +103,7 @@ function OrderPill({ order }: { order: Departure | Claim | undefined }): ReactEl
   if (order === undefined) {
     return null
   }
-  const destination = "destination" in order ? order.destination : undefined
+  const destination = order.type === OrderType.MOVE_SHIP ? order.destination : undefined
   const showCoordinates = destination?.body.state === ObservationState.UNKNOWN
   return (
     <span

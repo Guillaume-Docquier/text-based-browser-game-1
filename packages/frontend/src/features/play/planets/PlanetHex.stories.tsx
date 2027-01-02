@@ -10,21 +10,21 @@ const meta = {
 } satisfies Meta<typeof PlanetHex>
 export default meta
 
-const tiles: ReadonlyArray<{ content: PlanetHexContent | undefined; showBuildPrompt: boolean }> = [
-  { content: undefined, showBuildPrompt: false },
-  { content: undefined, showBuildPrompt: true },
-  { content: { state: "draft", buildingType: BuildingType.TRADE_CENTER }, showBuildPrompt: true },
-  { content: { state: "committed", buildingType: BuildingType.TRADE_CENTER }, showBuildPrompt: true },
-  { content: { state: "built", buildingType: BuildingType.TRADE_CENTER }, showBuildPrompt: true },
-]
+const tiles: Record<string, { content: PlanetHexContent | undefined; showBuildPrompt: boolean }> = {
+  empty: { content: undefined, showBuildPrompt: false },
+  build: { content: undefined, showBuildPrompt: true },
+  draft: { content: { type: "construction", state: "draft", buildingType: BuildingType.TRADE_CENTER }, showBuildPrompt: true },
+  committed: { content: { type: "construction", state: "committed", buildingType: BuildingType.TRADE_CENTER }, showBuildPrompt: true },
+  built: { content: { type: "building", buildingType: BuildingType.TRADE_CENTER }, showBuildPrompt: true },
+}
 
 export const Interactive: StoryObj = {
   render: () => (
     <div className="grid w-[min(38rem,90vw)] grid-cols-5 gap-3">
       {[false, true].map((selected, row) =>
-        tiles.map((tile, column) => (
-          <div key={`${row}-${tile.content?.state ?? (tile.showBuildPrompt ? "build" : "empty")}`} className="aspect-[1.1547]">
-            <PlanetHex area={row * tiles.length + column + 1} {...tile} selected={selected} onPreview={noop} onSelect={noop} />
+        Object.entries(tiles).map(([name, tile], column, entries) => (
+          <div key={`${row}-${name}`} className="aspect-[1.1547]">
+            <PlanetHex area={row * entries.length + column + 1} {...tile} selected={selected} onPreview={noop} onSelect={noop} />
           </div>
         )),
       )}

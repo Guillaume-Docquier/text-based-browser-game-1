@@ -86,7 +86,7 @@ export function systemShips(
 
 function addSystemFlight({ markers, routes }: MapShips, star: XY, entry: Flight): void {
   const position = systemPosition(star, entry.ship)
-  if ("orientationDegrees" in entry) {
+  if (entry.visibility === "limited") {
     if (insideSystem(star, entry.ship)) {
       markers.push({ entry, position, orientationDegrees: entry.orientationDegrees })
     }
@@ -141,7 +141,7 @@ export function galaxyShips(stations: Stations, size: number): MapShips {
 }
 
 function addGalaxyFlight(map: MapShips, entry: Flight, size: number): void {
-  if ("orientationDegrees" in entry) {
+  if (entry.visibility === "limited") {
     map.markers.push({ entry, position: galaxyPosition(entry.ship), orientationDegrees: entry.orientationDegrees })
   } else {
     addGalaxyTrip(map, { entry, origin: entry.origin, destination: entry.destination }, size)

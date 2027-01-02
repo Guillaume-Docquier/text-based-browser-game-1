@@ -9,7 +9,6 @@ import { InventoryRef } from "shared/domain/world/InventoryRef.ts"
 import { createPlanetStub } from "shared/domain/world/planets/Planet.stub.ts"
 import { createResourceStub } from "shared/domain/world/resources/Resource.stub.ts"
 import { NavigationState } from "shared/domain/world/ships/NavigationState.ts"
-import { createShipStub } from "shared/domain/world/ships/Ship.stub.ts"
 import { ShipType } from "shared/domain/world/ships/ShipType.ts"
 import { createStarStub } from "shared/domain/world/stars/Star.stub.ts"
 import { describe, it, expect } from "vitest"
@@ -18,7 +17,7 @@ import { setupBrowserApiWorker } from "@/testing/browserApiWorker.ts"
 import { renderApplicationPage } from "@/testing/renderApplicationPage.tsx"
 import { GalaxyPage } from "../galaxy/GalaxyPage.tsx"
 import * as stories from "../planets/PlanetDetails.stories.tsx"
-import { createPlayGameContextStub, visiblePlanet, visibleStar } from "../PlayContext.stub.ts"
+import { createPlayGameContextStub, createShipViewStub, visiblePlanet, visibleStar } from "../PlayContext.stub.ts"
 import { PlayGameContextProvider } from "../PlayContext.tsx"
 
 const { BlockedCancellation, CargoTransfers, ForeignWarehouse, SixteenResourceTransfer } = composeStories(stories)
@@ -44,8 +43,8 @@ describe("Transfer cargo submission", () => {
     const game = createPlayGameContextStub({ galaxy: { systems: [{ star: visibleStar(star), planets: [visiblePlanet(planet)] }] } })
     const { player, gameId, turn } = game.worldView
     const navigation = NavigationState.stationed({ at: BodyRef.planet({ planetId: planet.id }) })
-    const scout = createShipStub({ ownerPlayerId: player.id, type: ShipType.SCOUT, navigation })
-    const transport = createShipStub({ ownerPlayerId: player.id, type: ShipType.TRANSPORT, navigation })
+    const scout = createShipViewStub({ ownerPlayerId: player.id, type: ShipType.SCOUT, navigation })
+    const transport = createShipViewStub({ ownerPlayerId: player.id, type: ShipType.TRANSPORT, navigation })
     const move = createMoveShipOrderStub({ playerId: player.id, shipId: scout.id, destination: BodyRef.star({ starId: star.id }) })
     const metal = createResourceStub({ location: InventoryRef.ship({ shipId: scout.id }) })
     const retry = Promise.withResolvers<Response>()

@@ -137,7 +137,8 @@ export function ShipMarkers({
               size={size}
               color={departure !== undefined ? orderStyle[departure.state].color : entry.color}
               own={own}
-              type={ship.type}
+              kind="ship"
+              shipType={ship.type}
               angle={orientationDegrees}
               selected={selected}
               highlighted={ship.id === selection.preview}

@@ -10,7 +10,6 @@ import { BodyRef } from "shared/domain/world/BodyRef.ts"
 import { createGalaxyStub } from "shared/domain/world/Galaxy.stub.ts"
 import { createPlanetStub } from "shared/domain/world/planets/Planet.stub.ts"
 import { NavigationState } from "shared/domain/world/ships/NavigationState.ts"
-import { createShipStub } from "shared/domain/world/ships/Ship.stub.ts"
 import { ShipType } from "shared/domain/world/ships/ShipType.ts"
 import { createStarStub } from "shared/domain/world/stars/Star.stub.ts"
 import { StarPreset } from "shared/domain/world/stars/StarPreset.ts"
@@ -18,6 +17,7 @@ import { createStarSystemStub } from "shared/domain/world/StarSystem.stub.ts"
 import { Button } from "@/components/button.tsx"
 import {
   createPlayGameContextStub,
+  createShipViewStub,
   passingShip,
   unknownStar,
   visibleGalaxy,
@@ -63,9 +63,9 @@ const meta = {
     currentPlayerId: player.id,
     stations: stationedShips(
       [
-        createShipStub({ ownerPlayerId: player.id, navigation: atTerra }),
-        createShipStub({ ownerPlayerId: opponent.id, navigation: atTerra }),
-        createShipStub({
+        createShipViewStub({ ownerPlayerId: player.id, navigation: atTerra }),
+        createShipViewStub({ ownerPlayerId: opponent.id, navigation: atTerra }),
+        createShipViewStub({
           ownerPlayerId: rival.id,
           navigation: NavigationState.stationed({ at: BodyRef.planet({ planetId: mars.id }) }),
         }),
@@ -132,8 +132,8 @@ export const InTransit: Story = {
     scans: [{ id: "transport", x: 44, y: 52, range: 1.5 }],
     stations: stationedShips(
       [
-        passingShip(createShipStub({ ownerPlayerId: opponent.id, x: 44, y: 52 }), 90),
-        createShipStub({ ownerPlayerId: player.id, x: 44, y: 52, navigation: transit }),
+        passingShip(createShipViewStub({ ownerPlayerId: opponent.id, x: 44, y: 52 }), 90),
+        createShipViewStub({ ownerPlayerId: player.id, x: 44, y: 52, navigation: transit }),
       ],
       [player, opponent],
       player.id,
@@ -142,7 +142,7 @@ export const InTransit: Story = {
   },
 }
 
-const departing = createShipStub({
+const departing = createShipViewStub({
   type: ShipType.TRANSPORT,
   ownerPlayerId: player.id,
   x: origin.x,
@@ -164,7 +164,7 @@ export const CommittedMove: Story = {
       [player],
       player.id,
       bodies,
-      new Map([[departing.id, { state: "committed", destination: target, order }]]),
+      new Map([[departing.id, { type: order.type, state: "committed", destination: target, order }]]),
     ),
   },
 }

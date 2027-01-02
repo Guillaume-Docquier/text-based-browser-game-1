@@ -11,9 +11,9 @@ import { BUILDING_PRESENTATION } from "./buildingPresentation.ts"
 export type ShipBuild = { state: "draft" | "committed"; shipType: ShipType }
 
 export type PlanetHexContent =
-  | { state: "draft" | "committed"; claim: true }
-  | { state: "built"; buildingType: BuildingType; shipBuild?: ShipBuild | undefined }
-  | { state: "draft" | "committed"; buildingType: BuildingType }
+  | { type: "claim"; state: "draft" | "committed" }
+  | { type: "building"; buildingType: BuildingType; shipBuild?: ShipBuild | undefined }
+  | { type: "construction"; state: "draft" | "committed"; buildingType: BuildingType }
 
 const HEXAGON = "polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%)"
 
@@ -35,7 +35,7 @@ export function PlanetHex({
   onSelect: (area: number) => void
 }): ReactElement {
   const presentation = presentArea(content, showBuildPrompt)
-  const { description, banner, construction } = presentation
+  const { description, banner, construction, claim } = presentation
 
   return (
     <button
@@ -71,9 +71,9 @@ export function PlanetHex({
       />
       {construction !== undefined && <ConstructionOutline state={construction} />}
       <HexArtwork {...presentation} />
-      {content !== undefined && "claim" in content && (
+      {claim !== undefined && (
         <span className="absolute w-[40%] aspect-[40/46]">
-          <ClaimFlag state={content.state} />
+          <ClaimFlag state={claim} />
         </span>
       )}
       {banner !== undefined && <ShipBuildBanner {...banner} />}
@@ -87,6 +87,7 @@ type AreaPresentation = {
   art?: string
   banner?: ShipBanner
   construction?: "draft" | "committed"
+  claim?: "draft" | "committed"
 }
 
 function HexArtwork({ art, banner, construction, placeholder }: AreaPresentation): ReactElement {
@@ -129,20 +130,25 @@ function presentArea(content: PlanetHexContent | undefined, showBuildPrompt: boo
   if (content === undefined) {
     return { description: "Empty area", placeholder: showBuildPrompt ? "+" : "" }
   }
-  if ("claim" in content) {
-    const { name, art } = BUILDING_PRESENTATION[BuildingType.COMMAND_CENTER]
-    return { art, construction: content.state, description: `${name}, ${content.state} claim` }
+  switch (content.type) {
+    case "claim": {
+      const { name, art } = BUILDING_PRESENTATION[BuildingType.COMMAND_CENTER]
+      return { art, construction: content.state, claim: content.state, description: `${name}, ${content.state} claim` }
+    }
+    case "construction": {
+      const { name, art } = BUILDING_PRESENTATION[content.buildingType]
+      return { art, construction: content.state, description: `${name}, ${content.state} construction` }
+    }
+    case "building": {
+      const { name, art } = BUILDING_PRESENTATION[content.buildingType]
+      if (content.shipBuild === undefined) {
+        return { art, description: name }
+      }
+      const { state, shipType } = content.shipBuild
+      const shipName = SHIP_PRESENTATION[shipType].name
+      return { art, banner: { name: shipName, state }, description: `${name}, ${shipName} build ${state}` }
+    }
   }
-  const { name, art } = BUILDING_PRESENTATION[content.buildingType]
-  if (content.state !== "built") {
-    return { art, construction: content.state, description: `${name}, ${content.state} construction` }
-  }
-  if (content.shipBuild !== undefined) {
-    const { state, shipType } = content.shipBuild
-    const shipName = SHIP_PRESENTATION[shipType].name
-    return { art, banner: { name: shipName, state }, description: `${name}, ${shipName} build ${state}` }
-  }
-  return { art, description: name }
 }
 
 function ConstructionOutline({ state }: { state: "draft" | "committed" }): ReactElement {

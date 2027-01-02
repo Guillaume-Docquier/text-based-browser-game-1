@@ -8,6 +8,8 @@ import { TurnStatus } from "shared/domain/turns/TurnStatus.ts"
 import type { createGalaxyStub } from "shared/domain/world/Galaxy.stub.ts"
 import type { Planet } from "shared/domain/world/planets/Planet.ts"
 import { NavigationStateType } from "shared/domain/world/ships/NavigationStateType.ts"
+import { createShipStub } from "shared/domain/world/ships/Ship.stub.ts"
+import type { Ship } from "shared/domain/world/ships/Ship.ts"
 import type { Star } from "shared/domain/world/stars/Star.ts"
 import type { createStarSystemStub } from "shared/domain/world/StarSystem.stub.ts"
 import { CreditRules } from "shared/game-rules/credits/CreditRules.ts"
@@ -82,6 +84,15 @@ export function unknownStar({ id, coordinates, x, y }: Star): UnknownStarView {
   return { id, coordinates, x, y, state: ObservationState.UNKNOWN }
 }
 
+export function createShipViewStub(options: Parameters<typeof createShipStub>[0]): ShipView & Ship {
+  const ship = createShipStub(options)
+  const { navigation } = ship
+  return {
+    ...ship,
+    navigation: navigation.type === NavigationStateType.STATIONED ? navigation : { ...navigation, visibility: "full" },
+  }
+}
+
 export function passingShip(ship: ShipView, orientationDegrees: number): ShipView {
-  return { ...ship, navigation: { type: NavigationStateType.IN_TRANSIT, orientationDegrees } }
+  return { ...ship, navigation: { type: NavigationStateType.IN_TRANSIT, visibility: "limited", orientationDegrees } }
 }

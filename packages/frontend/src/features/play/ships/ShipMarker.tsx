@@ -9,7 +9,7 @@ type MarkerProps = {
   own: boolean
   selected?: boolean
   highlighted?: boolean
-} & ({ type: ShipType } | { count: number })
+} & ({ kind: "ship"; shipType: ShipType } | { kind: "group"; count: number })
 
 export function ShipMarker(props: MarkerProps): ReactElement {
   const { size, color, own, selected = false, highlighted = false } = props
@@ -34,8 +34,8 @@ export function ShipMarker(props: MarkerProps): ReactElement {
 }
 
 function MarkerContent(props: MarkerProps): ReactElement {
-  if ("type" in props) {
-    const { Icon } = SHIP_PRESENTATION[props.type]
+  if (props.kind === "ship") {
+    const { Icon } = SHIP_PRESENTATION[props.shipType]
     return <Icon x={16} y={props.angle === undefined ? 20 : 16} size={18} color={props.color} strokeWidth={2.5} />
   }
   return (

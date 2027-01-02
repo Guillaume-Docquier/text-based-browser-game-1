@@ -24,7 +24,6 @@ import { PlanetSize } from "shared/domain/world/planets/PlanetSize.ts"
 import { createResourceStub } from "shared/domain/world/resources/Resource.stub.ts"
 import type { Resource } from "shared/domain/world/resources/Resource.ts"
 import { NavigationState } from "shared/domain/world/ships/NavigationState.ts"
-import { createShipStub } from "shared/domain/world/ships/Ship.stub.ts"
 import { ShipType } from "shared/domain/world/ships/ShipType.ts"
 import { createStarStub } from "shared/domain/world/stars/Star.stub.ts"
 import { calculateBuildShipOrderCost } from "shared/game-rules/orders/cost-calculators/calculateBuildShipOrderCost.ts"
@@ -33,7 +32,7 @@ import { calculateMoveShipOrderCost } from "shared/game-rules/orders/cost-calcul
 import { fn, within } from "storybook/test"
 import { CreditBalance } from "../components/CreditBalance.tsx"
 import { useCreditBalance } from "../orders/useCreditBalance.ts"
-import { createPlayGameContextStub, visibleStar, visiblePlanet, unknownPlanet } from "../PlayContext.stub.ts"
+import { createPlayGameContextStub, createShipViewStub, visibleStar, visiblePlanet, unknownPlanet } from "../PlayContext.stub.ts"
 import { PlayGameContextProvider } from "../PlayContext.tsx"
 import { destinations } from "../ships/destinations.ts"
 import { PlanetDetails } from "./PlanetDetails.tsx"
@@ -71,9 +70,9 @@ const terra = visiblePlanet(
 )
 const atTerra = NavigationState.stationed({ at: BodyRef.planet({ planetId: terra.id }) })
 const defaultShips = [
-  createShipStub({ ownerPlayerId, type: ShipType.SCOUT, navigation: atTerra }),
-  createShipStub({ ownerPlayerId, type: ShipType.TRANSPORT, navigation: atTerra, x: terra.x, y: terra.y }),
-  createShipStub({ ownerPlayerId, type: ShipType.SCOUT, navigation: atTerra }),
+  createShipViewStub({ ownerPlayerId, type: ShipType.SCOUT, navigation: atTerra }),
+  createShipViewStub({ ownerPlayerId, type: ShipType.TRANSPORT, navigation: atTerra, x: terra.x, y: terra.y }),
+  createShipViewStub({ ownerPlayerId, type: ShipType.SCOUT, navigation: atTerra }),
 ]
 type StoryProps = ComponentProps<typeof PlanetDetails> & {
   cargo?: Resource[]
@@ -221,10 +220,10 @@ export const CrowdedHangar: Story = {
   args: {
     ships: [
       ...defaultShips,
-      createShipStub({ ownerPlayerId, type: ShipType.SCOUT, navigation: atTerra }),
-      createShipStub({ ownerPlayerId, type: ShipType.TRANSPORT, navigation: atTerra }),
-      createShipStub({ ownerPlayerId, type: ShipType.SCOUT, navigation: atTerra }),
-      createShipStub({ ownerPlayerId, type: ShipType.COLONY, navigation: atTerra }),
+      createShipViewStub({ ownerPlayerId, type: ShipType.SCOUT, navigation: atTerra }),
+      createShipViewStub({ ownerPlayerId, type: ShipType.TRANSPORT, navigation: atTerra }),
+      createShipViewStub({ ownerPlayerId, type: ShipType.SCOUT, navigation: atTerra }),
+      createShipViewStub({ ownerPlayerId, type: ShipType.COLONY, navigation: atTerra }),
     ],
   },
 }
@@ -385,7 +384,7 @@ export const Claimable: Story = {
     planet: { ...meta.args.planet, ownerPlayerId: null },
     buildings: [],
     ownerName: undefined,
-    ships: [createShipStub({ ownerPlayerId, type: ShipType.COLONY, navigation: atTerra, x: terra.x, y: terra.y })],
+    ships: [createShipViewStub({ ownerPlayerId, type: ShipType.COLONY, navigation: atTerra, x: terra.x, y: terra.y })],
   },
 }
 
@@ -405,8 +404,8 @@ export const CommittedClaim: Story = {
   },
 }
 
-const freighter = createShipStub({ ownerPlayerId, type: ShipType.TRANSPORT, navigation: atTerra })
-const scout = createShipStub({ ownerPlayerId, type: ShipType.SCOUT, navigation: atTerra })
+const freighter = createShipViewStub({ ownerPlayerId, type: ShipType.TRANSPORT, navigation: atTerra })
+const scout = createShipViewStub({ ownerPlayerId, type: ShipType.SCOUT, navigation: atTerra })
 const scoutMetal = createResourceStub({ location: InventoryRef.ship({ shipId: scout.id }) })
 const transportMetal = createResourceStub({ location: InventoryRef.ship({ shipId: freighter.id }) })
 const cargo = [scoutMetal, transportMetal]
@@ -416,7 +415,7 @@ const moves = [freighter, scout].map((ship) =>
 
 export const CargoTransfers: Story = {
   args: {
-    ships: [freighter, scout, createShipStub({ ownerPlayerId, type: ShipType.COLONY, navigation: atTerra })],
+    ships: [freighter, scout, createShipViewStub({ ownerPlayerId, type: ShipType.COLONY, navigation: atTerra })],
     metal: 5,
     cargo,
     existingOrders: moves,
@@ -427,7 +426,7 @@ export const ForeignWarehouse: Story = {
     ...CargoTransfers.args,
     planet: { ...terra, ownerPlayerId: nova.id },
     ownerName: nova.alias,
-    ships: [freighter, scout, createShipStub({ ownerPlayerId: nova.id, type: ShipType.TRANSPORT, navigation: atTerra })],
+    ships: [freighter, scout, createShipViewStub({ ownerPlayerId: nova.id, type: ShipType.TRANSPORT, navigation: atTerra })],
   },
 }
 

@@ -4,10 +4,9 @@ import { type ReactElement, useState } from "react"
 import { BodyRef } from "shared/domain/world/BodyRef.ts"
 import { createPlanetStub } from "shared/domain/world/planets/Planet.stub.ts"
 import { NavigationState } from "shared/domain/world/ships/NavigationState.ts"
-import { createShipStub } from "shared/domain/world/ships/Ship.stub.ts"
 import { createStarStub } from "shared/domain/world/stars/Star.stub.ts"
 import { createStarSystemStub } from "shared/domain/world/StarSystem.stub.ts"
-import { createPlayGameContextStub, unknownPlanet, unknownStar, visibleSystem } from "../PlayContext.stub.ts"
+import { createPlayGameContextStub, createShipViewStub, unknownPlanet, unknownStar, visibleSystem } from "../PlayContext.stub.ts"
 import { PlayGameContextProvider } from "../PlayContext.tsx"
 import { GalaxyViews } from "./GalaxyPage.tsx"
 
@@ -36,14 +35,14 @@ const context = createPlayGameContextStub({
   },
 })
 
-const transport = createShipStub({
+const transport = createShipViewStub({
   ownerPlayerId: context.worldView.player.id,
   x: terra.x,
   y: terra.y,
   navigation: NavigationState.stationed({ at: BodyRef.planet({ planetId: terra.id }) }),
 })
 
-const flight = createShipStub({
+const flight = createShipViewStub({
   ownerPlayerId: context.worldView.player.id,
   x: 50,
   y: 50,

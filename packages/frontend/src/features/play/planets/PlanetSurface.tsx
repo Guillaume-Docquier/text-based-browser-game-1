@@ -52,7 +52,7 @@ export function PlanetSurface({
         <HexGrid count={planet.area}>
           {(area) => {
             const content: PlanetHexContent | undefined =
-              area === 1 && claim !== undefined ? { state: claim, claim: true } : contents.get(area)
+              area === 1 && claim !== undefined ? { type: "claim", state: claim } : contents.get(area)
 
             return (
               <PlanetHex
