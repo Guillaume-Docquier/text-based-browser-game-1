@@ -974,7 +974,12 @@ describe("resolveTurn", () => {
     })
     const state = createGameStateStub({ players: [player], planets: [planet], ships: [ship], inventory })
     // Act
-    const submission = finalizeTransferCargoOrderSubmission(draft, { ...state, committedOrders: [] })
+    const submission = finalizeTransferCargoOrderSubmission(draft, {
+      ships: [{ ...ship, cargoCount: 0 }],
+      planets: [planet],
+      selectedResources: inventory,
+      committedOrders: [],
+    })
     const result = Result.map(submission, {
       success: (order) => ({
         cost: order.cost,

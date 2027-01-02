@@ -17,8 +17,8 @@ import { getPlayerOrdersForTurn } from "#lib/db/orders/getOrders.ts"
 import { getOrdersForUpdate, type GetOrdersForUpdateInput, type GetOrdersForUpdateResult } from "#lib/db/orders/getOrdersForUpdate.ts"
 import { buildingsTable, ordersTable, starsTable, planetsTable, playersTable } from "#lib/db/schema.ts"
 import { getGameBuildings } from "#lib/db/world/buildings/getGameBuildings.ts"
-import { getGameResources } from "#lib/db/world/resources/gameResources.ts"
-import { getShipById, getManyShipsById } from "#lib/db/world/ships/gameShips.ts"
+import { getResourceLocations } from "#lib/db/world/resources/gameResources.ts"
+import { getShipById, getShipsWithCargoCounts } from "#lib/db/world/ships/gameShips.ts"
 import { SubmitOrderError, SubmitOrderRollbackError } from "./submitOrder.error.ts"
 
 export class SubmitOrderRepository {
@@ -37,20 +37,23 @@ export class SubmitOrderRepository {
   }
 
   public async getTransferCargoOrderSubmissionContext(
-    { gameId, turn, playerId, from, to }: DraftOrderOfType<typeof OrderType.TRANSFER_CARGO>,
+    { gameId, turn, playerId, from, to, resourceIds }: DraftOrderOfType<typeof OrderType.TRANSFER_CARGO>,
     tx: Transaction,
   ): Promise<TransferCargoOrderSubmissionContext> {
     const refs = [from, to]
     const shipIds = refs.flatMap((ref) => (ref.type === InventoryRefType.SHIP ? [ref.shipId] : []))
     const planetIds = refs.flatMap((ref) => (ref.type === InventoryRefType.PLANET ? [ref.planetId] : []))
-    const planets = await tx
-      .select({ id: planetsTable.id, ownerPlayerId: planetsTable.ownerPlayerId })
-      .from(planetsTable)
-      .where(and(eq(planetsTable.gameId, gameId), inArray(planetsTable.id, planetIds)))
+    const planets =
+      planetIds.length === 0
+        ? []
+        : await tx
+            .select({ id: planetsTable.id, ownerPlayerId: planetsTable.ownerPlayerId })
+            .from(planetsTable)
+            .where(and(eq(planetsTable.gameId, gameId), inArray(planetsTable.id, planetIds)))
     return {
       planets,
-      ships: await getManyShipsById(gameId, shipIds, tx),
-      inventory: await getGameResources(gameId, tx, { planetIds, shipIds }),
+      ships: await getShipsWithCargoCounts(gameId, shipIds, tx),
+      selectedResources: await getResourceLocations(gameId, resourceIds, tx),
       committedOrders: await getPlayerOrdersForTurn(gameId, turn, playerId, tx),
     }
   }

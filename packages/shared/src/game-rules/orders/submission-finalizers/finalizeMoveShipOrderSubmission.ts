@@ -9,7 +9,7 @@ import { AbilityType } from "#shared/domain/world/ships/abilities/AbilityType.ts
 import { NavigationState } from "#shared/domain/world/ships/NavigationState.ts"
 import type { Ship } from "#shared/domain/world/ships/Ship.ts"
 import { calculateMoveShipOrderCost } from "#shared/game-rules/orders/cost-calculators/calculateMoveShipOrderCost.ts"
-import { ShipOrders } from "#shared/game-rules/orders/submission-finalizers/ShipOrders.ts"
+import { ShipOrders } from "#shared/game-rules/orders/ShipOrders.ts"
 import { ShipRules } from "#shared/game-rules/ships/ShipRules.ts"
 
 export type MoveShipOrderSubmissionContext = {

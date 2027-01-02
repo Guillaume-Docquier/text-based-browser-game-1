@@ -1,7 +1,6 @@
 import { CircleDot, Navigation } from "lucide-react"
 import type { ReactElement, ReactNode } from "react"
 import { BodyRefType } from "shared/domain/world/BodyRefType.ts"
-import { InventoryRef } from "shared/domain/world/InventoryRef.ts"
 import { ShipRules } from "shared/game-rules/ships/ShipRules.ts"
 import { ShipTraits } from "shared/game-rules/ships/ShipTraits.ts"
 import { CargoGrid } from "../cargo/CargoGrid.tsx"
@@ -61,12 +60,11 @@ function ShipDetailsPanel({ map, children }: { map: MapNavigation | undefined; c
 
 function ShipCargo({ entry, actions }: { entry: ShipEntry; actions: OrderActions | undefined }): ReactElement {
   const { ship } = entry
-  const { thrust, cargoSlots } = ShipTraits[ship.type]
+  const { thrust } = ShipTraits[ship.type]
   const cargo = useCargo(ship)
   const mass = ShipRules.totalMass(ship, cargo.projected)
   const changedMass = mass !== ShipRules.totalMass(ship, cargo.actual)
   const location = entry.station?.ref
-  const ref = InventoryRef.ship({ shipId: ship.id })
 
   return (
     <>
@@ -83,18 +81,18 @@ function ShipCargo({ entry, actions }: { entry: ShipEntry; actions: OrderActions
           <dt className="text-xs font-normal text-muted-foreground">Cargo</dt>
           <dd>
             <span style={{ color: cargo.actual.length === cargo.occupied ? undefined : orderStyle.committed.color }}>{cargo.occupied}</span>{" "}
-            / {cargoSlots}
+            / {cargo.capacity}
           </dd>
         </div>
       </dl>
-      {cargoSlots > 0 && (
+      {cargo.capacity > 0 && (
         <>
           <CargoGrid plan={cargo} />
           {actions !== undefined && location?.type === BodyRefType.PLANET && (
             <>
-              <TransferCargo initial={ref} planetId={location.planetId} action={actions.submit} />
+              <TransferCargo initial={cargo.ref} planetId={location.planetId} action={actions.submit} />
               {cargo.transfers.length > 0 && (
-                <TransferList planetId={location.planetId} current={ref} transfers={cargo.transfers} action={actions.cancel} />
+                <TransferList planetId={location.planetId} current={cargo.ref} transfers={cargo.transfers} action={actions.cancel} />
               )}
             </>
           )}

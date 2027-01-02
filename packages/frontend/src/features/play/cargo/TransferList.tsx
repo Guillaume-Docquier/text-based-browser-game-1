@@ -57,21 +57,20 @@ function TransferRow({
   choices: CargoInventory[]
   action: CancelOrderAction
 }): ReactElement | null {
-  const { worldView, committedOrders = [], canChangeOrders } = usePlayGameContext()
+  const { committedOrders = [], canChangeOrders } = usePlayGameContext()
   const description = useId()
   const from = choices.find((item) => InventoryRef.equals(item.ref, order.from))
   const to = choices.find((item) => InventoryRef.equals(item.ref, order.to))
   if (from === undefined || to === undefined) {
     return null
   }
-  const outgoing = InventoryRef.equals(order.from, current)
-  const blocked = Result.isFailure(
-    validateTransferCargoOrderCancellation(order, { sourceCapacity: from.capacity, inventory: worldView.inventory, committedOrders }),
-  )
-  const DirectionIcon = outgoing ? ArrowUpRight : ArrowDownLeft
-  const direction = outgoing ? `To ${to.name}` : `From ${from.name}`
+  const sourceShip = from.entry === undefined ? undefined : { ...from.entry.ship, cargoCount: from.actual.length }
+  const blocked = Result.isFailure(validateTransferCargoOrderCancellation(order, { sourceShip, committedOrders }))
+  const { DirectionIcon, direction } = InventoryRef.equals(order.from, current)
+    ? { DirectionIcon: ArrowUpRight, direction: `To ${to.name}` }
+    : { DirectionIcon: ArrowDownLeft, direction: `From ${from.name}` }
   const ids = new Set(order.resourceIds)
-  const resources = from.plan.outgoing.filter((item) => ids.has(item.id))
+  const resources = from.outgoing.filter((item) => ids.has(item.id))
   return (
     <li className="@container border-t py-1">
       <div className="flex items-center gap-2 @max-[13rem]:gap-0.5">

@@ -186,6 +186,40 @@ describe("gameplay.router.submitOrder", () => {
     expect((await readOrders(owner.client, gameId)).orders).toMatchObject([loadScout])
   })
 
+  it("should allow a loaded Transport to send one of its two items to an empty Scout", async () => {
+    // Arrange
+    await using db = await createIntegrationTestDb()
+    using server = new ApiServer(await createApiStub({ db }))
+    const { owner, gameId, loadScout, transport, first, second, advanceToTurn } = await startCargoGame(server, db)
+    const api = owner.client.gameplay
+    await api.submitOrder.mutate({ ...loadScout, to: transport, resourceIds: [first.id, second.id] })
+    await advanceToTurn(8)
+    const transfer = { ...loadScout, turn: 8, from: transport }
+
+    // Act
+    await api.submitOrder.mutate(transfer)
+
+    // Assert
+    expect((await readOrders(owner.client, gameId)).orders).toMatchObject([transfer])
+  })
+
+  it("should check the location of each selected resource and the Scout's occupied slot after a transfer resolves", async () => {
+    // Arrange
+    await using db = await createIntegrationTestDb()
+    using server = new ApiServer(await createApiStub({ db }))
+    const { owner, gameId, loadScout, transport, first, second, advanceToTurn } = await startCargoGame(server, db)
+    const api = owner.client.gameplay
+    await api.submitOrder.mutate(loadScout)
+    await advanceToTurn(8)
+
+    // Act & Assert
+    const mixedBatch = { ...loadScout, turn: 8, to: transport, resourceIds: [second.id, first.id] }
+    await expect(api.submitOrder.mutate(mixedBatch)).rejects.toMatchErrorResponse(SubmitOrderErrorResponses.UNAVAILABLE_RESOURCES)
+    const loadFullScout = { ...loadScout, turn: 8, resourceIds: [second.id] }
+    await expect(api.submitOrder.mutate(loadFullScout)).rejects.toMatchErrorResponse(SubmitOrderErrorResponses.INSUFFICIENT_CARGO_SPACE)
+    expect((await readOrders(owner.client, gameId)).orders).toStrictEqual([])
+  })
+
   it("should reject claims on missing, foreign and ineligible ships without reserving an action", async () => {
     // Arrange
     await using db = await createIntegrationTestDb()

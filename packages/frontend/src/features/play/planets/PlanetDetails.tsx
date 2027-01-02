@@ -2,11 +2,9 @@ import type { BuildingView, PlanetView, ResourceView } from "@api-types"
 import { cn } from "cn"
 import type { ReactElement, ReactNode } from "react"
 import { ObservationState } from "shared/domain/observations/ObservationState.ts"
-import { InventoryRef } from "shared/domain/world/InventoryRef.ts"
 import { AreaNumber } from "shared/domain/world/planets/AreaNumber.ts"
-import { PlanetRules } from "shared/game-rules/planets/PlanetRules.ts"
-import { planInventory, type InventoryPlan } from "shared/game-rules/resources/InventoryRules.ts"
 import { ScrollArea } from "@/components/scroll-area.tsx"
+import { planInventory, type InventoryPlan } from "../cargo/InventoryPlan.ts"
 import { RESOURCE_PRESENTATION } from "../cargo/resourcePresentation.tsx"
 import { MapControls } from "../components/MapControls.tsx"
 import { PlayHeading } from "../components/PlayHeading.tsx"
@@ -106,12 +104,7 @@ export function PlanetDetails({
 function usePlanetInventory(planet: PlanetView, own: boolean): { visible: boolean; ships: readonly StationEntry[]; plan: InventoryPlan } {
   const visible = planet.state === ObservationState.VISIBLE
   const { worldView, committedOrders } = usePlayGameContext()
-  const plan = planInventory(
-    InventoryRef.planet({ planetId: planet.id }),
-    PlanetRules.cargoSlots,
-    worldView.inventory,
-    own ? (committedOrders ?? []) : [],
-  )
+  const plan = planInventory({ planetId: planet.id }, worldView.inventory, own ? (committedOrders ?? []) : [])
   const stations = useStations()
   const ships = visible ? (stations.planets.get(planet.id) ?? []) : []
   return { visible, ships, plan }

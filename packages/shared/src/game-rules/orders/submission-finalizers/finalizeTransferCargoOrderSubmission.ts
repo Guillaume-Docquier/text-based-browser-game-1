@@ -13,14 +13,15 @@ import type { Resource } from "#shared/domain/world/resources/Resource.ts"
 import { NavigationState } from "#shared/domain/world/ships/NavigationState.ts"
 import type { Ship } from "#shared/domain/world/ships/Ship.ts"
 import { CreditRules } from "#shared/game-rules/credits/CreditRules.ts"
+import { ResourceOrders } from "#shared/game-rules/orders/ResourceOrders.ts"
 import { PlanetRules } from "#shared/game-rules/planets/PlanetRules.ts"
-import { planInventory } from "#shared/game-rules/resources/InventoryRules.ts"
+import { InventoryRules } from "#shared/game-rules/resources/InventoryRules.ts"
 import { ShipTraits } from "#shared/game-rules/ships/ShipTraits.ts"
 
 export type TransferCargoOrderSubmissionContext = {
-  ships: readonly Ship[]
+  ships: ReadonlyArray<Ship & { cargoCount: number }>
   planets: ReadonlyArray<Pick<Planet, "id" | "ownerPlayerId">>
-  inventory: readonly Resource[]
+  selectedResources: ReadonlyArray<Pick<Resource, "id" | "location">>
   committedOrders: readonly Order[]
 }
 export type TransferCargoOrderSubmissionError = Enumify<typeof TransferCargoOrderSubmissionError>
@@ -34,10 +35,10 @@ function ownedInventory(
   ref: InventoryRef,
   playerId: PlayerId,
   { ships, planets }: TransferCargoOrderSubmissionContext,
-): { planetId: PlanetId; capacity: number } | undefined {
+): { planetId: PlanetId; freeSlots: number } | undefined {
   if (ref.type === InventoryRefType.PLANET) {
     const planet = planets.find((item) => item.id === ref.planetId)
-    return planet?.ownerPlayerId === playerId ? { planetId: planet.id, capacity: PlanetRules.cargoSlots } : undefined
+    return planet?.ownerPlayerId === playerId ? { planetId: planet.id, freeSlots: PlanetRules.cargoSlots } : undefined
   }
   const ship = ships.find((item) => item.id === ref.shipId)
   if (ship?.ownerPlayerId !== playerId) {
@@ -50,7 +51,7 @@ function ownedInventory(
     return undefined
   }
 
-  return { planetId: ship.navigation.at.planetId, capacity: ShipTraits[ship.type].cargoSlots }
+  return { planetId: ship.navigation.at.planetId, freeSlots: ShipTraits[ship.type].cargoSlots - ship.cargoCount }
 }
 
 export function finalizeTransferCargoOrderSubmission(
@@ -58,21 +59,28 @@ export function finalizeTransferCargoOrderSubmission(
   context: TransferCargoOrderSubmissionContext,
 ): Result<OrderOfType<typeof OrderType.TRANSFER_CARGO>, TransferCargoOrderSubmissionError> {
   const { from, to, resourceIds, playerId } = draft
-  const source = ownedInventory(from, playerId, context)
-  const destination = ownedInventory(to, playerId, context)
-  if (source === undefined || destination === undefined) {
+  const sourceInventory = ownedInventory(from, playerId, context)
+  const destinationInventory = ownedInventory(to, playerId, context)
+  if (sourceInventory === undefined || destinationInventory === undefined) {
     return Result.Failure(TransferCargoOrderSubmissionError.INVALID_INVENTORIES)
   }
-  if (source.planetId !== destination.planetId || InventoryRef.equals(from, to)) {
+  if (sourceInventory.planetId !== destinationInventory.planetId || InventoryRef.equals(from, to)) {
     return Result.Failure(TransferCargoOrderSubmissionError.INVALID_INVENTORIES)
   }
-  const { inventory, committedOrders } = context
-  const available = new Set(planInventory(from, source.capacity, inventory, committedOrders).available.map((resource) => resource.id))
-  if (resourceIds.length === 0 || !resourceIds.every((id) => available.delete(id))) {
+
+  const { selectedResources, committedOrders } = context
+  const availableResourceIds = InventoryRules.contents(from, selectedResources).difference(
+    ResourceOrders.getCommittedResourceIds(committedOrders),
+  )
+  if (resourceIds.length === 0 || !resourceIds.every((id) => availableResourceIds.delete(id))) {
     return Result.Failure(TransferCargoOrderSubmissionError.UNAVAILABLE_RESOURCES)
   }
-  if (resourceIds.length > planInventory(to, destination.capacity, inventory, committedOrders).free) {
+
+  const incomingResourceIds = InventoryRules.incoming(to, committedOrders)
+  const outgoingResourceIds = InventoryRules.outgoing(to, committedOrders)
+  if (resourceIds.length > destinationInventory.freeSlots + outgoingResourceIds.size - incomingResourceIds.size) {
     return Result.Failure(TransferCargoOrderSubmissionError.INSUFFICIENT_CARGO_SPACE)
   }
+
   return Result.Success({ ...draft, id: OrderId.create(), cost: CreditRules.cost(0) })
 }

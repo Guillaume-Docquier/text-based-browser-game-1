@@ -1,12 +1,13 @@
-import { Result, type Enumify } from "@guillaume-docquier/tools-ts"
+import { Assert, Result, type Enumify } from "@guillaume-docquier/tools-ts"
 import type { Order, OrderOfType } from "#shared/domain/orders/Order.ts"
 import type { OrderType } from "#shared/domain/orders/OrderType.ts"
-import type { Resource } from "#shared/domain/world/resources/Resource.ts"
-import { planInventory } from "#shared/game-rules/resources/InventoryRules.ts"
+import { InventoryRefType } from "#shared/domain/world/InventoryRefType.ts"
+import type { Ship } from "#shared/domain/world/ships/Ship.ts"
+import { InventoryRules } from "#shared/game-rules/resources/InventoryRules.ts"
+import { ShipTraits } from "#shared/game-rules/ships/ShipTraits.ts"
 
 export type TransferCargoOrderCancellationContext = {
-  sourceCapacity: number
-  inventory: readonly Resource[]
+  sourceShip: (Pick<Ship, "id" | "type"> & { cargoCount: number }) | undefined
   committedOrders: readonly Order[]
 }
 export type TransferCargoOrderCancellationError = Enumify<typeof TransferCargoOrderCancellationError>
@@ -14,9 +15,20 @@ export const TransferCargoOrderCancellationError = { INSUFFICIENT_CARGO_SPACE: "
 
 export function validateTransferCargoOrderCancellation(
   order: OrderOfType<typeof OrderType.TRANSFER_CARGO>,
-  { sourceCapacity, inventory, committedOrders }: TransferCargoOrderCancellationContext,
+  { sourceShip, committedOrders }: TransferCargoOrderCancellationContext,
 ): Result<void, TransferCargoOrderCancellationError> {
-  const remaining = committedOrders.filter((other) => other.id !== order.id)
-  const source = planInventory(order.from, sourceCapacity, inventory, remaining)
-  return source.free < 0 ? Result.Failure(TransferCargoOrderCancellationError.INSUFFICIENT_CARGO_SPACE) : Result.Success(undefined)
+  if (order.from.type === InventoryRefType.PLANET) {
+    return Result.Success(undefined)
+  }
+
+  Assert.isTrue(sourceShip?.id === order.from.shipId)
+  const otherCommittedOrders = committedOrders.filter((other) => other.id !== order.id)
+  const incomingResourceIds = InventoryRules.incoming(order.from, otherCommittedOrders)
+  const outgoingResourceIds = InventoryRules.outgoing(order.from, otherCommittedOrders)
+
+  if (sourceShip.cargoCount - outgoingResourceIds.size + incomingResourceIds.size > ShipTraits[sourceShip.type].cargoSlots) {
+    return Result.Failure(TransferCargoOrderCancellationError.INSUFFICIENT_CARGO_SPACE)
+  }
+
+  return Result.Success(undefined)
 }

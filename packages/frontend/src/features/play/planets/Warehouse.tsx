@@ -1,11 +1,10 @@
 import { cn } from "cn"
 import type { ReactElement } from "react"
-import { InventoryRef } from "shared/domain/world/InventoryRef.ts"
 import type { PlanetId } from "shared/domain/world/planets/PlanetId.ts"
 import type { ResourceId } from "shared/domain/world/resources/ResourceId.ts"
-import type { InventoryPlan } from "shared/game-rules/resources/InventoryRules.ts"
 import { ScrollArea } from "@/components/scroll-area.tsx"
 import { CargoGrid } from "../cargo/CargoGrid.tsx"
+import type { InventoryPlan } from "../cargo/InventoryPlan.ts"
 import { TransferCargo } from "../cargo/TransferCargo.tsx"
 import { TransferList } from "../cargo/TransferList.tsx"
 import type { OrderActions } from "../ships/ShipOrders.tsx"
@@ -25,7 +24,6 @@ export function Warehouse({
 } & SelectionControls<ResourceId>): ReactElement {
   const actions = owned ? availableActions : undefined
   const showTransfers = actions !== undefined && plan.transfers.length > 0
-  const ref = InventoryRef.planet({ planetId })
   return (
     <section aria-label="Warehouse" className="flex min-h-0 min-w-0 flex-col gap-2 p-5 max-sm:p-2">
       <div className="flex flex-wrap items-center justify-between gap-1">
@@ -37,7 +35,7 @@ export function Warehouse({
               !showTransfers && "@3xl:border-l-transparent",
             )}
           >
-            <TransferCargo planetId={planetId} initial={ref} action={actions.submit} />
+            <TransferCargo planetId={planetId} initial={plan.ref} action={actions.submit} />
           </div>
         )}
       </div>
@@ -50,7 +48,7 @@ export function Warehouse({
         {showTransfers && (
           <ScrollArea className="min-h-0 min-w-0 flex-1 border-l pl-4 @3xl:-mt-2 @3xl:w-(--inspector-width) @3xl:flex-none @3xl:border-r @3xl:border-r-transparent @3xl:pt-2 @3xl:pl-5">
             <div className="pr-3 @3xl:pr-5">
-              <TransferList planetId={planetId} current={ref} transfers={plan.transfers} action={actions.cancel} />
+              <TransferList planetId={planetId} current={plan.ref} transfers={plan.transfers} action={actions.cancel} />
             </div>
           </ScrollArea>
         )}

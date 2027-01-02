@@ -1,12 +1,9 @@
-import { Assert } from "@guillaume-docquier/tools-ts"
 import { and, eq } from "drizzle-orm"
 import type { Order, OrderOfType } from "shared/domain/orders/Order.ts"
 import type { OrderId } from "shared/domain/orders/OrderId.ts"
 import type { OrderType } from "shared/domain/orders/OrderType.ts"
 import { InventoryRefType } from "shared/domain/world/InventoryRefType.ts"
 import type { TransferCargoOrderCancellationContext } from "shared/game-rules/orders/cancellation-validators/validateTransferCargoOrderCancellation.ts"
-import { PlanetRules } from "shared/game-rules/planets/PlanetRules.ts"
-import { ShipTraits } from "shared/game-rules/ships/ShipTraits.ts"
 import type { Clock } from "#lib/Clock.ts"
 import type { Transaction } from "#lib/db/createDb.ts"
 import { getPlayerOrdersForTurn } from "#lib/db/orders/getOrders.ts"
@@ -16,9 +13,7 @@ import {
   type GetOrdersForUpdateResult,
   type OrdersForUpdate,
 } from "#lib/db/orders/getOrdersForUpdate.ts"
-import { ordersTable } from "#lib/db/schema.ts"
-import { getGameResources } from "#lib/db/world/resources/gameResources.ts"
-import { getShipById } from "#lib/db/world/ships/gameShips.ts"
+import { ordersTable, resourcesTable, shipsTable } from "#lib/db/schema.ts"
 
 export class CancelOrderRepository {
   private readonly clock: Clock
@@ -53,22 +48,18 @@ export class CancelOrderRepository {
     committedOrders: Order[],
     tx: Transaction,
   ): Promise<TransferCargoOrderCancellationContext> {
-    switch (from.type) {
-      case InventoryRefType.PLANET:
-        return {
-          sourceCapacity: PlanetRules.cargoSlots,
-          inventory: await getGameResources(gameId, tx, { planetIds: [from.planetId], shipIds: [] }),
-          committedOrders,
-        }
-      case InventoryRefType.SHIP: {
-        const ship = await getShipById(gameId, from.shipId, tx)
-        Assert.isDefined(ship)
-        return {
-          sourceCapacity: ShipTraits[ship.type].cargoSlots,
-          inventory: await getGameResources(gameId, tx, { planetIds: [], shipIds: [ship.id] }),
-          committedOrders,
-        }
-      }
+    if (from.type === InventoryRefType.PLANET) {
+      return { sourceShip: undefined, committedOrders }
     }
+
+    const [sourceShip] = await tx
+      .select({
+        id: shipsTable.id,
+        type: shipsTable.type,
+        cargoCount: tx.$count(resourcesTable, and(eq(resourcesTable.gameId, gameId), eq(resourcesTable.shipId, from.shipId))),
+      })
+      .from(shipsTable)
+      .where(and(eq(shipsTable.gameId, gameId), eq(shipsTable.id, from.shipId)))
+    return { sourceShip, committedOrders }
   }
 }

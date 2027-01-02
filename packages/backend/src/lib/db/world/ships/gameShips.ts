@@ -10,7 +10,7 @@ import type { Ship } from "shared/domain/world/ships/Ship.ts"
 import type { ShipId } from "shared/domain/world/ships/ShipId.ts"
 import type { StarId } from "shared/domain/world/stars/StarId.ts"
 import type { Transaction } from "#lib/db/createDb.ts"
-import { shipsTable } from "#lib/db/schema.ts"
+import { resourcesTable, shipsTable } from "#lib/db/schema.ts"
 
 export async function insertGameShips(gameId: GameId, ships: readonly Ship[], tx: Transaction): Promise<void> {
   if (ships.length === 0) {
@@ -99,6 +99,21 @@ export async function getManyShipsById(gameId: GameId, shipIds: readonly ShipId[
     .where(and(eq(shipsTable.gameId, gameId), inArray(shipsTable.id, shipIds)))
     .orderBy(shipsTable.id)
   return rows.map(toShip)
+}
+
+export async function getShipsWithCargoCounts(
+  gameId: GameId,
+  shipIds: readonly ShipId[],
+  tx: Transaction,
+): Promise<Array<Ship & { cargoCount: number }>> {
+  const rows = await tx
+    .select({
+      ship: shipsTable,
+      cargoCount: tx.$count(resourcesTable, and(eq(resourcesTable.gameId, shipsTable.gameId), eq(resourcesTable.shipId, shipsTable.id))),
+    })
+    .from(shipsTable)
+    .where(and(eq(shipsTable.gameId, gameId), inArray(shipsTable.id, shipIds)))
+  return rows.map(({ ship, cargoCount }) => ({ ...toShip(ship), cargoCount }))
 }
 
 function toShip(row: typeof shipsTable.$inferSelect): Ship {

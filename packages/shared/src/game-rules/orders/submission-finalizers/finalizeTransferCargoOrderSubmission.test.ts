@@ -7,6 +7,7 @@ import { BodyRef } from "#shared/domain/world/BodyRef.ts"
 import { InventoryRef } from "#shared/domain/world/InventoryRef.ts"
 import { PlanetId } from "#shared/domain/world/planets/PlanetId.ts"
 import { createResourceStub } from "#shared/domain/world/resources/Resource.stub.ts"
+import { ResourceId } from "#shared/domain/world/resources/ResourceId.ts"
 import { NavigationState } from "#shared/domain/world/ships/NavigationState.ts"
 import { createShipStub } from "#shared/domain/world/ships/Ship.stub.ts"
 import { ShipType } from "#shared/domain/world/ships/ShipType.ts"
@@ -18,13 +19,13 @@ describe("finalizeTransferCargoOrderSubmission", () => {
   const planetId = PlanetId.create()
   const at = BodyRef.planet({ planetId })
   const navigation = NavigationState.stationed({ at })
-  const transport = createShipStub({ ownerPlayerId: playerId, navigation, type: ShipType.TRANSPORT })
+  const transport = { ...createShipStub({ ownerPlayerId: playerId, navigation, type: ShipType.TRANSPORT }), cargoCount: 1 }
   const from = InventoryRef.ship({ shipId: transport.id })
   const metal = createResourceStub({ location: from })
-  const scout = createShipStub({ ownerPlayerId: playerId, navigation, type: ShipType.SCOUT })
+  const scout = { ...createShipStub({ ownerPlayerId: playerId, navigation, type: ShipType.SCOUT }), cargoCount: 0 }
   const to = InventoryRef.ship({ shipId: scout.id })
   const draft = createTransferCargoDraftOrderStub({ from, to, playerId, resourceIds: [metal.id] })
-  const context = { ships: [transport, scout], planets: [], inventory: [metal], committedOrders: [] }
+  const context = { ships: [transport, scout], planets: [], selectedResources: [metal], committedOrders: [] }
 
   it.each([
     { reason: "same inventory", target: transport },
@@ -59,7 +60,7 @@ describe("finalizeTransferCargoOrderSubmission", () => {
     // Arrange
     const order = { ...draft, to: InventoryRef.ship({ shipId: target.id }) }
     // Act
-    const result = finalizeTransferCargoOrderSubmission(order, { ...context, ships: [transport, target] })
+    const result = finalizeTransferCargoOrderSubmission(order, { ...context, ships: [transport, { ...target, cargoCount: 0 }] })
     // Assert
     expect(result).toStrictEqual(Result.Failure(TransferCargoOrderSubmissionError.INVALID_INVENTORIES))
   })
@@ -88,39 +89,48 @@ describe("finalizeTransferCargoOrderSubmission", () => {
     expect(result).toStrictEqual(Result.Failure(TransferCargoOrderSubmissionError.UNAVAILABLE_RESOURCES))
   })
 
-  it.each([ShipType.COLONY, ShipType.SCOUT, ShipType.TRANSPORT])("should reject a transfer to a full $0", (type) => {
+  it("should reject a selected resource that is still in another inventory", () => {
     // Arrange
-    const ship = { ...scout, type }
-    const inventory = [
-      metal,
-      ...Array.from({ length: { [ShipType.COLONY]: 0, [ShipType.SCOUT]: 1, [ShipType.TRANSPORT]: 4 }[type] }, () =>
-        createResourceStub({ location: to }),
-      ),
-    ]
+    const elsewhere = createResourceStub({ location: InventoryRef.planet({ planetId }) })
+    const batch = { ...draft, resourceIds: [metal.id, elsewhere.id] }
+
     // Act
-    const result = finalizeTransferCargoOrderSubmission(draft, { ...context, ships: [transport, ship], inventory })
+    const result = finalizeTransferCargoOrderSubmission(batch, { ...context, selectedResources: [metal, elsewhere] })
+
+    // Assert
+    expect(result).toStrictEqual(Result.Failure(TransferCargoOrderSubmissionError.UNAVAILABLE_RESOURCES))
+  })
+
+  it.each([
+    { type: ShipType.COLONY, cargoCount: 0 },
+    { type: ShipType.SCOUT, cargoCount: 1 },
+    { type: ShipType.TRANSPORT, cargoCount: 4 },
+  ])("should reject a transfer to a full $type", ({ type, cargoCount }) => {
+    // Arrange
+    const ship = { ...scout, type, cargoCount }
+    // Act
+    const result = finalizeTransferCargoOrderSubmission(draft, { ...context, ships: [ship, transport] })
     // Assert
     expect(result).toStrictEqual(Result.Failure(TransferCargoOrderSubmissionError.INSUFFICIENT_CARGO_SPACE))
   })
 
   it("should reserve incoming slots across batches and release the exact number sent", () => {
     // Arrange
-    const recipient = { ...scout, type: ShipType.TRANSPORT }
-    const original = Array.from({ length: 4 }, () => createResourceStub({ location: to }))
+    const recipient = { ...scout, type: ShipType.TRANSPORT, cargoCount: 4 }
     const second = createResourceStub({ location: from })
     const third = createResourceStub({ location: from })
     const sent = createTransferCargoOrderStub({
       playerId,
       from: to,
       to: InventoryRef.planet({ planetId }),
-      resourceIds: original.slice(0, 2).map((item) => item.id),
+      resourceIds: [ResourceId.create(), ResourceId.create()],
     })
-    const received = createTransferCargoOrderStub(draft)
+    const received = createTransferCargoOrderStub({ playerId, from: InventoryRef.planet({ planetId }), to })
     const state = {
       ...context,
       planets: [{ id: planetId, ownerPlayerId: playerId }],
-      ships: [transport, recipient],
-      inventory: [metal, second, third, ...original],
+      ships: [{ ...transport, cargoCount: 2 }, recipient],
+      selectedResources: [second, third],
       committedOrders: [sent, received],
     }
     // Act

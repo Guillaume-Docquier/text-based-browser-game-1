@@ -131,9 +131,9 @@ function TransferEditor({
             <>
               <PreviewFacts item={source} selected={selected} incoming={false} />
               <CargoGrid
-                plan={source.plan}
+                plan={source}
                 warehouse={source.entry === undefined}
-                source={{ available: source.plan.available, selected, toggle, full }}
+                source={{ available: source.available, selected, toggle, full }}
               />
             </>
           )}
@@ -155,7 +155,7 @@ function TransferEditor({
           {recipient !== undefined && (
             <>
               <PreviewFacts item={recipient} selected={selected} incoming />
-              <CargoGrid plan={recipient.plan} warehouse={recipient.entry === undefined} receiving={{ selected, toggle }} />
+              <CargoGrid plan={recipient} warehouse={recipient.entry === undefined} receiving={{ selected, toggle }} />
             </>
           )}
         </section>
@@ -208,8 +208,8 @@ function transferSelection(
   recipient: CargoInventory | undefined,
   ids: readonly ResourceId[],
 ): { selected: ResourceView[]; full: boolean; fits: boolean } {
-  const selected = source?.plan.available.filter((item) => ids.includes(item.id)) ?? []
-  const limit = recipient?.plan.free ?? 0
+  const selected = source?.available.filter((item) => ids.includes(item.id)) ?? []
+  const limit = recipient?.free ?? 0
   return { selected, full: selected.length >= limit, fits: selected.length > 0 && selected.length <= limit }
 }
 
@@ -271,7 +271,7 @@ function InventoryLabel({ item }: { item: CargoInventory }): ReactElement {
       {item.entry !== undefined && <ShipMarker size={24} type={item.entry.ship.type} color={item.entry.color} own />}
       <span className="truncate">{item.name}</span>
       <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
-        {item.plan.occupied}/{Number.isFinite(item.capacity) ? item.capacity : "∞"}
+        {item.occupied}/{Number.isFinite(item.capacity) ? item.capacity : "∞"}
       </span>
     </span>
   )
@@ -282,8 +282,7 @@ function PreviewFacts({ item, selected, incoming }: { item: CargoInventory; sele
     return <div className="h-12" />
   }
   const { ship, departure } = item.entry
-  const { plan } = item
-  const cargo = plan.projected
+  const cargo = item.projected
   const preview = incoming ? [...cargo, ...selected] : cargo.filter((item) => !selected.includes(item))
   const target = departure?.state === "committed" ? departure.destination : undefined
   const before = travelTurns(ship, target, cargo)

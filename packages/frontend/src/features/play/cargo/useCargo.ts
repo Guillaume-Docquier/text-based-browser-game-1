@@ -1,32 +1,22 @@
 import type { ShipView, ResourceView } from "@api-types"
-import type { Order } from "shared/domain/orders/Order.ts"
-import { InventoryRef } from "shared/domain/world/InventoryRef.ts"
 import type { PlanetId } from "shared/domain/world/planets/PlanetId.ts"
 import { NavigationStateType } from "shared/domain/world/ships/NavigationStateType.ts"
-import { PlanetRules } from "shared/game-rules/planets/PlanetRules.ts"
-import { planInventory, type InventoryPlan } from "shared/game-rules/resources/InventoryRules.ts"
 import { ShipRules } from "shared/game-rules/ships/ShipRules.ts"
 import { ShipTraits } from "shared/game-rules/ships/ShipTraits.ts"
 import { usePlayGameContext } from "../PlayContext.tsx"
 import type { Destination } from "../ships/destinations.ts"
 import { useStations, type StationEntry } from "../ships/stationedShips.ts"
+import { planInventory, type InventoryPlan } from "./InventoryPlan.ts"
 
-export type CargoInventory = {
-  ref: InventoryRef
+export type CargoInventory = InventoryPlan & {
   name: string
   entry?: StationEntry
-  plan: InventoryPlan
-  capacity: number
-}
-
-function shipPlan(ship: ShipView, inventory: readonly ResourceView[], orders: readonly Order[]): InventoryPlan {
-  return planInventory(InventoryRef.ship({ shipId: ship.id }), ShipTraits[ship.type].cargoSlots, inventory, orders)
 }
 
 export function useCargo(ship: ShipView): InventoryPlan {
   const { worldView, committedOrders } = usePlayGameContext()
   const planning = ship.ownerPlayerId === worldView.player.id && ship.navigation.type === NavigationStateType.STATIONED
-  return shipPlan(ship, worldView.inventory, planning ? (committedOrders ?? []) : [])
+  return planInventory({ ship }, worldView.inventory, planning ? (committedOrders ?? []) : [])
 }
 
 export function useInventories(planetId: PlanetId): CargoInventory[] {
@@ -35,12 +25,9 @@ export function useInventories(planetId: PlanetId): CargoInventory[] {
   const planet = stations.bodies.get(planetId)?.body
   const inventories: CargoInventory[] = []
   if (planet !== undefined && "ownerPlayerId" in planet && planet.ownerPlayerId === worldView.player.id) {
-    const ref = InventoryRef.planet({ planetId })
     inventories.push({
-      ref,
+      ...planInventory({ planetId }, worldView.inventory, committedOrders),
       name: "Warehouse",
-      capacity: PlanetRules.cargoSlots,
-      plan: planInventory(ref, PlanetRules.cargoSlots, worldView.inventory, committedOrders),
     })
   }
   const ships = stations.planets.get(planetId) ?? []
@@ -48,13 +35,10 @@ export function useInventories(planetId: PlanetId): CargoInventory[] {
     if (!entry.own || ShipTraits[entry.ship.type].cargoSlots === 0) {
       continue
     }
-    const { ship } = entry
     inventories.push({
+      ...planInventory({ ship: entry.ship }, worldView.inventory, committedOrders),
       entry,
-      ref: InventoryRef.ship({ shipId: ship.id }),
       name: inventoryName(entry, ships),
-      capacity: ShipTraits[ship.type].cargoSlots,
-      plan: shipPlan(ship, worldView.inventory, committedOrders),
     })
   }
   return inventories
