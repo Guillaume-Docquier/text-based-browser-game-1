@@ -12,9 +12,11 @@ export function CreditBalance({ total, committed, drafted }: CreditBalanceProps)
 
   return (
     <div className="w-max min-w-[min(226px,100%)] max-w-full">
-      <div className="font-semibold tabular-nums">
-        <span className="text-2xl text-sky-300">${available.toLocaleString("en-US")}</span>{" "}
-        {drafted > 0 && <span className="text-2xl text-destructive">-{drafted.toLocaleString("en-US")} </span>}
+      <div className="font-semibold tabular-nums @max-[160px]:text-xs">
+        <span className="text-2xl @max-[190px]:text-xl @max-[160px]:text-base text-sky-300">${available.toLocaleString("en-US")}</span>{" "}
+        {drafted > 0 && (
+          <span className="text-2xl @max-[190px]:text-xl @max-[160px]:text-base text-destructive">-{drafted.toLocaleString("en-US")} </span>
+        )}
         <span className="whitespace-nowrap">
           <span className="text-xs text-muted-foreground">of</span> ${total.toLocaleString("en-US")}
         </span>
