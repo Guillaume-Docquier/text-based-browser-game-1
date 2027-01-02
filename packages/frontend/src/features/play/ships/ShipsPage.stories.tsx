@@ -7,10 +7,17 @@ import { PlayerColor } from "shared/domain/players/PlayerColor.ts"
 import { BodyRef } from "shared/domain/world/BodyRef.ts"
 import { createPlanetStub } from "shared/domain/world/planets/Planet.stub.ts"
 import { NavigationState } from "shared/domain/world/ships/NavigationState.ts"
-import { createShipStub } from "shared/domain/world/ships/Ship.stub.ts"
 import { ShipType } from "shared/domain/world/ships/ShipType.ts"
 import { createStarStub } from "shared/domain/world/stars/Star.stub.ts"
-import { createPlayGameContextStub, passingShip, visibleStar, visiblePlanet, unknownPlanet, unknownStar } from "../PlayContext.stub.ts"
+import {
+  createPlayGameContextStub,
+  createShipViewStub,
+  passingShip,
+  visibleStar,
+  visiblePlanet,
+  unknownPlanet,
+  unknownStar,
+} from "../PlayContext.stub.ts"
 import { PlayGameContextProvider } from "../PlayContext.tsx"
 import { ShipsPage } from "./ShipsPage.tsx"
 
@@ -35,22 +42,22 @@ const context = createPlayGameContextStub({
 const ownerPlayerId = context.worldView.player.id
 const atTerra = NavigationState.stationed({ at: BodyRef.planet({ planetId: terra.id }) })
 const destination = BodyRef.planet({ planetId: juno.id })
-const scout = createShipStub({ ownerPlayerId, type: ShipType.SCOUT, navigation: atTerra })
+const scout = createShipViewStub({ ownerPlayerId, type: ShipType.SCOUT, navigation: atTerra })
 const unexploredDestination = BodyRef.planet({ planetId: rhea.id })
-const transport = createShipStub({ ownerPlayerId, navigation: atTerra })
-const colony = createShipStub({ ownerPlayerId, type: ShipType.COLONY, navigation: atTerra })
+const transport = createShipViewStub({ ownerPlayerId, navigation: atTerra })
+const colony = createShipViewStub({ ownerPlayerId, type: ShipType.COLONY, navigation: atTerra })
 const ships = [
-  createShipStub({ ownerPlayerId, navigation: atTerra }),
-  createShipStub({ ownerPlayerId: orion.id, type: ShipType.SCOUT, navigation: atTerra }),
+  createShipViewStub({ ownerPlayerId, navigation: atTerra }),
+  createShipViewStub({ ownerPlayerId: orion.id, type: ShipType.SCOUT, navigation: atTerra }),
   colony,
   transport,
   scout,
-  createShipStub({
+  createShipViewStub({
     ownerPlayerId,
     type: ShipType.COLONY,
     navigation: NavigationState.inTransit({ origin: atTerra.at, destination, turnsRequired: 5, turnsTraveled: 2 }),
   }),
-  createShipStub({
+  createShipViewStub({
     ownerPlayerId,
     type: ShipType.SCOUT,
     navigation: NavigationState.inTransit({
@@ -60,7 +67,7 @@ const ships = [
       turnsTraveled: 2,
     }),
   }),
-  passingShip(createShipStub({ ownerPlayerId: orion.id }), 90),
+  passingShip(createShipViewStub({ ownerPlayerId: orion.id }), 90),
 ]
 const orders = [
   createMoveShipOrderStub({ playerId: ownerPlayerId, shipId: scout.id, destination: unexploredDestination }),

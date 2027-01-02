@@ -268,7 +268,7 @@ function InventoryPicker({
 function InventoryLabel({ item }: { item: CargoInventory }): ReactElement {
   return (
     <span className="flex min-w-0 items-center gap-2">
-      {item.entry !== undefined && <ShipMarker size={24} type={item.entry.ship.type} color={item.entry.color} own />}
+      {item.entry !== undefined && <ShipMarker kind="ship" size={24} shipType={item.entry.ship.type} color={item.entry.color} own />}
       <span className="truncate">{item.name}</span>
       <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
         {item.occupied}/{Number.isFinite(item.capacity) ? item.capacity : "∞"}

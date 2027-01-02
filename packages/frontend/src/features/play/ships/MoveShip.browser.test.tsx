@@ -7,13 +7,19 @@ import { OrderType } from "shared/domain/orders/OrderType.ts"
 import { BodyRef } from "shared/domain/world/BodyRef.ts"
 import { createPlanetStub } from "shared/domain/world/planets/Planet.stub.ts"
 import { NavigationState } from "shared/domain/world/ships/NavigationState.ts"
-import { createShipStub } from "shared/domain/world/ships/Ship.stub.ts"
 import { createStarStub } from "shared/domain/world/stars/Star.stub.ts"
 import { describe, expect, it } from "vitest"
 import { page } from "vitest/browser"
 import { renderApplicationPage } from "@/testing/renderApplicationPage.tsx"
 import { GalaxyViews } from "../galaxy/GalaxyPage.tsx"
-import { createPlayGameContextStub, unknownPlanet, unknownStar, visiblePlanet, visibleStar } from "../PlayContext.stub.ts"
+import {
+  createPlayGameContextStub,
+  createShipViewStub,
+  unknownPlanet,
+  unknownStar,
+  visiblePlanet,
+  visibleStar,
+} from "../PlayContext.stub.ts"
 import { PlayGameContextProvider } from "../PlayContext.tsx"
 
 const sol = createStarStub({ name: "Sol", coordinates: "01:02:00", x: 20, y: 20 })
@@ -29,7 +35,7 @@ const context = createPlayGameContextStub({
     ],
   },
 })
-const ship = createShipStub({
+const ship = createShipViewStub({
   ownerPlayerId: context.worldView.player.id,
   x: terra.x,
   y: terra.y,

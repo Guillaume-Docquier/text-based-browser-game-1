@@ -6,7 +6,6 @@ import { createPlayerStub } from "shared/domain/players/Player.stub.ts"
 import { BodyRef } from "shared/domain/world/BodyRef.ts"
 import { createPlanetStub } from "shared/domain/world/planets/Planet.stub.ts"
 import { NavigationState } from "shared/domain/world/ships/NavigationState.ts"
-import { createShipStub } from "shared/domain/world/ships/Ship.stub.ts"
 import { ShipType } from "shared/domain/world/ships/ShipType.ts"
 import { createStarStub } from "shared/domain/world/stars/Star.stub.ts"
 import { describe, expect, it } from "vitest"
@@ -14,7 +13,15 @@ import { page } from "vitest/browser"
 import { distanceFromMapCenter, starHitArea } from "@/testing/mapGeometry.ts"
 import { renderApplicationPage } from "@/testing/renderApplicationPage.tsx"
 import { GalaxyViews } from "../galaxy/GalaxyPage.tsx"
-import { createPlayGameContextStub, passingShip, visibleStar, visiblePlanet, unknownPlanet, unknownStar } from "../PlayContext.stub.ts"
+import {
+  createPlayGameContextStub,
+  createShipViewStub,
+  passingShip,
+  visibleStar,
+  visiblePlanet,
+  unknownPlanet,
+  unknownStar,
+} from "../PlayContext.stub.ts"
 import { PlayGameContextProvider } from "../PlayContext.tsx"
 import { ShipsPage } from "./ShipsPage.tsx"
 
@@ -33,9 +40,9 @@ const alice = context.worldView.player
 const bob = createPlayerStub({ alias: "Bob" })
 const atTerra = NavigationState.stationed({ at: BodyRef.planet({ planetId: terra.id }) })
 const atSol = NavigationState.stationed({ at: BodyRef.star({ starId: sol.id }) })
-const first = createShipStub({ ownerPlayerId: alice.id, navigation: atTerra })
-const second = createShipStub({ ownerPlayerId: alice.id, navigation: atTerra })
-const visitor = createShipStub({ ownerPlayerId: bob.id, navigation: atSol })
+const first = createShipViewStub({ ownerPlayerId: alice.id, navigation: atTerra })
+const second = createShipViewStub({ ownerPlayerId: alice.id, navigation: atTerra })
+const visitor = createShipViewStub({ ownerPlayerId: bob.id, navigation: atSol })
 const trip = NavigationState.inTransit({
   origin: atSol.at,
   destination: BodyRef.star({ starId: iris.id }),
@@ -43,7 +50,7 @@ const trip = NavigationState.inTransit({
   turnsRequired: 3,
 })
 const flight = passingShip(
-  createShipStub({
+  createShipViewStub({
     ownerPlayerId: bob.id,
     x: 40,
     y: 20,
@@ -79,7 +86,9 @@ function Fleet(): ReactElement {
 
 function ArrivingShip(): ReactElement {
   const [arrived, setArrived] = useState(false)
-  const navigation = arrived ? NavigationState.stationed({ at: trip.destination }) : { ...trip, turnsTraveled: 2 }
+  const navigation = arrived
+    ? NavigationState.stationed({ at: trip.destination })
+    : { ...trip, visibility: "full" as const, turnsTraveled: 2 }
   const worldView = {
     ...context.worldView,
     turn: TurnNumber.create(arrived ? 3 : 2),
@@ -170,8 +179,8 @@ describe("Ships", () => {
 
   it("should show a committed claim only on the issuing player's colony ship at that planet", async () => {
     await page.viewport(1100, 720)
-    const colonyShip = createShipStub({ type: ShipType.COLONY, ownerPlayerId: alice.id, navigation: atTerra })
-    const otherShip = createShipStub({ type: ShipType.COLONY, ownerPlayerId: bob.id, navigation: atTerra })
+    const colonyShip = createShipViewStub({ type: ShipType.COLONY, ownerPlayerId: alice.id, navigation: atTerra })
+    const otherShip = createShipViewStub({ type: ShipType.COLONY, ownerPlayerId: bob.id, navigation: atTerra })
     const claim = createClaimPlanetOrderStub({ playerId: alice.id, shipId: colonyShip.id })
     await renderApplicationPage(
       <PlayGameContextProvider
@@ -223,7 +232,7 @@ describe("Ships", () => {
     const galaxy = {
       systems: [context.worldView.galaxy.systems[0], { star: unknownStar(iris), planets: [unknownPlanet(planet)] }],
     }
-    const ownFlight = createShipStub({ ownerPlayerId: alice.id, navigation: trip })
+    const ownFlight = createShipViewStub({ ownerPlayerId: alice.id, navigation: trip })
     const order = createMoveShipOrderStub({ playerId: alice.id, shipId: first.id, destination: BodyRef.planet({ planetId: planet.id }) })
     await renderApplicationPage(
       <PlayGameContextProvider

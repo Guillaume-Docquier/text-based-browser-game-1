@@ -71,7 +71,7 @@ export function StarSystemMap({
   const panZoom = useMapPanZoom({
     viewSize: viewRadius * 2,
     resetSignal,
-    initialFocus: focus === undefined ? undefined : { point: focus.point, scale: STATION_FOCUS_SCALE },
+    initialFocus: focus === undefined ? undefined : { mode: "scale", point: focus.point, scale: STATION_FOCUS_SCALE },
     viewportCenter: VIEWPORT_CENTER,
     panRadius: PAN_RADIUS,
   })

@@ -105,7 +105,7 @@ type MapPanZoom = CameraView & {
 }
 
 type MapOptions = {
-  initialFocus?: { point: Point; scale: number } | { point: Point; height: number } | undefined
+  initialFocus?: { mode: "scale"; point: Point; scale: number } | { mode: "height"; point: Point; height: number } | undefined
   viewportCenter: Point
   viewSize: number
   fitBelowHud?: boolean
@@ -271,7 +271,7 @@ function useMapViewport(
       setSize({ width: width / pixelsPerUnit, height: visibleHeight, topInset: top / pixelsPerUnit, pixelsPerUnit })
       const focus = pendingFocus.current
       if (focus !== undefined) {
-        const scale = "height" in focus ? visibleHeight / focus.height : focus.scale
+        const scale = focus.mode === "height" ? visibleHeight / focus.height : focus.scale
         setViewportTransform(centerTransform(viewportCenter, focus.point, scale))
         pendingFocus.current = undefined
       }

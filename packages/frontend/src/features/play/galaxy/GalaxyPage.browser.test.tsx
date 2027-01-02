@@ -3,14 +3,13 @@ import { composeStories } from "@storybook/react-vite"
 import { type ReactElement, useState } from "react"
 import { createPlayerStub } from "shared/domain/players/Player.stub.ts"
 import { createPlanetStub } from "shared/domain/world/planets/Planet.stub.ts"
-import { createShipStub } from "shared/domain/world/ships/Ship.stub.ts"
 import { createStarStub } from "shared/domain/world/stars/Star.stub.ts"
 import { describe, expect, it } from "vitest"
 import { page, userEvent } from "vitest/browser"
 import { Button } from "@/components/button.tsx"
 import { distanceFromMapCenter, starHitArea } from "@/testing/mapGeometry.ts"
 import { renderApplicationPage } from "@/testing/renderApplicationPage.tsx"
-import { createPlayGameContextStub, passingShip, visibleSystem } from "../PlayContext.stub.ts"
+import { createPlayGameContextStub, createShipViewStub, passingShip, visibleSystem } from "../PlayContext.stub.ts"
 import { PlayGameContextProvider } from "../PlayContext.tsx"
 import * as stories from "./GalaxyPage.stories.tsx"
 import { GalaxyViews } from "./GalaxyPage.tsx"
@@ -151,7 +150,7 @@ function PassingShips({ system }: { system: boolean }): ReactElement {
     [180, 0, 1],
     [270, -1, 0],
   ].map(([angle, dx, dy]) =>
-    passingShip(createShipStub({ ownerPlayerId: opponent.id, x: star.x + dx * distance, y: star.y + dy * distance }), angle),
+    passingShip(createShipViewStub({ ownerPlayerId: opponent.id, x: star.x + dx * distance, y: star.y + dy * distance }), angle),
   )
   return (
     <PlayGameContextProvider
