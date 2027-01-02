@@ -1,106 +1,62 @@
+import { Hammer } from "lucide-react"
 import type { ReactElement } from "react"
-import type { OrderDetails } from "shared/domain/orders/OrderDetails.ts"
-import type { Credits } from "shared/domain/players/Credits.ts"
+import type { BuildShipOrderDetails } from "shared/domain/orders/details/BuildShipOrderDetails.ts"
+import type { BuildStructureOrderDetails } from "shared/domain/orders/details/BuildStructureOrderDetails.ts"
+import { OrderType } from "shared/domain/orders/OrderType.ts"
+import { calculateBuildShipOrderCost } from "shared/game-rules/orders/cost-calculators/calculateBuildShipOrderCost.ts"
+import { calculateBuildStructureOrderCost } from "shared/game-rules/orders/cost-calculators/calculateBuildStructureOrderCost.ts"
 import { Alert, AlertDescription } from "@/components/alert.tsx"
 import { Button } from "@/components/button.tsx"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/select.tsx"
 import type { SubmitOrderAction } from "../../actions/useSubmitOrderAction.ts"
 import { usePreviewOrder } from "../../orders/OrderPreviewContext.tsx"
 import { useCreditBalance } from "../../orders/useCreditBalance.ts"
 import { usePlayGameContext } from "../../PlayContext.tsx"
+import { BUILDING_PRESENTATION } from "../buildingPresentation.ts"
 
-export function BuildPicker<T extends string>({
-  label,
-  placeholder,
-  choices,
-  disabled,
-  onSelect,
+export function BuildOrderActions({
+  details,
+  action,
 }: {
-  label: string
-  placeholder: string
-  choices: Array<{ value: T; label: string }>
-  disabled: boolean
-  onSelect: (choice: T) => void
+  details: BuildStructureOrderDetails | BuildShipOrderDetails
+  action: SubmitOrderAction
 }): ReactElement {
-  const { isCurrentPlayerReady } = usePlayGameContext()
-  return (
-    <div className="space-y-2">
-      {isCurrentPlayerReady && <p className="text-muted-foreground">Cancel lock in to change orders.</p>}
-      <p className="font-medium">{label}</p>
-      <Select<T>
-        items={choices}
-        disabled={disabled}
-        onValueChange={(value) => {
-          if (value !== null) {
-            onSelect(value)
-          }
-        }}
-      >
-        <SelectTrigger aria-label={label} className="w-full">
-          <SelectValue placeholder={placeholder} />
-        </SelectTrigger>
-        <SelectContent>
-          {choices.map(({ value, label: name }) => (
-            <SelectItem key={value} value={value}>
-              {name}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-    </div>
-  )
-}
-
-type Preview = { cost: Credits | undefined; affordable: boolean | undefined }
-
-function BuildCost({ cost, affordable }: Preview): ReactElement | null {
-  if (cost === undefined) {
-    return null
-  }
-
+  const {
+    worldView: { gameId, turn, player },
+  } = usePlayGameContext()
+  const draft = { ...details, gameId, turn, playerId: player.id }
+  const cost = draft.type === OrderType.BUILD_STRUCTURE ? calculateBuildStructureOrderCost(draft) : calculateBuildShipOrderCost(draft)
+  const affordable = useCreditBalance()?.canAfford(cost)
+  usePreviewOrder(details, affordable === true ? cost : undefined)
   return (
     <>
-      <dl className="flex flex-wrap justify-between gap-2">
-        <dt>Cost</dt>
-        <dd className="font-semibold tabular-nums">{cost} credits</dd>
-      </dl>
+      {details.type === OrderType.BUILD_SHIP && (
+        <dl className="flex flex-wrap justify-between gap-2">
+          <dt>Cost</dt>
+          <dd className="font-semibold tabular-nums">{cost} credits</dd>
+        </dl>
+      )}
       {affordable === false && (
         <Alert variant="destructive">
           <AlertDescription>Not enough available credits.</AlertDescription>
         </Alert>
       )}
-    </>
-  )
-}
-
-export function BuildOrderActions({
-  details,
-  cost,
-  action,
-  submitLabel,
-}: {
-  details: OrderDetails | undefined
-  cost: Credits | undefined
-  action: SubmitOrderAction
-  submitLabel: string
-}): ReactElement {
-  const balance = useCreditBalance()
-  const affordable = cost === undefined ? undefined : balance?.canAfford(cost)
-  usePreviewOrder(details, affordable === true ? cost : undefined)
-  return (
-    <>
-      <BuildCost cost={cost} affordable={affordable} />
       <Button
         type="button"
         className="h-auto min-h-9 w-full whitespace-normal"
         disabled={affordable !== true || action.isPending}
         onClick={() => {
-          if (details !== undefined) {
-            action.submit(details)
-          }
+          action.submit(details)
         }}
       >
-        {submitLabel}
+        {details.type === OrderType.BUILD_STRUCTURE ? (
+          <>
+            <Hammer aria-hidden />
+            Build {BUILDING_PRESENTATION[details.buildingType].name.toLowerCase()}
+            <span className="ml-1 border-l border-current/35 pl-3 leading-4 font-semibold tabular-nums">${cost}</span>
+          </>
+        ) : (
+          "Submit build order"
+        )}
       </Button>
       {action.error !== null && (
         <Alert variant="destructive">

@@ -31,7 +31,7 @@ export function BuildingTraitItems({
   }
 
   return (
-    <ul aria-label="Building traits" className="mt-5 space-y-4 border-t pt-4 text-sm">
+    <ul aria-label="Building traits" className="space-y-2.5 border-t pt-2.5 text-sm">
       {Children.map(items, (item) => (
         <li>{item}</li>
       ))}

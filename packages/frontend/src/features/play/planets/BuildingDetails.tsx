@@ -13,17 +13,46 @@ export function BuildingDetails({
   metalDensity: number
   owned?: OwnedBuilding | undefined
 }): ReactElement {
-  const presentation = BUILDING_PRESENTATION[type]
   return (
     <>
-      <div className="mt-4 flex flex-wrap items-center gap-3">
-        <img src={presentation.art} alt="" className="size-16 shrink-0 object-contain" />
-        <div className="min-w-0 flex-1 basis-32">
-          <h3 className="font-heading text-lg font-semibold">{presentation.name}</h3>
-          <p className="mt-1 text-sm text-muted-foreground">{presentation.description}</p>
-        </div>
-      </div>
+      <BuildingHeader type={type} />
       <BuildingTraitItems metalDensity={metalDensity} owned={owned} traits={BuildingTraits[type]} />
     </>
+  )
+}
+
+export function BuildingHeader({ type, selectable = false }: { type: BuildingType | undefined; selectable?: boolean }): ReactElement {
+  const building = type === undefined ? undefined : BUILDING_PRESENTATION[type]
+  const description = building?.description ?? (selectable ? "Select a building" : undefined)
+  const Container = selectable ? "span" : "div"
+  const Name = selectable ? "span" : "h2"
+  return (
+    <Container className="flex min-w-0 items-center gap-3 px-1.5 py-0.5 text-left whitespace-normal">
+      {building === undefined ? (
+        <EmptyHexIcon selectable={selectable} />
+      ) : (
+        <img src={building.art} alt="" className="size-[46px] shrink-0 object-contain" />
+      )}
+      <Container className="min-w-0">
+        <Name className="block font-heading text-[19px] leading-6 font-semibold">{building?.name ?? "Empty hex"}</Name>
+        {description !== undefined && <span className="block text-sm leading-[19px] font-normal text-muted-foreground">{description}</span>}
+      </Container>
+    </Container>
+  )
+}
+
+function EmptyHexIcon({ selectable }: { selectable: boolean }): ReactElement {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 52 52"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      className="size-[46px] shrink-0 text-muted-foreground"
+    >
+      <path d="M2 26 14 5h24l12 21-12 21H14Z" strokeDasharray="4 3" />
+      {selectable && <path d="M19 26h14M26 19v14" strokeLinecap="round" />}
+    </svg>
   )
 }

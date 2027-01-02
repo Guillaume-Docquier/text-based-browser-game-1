@@ -17,7 +17,7 @@ export function CommittedBuildDetails({
   action: CancelOrderAction | undefined
 }): ReactElement {
   return (
-    <div className="mt-4 space-y-4 border-t pt-4 text-sm">
+    <div className="space-y-2.5 text-sm">
       {children}
       <dl className="flex flex-wrap justify-between gap-2">
         <dt>Committed cost</dt>

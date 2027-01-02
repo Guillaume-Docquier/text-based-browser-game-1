@@ -181,7 +181,7 @@ export class GalaxyPage extends GamePage {
   }
 
   public async submitConstruction(): Promise<void> {
-    await this.planetDetails.getByRole("button", { name: "Submit construction" }).click()
+    await this.planetDetails.getByRole("button", { name: /^Build / }).click()
   }
 
   public async cancelConstruction(): Promise<void> {

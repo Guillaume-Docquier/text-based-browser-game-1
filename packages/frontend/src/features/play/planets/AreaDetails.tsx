@@ -4,7 +4,7 @@ import type { AreaNumber } from "shared/domain/world/planets/AreaNumber.ts"
 import type { CancelOrderAction } from "../actions/useCancelOrderAction.ts"
 import type { SubmitOrderAction } from "../actions/useSubmitOrderAction.ts"
 import { usePlayGameContext } from "../PlayContext.tsx"
-import { BuildingDetails } from "./BuildingDetails.tsx"
+import { BuildingDetails, BuildingHeader } from "./BuildingDetails.tsx"
 import { BuildStructureEditor } from "./construction/BuildStructureEditor.tsx"
 import { CommittedBuildDetails } from "./construction/CommittedBuildDetails.tsx"
 import type { Construction } from "./construction/usePlanetConstruction.ts"
@@ -40,12 +40,8 @@ export function AreaDetails({ planet, buildings, area, construction, actions }: 
     )
   }
   const { used, capacity } = construction
-  return (
-    <>
-      {!construction.contents.has(area) && <p className="mt-1 text-sm text-muted-foreground">Empty area</p>}
-      {actions !== undefined && used !== undefined && (
-        <BuildStructureEditor key={String(canChangeOrders)} area={area} planet={planet} full={used >= capacity} action={actions.submit} />
-      )}
-    </>
-  )
+  if (actions === undefined || used === undefined) {
+    return <BuildingHeader type={undefined} />
+  }
+  return <BuildStructureEditor key={String(canChangeOrders)} area={area} planet={planet} full={used >= capacity} action={actions.submit} />
 }

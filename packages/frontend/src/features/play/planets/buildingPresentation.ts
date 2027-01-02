@@ -19,7 +19,7 @@ export const BUILDING_PRESENTATION: Record<BuildingType, BuildingPresentation> =
   },
   [BuildingType.TRADE_CENTER]: {
     name: "Trade center",
-    description: "A market where people buy and sell goods.",
+    description: "A market for local goods.",
     art: tradeCenterArt,
   },
   [BuildingType.SHIPYARD]: {
@@ -29,12 +29,12 @@ export const BUILDING_PRESENTATION: Record<BuildingType, BuildingPresentation> =
   },
   [BuildingType.MINE]: {
     name: "Mine",
-    description: "A drill site above an ore deposit.",
+    description: "A drill site for metal ore.",
     art: mineArt,
   },
   [BuildingType.REFINERY]: {
     name: "Refinery",
-    description: "A plant for processing raw materials.",
+    description: "A plant for refining raw ore.",
     art: refineryArt,
   },
 }

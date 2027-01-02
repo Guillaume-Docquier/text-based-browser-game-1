@@ -66,7 +66,7 @@ export function PlanetDetails({
             />
             <div
               className={cn(
-                "ml-[var(--dock,0px)] min-h-0 min-w-0 rounded-xl shadow-xl @3xl:ml-0 @3xl:w-(--inspector-width) @3xl:justify-self-end",
+                "ml-[var(--dock,0px)] min-h-0 min-w-0 rounded-xl @3xl:ml-0 @3xl:w-(--inspector-width) @3xl:justify-self-end",
                 !selection.pinned &&
                   (selection.displayed?.kind === "ship" || selection.displayed?.kind === "resource") &&
                   "@max-3xl:pointer-events-none @max-3xl:absolute @max-3xl:inset-x-5 @max-3xl:bottom-5",
@@ -155,12 +155,12 @@ function PlanetInspector({
     )
   }
   if (displayed === undefined) {
-    return <InspectorPanel label="Area details" />
+    return <section aria-label="Area details" aria-live="polite" />
   }
   if (displayed.kind === "ship") {
     const entry = ships.find(({ ship }) => ship.id === displayed.id)
     return (
-      <section aria-label="Ship details" className="h-full rounded-xl border bg-card text-card-foreground">
+      <section aria-label="Ship details" className="h-full rounded-xl border bg-card text-card-foreground shadow-xl">
         <ScrollArea className="h-full @max-3xl:max-h-[55dvh] @max-3xl:[&>[data-slot=scroll-area-viewport]]:max-h-[55dvh]">
           <div className="p-5 [contain:inline-size]">
             {entry !== undefined && <ShipDetails key={entry.ship.id} entry={entry} actions={actions} />}
@@ -178,8 +178,12 @@ function PlanetInspector({
     )
   }
   return (
-    <InspectorPanel label="Area details">
-      <h2 className="font-heading text-xl font-semibold">Area {displayed.id}</h2>
+    <section
+      aria-label="Area details"
+      aria-description={`Area ${displayed.id}`}
+      aria-live="polite"
+      className="grid grid-cols-1 gap-2.5 rounded-xl border bg-card p-3 text-sm text-card-foreground shadow-xl @3xl:max-h-full @3xl:overflow-y-auto"
+    >
       <AreaDetails
         key={displayed.id}
         area={AreaNumber.create(displayed.id)}
@@ -188,16 +192,16 @@ function PlanetInspector({
         construction={construction}
         actions={construction.ownsPlanet ? actions : undefined}
       />
-    </InspectorPanel>
+    </section>
   )
 }
 
-function InspectorPanel({ label, children }: { label: string; children?: ReactNode }): ReactElement {
+function InspectorPanel({ label, children }: { label: string; children: ReactNode }): ReactElement {
   return (
     <section
       aria-label={label}
       aria-live="polite"
-      className="rounded-xl border bg-card p-5 text-card-foreground @max-3xl:empty:border-0 @max-3xl:empty:p-0 @3xl:h-full @3xl:overflow-y-auto"
+      className="rounded-xl border bg-card p-5 text-card-foreground shadow-xl @3xl:h-full @3xl:overflow-y-auto"
     >
       {children}
     </section>

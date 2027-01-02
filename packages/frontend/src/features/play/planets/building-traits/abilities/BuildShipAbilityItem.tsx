@@ -1,33 +1,31 @@
+import { Rocket } from "lucide-react"
 import { type ReactElement, useState } from "react"
 import type { BuildShipOrderDetails } from "shared/domain/orders/details/BuildShipOrderDetails.ts"
 import { OrderType } from "shared/domain/orders/OrderType.ts"
 import type { BuildingId } from "shared/domain/world/buildings/BuildingId.ts"
 import { ShipType } from "shared/domain/world/ships/ShipType.ts"
-import { calculateBuildShipOrderCost } from "shared/game-rules/orders/cost-calculators/calculateBuildShipOrderCost.ts"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/select.tsx"
 import type { SubmitOrderAction } from "@/features/play/actions/useSubmitOrderAction.ts"
 import { usePlayGameContext } from "@/features/play/PlayContext.tsx"
 import { SHIP_PRESENTATION } from "@/features/play/ships/shipPresentation.ts"
 import { ShipPreview } from "@/features/play/ships/ShipPreview.tsx"
-import { BuildOrderActions, BuildPicker } from "../../construction/BuildOrderControls.tsx"
+import { BuildOrderActions } from "../../construction/BuildOrderControls.tsx"
 import { CommittedBuildDetails } from "../../construction/CommittedBuildDetails.tsx"
 import type { OwnedBuilding } from "../BuildingTraitItems.tsx"
+import { TraitRow } from "../TraitRow.tsx"
 
 const choices = Object.values(ShipType).map((value) => ({ value, label: SHIP_PRESENTATION[value].name }))
 
 export function BuildShipAbilityItem({ owned }: { owned: OwnedBuilding | undefined }): ReactElement {
   return (
-    <div className="space-y-2">
-      <h4 className="font-heading text-base font-semibold">Build ship</h4>
-      {owned === undefined ? <ShipyardDescription /> : <ShipyardOrders {...owned} />}
+    <div className="grid grid-cols-1 gap-2.5">
+      <TraitRow icon={Rocket} label="Ship production" value="1 per turn" />
+      {owned !== undefined && <ShipyardOrders {...owned} />}
     </div>
   )
 }
 
-function ShipyardDescription(): ReactElement {
-  return <p className="text-muted-foreground">Each shipyard can build one ship per turn.</p>
-}
-
-function ShipyardOrders({ buildingId, actions }: OwnedBuilding): ReactElement {
+function ShipyardOrders({ buildingId, actions }: OwnedBuilding): ReactElement | null {
   const { committedOrders, canChangeOrders } = usePlayGameContext()
   const order = committedOrders?.find((item) => item.type === OrderType.BUILD_SHIP && item.shipyardId === buildingId)
   if (order?.type === OrderType.BUILD_SHIP) {
@@ -37,33 +35,38 @@ function ShipyardOrders({ buildingId, actions }: OwnedBuilding): ReactElement {
       </CommittedBuildDetails>
     )
   }
-  return actions === undefined ? (
-    <ShipyardDescription />
-  ) : (
-    <BuildShipEditor key={String(canChangeOrders)} shipyardId={buildingId} action={actions.submit} />
-  )
+  return actions === undefined ? null : <BuildShipEditor key={String(canChangeOrders)} shipyardId={buildingId} action={actions.submit} />
 }
 
 function BuildShipEditor({ shipyardId, action }: { shipyardId: BuildingId; action: SubmitOrderAction }): ReactElement {
-  const { canChangeOrders, worldView } = usePlayGameContext()
+  const { canChangeOrders, isCurrentPlayerReady } = usePlayGameContext()
   const [selection, select] = useState<BuildShipOrderDetails>()
-  const details = canChangeOrders ? selection : undefined
-  const { gameId, turn, player } = worldView
-  const cost = details === undefined ? undefined : calculateBuildShipOrderCost({ ...details, gameId, turn, playerId: player.id })
 
   return (
     <>
-      <BuildPicker
-        label="Ship type"
-        placeholder="Select a ship type"
-        choices={choices}
+      {isCurrentPlayerReady && <p className="text-muted-foreground">Cancel lock in to change orders.</p>}
+      <Select<ShipType>
+        items={choices}
         disabled={!canChangeOrders || action.isPending}
-        onSelect={(shipType) => {
-          select({ type: OrderType.BUILD_SHIP, shipyardId, shipType })
+        onValueChange={(shipType) => {
+          if (shipType !== null) {
+            select({ type: OrderType.BUILD_SHIP, shipyardId, shipType })
+          }
         }}
-      />
+      >
+        <SelectTrigger aria-label="Ship type" className="w-full border-border bg-muted px-4 data-placeholder:text-foreground">
+          <SelectValue placeholder="Select a ship" />
+        </SelectTrigger>
+        <SelectContent>
+          {choices.map(({ value, label }) => (
+            <SelectItem key={value} value={value}>
+              {label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
       {selection !== undefined && <ShipPreview type={selection.shipType} />}
-      <BuildOrderActions details={details} cost={cost} action={action} submitLabel="Submit build order" />
+      {canChangeOrders && selection !== undefined && <BuildOrderActions details={selection} action={action} />}
     </>
   )
 }
