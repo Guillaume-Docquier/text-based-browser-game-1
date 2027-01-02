@@ -7,30 +7,40 @@ import { calculateBuildShipOrderCost } from "shared/game-rules/orders/cost-calcu
 import type { SubmitOrderAction } from "@/features/play/actions/useSubmitOrderAction.ts"
 import { usePlayGameContext } from "@/features/play/PlayContext.tsx"
 import { SHIP_PRESENTATION } from "@/features/play/ships/shipPresentation.ts"
-import type { ConstructionActions } from "../../AreaDetails.tsx"
+import { ShipPreview } from "@/features/play/ships/ShipPreview.tsx"
 import { BuildOrderActions, BuildPicker } from "../../construction/BuildOrderControls.tsx"
 import { CommittedBuildDetails } from "../../construction/CommittedBuildDetails.tsx"
+import type { OwnedBuilding } from "../BuildingTraitItems.tsx"
 
 const choices = Object.values(ShipType).map((value) => ({ value, label: SHIP_PRESENTATION[value].name }))
 
-export function BuildShipAbilityItem({
-  shipyardId,
-  actions,
-}: {
-  shipyardId: BuildingId
-  actions: ConstructionActions | undefined
-}): ReactElement {
-  const { committedOrders, canChangeOrders } = usePlayGameContext()
-  const order = committedOrders?.find((item) => item.type === OrderType.BUILD_SHIP && item.shipyardId === shipyardId)
+export function BuildShipAbilityItem({ owned }: { owned: OwnedBuilding | undefined }): ReactElement {
   return (
-    <div className="space-y-4">
+    <div className="space-y-2">
       <h4 className="font-heading text-base font-semibold">Build ship</h4>
-      {order?.type === OrderType.BUILD_SHIP ? (
-        <CommittedBuildDetails order={order} action={actions?.cancel} />
-      ) : (
-        actions !== undefined && <BuildShipEditor key={String(canChangeOrders)} shipyardId={shipyardId} action={actions.submit} />
-      )}
+      {owned === undefined ? <ShipyardDescription /> : <ShipyardOrders {...owned} />}
     </div>
+  )
+}
+
+function ShipyardDescription(): ReactElement {
+  return <p className="text-muted-foreground">Each shipyard can build one ship per turn.</p>
+}
+
+function ShipyardOrders({ buildingId, actions }: OwnedBuilding): ReactElement {
+  const { committedOrders, canChangeOrders } = usePlayGameContext()
+  const order = committedOrders?.find((item) => item.type === OrderType.BUILD_SHIP && item.shipyardId === buildingId)
+  if (order?.type === OrderType.BUILD_SHIP) {
+    return (
+      <CommittedBuildDetails order={order} action={actions?.cancel}>
+        <ShipPreview type={order.shipType} />
+      </CommittedBuildDetails>
+    )
+  }
+  return actions === undefined ? (
+    <ShipyardDescription />
+  ) : (
+    <BuildShipEditor key={String(canChangeOrders)} shipyardId={buildingId} action={actions.submit} />
   )
 }
 
@@ -52,6 +62,7 @@ function BuildShipEditor({ shipyardId, action }: { shipyardId: BuildingId; actio
           select({ type: OrderType.BUILD_SHIP, shipyardId, shipType })
         }}
       />
+      {selection !== undefined && <ShipPreview type={selection.shipType} />}
       <BuildOrderActions details={details} cost={cost} action={action} submitLabel="Submit build order" />
     </>
   )

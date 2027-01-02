@@ -2,7 +2,6 @@ import { CircleDot, Navigation } from "lucide-react"
 import type { ReactElement, ReactNode } from "react"
 import { BodyRefType } from "shared/domain/world/BodyRefType.ts"
 import { ShipRules } from "shared/game-rules/ships/ShipRules.ts"
-import { ShipTraits } from "shared/game-rules/ships/ShipTraits.ts"
 import { CargoGrid } from "../cargo/CargoGrid.tsx"
 import { TransferCargo } from "../cargo/TransferCargo.tsx"
 import { TransferList } from "../cargo/TransferList.tsx"
@@ -10,6 +9,7 @@ import { useCargo } from "../cargo/useCargo.ts"
 import { orderStyle } from "../orders/orderStyle.ts"
 import { ShipMarker } from "./ShipMarker.tsx"
 import { ShipOrders, type OrderActions } from "./ShipOrders.tsx"
+import { ShipAbilities, ShipStats } from "./ShipPreview.tsx"
 import { MapBodyLink, ShipRoute, type MapNavigation } from "./ShipRoute.tsx"
 import type { ShipEntry } from "./stationedShips.ts"
 
@@ -37,6 +37,7 @@ export function ShipDetails({
         </div>
       </div>
       <ShipCargo entry={entry} actions={showOrder ? actions : undefined} />
+      {!own && map === undefined && <ShipAbilities type={ship.type} />}
       {map !== undefined && <ShipNavigation entry={entry} map={map} />}
       {showOrder && <ShipOrders entry={entry} actions={actions} canStart={canStart} map={map} />}
     </ShipDetailsPanel>
@@ -60,7 +61,6 @@ function ShipDetailsPanel({ map, children }: { map: MapNavigation | undefined; c
 
 function ShipCargo({ entry, actions }: { entry: ShipEntry; actions: OrderActions | undefined }): ReactElement {
   const { ship } = entry
-  const { thrust } = ShipTraits[ship.type]
   const cargo = useCargo(ship)
   const mass = ShipRules.totalMass(ship, cargo.projected)
   const changedMass = mass !== ShipRules.totalMass(ship, cargo.actual)
@@ -68,23 +68,13 @@ function ShipCargo({ entry, actions }: { entry: ShipEntry; actions: OrderActions
 
   return (
     <>
-      <dl className="grid grid-cols-3 divide-x border-y py-2.5 font-medium tabular-nums">
-        <div>
-          <dt className="text-xs font-normal text-muted-foreground">Mass</dt>
-          <dd style={{ color: changedMass ? orderStyle.committed.color : undefined }}>{mass}</dd>
-        </div>
-        <div className="text-center">
-          <dt className="text-xs font-normal text-muted-foreground">Thrust</dt>
-          <dd>{thrust}</dd>
-        </div>
-        <div className="text-right">
-          <dt className="text-xs font-normal text-muted-foreground">Cargo</dt>
-          <dd>
-            <span style={{ color: cargo.actual.length === cargo.occupied ? undefined : orderStyle.committed.color }}>{cargo.occupied}</span>{" "}
-            / {cargo.capacity}
-          </dd>
-        </div>
-      </dl>
+      <ShipStats
+        type={ship.type}
+        mass={<span style={{ color: changedMass ? orderStyle.committed.color : undefined }}>{mass}</span>}
+        occupied={
+          <span style={{ color: cargo.actual.length === cargo.occupied ? undefined : orderStyle.committed.color }}>{cargo.occupied}</span>
+        }
+      />
       {cargo.capacity > 0 && (
         <>
           <CargoGrid plan={cargo} />

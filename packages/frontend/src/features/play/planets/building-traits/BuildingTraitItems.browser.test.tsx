@@ -1,6 +1,5 @@
 import { Credits } from "shared/domain/players/Credits.ts"
 import { BuildShipAbility } from "shared/domain/world/buildings/abilities/variants/BuildShipAbility.ts"
-import { BuildingId } from "shared/domain/world/buildings/BuildingId.ts"
 import { ConstructionCapacityModifier } from "shared/domain/world/buildings/modifiers/variants/ConstructionCapacityModifier.ts"
 import { IncomePassive } from "shared/domain/world/buildings/passives/variants/IncomePassive.ts"
 import { CreditRules } from "shared/game-rules/credits/CreditRules.ts"
@@ -17,8 +16,7 @@ describe("Building traits", () => {
       <PlayGameContextProvider {...createPlayGameContextStub()}>
         <BuildingTraitItems
           metalDensity={3}
-          buildingId={BuildingId.create()}
-          actions={undefined}
+          owned={undefined}
           traits={{
             cost: Credits.create(0),
             abilities: [BuildShipAbility.create()],

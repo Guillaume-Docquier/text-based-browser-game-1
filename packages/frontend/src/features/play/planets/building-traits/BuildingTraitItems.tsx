@@ -7,21 +7,24 @@ import { renderAbility } from "./abilities/renderAbility.tsx"
 import { renderModifier } from "./modifiers/renderModifier.tsx"
 import { renderPassive } from "./passives/renderPassive.tsx"
 
+export type OwnedBuilding = {
+  buildingId: BuildingId
+  actions: ConstructionActions | undefined
+}
+
 export function BuildingTraitItems({
   traits,
   metalDensity,
-  buildingId,
-  actions,
+  owned,
 }: {
   metalDensity: number
   traits: (typeof BuildingTraits)[BuildingType]
-  buildingId: BuildingId
-  actions: ConstructionActions | undefined
+  owned: OwnedBuilding | undefined
 }): ReactElement | null {
   const items = [
     ...traits.modifiers.map(renderModifier),
     ...traits.passives.map((passive) => renderPassive(passive, metalDensity)),
-    ...traits.abilities.map((ability) => renderAbility(ability, buildingId, actions)),
+    ...traits.abilities.map((ability) => renderAbility(ability, owned)),
   ]
   if (items.length === 0) {
     return null
