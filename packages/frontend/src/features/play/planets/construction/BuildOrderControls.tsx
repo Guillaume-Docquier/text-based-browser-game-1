@@ -11,6 +11,7 @@ import type { SubmitOrderAction } from "../../actions/useSubmitOrderAction.ts"
 import { usePreviewOrder } from "../../orders/OrderPreviewContext.tsx"
 import { useCreditBalance } from "../../orders/useCreditBalance.ts"
 import { usePlayGameContext } from "../../PlayContext.tsx"
+import { SHIP_PRESENTATION } from "../../ships/shipPresentation.ts"
 import { BUILDING_PRESENTATION } from "../buildingPresentation.ts"
 
 export function BuildOrderActions({
@@ -25,16 +26,12 @@ export function BuildOrderActions({
   } = usePlayGameContext()
   const draft = { ...details, gameId, turn, playerId: player.id }
   const cost = draft.type === OrderType.BUILD_STRUCTURE ? calculateBuildStructureOrderCost(draft) : calculateBuildShipOrderCost(draft)
+  const name =
+    details.type === OrderType.BUILD_STRUCTURE ? BUILDING_PRESENTATION[details.buildingType].name : SHIP_PRESENTATION[details.shipType].name
   const affordable = useCreditBalance()?.canAfford(cost)
   usePreviewOrder(details, affordable === true ? cost : undefined)
   return (
     <>
-      {details.type === OrderType.BUILD_SHIP && (
-        <dl className="flex flex-wrap justify-between gap-2">
-          <dt>Cost</dt>
-          <dd className="font-semibold tabular-nums">{cost} credits</dd>
-        </dl>
-      )}
       {affordable === false && (
         <Alert variant="destructive">
           <AlertDescription>Not enough available credits.</AlertDescription>
@@ -48,15 +45,9 @@ export function BuildOrderActions({
           action.submit(details)
         }}
       >
-        {details.type === OrderType.BUILD_STRUCTURE ? (
-          <>
-            <Hammer aria-hidden />
-            Build {BUILDING_PRESENTATION[details.buildingType].name.toLowerCase()}
-            <span className="ml-1 border-l border-current/35 pl-3 leading-4 font-semibold tabular-nums">${cost}</span>
-          </>
-        ) : (
-          "Submit build order"
-        )}
+        <Hammer aria-hidden />
+        Build {name.toLowerCase()}
+        <span className="ml-1 border-l border-current/35 pl-3 leading-4 font-semibold tabular-nums">${cost}</span>
       </Button>
       {action.error !== null && (
         <Alert variant="destructive">

@@ -367,7 +367,7 @@ export const LockedIn: Story = {
 export const DraftMove: Story = {
   play: async ({ canvas, canvasElement, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Transport Mira" }))
-    await userEvent.click(canvas.getByRole("radio", { name: "Move" }))
+    await userEvent.click(canvas.getByRole("button", { name: "Move" }))
     await userEvent.click(canvas.getByRole("combobox", { name: "Destination" }))
     await userEvent.click(await within(canvasElement.ownerDocument.body).findByRole("option", { name: "Juno (56:95:04)" }))
   },
@@ -392,7 +392,7 @@ export const DraftClaim: Story = {
   ...Claimable,
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Colony ship Mira" }))
-    await userEvent.click(canvas.getByRole("radio", { name: "Claim planet" }))
+    await userEvent.click(canvas.getByRole("button", { name: "Claim planet" }))
   },
 }
 

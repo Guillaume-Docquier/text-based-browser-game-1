@@ -4,13 +4,14 @@ import { ShipType } from "shared/domain/world/ships/ShipType.ts"
 
 type ShipPresentation = {
   name: string
+  description: string
   Icon: LucideIcon
 }
 
 export const SHIP_PRESENTATION: Record<ShipType, ShipPresentation> = {
-  [ShipType.SCOUT]: { name: "Scout", Icon: Eye },
-  [ShipType.TRANSPORT]: { name: "Transport", Icon: Truck },
-  [ShipType.COLONY]: { name: "Colony ship", Icon: Flag },
+  [ShipType.SCOUT]: { name: "Scout", description: "A light reconnaissance ship.", Icon: Eye },
+  [ShipType.TRANSPORT]: { name: "Transport", description: "Hauls cargo between planets.", Icon: Truck },
+  [ShipType.COLONY]: { name: "Colony ship", description: "Claims an unowned planet.", Icon: Flag },
 }
 
 export function arrivalTime({ turnsRequired, turnsTraveled }: InTransitNavigationView): string {

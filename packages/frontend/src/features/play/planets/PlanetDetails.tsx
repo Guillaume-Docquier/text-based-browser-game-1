@@ -4,7 +4,6 @@ import type { ReactElement, ReactNode } from "react"
 import { ObservationState } from "shared/domain/observations/ObservationState.ts"
 import { InventoryRefType } from "shared/domain/world/InventoryRefType.ts"
 import { AreaNumber } from "shared/domain/world/planets/AreaNumber.ts"
-import { ScrollArea } from "@/components/scroll-area.tsx"
 import { planInventory, type InventoryPlan } from "../cargo/InventoryPlan.ts"
 import { RESOURCE_PRESENTATION } from "../cargo/resourcePresentation.tsx"
 import { MapControls } from "../components/MapControls.tsx"
@@ -160,12 +159,11 @@ function PlanetInspector({
   if (displayed.kind === "ship") {
     const entry = ships.find(({ ship }) => ship.id === displayed.id)
     return (
-      <section aria-label="Ship details" className="h-full rounded-xl border bg-card text-card-foreground shadow-xl">
-        <ScrollArea className="h-full @max-3xl:max-h-[55dvh] @max-3xl:[&>[data-slot=scroll-area-viewport]]:max-h-[55dvh]">
-          <div className="p-5 [contain:inline-size]">
-            {entry !== undefined && <ShipDetails key={entry.ship.id} entry={entry} actions={actions} />}
-          </div>
-        </ScrollArea>
+      <section
+        aria-label="Ship details"
+        className="max-h-[55dvh] overflow-y-auto rounded-xl border bg-card p-3 text-card-foreground shadow-xl [contain:inline-size] @3xl:max-h-full"
+      >
+        {entry !== undefined && <ShipDetails key={entry.ship.id} entry={entry} actions={actions} />}
       </section>
     )
   }

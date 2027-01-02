@@ -114,7 +114,7 @@ export class GalaxyPage extends GamePage {
   }
 
   public async chooseDestination(query: string, option = `${query} (`): Promise<void> {
-    await this.shipDetails.getByRole("radio", { name: "Move", exact: true }).check()
+    await this.shipDetails.getByRole("button", { name: "Move", exact: true }).click()
     await this.shipDetails.getByRole("combobox", { name: "Destination" }).fill(query)
     await this.page.getByRole("option", { name: option }).click()
   }
@@ -143,7 +143,7 @@ export class GalaxyPage extends GamePage {
   public async buildColonyShip(): Promise<void> {
     await this.planetDetails.getByRole("combobox", { name: "Ship type" }).click()
     await this.page.getByRole("option", { name: "Colony ship" }).click()
-    await this.planetDetails.getByRole("button", { name: "Submit build order" }).click()
+    await this.planetDetails.getByRole("button", { name: /^Build colony ship / }).click()
   }
 
   public async selectColonyShip(): Promise<void> {
@@ -151,7 +151,7 @@ export class GalaxyPage extends GamePage {
   }
 
   public async claimPlanet(): Promise<void> {
-    await this.shipDetails.getByRole("radio", { name: "Claim planet" }).check()
+    await this.shipDetails.getByRole("button", { name: "Claim planet" }).click()
     await this.shipDetails.getByRole("button", { name: "Submit claim" }).click()
   }
 

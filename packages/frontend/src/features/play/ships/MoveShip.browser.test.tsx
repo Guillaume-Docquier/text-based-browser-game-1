@@ -88,7 +88,7 @@ function MoveView({ hangar, onSubmit }: { hangar: boolean; onSubmit: (details: O
 
 async function selectDestination(hidden: string, coordinates: string, label: string): Promise<void> {
   const input = page.getByRole("combobox", { name: "Destination" })
-  await page.getByRole("radio", { name: "Move" }).click()
+  await page.getByRole("button", { name: "Move", exact: true }).click()
   await input.fill(hidden)
   await expect.element(page.getByText("No matching options")).toBeVisible()
   await input.fill(coordinates)
@@ -105,7 +105,7 @@ describe("Moves by public coordinates", () => {
     const details = page.getByRole("region", { name: "Ship details" })
     await page.mark("Compare unknown planets in one system", async () => {
       await transport.click()
-      await details.getByRole("radio", { name: "Move" }).click()
+      await details.getByRole("button", { name: "Move", exact: true }).click()
       await details.getByRole("combobox", { name: "Destination" }).fill("04:05")
       for (const name of ["Unknown planet (04:05:03)", "Unknown planet (04:05:04)"]) {
         const option = page.getByRole("option", { name })
@@ -175,7 +175,7 @@ describe("Moves by public coordinates", () => {
       await expect.element(details.getByRole("link", { name: "01:02:01" })).toBeVisible()
       await expect.element(details.getByRole("link", { name: coordinates })).toBeVisible()
       await details.getByRole("button", { name: "Cancel move" }).click()
-      await expect.element(details.getByRole("radio", { name: "Move" })).not.toBeChecked()
+      await expect.element(details.getByRole("button", { name: "Move", exact: true })).toHaveAttribute("aria-expanded", "false")
       await expect.element(details.getByText(label)).not.toBeInTheDocument()
     })
   })

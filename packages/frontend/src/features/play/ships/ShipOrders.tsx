@@ -1,7 +1,6 @@
 import type { StationedShipView } from "@api-types"
-import { cn } from "cn"
 import { ArrowRight, Flag, type LucideIcon } from "lucide-react"
-import { type ReactElement, type ReactNode, useId, useState } from "react"
+import { type ReactElement, type ReactNode, useState } from "react"
 import type { ClaimPlanetOrderDetails } from "shared/domain/orders/details/ClaimPlanetOrderDetails.ts"
 import type { Order } from "shared/domain/orders/Order.ts"
 import { OrderType } from "shared/domain/orders/OrderType.ts"
@@ -74,7 +73,7 @@ function AvailableActions({ ship, action }: { ship: StationedShipView; action: S
 }
 
 function canClaimStation(ship: StationedShipView, bodies: ReadonlyMap<string, Destination>): boolean {
-  if (!ShipRules.hasAbility(ship, AbilityType.CLAIM_PLANET) || !BodyRef.isPlanet(ship.navigation.at)) {
+  if (!BodyRef.isPlanet(ship.navigation.at)) {
     return false
   }
   return knownPlanet(bodies.get(ship.navigation.at.planetId))?.ownerPlayerId === null
@@ -88,86 +87,71 @@ function moveOptions(ship: StationedShipView, bodies: ReadonlyMap<string, Destin
   return Array.from(bodies.values()).filter((body) => body.id !== stationId)
 }
 
+type ShipAction = typeof OrderType.MOVE_SHIP | typeof OrderType.CLAIM_PLANET
+
 function ActionPicker({ ship, action }: { ship: StationedShipView; action: SubmitOrderAction }): ReactElement | null {
   const { worldView, canChangeOrders } = usePlayGameContext()
-  const group = useId()
-  const [selected, select] = useState<typeof OrderType.MOVE_SHIP | typeof OrderType.CLAIM_PLANET>()
+  const [selected, select] = useState<ShipAction>()
   const bodies = destinations(worldView.galaxy)
+  const hasClaim = ShipRules.hasAbility(ship, AbilityType.CLAIM_PLANET)
   const canClaim = canClaimStation(ship, bodies)
   const options = moveOptions(ship, bodies)
-  if (options === undefined && !canClaim) {
+  if (options === undefined && !hasClaim) {
     return null
   }
 
   return (
     <fieldset disabled={!canChangeOrders || action.isPending} className="min-w-0 space-y-2">
-      <legend className="mb-2.5 font-heading text-base font-semibold">Action</legend>
-      {options !== undefined && (
-        <ActionChoice
-          group={group}
-          label="Move"
-          Icon={ArrowRight}
-          selected={selected === OrderType.MOVE_SHIP}
-          onSelect={() => {
-            select(OrderType.MOVE_SHIP)
-          }}
-        >
-          <MoveEditor ship={ship} options={options} action={action} />
-        </ActionChoice>
-      )}
-      {canClaim && (
-        <ActionChoice
-          group={group}
-          label="Claim planet"
-          Icon={Flag}
-          selected={selected === OrderType.CLAIM_PLANET}
-          onSelect={() => {
-            select(OrderType.CLAIM_PLANET)
-          }}
-        >
-          <ClaimEditor shipId={ship.id} action={action} />
-        </ActionChoice>
-      )}
+      <ActionButtons hasClaim={hasClaim} canClaim={canClaim} hasMove={options !== undefined} selected={selected} select={select} />
+      {canClaim && selected === OrderType.CLAIM_PLANET && <ClaimEditor shipId={ship.id} action={action} />}
+      {options !== undefined && selected === OrderType.MOVE_SHIP && <MoveEditor ship={ship} options={options} action={action} />}
       <OrderError error={action.error} />
     </fieldset>
   )
 }
 
-function ActionChoice({
-  group,
-  label,
-  Icon,
+function ActionButtons({
+  hasClaim,
+  canClaim,
+  hasMove,
   selected,
-  onSelect,
-  children,
+  select,
 }: {
-  group: string
-  label: string
-  Icon: LucideIcon
-  selected: boolean
-  onSelect: () => void
-  children: ReactNode
+  hasClaim: boolean
+  canClaim: boolean
+  hasMove: boolean
+  selected: ShipAction | undefined
+  select: (action: ShipAction | undefined) => void
 }): ReactElement {
   return (
-    <div className={cn("rounded-md border border-input", selected && "border-sky-300/70 bg-sky-400/5")}>
-      <label
-        className={cn(
-          "flex cursor-pointer items-center gap-2 p-2.5 font-semibold has-disabled:cursor-not-allowed has-disabled:opacity-50",
-          selected && "text-sky-300",
-        )}
-      >
-        <input
-          type="radio"
-          name={group}
-          value={label}
-          checked={selected}
-          onChange={onSelect}
-          className="size-4 cursor-pointer accent-sky-300 scheme-dark disabled:cursor-not-allowed"
-        />
-        {label}
-        <Icon aria-hidden className="ml-auto size-4 text-muted-foreground" />
-      </label>
-      {selected && children}
+    <div className="flex gap-2">
+      {hasClaim && (
+        <Button
+          type="button"
+          variant="secondary"
+          className="flex-1 border border-border px-2 aria-expanded:ring-1 aria-expanded:ring-sky-300"
+          disabled={!canClaim}
+          aria-expanded={selected === OrderType.CLAIM_PLANET}
+          onClick={() => {
+            select(selected === OrderType.CLAIM_PLANET ? undefined : OrderType.CLAIM_PLANET)
+          }}
+        >
+          <Flag aria-hidden />
+          Claim planet
+        </Button>
+      )}
+      {hasMove && (
+        <Button
+          type="button"
+          className="flex-1 px-2 aria-expanded:ring-1 aria-expanded:ring-sky-300"
+          aria-expanded={selected === OrderType.MOVE_SHIP}
+          onClick={() => {
+            select(selected === OrderType.MOVE_SHIP ? undefined : OrderType.MOVE_SHIP)
+          }}
+        >
+          <ArrowRight aria-hidden /> Move
+        </Button>
+      )}
     </div>
   )
 }

@@ -31,7 +31,7 @@ export function Warehouse({
         {actions !== undefined && (
           <div
             className={cn(
-              "w-64 max-w-full @3xl:w-(--inspector-width) @3xl:border-x @3xl:border-r-transparent @3xl:px-5",
+              "w-64 max-w-full @3xl:w-(--inspector-width) @3xl:border-x @3xl:border-r-transparent @3xl:px-3",
               !showTransfers && "@3xl:border-l-transparent",
             )}
           >
@@ -46,8 +46,8 @@ export function Warehouse({
           </div>
         </ScrollArea>
         {showTransfers && (
-          <ScrollArea className="min-h-0 min-w-0 flex-1 border-l pl-4 @3xl:-mt-2 @3xl:w-(--inspector-width) @3xl:flex-none @3xl:border-r @3xl:border-r-transparent @3xl:pt-2 @3xl:pl-5">
-            <div className="pr-3 @3xl:pr-5">
+          <ScrollArea className="min-h-0 min-w-0 flex-1 border-l pl-4 @3xl:-mt-2 @3xl:w-(--inspector-width) @3xl:flex-none @3xl:border-r @3xl:border-r-transparent @3xl:pt-2 @3xl:pl-3">
+            <div className="pr-3">
               <TransferList planetId={planetId} current={plan.ref} transfers={plan.transfers} action={actions.cancel} />
             </div>
           </ScrollArea>

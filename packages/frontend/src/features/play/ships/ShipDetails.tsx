@@ -1,15 +1,12 @@
 import { CircleDot, Navigation } from "lucide-react"
 import type { ReactElement, ReactNode } from "react"
 import { BodyRefType } from "shared/domain/world/BodyRefType.ts"
-import { ShipRules } from "shared/game-rules/ships/ShipRules.ts"
 import { CargoGrid } from "../cargo/CargoGrid.tsx"
 import { TransferCargo } from "../cargo/TransferCargo.tsx"
 import { TransferList } from "../cargo/TransferList.tsx"
 import { useCargo } from "../cargo/useCargo.ts"
-import { orderStyle } from "../orders/orderStyle.ts"
-import { ShipMarker } from "./ShipMarker.tsx"
 import { ShipOrders, type OrderActions } from "./ShipOrders.tsx"
-import { ShipAbilities, ShipStats } from "./ShipPreview.tsx"
+import { ShipHeader, ShipStats } from "./ShipPreview.tsx"
 import { MapBodyLink, ShipRoute, type MapNavigation } from "./ShipRoute.tsx"
 import type { ShipEntry } from "./stationedShips.ts"
 
@@ -24,20 +21,13 @@ export function ShipDetails({
   actions?: OrderActions | undefined
   canStart?: boolean
 }): ReactElement {
-  const { ship, own, color, name, ownerName } = entry
+  const { ship, own } = entry
   const pinned = map?.pinned ?? actions !== undefined
   const showOrder = pinned && own && entry.station !== undefined
   return (
     <ShipDetailsPanel map={map}>
-      <div className="flex items-center gap-3">
-        <ShipMarker kind="ship" size={38} shipType={ship.type} color={color} own={own} />
-        <div className="min-w-0 wrap-anywhere">
-          <h2 className="font-heading text-xl font-semibold">{name}</h2>
-          <p className="text-muted-foreground">{ownerName}</p>
-        </div>
-      </div>
+      <ShipHeader type={ship.type} entry={entry} />
       <ShipCargo entry={entry} actions={showOrder ? actions : undefined} />
-      {!own && map === undefined && <ShipAbilities type={ship.type} />}
       {map !== undefined && <ShipNavigation entry={entry} map={map} />}
       {showOrder && <ShipOrders entry={entry} actions={actions} canStart={canStart} map={map} />}
     </ShipDetailsPanel>
@@ -46,13 +36,13 @@ export function ShipDetails({
 
 function ShipDetailsPanel({ map, children }: { map: MapNavigation | undefined; children: ReactNode }): ReactElement {
   if (map === undefined) {
-    return <div className="space-y-3 text-sm">{children}</div>
+    return <div className="space-y-2.5 text-sm">{children}</div>
   }
   return (
     <section
       aria-label="Ship details"
       aria-live="polite"
-      className={`${map.pinned ? "" : "pointer-events-none"} absolute right-4 top-[calc(var(--hud,0px)+1rem)] max-h-[calc(100%-var(--hud,0px)-5rem)] w-80 max-w-[calc(100%-var(--dock,0px)-2rem)] overflow-y-auto rounded-lg border bg-card px-5 py-4 text-card-foreground shadow-xl max-sm:mt-12`}
+      className={`${map.pinned ? "" : "pointer-events-none"} absolute right-4 top-[calc(var(--hud,0px)+1rem)] max-h-[calc(100%-var(--hud,0px)-5rem)] w-80 max-w-[calc(100%-var(--dock,0px)-2rem)] overflow-y-auto rounded-lg border bg-card p-3 text-card-foreground shadow-xl max-sm:mt-12 @max-3xl:top-auto @max-3xl:bottom-4 @max-3xl:max-h-[40%]`}
     >
       <div className="space-y-2 text-sm">{children}</div>
     </section>
@@ -62,22 +52,16 @@ function ShipDetailsPanel({ map, children }: { map: MapNavigation | undefined; c
 function ShipCargo({ entry, actions }: { entry: ShipEntry; actions: OrderActions | undefined }): ReactElement {
   const { ship } = entry
   const cargo = useCargo(ship)
-  const mass = ShipRules.totalMass(ship, cargo.projected)
-  const changedMass = mass !== ShipRules.totalMass(ship, cargo.actual)
   const location = entry.station?.ref
 
   return (
     <>
-      <ShipStats
-        type={ship.type}
-        mass={<span style={{ color: changedMass ? orderStyle.committed.color : undefined }}>{mass}</span>}
-        occupied={
-          <span style={{ color: cargo.actual.length === cargo.occupied ? undefined : orderStyle.committed.color }}>{cargo.occupied}</span>
-        }
-      />
+      <ShipStats type={ship.type} cargo={cargo} />
       {cargo.capacity > 0 && (
         <>
-          <CargoGrid plan={cargo} />
+          <div className="border-t pt-2.5">
+            <CargoGrid plan={cargo} />
+          </div>
           {actions !== undefined && location?.type === BodyRefType.PLANET && (
             <>
               <TransferCargo initial={cargo.ref} planetId={location.planetId} action={actions.submit} />
