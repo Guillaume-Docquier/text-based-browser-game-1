@@ -11,7 +11,7 @@ import { NavigationStateType } from "shared/domain/world/ships/NavigationStateTy
 import { ShipType } from "shared/domain/world/ships/ShipType.ts"
 import { describe, expect, it } from "vitest"
 import { createApiStub } from "#api/createApi.stub.ts"
-import type { PlanetView, WorldView, StarSystemView } from "#api/types.ts"
+import type { PlanetView, ShipView, WorldView, StarSystemView } from "#api/types.ts"
 import { ApiServer } from "#testing/ApiServer.ts"
 import { createIntegrationTestDb } from "#testing/createIntegrationTestDb.ts"
 import { readOrders } from "#testing/subscribeToTrpc.ts"
@@ -288,11 +288,15 @@ describe("gameplay.router.getWorldView", () => {
     const inTransit = moving.ships[transportIndex]
     Assert.isDefined(inTransit)
     const route = NavigationState.inTransit({ origin, destination, turnsTraveled: 1, turnsRequired: 2 })
-    const privateTransport = { ...transport, x: inTransit.x, y: inTransit.y, navigation: route }
+    const privateTransport: ShipView = { ...transport, x: inTransit.x, y: inTransit.y, navigation: { ...route, visibility: "full" } }
     expect(moving.ships).toStrictEqual(initial.ships.with(transportIndex, privateTransport))
-    const publicTransport = {
+    const publicTransport: ShipView = {
       ...privateTransport,
-      navigation: { type: NavigationStateType.IN_TRANSIT, orientationDegrees: expect.closeTo(orientationDegrees, 5) },
+      navigation: {
+        type: NavigationStateType.IN_TRANSIT,
+        visibility: "limited",
+        orientationDegrees: expect.closeTo(orientationDegrees, 5),
+      },
     }
     expect(observed.ships).toStrictEqual(initial.ships.with(transportIndex, publicTransport))
 

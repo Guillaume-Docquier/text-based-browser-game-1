@@ -47,13 +47,13 @@ function surfaceContents(
 ): Construction["contents"] {
   const contents = new Map<number, PlanetHexContent>()
   for (const building of buildings) {
-    contents.set(building.area, { state: "built", buildingType: building.type, shipBuild: shipsByShipyard.get(building.id) })
+    contents.set(building.area, { type: "building", buildingType: building.type, shipBuild: shipsByShipyard.get(building.id) })
   }
   for (const order of structures.values()) {
-    contents.set(order.area, { state: "committed", buildingType: order.buildingType })
+    contents.set(order.area, { type: "construction", state: "committed", buildingType: order.buildingType })
   }
   if (details?.type === OrderType.BUILD_STRUCTURE && details.planetId === planet.id && !contents.has(details.area)) {
-    contents.set(details.area, { state: "draft", buildingType: details.buildingType })
+    contents.set(details.area, { type: "construction", state: "draft", buildingType: details.buildingType })
   }
   return contents
 }

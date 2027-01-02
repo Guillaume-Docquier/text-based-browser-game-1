@@ -16,7 +16,7 @@ import type { SubmitOrderAction } from "../actions/useSubmitOrderAction.ts"
 import { usePreviewOrder } from "../orders/OrderDraftContext.tsx"
 import { orderStyle } from "../orders/orderStyle.ts"
 import { usePlayGameContext } from "../PlayContext.tsx"
-import { destinations, type Destination } from "./destinations.ts"
+import { destinations, knownPlanet, type Destination } from "./destinations.ts"
 import { MoveEditor, TripFacts } from "./MoveShip.tsx"
 import { ShipRoute, type MapNavigation } from "./ShipRoute.tsx"
 import type { StationEntry } from "./stationedShips.ts"
@@ -76,8 +76,7 @@ function canClaimStation(ship: StationedShipView, bodies: ReadonlyMap<string, De
   if (!ShipRules.hasAbility(ship, AbilityType.CLAIM_PLANET) || !BodyRef.isPlanet(ship.navigation.at)) {
     return false
   }
-  const station = bodies.get(ship.navigation.at.planetId)?.body
-  return station !== undefined && "ownerPlayerId" in station && station.ownerPlayerId === null
+  return knownPlanet(bodies.get(ship.navigation.at.planetId))?.ownerPlayerId === null
 }
 
 function moveOptions(ship: StationedShipView, bodies: ReadonlyMap<string, Destination>): Destination[] | undefined {

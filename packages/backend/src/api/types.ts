@@ -39,11 +39,8 @@ export type ResourceView = WorldView["inventory"][number]
 export type ShipView = WorldView["ships"][number]
 export type ShipNavigationView = ShipView["navigation"]
 export type StationedNavigationView = Extract<ShipNavigationView, { type: typeof NavigationStateType.STATIONED }>
-export type InTransitNavigationView = Extract<ShipNavigationView, { type: typeof NavigationStateType.IN_TRANSIT; destination: unknown }>
-export type OpponentInTransitNavigationView = Extract<
-  ShipNavigationView,
-  { type: typeof NavigationStateType.IN_TRANSIT; orientationDegrees: number }
->
+export type InTransitNavigationView = Extract<ShipNavigationView, { visibility: "full" }>
+export type OpponentInTransitNavigationView = Extract<ShipNavigationView, { visibility: "limited" }>
 export type StationedShipView = ShipView & { navigation: StationedNavigationView }
 
 export type BuildingView = WorldView["buildings"][number]

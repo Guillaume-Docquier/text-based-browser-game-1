@@ -5,7 +5,7 @@ import { PositiveInteger } from "shared/domain/PositiveInteger.ts"
 import { createBuildingStub } from "shared/domain/world/buildings/Building.stub.ts"
 import { BuildingType } from "shared/domain/world/buildings/BuildingType.ts"
 import { PlanetSize } from "shared/domain/world/planets/PlanetSize.ts"
-import { createShipStub } from "shared/domain/world/ships/Ship.stub.ts"
+import { ShipId } from "shared/domain/world/ships/ShipId.ts"
 import { describe, expect, it } from "vitest"
 import { type Locator, page, userEvent } from "vitest/browser"
 import * as stories from "./PlanetDetails.stories.tsx"
@@ -673,7 +673,7 @@ describe("Planet details", () => {
     await page.viewport(1280, 900)
     const colony = Claimable.args.ships?.[0]
     Assert.isDefined(colony)
-    const second = createShipStub({ type: colony.type, ownerPlayerId: colony.ownerPlayerId, navigation: colony.navigation })
+    const second = { ...colony, id: ShipId.create() }
     await Claimable.run({ args: { ...Claimable.args, ships: [colony, second] } })
     const ships = page.getByRole("button", { name: /Colony ship Mira/ })
     const claim = page.getByRole("radio", { name: "Claim planet" })

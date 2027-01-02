@@ -6,13 +6,15 @@ import { Button } from "@/components/button.tsx"
 import type { CancelOrderAction } from "../../actions/useCancelOrderAction.ts"
 import { usePlayGameContext } from "../../PlayContext.tsx"
 
+type BuildOrder = OrderOfType<typeof OrderType.BUILD_STRUCTURE | typeof OrderType.BUILD_SHIP>
+
 export function CommittedBuildDetails({
   order,
   action,
   children,
 }: {
   children: ReactNode
-  order: OrderOfType<typeof OrderType.BUILD_STRUCTURE | typeof OrderType.BUILD_SHIP>
+  order: BuildOrder
   action: CancelOrderAction | undefined
 }): ReactElement {
   const { canChangeOrders } = usePlayGameContext()

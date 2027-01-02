@@ -12,6 +12,7 @@ const StationedNavigationViewSchema = z.strictObject({
 
 const InTransitNavigationViewSchema = z.strictObject({
   type: z.literal(NavigationStateType.IN_TRANSIT),
+  visibility: z.literal("full"),
   turnsTraveled: z.int().nonnegative(),
   turnsRequired: z.int().positive(),
   origin: BodyRefSchema,
@@ -20,6 +21,7 @@ const InTransitNavigationViewSchema = z.strictObject({
 
 const OpponentInTransitNavigationViewSchema = z.strictObject({
   type: z.literal(NavigationStateType.IN_TRANSIT),
+  visibility: z.literal("limited"),
   orientationDegrees: z.number(),
 })
 

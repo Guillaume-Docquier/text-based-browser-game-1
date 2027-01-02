@@ -61,7 +61,7 @@ export function GalaxyMap({
 }): ReactElement {
   const panZoom = useMapPanZoom({
     resetSignal,
-    initialFocus: focus === undefined ? undefined : { point: focus.point, height: SECTOR_VIEW_HEIGHT },
+    initialFocus: focus === undefined ? undefined : { mode: "height", point: focus.point, height: SECTOR_VIEW_HEIGHT },
     viewportCenter: GALAXY_VIEWPORT_CENTER,
     viewSize: GALAXY_MAP_SIZE,
     fitBelowHud: true,
@@ -189,12 +189,12 @@ function SystemShipCounts({ system, stations, size }: { system: StarSystemView; 
     <g pointerEvents="none" role="img" aria-label={`${starName(star)} ships: ${mine.length} yours, ${others} others`}>
       {mine.length > 0 && (
         <g transform={`translate(${x - offset} ${y})`}>
-          <ShipMarker size={size} own color={mine[0].color} count={mine.length} />
+          <ShipMarker kind="group" size={size} own color={mine[0].color} count={mine.length} />
         </g>
       )}
       {others > 0 && (
         <g transform={`translate(${x + offset} ${y})`}>
-          <ShipMarker size={size} own={false} color="#e5edf6" count={others} />
+          <ShipMarker kind="group" size={size} own={false} color="#e5edf6" count={others} />
         </g>
       )}
     </g>

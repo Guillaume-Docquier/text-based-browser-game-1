@@ -7,10 +7,17 @@ import { PlayerColor } from "shared/domain/players/PlayerColor.ts"
 import { BodyRef } from "shared/domain/world/BodyRef.ts"
 import { createPlanetStub } from "shared/domain/world/planets/Planet.stub.ts"
 import { NavigationState } from "shared/domain/world/ships/NavigationState.ts"
-import { createShipStub } from "shared/domain/world/ships/Ship.stub.ts"
 import { ShipType } from "shared/domain/world/ships/ShipType.ts"
 import { createStarStub } from "shared/domain/world/stars/Star.stub.ts"
-import { createPlayGameContextStub, passingShip, unknownPlanet, unknownStar, visiblePlanet, visibleStar } from "../PlayContext.stub.ts"
+import {
+  createPlayGameContextStub,
+  createShipViewStub,
+  passingShip,
+  unknownPlanet,
+  unknownStar,
+  visiblePlanet,
+  visibleStar,
+} from "../PlayContext.stub.ts"
 import { PlayGameContextProvider } from "../PlayContext.tsx"
 import { destinations } from "./destinations.ts"
 import { ShipDetails } from "./ShipDetails.tsx"
@@ -37,13 +44,13 @@ const orion = createPlayerStub({ alias: "Orion", color: PlayerColor.LIGHT_PINK }
 const scout = { ownerPlayerId: mira.id, type: ShipType.SCOUT }
 const from = BodyRef.planet({ planetId: origin.id })
 const to = BodyRef.planet({ planetId: destination.id })
-const stationed = createShipStub({ ...scout, navigation: NavigationState.stationed({ at: from }) })
-const moving = createShipStub({
+const stationed = createShipViewStub({ ...scout, navigation: NavigationState.stationed({ at: from }) })
+const moving = createShipViewStub({
   ...scout,
   x: 4,
   navigation: NavigationState.inTransit({ origin: from, destination: to, turnsRequired: 4, turnsTraveled: 1 }),
 })
-const passing = passingShip(createShipStub({ ownerPlayerId: orion.id, x: 5 }), 90)
+const passing = passingShip(createShipViewStub({ ownerPlayerId: orion.id, x: 5 }), 90)
 const order = createMoveShipOrderStub({
   playerId: mira.id,
   shipId: stationed.id,
@@ -57,7 +64,7 @@ const stations = stationedShips(
   [mira, orion],
   mira.id,
   bodies,
-  new Map([[stationed.id, { state: "committed", destination: target, order }]]),
+  new Map([[stationed.id, { type: order.type, state: "committed", destination: target, order }]]),
 )
 const [own, other] = stations.flights
 

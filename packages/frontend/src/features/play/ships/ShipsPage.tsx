@@ -160,7 +160,7 @@ function ShipTableRow({ row }: { row: ShipRow }): ReactElement {
     >
       <td>
         <span className="flex items-center gap-3 font-semibold">
-          <ShipMarker size={32} type={entry.ship.type} own={entry.own} color={entry.color} />
+          <ShipMarker kind="ship" size={32} shipType={entry.ship.type} own={entry.own} color={entry.color} />
           {entry.name}
         </span>
       </td>

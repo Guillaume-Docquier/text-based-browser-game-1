@@ -18,7 +18,7 @@ export function ShipPreview({ type }: { type: ShipType }): ReactElement {
   return (
     <div className="space-y-3 rounded-md border bg-background/50 p-3">
       <div className="flex items-center gap-3">
-        <ShipMarker size={34} type={type} color={PLAYER_COLOR_HEX[worldView.player.color]} own />
+        <ShipMarker kind="ship" size={34} shipType={type} color={PLAYER_COLOR_HEX[worldView.player.color]} own />
         <h5 className="font-heading text-lg font-semibold">{SHIP_PRESENTATION[type].name}</h5>
       </div>
       <ShipStats type={type} />

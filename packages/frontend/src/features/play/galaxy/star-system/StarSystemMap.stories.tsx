@@ -4,6 +4,7 @@ import { type ReactElement, useState } from "react"
 import { TurnNumber } from "shared/domain/games/TurnNumber.ts"
 import { ObservationState } from "shared/domain/observations/ObservationState.ts"
 import { createClaimPlanetOrderStub } from "shared/domain/orders/Order.stub.ts"
+import { OrderType } from "shared/domain/orders/OrderType.ts"
 import { createPlayerStub } from "shared/domain/players/Player.stub.ts"
 import { PlayerColor } from "shared/domain/players/PlayerColor.ts"
 import { BodyRef } from "shared/domain/world/BodyRef.ts"
@@ -11,7 +12,6 @@ import { createPlanetStub } from "shared/domain/world/planets/Planet.stub.ts"
 import { PlanetBiome } from "shared/domain/world/planets/PlanetBiome.ts"
 import { PlanetSize } from "shared/domain/world/planets/PlanetSize.ts"
 import { NavigationState } from "shared/domain/world/ships/NavigationState.ts"
-import { createShipStub } from "shared/domain/world/ships/Ship.stub.ts"
 import { ShipType } from "shared/domain/world/ships/ShipType.ts"
 import { createStarStub } from "shared/domain/world/stars/Star.stub.ts"
 import { createStarSystemStub } from "shared/domain/world/StarSystem.stub.ts"
@@ -22,6 +22,7 @@ import { Button } from "@/components/button.tsx"
 import { starName } from "../../observationLabel.ts"
 import {
   createPlayGameContextStub,
+  createShipViewStub,
   passingShip,
   unknownPlanet,
   unknownStar,
@@ -129,10 +130,10 @@ export const StationedShips: Story = {
   args: {
     stations: stationedShips(
       [
-        createShipStub({ ownerPlayerId: player.id, type: ShipType.SCOUT, navigation: atTerra }),
-        createShipStub({ ownerPlayerId: player.id, type: ShipType.TRANSPORT, navigation: atTerra }),
-        createShipStub({ ownerPlayerId: opponent.id, type: ShipType.COLONY, navigation: atTerra }),
-        createShipStub({ ownerPlayerId: player.id, type: ShipType.TRANSPORT, navigation: atTerra }),
+        createShipViewStub({ ownerPlayerId: player.id, type: ShipType.SCOUT, navigation: atTerra }),
+        createShipViewStub({ ownerPlayerId: player.id, type: ShipType.TRANSPORT, navigation: atTerra }),
+        createShipViewStub({ ownerPlayerId: opponent.id, type: ShipType.COLONY, navigation: atTerra }),
+        createShipViewStub({ ownerPlayerId: player.id, type: ShipType.TRANSPORT, navigation: atTerra }),
       ],
       players,
       player.id,
@@ -141,8 +142,8 @@ export const StationedShips: Story = {
   },
 }
 
-const terraColony = createShipStub({ ownerPlayerId: player.id, type: ShipType.COLONY, navigation: atTerra })
-const marsColony = createShipStub({
+const terraColony = createShipViewStub({ ownerPlayerId: player.id, type: ShipType.COLONY, navigation: atTerra })
+const marsColony = createShipViewStub({
   ownerPlayerId: player.id,
   type: ShipType.COLONY,
   navigation: NavigationState.stationed({ at: BodyRef.planet({ planetId: mars.id }) }),
@@ -156,8 +157,15 @@ export const ClaimPreviews: Story = {
       player.id,
       destinations({ systems: [system] }),
       new Map([
-        [marsColony.id, { state: "draft" }],
-        [terraColony.id, { state: "committed", order: createClaimPlanetOrderStub({ shipId: terraColony.id, playerId: player.id }) }],
+        [marsColony.id, { type: OrderType.CLAIM_PLANET, state: "draft" }],
+        [
+          terraColony.id,
+          {
+            type: OrderType.CLAIM_PLANET,
+            state: "committed",
+            order: createClaimPlanetOrderStub({ shipId: terraColony.id, playerId: player.id }),
+          },
+        ],
       ]),
     ),
   },
@@ -201,15 +209,15 @@ export const PassingThrough: Story = {
   args: {
     stations: stationedShips(
       [
-        createShipStub({ ownerPlayerId: player.id, type: ShipType.TRANSPORT, x: 0, y: orbit * 2, navigation: passing }),
-        createShipStub({
+        createShipViewStub({ ownerPlayerId: player.id, type: ShipType.TRANSPORT, x: 0, y: orbit * 2, navigation: passing }),
+        createShipViewStub({
           ownerPlayerId: player.id,
           type: ShipType.SCOUT,
           x: 0,
           y: boundary,
           navigation: { ...skimming, turnsTraveled: 1, turnsRequired: 2 },
         }),
-        passingShip(createShipStub({ ownerPlayerId: opponent.id, type: ShipType.TRANSPORT, x: orbit, y: boundary }), 90),
+        passingShip(createShipViewStub({ ownerPlayerId: opponent.id, type: ShipType.TRANSPORT, x: orbit, y: boundary }), 90),
       ],
       players,
       player.id,
@@ -222,7 +230,7 @@ export const CrossingRoute: Story = {
   args: {
     scans: [],
     stations: stationedShips(
-      [createShipStub({ ownerPlayerId: player.id, x: -2, y: orbit * 2, navigation: { ...passing, turnsTraveled: 1 } })],
+      [createShipViewStub({ ownerPlayerId: player.id, x: -2, y: orbit * 2, navigation: { ...passing, turnsTraveled: 1 } })],
       players,
       player.id,
       bodies,

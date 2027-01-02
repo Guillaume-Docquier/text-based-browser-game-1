@@ -30,7 +30,7 @@ export function ShipDetails({
   return (
     <ShipDetailsPanel map={map}>
       <div className="flex items-center gap-3">
-        <ShipMarker size={38} type={ship.type} color={color} own={own} />
+        <ShipMarker kind="ship" size={38} shipType={ship.type} color={color} own={own} />
         <div className="min-w-0 wrap-anywhere">
           <h2 className="font-heading text-xl font-semibold">{name}</h2>
           <p className="text-muted-foreground">{ownerName}</p>
@@ -110,7 +110,7 @@ function ShipNavigation({ entry, map }: { entry: ShipEntry; map: MapNavigation }
       </div>
     )
   }
-  const route = "origin" in entry ? entry : undefined
+  const route = entry.visibility === "full" ? entry : undefined
   return (
     <>
       <h3 className="flex items-center gap-1.5 font-heading text-base font-semibold">
