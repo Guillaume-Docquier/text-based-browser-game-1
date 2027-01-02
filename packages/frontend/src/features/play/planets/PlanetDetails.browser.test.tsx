@@ -101,6 +101,24 @@ describe("Planet details", () => {
     await expect.element(page.getByRole("region", { name: "Warehouse" }).getByText("?")).toBeVisible()
   })
 
+  it("should scroll a tall ship preview inside the planet inspector without moving the surface", async () => {
+    await page.viewport(1280, 640)
+    await Shipyard.run()
+    const details = page.getByRole("region", { name: "Area details" })
+    const surface = page.getByRole("region", { name: "Planet surface" })
+    const before = surface.element().getBoundingClientRect()
+    const picker = details.getByRole("combobox", { name: "Ship type" })
+    await picker.click()
+    await page.getByRole("option", { name: "Colony ship" }).click()
+    const build = details.getByRole("button", { name: /^Build colony ship/ })
+    const bottom = (): number => build.element().getBoundingClientRect().bottom
+    expect(bottom()).toBeGreaterThan(before.bottom)
+    await userEvent.wheel(picker, { delta: { y: 500 } })
+    await expect.poll(bottom).toBeLessThan(before.bottom)
+    expect(details.element().getBoundingClientRect().bottom).toBe(before.bottom)
+    expect(surface.element().getBoundingClientRect().top).toBe(before.top)
+  })
+
   it("should scroll the ships independently of the Hangar and Warehouse headings", async () => {
     await page.viewport(1500, 880)
     await CrowdedHangar.run()
@@ -139,6 +157,8 @@ describe("Planet details", () => {
     await page.mark("Preview a transport and leave the Hangar", async () => {
       await transport.hover()
       await expect.element(details.getByRole("heading", { name: "Transport" })).toBeVisible()
+      const surface = page.getByRole("region", { name: "Planet surface" })
+      expect(details.element().getBoundingClientRect().height).toBe(surface.element().getBoundingClientRect().height)
       await expect.element(details.getByText("You")).toBeVisible()
       await expect.element(details.getByRole("definition").nth(0)).toHaveTextContent("4")
       await expect.element(details.getByRole("definition").nth(1)).toHaveTextContent("64")
@@ -472,7 +492,7 @@ describe("Planet details", () => {
     const back = page.getByRole("button", { name: "System", exact: true })
     await page.mark("Preview two areas without pinning either", async () => {
       await back.hover()
-      await expect.element(details).toBeEmptyDOMElement()
+      await expect.poll(() => details.element().textContent).toBe("")
       await area(3).hover()
       await expect.element(details).toHaveAccessibleDescription("Area 3")
       await expect.element(details.getByText("Empty hex")).toBeVisible()
@@ -480,7 +500,7 @@ describe("Planet details", () => {
       await area(1).hover()
       await expect.element(details).toHaveAccessibleDescription("Area 1")
       await back.hover()
-      await expect.element(details).toBeEmptyDOMElement()
+      await expect.poll(() => details.element().textContent).toBe("")
     })
     await page.mark("Select Area 3 and hover over Area 1", async () => {
       await area(3).click()
@@ -504,7 +524,7 @@ describe("Planet details", () => {
       await expect.element(details.getByRole("listitem")).toHaveTextContent("Construction capacity+1")
       await area(1).click()
       await expect.element(area(1)).toHaveAttribute("aria-pressed", "false")
-      await expect.element(details).toBeEmptyDOMElement()
+      await expect.poll(() => details.element().textContent).toBe("")
       await area(2).hover()
       await expect.element(details).toHaveAccessibleDescription("Area 2")
     })
