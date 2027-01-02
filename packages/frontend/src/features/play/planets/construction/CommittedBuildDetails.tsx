@@ -1,42 +1,31 @@
-import type { ReactElement } from "react"
+import type { ReactElement, ReactNode } from "react"
 import type { OrderOfType } from "shared/domain/orders/Order.ts"
 import { OrderType } from "shared/domain/orders/OrderType.ts"
 import { Alert, AlertDescription } from "@/components/alert.tsx"
 import type { CancelOrderAction } from "../../actions/useCancelOrderAction.ts"
 import { CancelOrderButton } from "../../orders/CancelOrderButton.tsx"
-import { SHIP_PRESENTATION } from "../../ships/shipPresentation.ts"
-import { BUILDING_PRESENTATION } from "../buildingPresentation.ts"
 
 type BuildOrder = OrderOfType<typeof OrderType.BUILD_STRUCTURE | typeof OrderType.BUILD_SHIP>
 
-function buildPresentation(order: BuildOrder): { name: string; visual: ReactElement; cancelLabel: string } {
-  switch (order.type) {
-    case OrderType.BUILD_SHIP: {
-      const { name, Icon } = SHIP_PRESENTATION[order.shipType]
-      return { name, visual: <Icon aria-hidden="true" />, cancelLabel: "Cancel build order" }
-    }
-    case OrderType.BUILD_STRUCTURE: {
-      const { name, art } = BUILDING_PRESENTATION[order.buildingType]
-      return { name, visual: <img className="size-12 object-contain" src={art} alt="" />, cancelLabel: "Cancel construction" }
-    }
-  }
-}
-
-export function CommittedBuildDetails({ order, action }: { order: BuildOrder; action: CancelOrderAction | undefined }): ReactElement {
-  const { name, visual, cancelLabel } = buildPresentation(order)
+export function CommittedBuildDetails({
+  order,
+  action,
+  children,
+}: {
+  children: ReactNode
+  order: BuildOrder
+  action: CancelOrderAction | undefined
+}): ReactElement {
   return (
-    <div className="mt-4 space-y-4 border-t pt-4 text-sm">
-      <div className="flex flex-wrap items-center gap-3">
-        {visual}
-        <h3 className="font-heading text-lg font-semibold">{name}</h3>
-      </div>
+    <div className="space-y-2.5 text-sm">
+      {children}
       <dl className="flex flex-wrap justify-between gap-2">
         <dt>Committed cost</dt>
         <dd className="font-semibold tabular-nums">{order.cost} credits</dd>
       </dl>
       {action !== undefined && (
         <CancelOrderButton order={order} action={action}>
-          {cancelLabel}
+          {order.type === OrderType.BUILD_SHIP ? "Cancel build order" : "Cancel construction"}
         </CancelOrderButton>
       )}
       {action !== undefined && action.error !== null && (

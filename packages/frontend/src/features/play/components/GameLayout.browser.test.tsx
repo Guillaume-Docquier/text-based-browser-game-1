@@ -86,13 +86,15 @@ describe("Play HUD", () => {
     const centerY = (header.bottom + warehouse.top) / 2
     expect(Math.abs(initial.top + initial.height / 2 - centerY)).toBeLessThan(1)
 
-    await center.click()
     const details = page.getByRole("region", { name: "Area details" })
-    await expect.element(details.getByRole("heading", { name: "Area 1", exact: true })).toBeVisible()
+    const empty = details.element().getBoundingClientRect()
+    await center.click()
+    await expect.element(details).toHaveAccessibleDescription("Area 1")
     expect(center.element().getBoundingClientRect()).toMatchObject({ x: initial.x, y: initial.y, width: initial.width })
     const card = details.element().getBoundingClientRect()
     expect(card.top - header.bottom).toBe(20)
     expect(card.right).toBeLessThan(window.innerWidth)
+    expect(card.height).toBe(empty.height)
     expect(card.bottom).toBe(page.getByRole("region", { name: "Planet surface" }).element().getBoundingClientRect().bottom)
   })
 

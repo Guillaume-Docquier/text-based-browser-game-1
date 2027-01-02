@@ -1,10 +1,7 @@
+import { Pickaxe } from "lucide-react"
 import type { ReactElement } from "react"
+import { TraitRow } from "@/features/play/components/TraitRow.tsx"
 
 export function MetalExtractionPassiveItem({ metalDensity }: { metalDensity: number }): ReactElement {
-  return (
-    <dl className="flex justify-between gap-3">
-      <dt>Extraction per turn</dt>
-      <dd className="text-right font-semibold tabular-nums">{metalDensity}</dd>
-    </dl>
-  )
+  return <TraitRow icon={Pickaxe} label="Metal extraction" value={`${metalDensity} per turn`} />
 }

@@ -66,7 +66,7 @@ export function PlanetDetails({
             />
             <div
               className={cn(
-                "ml-[var(--dock,0px)] min-h-0 min-w-0 rounded-xl shadow-xl @3xl:ml-0 @3xl:w-(--inspector-width) @3xl:justify-self-end",
+                "ml-[var(--dock,0px)] min-h-0 min-w-0 rounded-xl @3xl:ml-0 @3xl:w-(--inspector-width) @3xl:justify-self-end",
                 !selection.pinned &&
                   (selection.displayed?.kind === "ship" || selection.displayed?.kind === "resource") &&
                   "@max-3xl:pointer-events-none @max-3xl:absolute @max-3xl:inset-x-5 @max-3xl:bottom-5",
@@ -150,7 +150,7 @@ function PlanetInspector({
     return (
       <InspectorPanel label="Buildings">
         <h2 className="font-heading text-lg font-semibold">Buildings</h2>
-        <p className="mt-2 text-sm text-muted-foreground">Unknown</p>
+        <p className="text-sm text-muted-foreground">Unknown</p>
       </InspectorPanel>
     )
   }
@@ -160,28 +160,22 @@ function PlanetInspector({
   if (displayed.kind === "ship") {
     const entry = ships.find(({ ship }) => ship.id === displayed.id)
     return (
-      <section aria-label="Ship details" className="h-full rounded-xl border bg-card text-card-foreground">
-        <ScrollArea className="h-full @max-3xl:max-h-[55dvh] @max-3xl:[&>[data-slot=scroll-area-viewport]]:max-h-[55dvh]">
-          <div className="p-5 [contain:inline-size]">
-            {entry !== undefined && <ShipDetails key={entry.ship.id} entry={entry} actions={actions} />}
-          </div>
-        </ScrollArea>
-      </section>
+      <InspectorPanel label="Ship details" selectionId={displayed.id}>
+        {entry !== undefined && <ShipDetails entry={entry} actions={actions} />}
+      </InspectorPanel>
     )
   }
   if (displayed.kind === "resource") {
     const resource = inventory.find((item) => item.id === displayed.id)
     return (
-      <InspectorPanel label="Resource details">
+      <InspectorPanel label="Resource details" selectionId={displayed.id}>
         {resource !== undefined && <h2 className="font-heading text-xl font-semibold">{RESOURCE_PRESENTATION[resource.type].name}</h2>}
       </InspectorPanel>
     )
   }
   return (
-    <InspectorPanel label="Area details">
-      <h2 className="font-heading text-xl font-semibold">Area {displayed.id}</h2>
+    <InspectorPanel label="Area details" description={`Area ${displayed.id}`} selectionId={displayed.id}>
       <AreaDetails
-        key={displayed.id}
         area={AreaNumber.create(displayed.id)}
         planet={planet}
         buildings={buildings}
@@ -192,14 +186,30 @@ function PlanetInspector({
   )
 }
 
-function InspectorPanel({ label, children }: { label: string; children?: ReactNode }): ReactElement {
+function InspectorPanel({
+  label,
+  description,
+  selectionId,
+  children,
+}: {
+  label: string
+  description?: string
+  selectionId?: PlanetSelection["id"]
+  children?: ReactNode
+}): ReactElement {
   return (
     <section
       aria-label={label}
+      aria-description={description}
       aria-live="polite"
-      className="rounded-xl border bg-card p-5 text-card-foreground @max-3xl:empty:border-0 @max-3xl:empty:p-0 @3xl:h-full @3xl:overflow-y-auto"
+      className="rounded-xl border bg-card text-card-foreground shadow-xl @3xl:h-full"
     >
-      {children}
+      <ScrollArea
+        key={selectionId}
+        className="h-full rounded-xl @max-3xl:max-h-[55dvh] @max-3xl:[&>[data-slot=scroll-area-viewport]]:max-h-[55dvh]"
+      >
+        <div className="grid grid-cols-1 gap-2.5 p-3 text-sm [contain:inline-size] empty:p-0">{children}</div>
+      </ScrollArea>
     </section>
   )
 }
